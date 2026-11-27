@@ -13,6 +13,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private readonly Point _origin;
     private readonly int _width;
     private readonly int _travel;
+    private readonly bool _workspace;
     private readonly RibbonBackstageMotionPolicy _policy;
     // Cap this large native scene near 60 updates/second; progress uses elapsed
     // time, so pacing does not extend its authored transition duration.
@@ -39,6 +40,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     {
         _ribbon = ribbon; _surface = surface; _form = form; IsClosing = closing; _completed = completed;
         _origin = surface.Location; _width = surface.Width;
+        _workspace = ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007;
         _policy = policy;
         _travel = _policy.PaneTravel(_width);
         Bounds = surface.RectangleToScreen(surface.ClientRectangle);
@@ -74,7 +76,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
         {
             if (_ribbon.BackstageKeepsHeaders && _ribbon.UsesMaterialBackstage && _ribbon.WindowHost?.AeroFrameSettings is not null)
                 _surface.MotionRailSource = new object();
-            if (_ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && _ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb)
+            if (_workspace && _ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb)
             {
                 // Publish before transferring paint ownership. Native seed/flush
                 // callbacks must never suppress File for a still-hidden plane.
@@ -84,6 +86,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
                     drawing.RenderBackstageApplicationButton(_ribbon, IsClosing);
                     if (_disposed) { drawing.Dispose(); return; }
                     _applicationButton = drawing;
+                    _surface.Invalidate(_surface.HeaderBounds, true);
                 }
                 catch { drawing.Dispose(); throw; }
             }
@@ -92,8 +95,9 @@ internal sealed class RibbonBackstageMotion : IDisposable
                 // Seed every native child at the settled origin. Material
                 // keeps its own alpha rail and separately redirected page,
                 // but both must draw before travel can expose their pixels.
-                _surface.RepaintBackdrop(publishOpacity: false);
+                _surface.RepaintBackdrop(retainPage: _workspace, publishOpacity: false);
                 if (_disposed) return;
+                if (_workspace) _ribbon.InvalidateBackstageCaption();
                 SetProgress(0);
             }
             else PaintFrame(retainPage: _surface.RetainsMotionRail);
@@ -128,7 +132,9 @@ internal sealed class RibbonBackstageMotion : IDisposable
         if (_disposed) return;
         if (!_surface.RetainsMotionRail)
         {
-            _ribbon.InvalidateBackstageCaption();
+            // The 2007 caption and published Orb are stationary. Only an
+            // explicitly enabled caption tint follows the pane's fade.
+            if (!_workspace || !_ribbon.BackstageCaptionTintBounds.IsEmpty) _ribbon.InvalidateBackstageCaption();
             _surface.PublishMotionOpacity();
         }
         else if (!_ribbon.BackstageCaptionTintBounds.IsEmpty) _ribbon.InvalidateBackstageCaption();

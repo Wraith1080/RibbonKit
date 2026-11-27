@@ -465,6 +465,8 @@ public partial class RibbonControl : Control, ISupportInitialize
         _screenTips?.Cancel();
         _popups?.CloseAll(false);
         base.OnResize(e);
+        if (IsBackstageOpen && Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && HasWindowCaption)
+            Invalidate(new Rectangle(0, 0, Width, WindowCaptionHeight));
     }
     /// <inheritdoc />
     protected override void OnFontChanged(EventArgs e)

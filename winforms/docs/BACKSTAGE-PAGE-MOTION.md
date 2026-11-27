@@ -432,3 +432,30 @@ The clear and opaque Office 2010 native cases also check rail paint reuse,
 page opacity, editor identity and a fresh label after reopening. Evidence is
 under `artifacts/theme-motion-followup/`. Continuous playback under Zoom
 remains a separate review.
+
+## Aero closing and Office 2007 workspace repaint — 2026-11-27
+
+During the Office 2010 closing slide, tightening the native clip at the pane's
+old location could uncover a strip of the Form inside the navigation rail.
+The pane now moves before narrowing its clip, so neither operation exposes a
+strip on the inside edge.
+
+Office 2007 invalidates the workspace frame, header label and navigation
+gradient on a size change. Its caption also invalidates when the ribbon
+resizes while Backstage is open. Opening measures the hidden pane at the
+final bounds and flushes its pending paint before travel. The published Orb
+triggers a header repaint as it takes ownership. The stationary caption only
+repaints during travel if caption tint follows the pane. This removes
+duplicate setup work while retaining the first native creation cost.
+
+The final Debug build passed 182 focused native STA cases through the
+compatibility-manifest xUnit runner. All three added cases failed on the
+previous package. At 120 DPI, the Showcase matched a forced repaint after
+maximize, restore and resize in both Office 2007 runs. First-open work took
+167–176 ms before motion started, with warm opens taking 31–48 ms.
+Office 2010 Aero produced zero detected navigation strips in 375 close
+samples across Solid and Acrylic, including clear Acrylic navigation. One
+Solid sample briefly changed the color of the outer Aero edge. Office 2024
+Mica produced zero navigation strips in 43 samples. Evidence is under
+`artifacts/backstage-native-repaint/`. The Designer Sample was refreshed
+with `0.1.0-designer.local20261127T021802960Z`.

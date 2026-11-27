@@ -191,6 +191,38 @@ public sealed class Office2007BackstageTests
         public override void DrawText(RibbonPaintContext context, string text, Color color, TextFormatFlags flags) { Labels.Add(text); base.DrawText(context, text, color, flags); }
     }
 
+    [Fact]
+    public void Resizing_the_open_workspace_repaints_the_entire_header_and_frame() => FoundationTests.Sta(() =>
+    {
+        using var host = new RibbonForm { ClientSize = new(950, 620) };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2007Blue, FileMenuMode = RibbonFileMenuMode.Backstage };
+        ribbon.FileMenu.Visible = true;
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        using var field = new TextBox { Text = "Retained page" };
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = field });
+        host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
+        ribbon.IsBackstageOpen = true; Application.DoEvents();
+        var surface = ribbon.BackstageSurface!;
+        var parent = field.Parent;
+        nint editor = field.Handle;
+
+        foreach (var size in new Size[] { new(1180, 710), new(820, 560) })
+        {
+            RibbonDrawingHold.UpdatePending(surface.Handle);
+            var dirty = Rectangle.Empty;
+            surface.Invalidated += RecordDamage;
+            host.ClientSize = size;
+            surface.Invalidated -= RecordDamage;
+            RibbonDrawingHold.UpdatePending(surface.Handle);
+            Assert.True(dirty.Contains(surface.ClientRectangle), $"The resized workspace did not invalidate its previous frame and label: {dirty}.");
+            Assert.Equal(host.ClientSize.Width, surface.HeaderBounds.Width);
+            Assert.Equal(editor, field.Handle);
+            Assert.Same(parent, field.Parent);
+            Assert.Equal("Retained page", field.Text);
+            void RecordDamage(object? sender, InvalidateEventArgs e) => dirty = Rectangle.Union(dirty, e.InvalidRect);
+        }
+    });
+
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern nint SendMessage(nint window, uint message, nint wParam, nint lParam);
 

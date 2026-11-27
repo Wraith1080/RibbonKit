@@ -135,20 +135,20 @@ public partial class RibbonControl
             openingBackground = RibbonBackstageBackground.Capture(this, form);
             bool tips = _keyTips;
             ExitKeyTips(false);
+            var bounds = BackstageHostBounds(form);
             if (_backstageSurface is null || !ReferenceEquals(_backstageForm, form))
             {
                 ReleaseBackstageSurface();
                 _backstageForm = form;
-                _backstageSurface = new(this) { Visible = false };
+                _backstageSurface = new(this) { Visible = false, Bounds = bounds };
                 form.Controls.Add(_backstageSurface);
                 form.ClientSizeChanged += BackstageHostResized;
                 form.Layout += BackstageHostLayout;
             }
+            else _backstageSurface.Bounds = bounds;
             Backstage.Reconcile();
             _backstageSurface.Synchronize();
-            _backstageSurface.Bounds = BackstageHostBounds(form);
             _ = _backstageSurface.Handle;
-            _backstageSurface.PerformLayout();
             _backstageSurface.BringToFront();
             _backstageMotion?.Dispose();
             _backstageMotion = RibbonBackstageMotion.Prepare(this, _backstageSurface, form);
@@ -164,6 +164,7 @@ public partial class RibbonControl
                 Update();
                 if (_backstageSurface is not { IsDisposed: false } || !_backstageOpen) return;
             }
+            if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _backstageSurface.Invalidate(true);
             _backstageSurface.Visible = true;
             _backstageSurface.BringToFront();
             _backstageSurface.FocusInitial(tips);

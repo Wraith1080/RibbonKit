@@ -51,6 +51,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var theme = _ribbon.Theme;
             if (_ribbon.TryGetBackstageHeaderJoin(false, out var joined, out _))
                 theme = theme with { BackstageAppearance = (theme.BackstageAppearance ?? new()) with { Workspace = (theme.BackstageAppearance?.Workspace ?? new()) with { HeaderBackground = joined } } };
+            if (!theme.BackstageNavigationUsesAccent && !TransparentNavigation && theme.BackstageNavigationColor.A == 255)
+                return theme;
             // Inset material rows keep generic backdrop defaults when no fill
             // was authored. Do not turn derived accent fills into overrides.
             bool derive = theme.BackstageNavigationUsesAccent && (!MaterialPaint || theme.BackstageFullWidthNavigation);
@@ -187,14 +189,12 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             // live pane that would otherwise slide over the restored Aero rail.
             int left = clipFrame && Parent is RibbonForm host ? host.AeroContentBounds.Left : 0;
             int clip = left > 0 ? Math.Clamp(left - location.X, 0, Width) : 0;
-            if (clip != _motionClip)
-            {
-                var previous = Region;
-                Region = clip > 0 ? new Region(new Rectangle(clip, 0, Width - clip, Height)) : null;
-                _motionClip = clip;
-                previous?.Dispose();
-            }
+            // When the pane moves left, move before narrowing its region. On
+            // the return trip, widen before moving right. Applying the smaller
+            // region at the old location exposes an interior strip to DWM.
+            if (clip < _motionClip) SetMotionClip(clip);
             Location = location;
+            if (clip > _motionClip) SetMotionClip(clip);
         }
         finally { _movingForMotion = false; }
         if (!repaintExposed) return;
@@ -203,6 +203,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         using var exposed = new Region(exposedAfter);
         exposed.Exclude(exposedBefore);
         movingDrawing.Invalidate(exposed, true);
+    }
+    private void SetMotionClip(int clip)
+    {
+        var previous = Region;
+        Region = clip > 0 ? new Region(new Rectangle(clip, 0, Width - clip, Height)) : null;
+        _motionClip = clip;
+        previous?.Dispose();
     }
     private Rectangle VisibleMotionBounds(Control drawing)
     {
@@ -332,7 +339,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             foreach (var pair in _slots) pair.Value.Visible = ReferenceEquals(pair.Key, _ribbon.Backstage.SelectedPage);
             bool movedFocus = hadFocus && (!ContainsFocus || hadPageFocus && !ReferenceEquals(_shownPage, _ribbon.Backstage.SelectedPage));
             _shownPage = _ribbon.Backstage.SelectedPage;
-            PerformLayout();
+            if (Visible) PerformLayout();
             AssignTips();
             // Selection changes chrome, not authored page pixels. Invalidating
             // every descendant also invalidates native edit/RichEdit windows.
@@ -523,6 +530,17 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _pageRegionSize = size; _pageRegionRadius = radius;
     }
     protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); Synchronize(); }
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (_back is null || _ribbon.Theme.BackstageStyle != RibbonBackstageStyle.Office2007) return;
+        // The header label, page frame and navigation gradient depend on the
+        // whole viewport. Win32 can preserve stale pixels in the old bounds.
+        Invalidate();
+        _navigation.Invalidate(true);
+        _footer.Invalidate(true);
+        _back.Invalidate();
+    }
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);

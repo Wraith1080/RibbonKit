@@ -6,6 +6,46 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class BackstageTravelPreparationTests
 {
     [Theory]
+    [InlineData(RibbonWindowBackdrop.None)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void Aero_closing_keeps_the_navigation_at_the_left_content_edge_during_native_move(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if ((backdrop != RibbonWindowBackdrop.None && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { ClientSize = new(1050, 680), Backdrop = backdrop, FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, FileMenuMode = RibbonFileMenuMode.Backstage };
+        ribbon.FileMenu.Visible = true;
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info" });
+        form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        int edge = form.AeroContentBounds.Left;
+        Assert.True(edge > 0);
+        ribbon.IsBackstageOpen = true;
+        var surface = ribbon.BackstageSurface!;
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+        ribbon.IsBackstageOpen = false;
+        var motion = ribbon.BackstageOpeningMotion!;
+        var edges = new List<int>();
+        surface.RegionChanged += RecordEdge;
+        surface.LocationChanged += RecordEdge;
+        foreach (double progress in new[] { .1, .3, .5, .75, .95 })
+        {
+            motion.SetProgress(progress);
+            Assert.Equal(edge, ClippedLeft());
+        }
+        surface.RegionChanged -= RecordEdge;
+        surface.LocationChanged -= RecordEdge;
+        Assert.NotEmpty(edges);
+        Assert.All(edges, left => Assert.True(left <= edge, $"The pane's clip exposed {left - edge} pixels inside the Aero frame."));
+        ribbon.SettleMotion();
+        Assert.False(ribbon.IsBackstageOpen);
+
+        int ClippedLeft() => surface.Left + (GetWindowRgnBox(surface.Handle, out var bounds) != 0 ? bounds.Left : 0);
+        void RecordEdge(object? sender, EventArgs e) => edges.Add(ClippedLeft());
+    });
+
+    [Theory]
     [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, false)]
     [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, false)]
@@ -152,4 +192,7 @@ public sealed class BackstageTravelPreparationTests
         }
     }
     [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(nint window, out uint color, out byte alpha, out uint flags);
+    [DllImport("user32.dll")] private static extern int GetWindowRgnBox(nint window, out NativeRectangle bounds);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRectangle { internal int Left, Top, Right, Bottom; }
 }
