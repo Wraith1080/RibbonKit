@@ -37,53 +37,69 @@ internal sealed class RoundedPainter : IDisposable
     private static Bitmap Create(Key key)
     {
         var bitmap = new Bitmap(key.Width, key.Height, PixelFormat.Format32bppPArgb);
-        var bytes = new byte[key.Width * key.Height * 4];
+        var pixels = new int[key.Width * key.Height];
+        int edge = Math.Max(key.Radius, key.Stroke);
+        bool horizontal = key.Fill.Direction == RibbonGradientDirection.Horizontal;
         for (int y = 0; y < key.Height; y++)
         {
-            double t = key.FillBounds.Height <= 1 ? 0 : (double)(y - key.FillBounds.Top) / (key.FillBounds.Height - 1);
-            var rowFill = RibbonFillColors.At(key.Fill, t);
-            // The central band has full coverage, including the top/bottom
-            // stroke. Only the narrow edge bands need per-pixel coverage math.
-            int edge = Math.Max(key.Radius, key.Stroke);
-            var fill = rowFill;
-            var solid = y >= key.Stroke && y < key.Height - key.Stroke ? fill : key.Border;
-            byte blue = (byte)Math.Round(solid.B * solid.A / 255d), green = (byte)Math.Round(solid.G * solid.A / 255d), red = (byte)Math.Round(solid.R * solid.A / 255d);
-            for (int x = 0; x < key.Width; x++)
+            var row = pixels.AsSpan(y * key.Width, key.Width);
+            bool strokeRow = y < key.Stroke || y >= key.Height - key.Stroke;
+            if (horizontal)
             {
-                if (key.Fill.Direction == RibbonGradientDirection.Horizontal)
+                for (int x = 0; x < key.Width; x++)
                 {
-                    fill = RibbonFillColors.At(key.Fill, key.FillBounds.Width <= 1 ? 0 : (double)(x - key.FillBounds.Left) / (key.FillBounds.Width - 1));
-                    solid = y >= key.Stroke && y < key.Height - key.Stroke ? fill : key.Border;
-                    blue = (byte)Math.Round(solid.B * solid.A / 255d); green = (byte)Math.Round(solid.G * solid.A / 255d); red = (byte)Math.Round(solid.R * solid.A / 255d);
+                    double t = key.FillBounds.Width <= 1 ? 0 : (double)(x - key.FillBounds.Left) / (key.FillBounds.Width - 1);
+                    var fill = RibbonFillColors.At(key.Fill, t);
+                    row[x] = x >= edge && x < key.Width - edge
+                        ? Premultiply(strokeRow ? key.Border : fill)
+                        : EdgePixel(key, x, y, fill);
                 }
-                int offset = (y * key.Width + x) * 4;
-                if (x >= edge && x < key.Width - edge)
-                {
-                    bytes[offset] = blue;
-                    bytes[offset + 1] = green;
-                    bytes[offset + 2] = red;
-                    bytes[offset + 3] = solid.A;
-                    continue;
-                }
-                bool square = y < key.Height / 2 ? key.SquareTop : key.SquareBottom;
-                double outer = Coverage(x, y, key.Width, key.Height, square ? 0 : key.Radius);
-                double inner = key.Stroke == 0 ? outer : Coverage(x - key.Stroke, y - key.Stroke, key.Width - 2 * key.Stroke, key.Height - 2 * key.Stroke, square ? 0 : Math.Max(0, key.Radius - key.Stroke));
-                double f = inner * fill.A / 255d, b = (outer - inner) * key.Border.A / 255d;
-                bytes[offset] = (byte)Math.Clamp((int)Math.Round(fill.B * f + key.Border.B * b), 0, 255);
-                bytes[offset + 1] = (byte)Math.Clamp((int)Math.Round(fill.G * f + key.Border.G * b), 0, 255);
-                bytes[offset + 2] = (byte)Math.Clamp((int)Math.Round(fill.R * f + key.Border.R * b), 0, 255);
-                bytes[offset + 3] = (byte)Math.Clamp((int)Math.Round(255 * (f + b)), 0, 255);
+                continue;
+            }
+
+            double rowPosition = key.FillBounds.Height <= 1 ? 0 : (double)(y - key.FillBounds.Top) / (key.FillBounds.Height - 1);
+            var rowFill = RibbonFillColors.At(key.Fill, rowPosition);
+            // The center of a vertical fill has one color per row. Only the
+            // mirrored side bands need coverage samples.
+            row.Slice(edge, key.Width - 2 * edge).Fill(Premultiply(strokeRow ? key.Border : rowFill));
+            for (int x = 0; x < edge; x++)
+            {
+                int pixel = EdgePixel(key, x, y, rowFill);
+                row[x] = pixel;
+                row[key.Width - 1 - x] = pixel;
             }
         }
         var data = bitmap.LockBits(new Rectangle(0, 0, key.Width, key.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
         try
         {
             for (int y = 0; y < key.Height; y++)
-                Marshal.Copy(bytes, y * key.Width * 4, data.Scan0 + y * data.Stride, key.Width * 4);
+                Marshal.Copy(pixels, y * key.Width, data.Scan0 + y * data.Stride, key.Width);
         }
         finally { bitmap.UnlockBits(data); }
         return bitmap;
     }
+    private static int Premultiply(Color color) => PackPixel(color.A,
+        (int)Math.Round(color.R * color.A / 255d),
+        (int)Math.Round(color.G * color.A / 255d),
+        (int)Math.Round(color.B * color.A / 255d));
+
+    private static int EdgePixel(Key key, int x, int y, Color fill)
+    {
+        bool square = y < key.Height / 2 ? key.SquareTop : key.SquareBottom;
+        double outer = Coverage(x, y, key.Width, key.Height, square ? 0 : key.Radius);
+        double inner = key.Stroke == 0 ? outer : Coverage(x - key.Stroke, y - key.Stroke,
+            key.Width - 2 * key.Stroke, key.Height - 2 * key.Stroke, square ? 0 : Math.Max(0, key.Radius - key.Stroke));
+        double fillCoverage = inner * fill.A / 255d;
+        double borderCoverage = (outer - inner) * key.Border.A / 255d;
+        return PackPixel(Math.Clamp((int)Math.Round(255 * (fillCoverage + borderCoverage)), 0, 255),
+            Math.Clamp((int)Math.Round(fill.R * fillCoverage + key.Border.R * borderCoverage), 0, 255),
+            Math.Clamp((int)Math.Round(fill.G * fillCoverage + key.Border.G * borderCoverage), 0, 255),
+            Math.Clamp((int)Math.Round(fill.B * fillCoverage + key.Border.B * borderCoverage), 0, 255));
+    }
+
+    // Format32bppPArgb stores premultiplied BGRA bytes in a little-endian int.
+    private static int PackPixel(int alpha, int red, int green, int blue) => (alpha << 24) | (red << 16) | (green << 8) | blue;
+
     // Opaque HWNDs occupy only fully covered pixels. The layered frame behind
     // them supplies partial edge coverage without blending it against fake white.
     internal static Region CreateOpaqueRegion(Size size, int radius)

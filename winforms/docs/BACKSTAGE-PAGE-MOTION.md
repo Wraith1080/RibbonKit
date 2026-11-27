@@ -459,3 +459,19 @@ Solid sample briefly changed the color of the outer Aero edge. Office 2024
 Mica produced zero navigation strips in 43 samples. Evidence is under
 `artifacts/backstage-native-repaint/`. The Designer Sample was refreshed
 with `0.1.0-designer.local20261127T021802960Z`.
+
+## Office 2007 first-open rasterization - 2026-11-27
+
+`RoundedPainter` now writes the center of each vertical gradient row in bulk
+and mirrors the side coverage. This also speeds up the pane's stroke-only
+frames. A raw premultiplied-pixel comparison matched all 1,997 rasters using
+96/120/144/192 DPI geometry, including horizontal fills and hard stops.
+
+Eight fresh Showcase launches per build and theme used the same native Info
+page at 120 DPI in a 1050 × 720 Solid client with Expressive motion. Office
+2007's median time to the first animation frame fell from 180.64 to 123.82 ms.
+Time through animation completion fell from 509.89 to 452.91 ms. The Office
+2024 control measured 99.96 and 94.69 ms to the first frame. The Debug solution
+built cleanly and 219 of 220 focused tests passed. The caption-gradient opacity
+assertion also failed against the baseline. Local evidence is under
+`artifacts/backstage-first-open/raster-optimization/`.
