@@ -181,6 +181,10 @@ internal sealed class RibbonMotionScene : IDisposable
         var headerTracks = to.HeaderTracksFrom(from);
         var messageTracks = to.MessageTracksFrom(from); bool messages = messageTracks.Length > 0;
         bool minimize = from.Minimized != to.Minimized;
+        // The first cover renders the departure against itself, before any
+        // message tracks exist. Use the same body clip as the moving frames.
+        bool keepGroupRims = from.Body == to.Body && (messages || ReferenceEquals(from, to)) &&
+            ribbon.Theme.BodyAppearance?.GroupPanel is { HasOverrides: true };
         // A connected selected header is a committed selection marker. Keep
         // ordinary selection changes immediate while retaining content motion
         // and the separate animation policy for newly arriving headers.
@@ -250,7 +254,23 @@ internal sealed class RibbonMotionScene : IDisposable
             var interior = Rectangle.Inflate(messageFrame, -1, -1);
             foreach (var track in messageTracks)
             {
-                var row = Interpolate(track.From, track.To); var clip = Rectangle.Intersect(interior, row);
+                var row = Interpolate(track.From, track.To);
+                var visibleRow = Rectangle.Intersect(messageFrame, row);
+                if (visibleRow.Width <= 0 || visibleRow.Height <= 0) continue;
+                if (context.Theme.MessageAppearance?.BackgroundPerRow == true)
+                {
+                    var rowState = graphics.Save();
+                    try
+                    {
+                        graphics.SetClip(visibleRow, CombineMode.Intersect);
+                        ribbon.Painter.PaintMessageRowBackground(context with
+                        {
+                            Bounds = row with { Size = track.Row.Bounds.Size }, BackgroundBounds = messageFrame, IsTopEdgeConnected = connected
+                        });
+                    }
+                    finally { graphics.Restore(rowState); }
+                }
+                var clip = Rectangle.Intersect(interior, visibleRow);
                 if (clip.Width <= 0 || clip.Height <= 0) continue;
                 var crop = track.Row.Content; if (crop.Width <= 0 || crop.Height <= 0) continue;
                 double opacity = track.Arriving ? p : track.Leaving ? 1 - p : 1; alpha.SetColorMatrix(new ColorMatrix { Matrix33 = (float)opacity }); var saved = graphics.Save();
@@ -365,7 +385,13 @@ internal sealed class RibbonMotionScene : IDisposable
             }
             else if (!slideTab && !scene.Body.IsEmpty && !other.Body.IsEmpty)
             {
-                int inset = RibbonLayoutEngine.Scale(4, scene.Dpi); var crop = Rectangle.Inflate(scene.Body, -inset, -inset);
+                // Message-only motion keeps the measured groups stationary.
+                // Leave the outer body stroke to the animated frame but retain
+                // group borders right up to the inside of that stroke.
+                int inset = keepGroupRims
+                    ? RibbonBodyFrameMetrics.Width(context.Theme.BodyAppearance?.BorderWidth, scene.Dpi)
+                    : RibbonLayoutEngine.Scale(4, scene.Dpi);
+                var crop = Rectangle.Inflate(scene.Body, -inset, -inset);
                 var position = Interpolate(from.Body, to.Body); position.Inflate(-inset, -inset); Segment(crop, position, position);
             }
             if (!messages && !scene.Messages.IsEmpty && !other.Messages.IsEmpty) Segment(scene.Messages, Interpolate(from.Messages, to.Messages));

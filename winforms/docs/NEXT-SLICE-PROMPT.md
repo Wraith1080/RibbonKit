@@ -1,11 +1,11 @@
-# Continue native Office 2007 after the framed Backstage addition
+# Continue native Office 2007 after G7 verification
 
 Workspace:
 `C:\Users\LENOVO\Claude\Projects\Professional Ribbon Custom Control for WPF`
 
 Updated **2026-11-27**. Last verified checkout was `codex/Ribbonkit-Winform` at
-`bb8cea1` (`2007 Backstage Paint Optimization`). The frame corner correction
-and document context bar are implemented in the working tree. Start with
+`137f7bf` (`Office 2007 backstage layout improvenents`). The Backstage frame
+corner correction and document context bar are committed at that revision. Start with
 `git status --short`, verify the live branch/HEAD, and preserve user edits and
 commits. Do not stage, commit, push, publish or change branches unless requested.
 
@@ -38,7 +38,7 @@ user acceptance separately from automated, native-print and sampled evidence.
   action outlines are one device pixel; explicit logical widths and focus cues win.
 
 The Designer Sample was refreshed **in place**, normal Debug/default output,
-with package `0.1.0-designer.local20261127T101508002Z`; authored Forms/resources
+with package `0.1.0-designer.local20261127T150913815Z`. Authored Forms/resources
 were preserved. Select **View > Themes > Office 2007 Blue**, then the existing
 Options/customization commands. ScreenTips retain their near-white role and native
 text editor wells stay white; list/tree/icon wells use the reference gradient.
@@ -49,18 +49,22 @@ and both actual samples. Use the G6 record for final log paths, commands, native
 background checks and limits; keep earlier attempts. This is focused evidence,
 not a full-suite or physical-input result.
 
-**G6 is wrapped up; the user paused G7 for a separate Backstage addition.** Read
-the [Backstage record](OFFICE2007-BLUE-PLAN.md#framed-backstage-workspace-before-g7--2026-11-21)
-before continuing. The accepted proposal uses one frame around both panes, a
-single divider, blue return header and equal row/separator padding. The requested
-side clearance matches the top: **4 logical pixels**, with an 8-pixel frame gutter.
-G7 has not started. After continuation is authorized,
-G7 is the composed normal-theme check across both existing samples and an
-independent consumer: Classic/Simplified, Compact/Touch, states, native editors,
-File routes and resize/maximize/restore. Reuse passed scopes; add checks only for
-new dependencies or concrete gaps. G8 is a separate palette on the existing
-Aero frame, after normal-theme acceptance; theme selection must not enable Aero
-or overwrite a host's File route/material preference.
+**The user confirmed the G7 message-motion fix. Options placement and first reveal await live retest.**
+The [Options follow-up](OFFICE2007-BLUE-PLAN.md#options-first-paint-follow-up---2026-11-27)
+places the final dialog during Load, holds the first reveal for gradient bodies,
+and restores the startup wait cursor after painting and before raising `Shown`.
+Native child composition begins on the first visible page switch. The focused
+Release run passes 62 cases, including first placement and paint in Office 2007
+and Office 2024 and early cleanup. The
+[composed G7 record](OFFICE2007-BLUE-PLAN.md#g7-composed-normal-theme-review---2026-11-27)
+retains the prior coverage across both samples and an independent package
+consumer. Record live acceptance in the ledger. G8 follows that acceptance and
+supplies a separate palette on the shared Aero frame. Theme selection must preserve
+the host's frame, File route and material.
+
+The [pre-G7 Backstage record](OFFICE2007-BLUE-PLAN.md#framed-backstage-workspace-before-g7--2026-11-21)
+covers the shared two-pane frame, divider, blue header and equal row/separator
+padding. Preserve the **4 logical pixels** of clearance and 8-pixel frame gutter.
 
 ## Latest G6 command and Simplified correction
 
@@ -83,9 +87,8 @@ The latest selected run passes **55/55**, including nine new cases at four DPIs.
 Independent package and both actual samples pass native caption and prior G6
 checks; 40 existing-family image pairs remain exact. Three old caption-backdrop
 assertions fail identically with the retained G5 runtime, separate from the earlier
-two checked-hover split limits. Preserve their logs and the clean selected runs;
-do not claim full-suite success. Current user acceptance belongs in the ledger. G7 remains the
-next composed review slice, and G8 Aero remains separate.
+two checked-hover split limits. Preserve their logs and the clean selected runs.
+Current user acceptance belongs in the ledger.
 
 ## Framed Backstage addition
 
@@ -104,8 +107,7 @@ scopes each at 120 DPI, and **32 byte-exact** G6/current old-family image pairs 
 Use `*-delivery` logs and corrected visible-HWND native prints. `public-final/`
 whole-Form DrawToBitmap images are explicitly rejected. No full-suite, actual VS,
 physical-input/IME, mixed-monitor or new motion/material acceptance is claimed.
-Current design approval and pending runtime review belong in the ledger. G7
-remains paused; no Aero palette or accepted Backstage investigation was reopened.
+The ledger records the design approval and later runtime review.
 
 ## Latest Backstage paint correction
 
@@ -119,8 +121,7 @@ The five reproduced failures and earlier attempts are retained. Final focused
 evidence is **152/152**, including four new None/Mica x Subtle/Expressive animation
 cases; independent package and both samples pass Orb return and prior contracts,
 with 32 byte-exact old-family image pairs. Use `artifacts/office2007-backstage-paint/`
-for that correction's evidence. Human follow-up animation review remains pending in the
-ledger, and G7 stays paused. No new Zoom/desktop-recording investigation was run.
+for that correction's evidence. The ledger records the subsequent animation review.
 
 ## Latest Backstage accent, Orb KeyTips and caption join
 
@@ -143,7 +144,7 @@ Use `*-delivery` logs/directories and the final in-place package identity above.
 The background native verifier uses the public control's PreProcessMessage route;
 the global shortcut filter correctly rejects an unfocused host. Physical Alt/F10,
 actual VS, mixed-monitor and live motion/appearance review remain separate.
-Current user review belongs in the ledger. **G7 remains paused.**
+Current user review belongs in the ledger.
 
 ## Stationary Orb and message panel foundation
 
@@ -170,8 +171,7 @@ selection for motion/message dependencies, not a cumulative count with the prior
 Independent package and both actual sample paths pass four native scopes each at
 120 DPI, including message ramps/action/dismissal, and 32 old-family combined
 Backstage/message paint sheets remain byte-exact against the pre-follow-up package.
-Supplied video frame sheets and native message prints are inspected evidence, not a new
-desktop recording or live acceptance. G7 remains paused pending continuation.
+That record includes sampled frames from the user-supplied video and native message prints.
 
 ## Orb flicker correction
 
@@ -184,8 +184,8 @@ and positioning. Renderer/icon callbacks still run, changed pixels update the
 same HWND, and reentrant cancellation cannot leave an orphan plane. No new public
 API or message-panel change. Latest **94/94** focused cases pass, including six
 new handoff/publication/cancellation cases. Use `artifacts/office2007-orb-flicker/`
-for current package/sample evidence and fixture limits. Live flicker acceptance
-remains pending; G7 stays paused.
+for package/sample evidence and fixture limits. The user confirmed the Orb flicker
+fix in live review on 2026-11-27.
 Independent package and both actual sample paths pass their four retained native
 scopes plus opening/closing Orb timer checks under hidden owners; all 32 old-family
 Backstage/message paint pairs remain byte-exact against the pre-flicker package.
@@ -205,7 +205,7 @@ Bindable Backstage document name and status populate the header. Clearing both
 uses the compact File fallback. DPI-scaled measurement reserves the Orb, status
 yields at narrow widths, and the Orb shows its return ScreenTip. Focused
 evidence passes 91 cases. Both samples and the independent consumer pass at
-120 DPI. G7 remains the next slice.
+120 DPI. The composed G7 run above verifies those consumers again.
 
 ## Preserve accepted work and verification boundaries
 

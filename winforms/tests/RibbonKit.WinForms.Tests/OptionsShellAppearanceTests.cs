@@ -1,5 +1,6 @@
 using System.Drawing.Imaging;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using RibbonKit.WinForms.Layout;
 using Xunit;
@@ -74,6 +75,198 @@ public sealed class OptionsShellAppearanceTests
     });
     private static bool HasColor(Bitmap image, Color color) => Enumerable.Range(0, image.Height).Any(y => Enumerable.Range(0, image.Width).Any(x => image.GetPixel(x, y).ToArgb() == color.ToArgb()));
     private static bool AllWhite(Bitmap image) => !Enumerable.Range(0, image.Height).Any(y => Enumerable.Range(0, image.Width).Any(x => image.GetPixel(x, y).ToArgb() != Color.White.ToArgb()));
+
+    [Theory]
+    [InlineData(RibbonLayoutMode.Classic, RibbonDensity.Compact)]
+    [InlineData(RibbonLayoutMode.Simplified, RibbonDensity.Touch)]
+    public void Customization_navigation_sets_heading_and_viewport_before_show_and_keeps_native_drafts(RibbonLayoutMode mode, RibbonDensity density) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { Theme = RibbonThemes.Office2007Blue, LayoutMode = mode, Density = density };
+        var tab = new RibbonTab { Id = "Home", Text = "Home" };
+        var group = new RibbonGroup { Id = "Editing", Text = "Editing" };
+        group.Items.Add(new RibbonButtonItem { Id = "Copy", Text = "Copy" });
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+        using var dialog = new RibbonQuickAccessCustomizationForm(ribbon, "options-switch")
+        { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000) };
+        var toolbar = dialog.SelectedPage!;
+        var customize = dialog.Pages.Single(p => p != toolbar);
+        dialog.Show();
+        Application.DoEvents();
+        var viewport = Assert.IsAssignableFrom<ScrollableControl>(toolbar.Parent);
+        var body = viewport.Parent!;
+        var heading = body.Controls.OfType<Label>().Single();
+        Assert.Equal(0, GetWindowLong(body.Handle, -20) & 0x02000000);
+        Assert.Equal(0, GetWindowLong(dialog.Handle, -20) & 0x02000000);
+        nint bodyHandle = body.Handle;
+        var nav = Descendants(dialog).OfType<ListBox>().Single(c => c.Name == "OptionsNavigation");
+        foreach (var page in new[] { customize, toolbar })
+        {
+            int shows = 0;
+            EventHandler onShow = (_, _) =>
+            {
+                if (!page.Visible) return;
+                shows++;
+                Assert.Equal(page.Text, heading.Text);
+                Assert.Equal(page.MinimumSize, viewport.AutoScrollMinSize);
+                Assert.True(page.Width >= viewport.ClientSize.Width && page.Height >= viewport.ClientSize.Height);
+            };
+            page.VisibleChanged += onShow;
+            nav.SelectedItem = dialog.Pages.Single(p => p != page);
+            nav.SelectedItem = page;
+            Assert.Equal(1, shows);
+            page.VisibleChanged -= onShow;
+        }
+        Assert.Equal(bodyHandle, body.Handle);
+        Assert.NotEqual(0, GetWindowLong(body.Handle, -20) & 0x02000000);
+        var search = Descendants(toolbar).OfType<TextBox>().Single(c => c.Name == "CommandSearch");
+        var commands = Descendants(toolbar).OfType<ListBox>().Single(c => c.Name == "AvailableCommands");
+        search.Text = "Copy";
+        search.Select(1, 2);
+        nint searchHandle = search.Handle, commandsHandle = commands.Handle;
+        var entry = Assert.Single(commands.Items.Cast<object>());
+        var session = dialog.Editor.Session;
+        nav.SelectedItem = customize;
+        nav.SelectedItem = toolbar;
+        Application.DoEvents();
+        Assert.Equal(searchHandle, search.Handle);
+        Assert.Equal(commandsHandle, commands.Handle);
+        Assert.Equal("Copy", search.Text);
+        Assert.Equal((1, 2), (search.SelectionStart, search.SelectionLength));
+        Assert.Same(entry, Assert.Single(commands.Items.Cast<object>()));
+        Assert.Same(session, dialog.Editor.Session);
+    });
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, true)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, false)]
+    public void Initial_options_show_flushes_the_native_footer_alongside_the_selected_page(RibbonBuiltInTheme theme, bool modal) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { BuiltInTheme = theme };
+        var tab = new RibbonTab { Id = "Home", Text = "Home" };
+        var group = new RibbonGroup { Id = "Clipboard", Text = "Clipboard" };
+        for (int i = 0; i < 24; i++) group.Items.Add(new RibbonButtonItem { Id = $"Command{i}", Text = $"Command {i}" });
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+        var work = Screen.PrimaryScreen!.WorkingArea;
+        using var owner = new Form { StartPosition = FormStartPosition.Manual, Bounds = Rectangle.Inflate(work, -80, -65), Opacity = 0 };
+        using var dialog = new RibbonQuickAccessCustomizationForm(ribbon, "options-startup") { Opacity = 0 };
+        owner.Show();
+        var first = dialog.Pages.Single(p => p.Name == "CustomizeRibbonOptionsPage");
+        int loadCloak = -1;
+        Rectangle? firstVisibleBounds = null;
+        dialog.VisibleChanged += (_, _) => { if (dialog.Visible) firstVisibleBounds ??= dialog.Bounds; };
+        dialog.Load += (_, _) =>
+        {
+            Assert.Equal(Cursors.WaitCursor.Handle, Cursor.Current?.Handle);
+            loadCloak = CloakFlags(dialog.Handle);
+            dialog.SelectedPage = first;
+        };
+        var buttons = Descendants(dialog).OfType<Button>().Where(c => c.Name is "AcceptCustomization" or "CancelCustomization" or "ApplyCustomization").ToArray();
+        Assert.Equal(3, buttons.Length);
+        using var ok = new PaintProbe(buttons.Single(b => b.Name == "AcceptCustomization"));
+        using var cancel = new PaintProbe(buttons.Single(b => b.Name == "CancelCustomization"));
+        using var apply = new PaintProbe(buttons.Single(b => b.Name == "ApplyCustomization"));
+        bool shown = false;
+        dialog.Shown += (_, _) =>
+        {
+            shown = true;
+            try
+            {
+                Assert.Equal(Cursors.Hand.Handle, Cursor.Current?.Handle);
+                Assert.Same(first, dialog.SelectedPage);
+                Assert.True(first.Visible);
+                var commands = Descendants(first).OfType<ListBox>().Single(c => c.Name == "RibbonAvailableCommands");
+                Assert.True(commands.IsHandleCreated && commands.Items.Count == 24);
+                Assert.All(buttons, b => Assert.True(b.Visible && b.IsHandleCreated && !b.Bounds.IsEmpty));
+                Assert.All(new[] { ok, cancel, apply }, probe => Assert.True(probe.Paints > 0,
+                    $"{probe.Control.Name} must finish WM_PAINT before Shown"));
+                int expectedCloak = theme == RibbonBuiltInTheme.Office2007Blue ? 1 : 0;
+                Assert.Equal(expectedCloak, loadCloak);
+                Assert.Equal(0, CloakFlags(dialog.Handle));
+                var centered = new Rectangle(owner.Left + (owner.Width - dialog.Width) / 2, owner.Top + (owner.Height - dialog.Height) / 2, dialog.Width, dialog.Height);
+                var expected = RibbonQuickAccessEditorMetrics.ClampWindow(centered, work, dialog.DeviceDpi);
+                Assert.InRange(Math.Abs(expected.Left - dialog.Left), 0, 1);
+                Assert.InRange(Math.Abs(expected.Top - dialog.Top), 0, 1);
+                Assert.Equal(dialog.Bounds, firstVisibleBounds);
+                Assert.All(new[] { ok, cancel, apply }, probe =>
+                {
+                    Assert.Equal(dialog.Bounds, probe.FirstPaintWindowBounds);
+                    Assert.Equal(expectedCloak, probe.FirstPaintCloak);
+                });
+                Assert.Equal(0, GetWindowLong(first.Parent!.Parent!.Handle, -20) & 0x02000000);
+            }
+            finally { dialog.Close(); }
+        };
+        var original = Cursor.Current;
+        try
+        {
+            Cursor.Current = Cursors.Hand;
+            if (modal) dialog.ShowDialog(owner);
+            else { dialog.Show(owner); Application.DoEvents(); }
+        }
+        finally { Cursor.Current = original; }
+        Assert.True(shown);
+    });
+
+    [Fact]
+    public void Options_restores_the_cursor_when_hidden_before_shown() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2007Blue };
+        using var dialog = new RibbonOptionsDialog(ribbon)
+        { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), Opacity = 0 };
+        bool shown = false;
+        dialog.Load += (_, _) => Assert.Equal(Cursors.WaitCursor.Handle, Cursor.Current?.Handle);
+        dialog.Shown += (_, _) => shown = true;
+        var original = Cursor.Current;
+        try
+        {
+            Cursor.Current = Cursors.Hand;
+            dialog.Show();
+            Assert.False(shown);
+            Assert.Equal(1, CloakFlags(dialog.Handle));
+            dialog.Hide();
+            Assert.False(dialog.Visible);
+            Assert.Equal(0, CloakFlags(dialog.Handle));
+            Assert.Equal(Cursors.Hand.Handle, Cursor.Current?.Handle);
+        }
+        finally { Cursor.Current = original; }
+    });
+
+    private sealed class PaintProbe : NativeWindow, IDisposable
+    {
+        internal Control Control { get; }
+        internal int Paints { get; private set; }
+        internal Rectangle FirstPaintWindowBounds { get; private set; }
+        internal int FirstPaintCloak { get; private set; }
+        internal PaintProbe(Control control)
+        {
+            Control = control;
+            control.HandleCreated += Attach;
+            if (control.IsHandleCreated) Attach(control, EventArgs.Empty);
+        }
+        private void Attach(object? sender, EventArgs e) => AssignHandle(Control.Handle);
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0xF && Paints == 0 && Control.FindForm() is { } form)
+            {
+                FirstPaintWindowBounds = form.Bounds;
+                FirstPaintCloak = CloakFlags(form.Handle);
+            }
+            base.WndProc(ref m);
+            if (m.Msg == 0xF) Paints++;
+        }
+        public void Dispose() { Control.HandleCreated -= Attach; ReleaseHandle(); }
+    }
+
+    private static int CloakFlags(nint window) => DwmGetWindowAttribute(window, 14, out int flags, sizeof(int)) >= 0 ? flags : -1;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(nint window, int attribute, out int flags, int size);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
     [Fact]
     public void Default_native_button_states_images_heading_fonts_and_geometry_match_saved_results() => FoundationTests.Sta(() =>
     {

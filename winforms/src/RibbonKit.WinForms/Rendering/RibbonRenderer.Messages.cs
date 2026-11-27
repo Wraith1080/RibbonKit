@@ -23,26 +23,29 @@ public partial class RibbonRenderer
         if (!context.IsBottomEdgeConnected && stroke > 0) context.Graphics.FillRectangle(border, context.Bounds.Left, context.Bounds.Bottom - stroke, context.Bounds.Width, stroke);
     }
     private static int MessageCornerRadius(RibbonPaintContext c, int fallback) => c.Theme.MessageAppearance?.CornerRadius is { } n ? RibbonLayoutEngine.Scale(n, c.DeviceDpi) : fallback;
+    internal void PaintMessageRowBackground(RibbonPaintContext context)
+    {
+        if (context.Theme.MessageAppearance?.BackgroundPerRow != true) return;
+        int stroke = RibbonBodyFrameMetrics.MessageBorderWidth(context);
+        context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
+        var frame = context.BackgroundBounds.IsEmpty ? context.Bounds : context.BackgroundBounds;
+        if (JoinMessageBarToBody && context.IsTopEdgeConnected) { frame.Y -= stroke; frame.Height += stroke; }
+        int radius = MessageCornerRadius(context, GetBodyCornerRadius(context.Theme, context.DeviceDpi));
+        if (!context.Theme.MessageSideBordersVisible)
+            context.Graphics.SetClip(Rectangle.FromLTRB(frame.Left, frame.Top + (!context.IsTopEdgeConnected ? stroke : 0), frame.Right, Math.Max(frame.Top, frame.Bottom - stroke)), CombineMode.Intersect);
+        // The stack owns the rim. Sample the full row even if a moving
+        // clip currently reveals only its top portion.
+        _rounded.Draw(context.Graphics, frame, radius, context.Theme.MessageBackground, Color.Transparent,
+            context.Theme.MessageSideBordersVisible ? stroke : 0, context.IsTopEdgeConnected, false, context.Bounds);
+    }
     /// <summary>Paints a message's library-measured title/body/icon slots and optional row separator. Action and close targets have separate callbacks.</summary>
     public virtual void DrawMessage(RibbonPaintContext context, RibbonMessage message, Rectangle titleBounds, Rectangle textBounds, Rectangle iconBounds, bool first)
     {
         var saved = context.Graphics.Save();
         try
         {
+            PaintMessageRowBackground(context);
             int stroke = RibbonBodyFrameMetrics.MessageBorderWidth(context);
-            if (context.Theme.MessageAppearance?.BackgroundPerRow == true)
-            {
-                context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
-                var frame = context.BackgroundBounds.IsEmpty ? context.Bounds : context.BackgroundBounds;
-                if (JoinMessageBarToBody && context.IsTopEdgeConnected) { frame.Y -= stroke; frame.Height += stroke; }
-                int radius = MessageCornerRadius(context, GetBodyCornerRadius(context.Theme, context.DeviceDpi));
-                if (!context.Theme.MessageSideBordersVisible)
-                    context.Graphics.SetClip(Rectangle.FromLTRB(frame.Left, frame.Top + (!context.IsTopEdgeConnected ? stroke : 0), frame.Right, Math.Max(frame.Top, frame.Bottom - stroke)), CombineMode.Intersect);
-                // The frame owns its rim. Fill once inside that rim, sampling
-                // this row while retaining the stack's exposed corner coverage.
-                _rounded.Draw(context.Graphics, frame, radius, context.Theme.MessageBackground, Color.Transparent,
-                    context.Theme.MessageSideBordersVisible ? stroke : 0, context.IsTopEdgeConnected, false, context.Bounds);
-            }
             int inset = context.Theme.MessageSideBordersVisible ? Math.Min(stroke, Math.Max(0, context.Bounds.Width / 2)) : 0;
             context.Graphics.SetClip(new Rectangle(context.Bounds.Left + inset, context.Bounds.Top, Math.Max(0, context.Bounds.Width - 2 * inset), Math.Max(0, context.Bounds.Height - stroke)), CombineMode.Intersect);
             if (!first)

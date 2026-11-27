@@ -1,6 +1,6 @@
 # Native Office 2007 Blue appearance contract
 
-**2026-11-21 - G6 complete; the pre-G7 follow-up keeps the Orb stationary through Backstage motion and adds the reference message panel.**
+**2026-11-27 - The user confirmed the message-motion fix. The shared Options startup correction awaits live retest.**
 G1 remains the appearance reference. G2's additive APIs and focused evidence are
 [recorded below](#g2-shared-paint-foundations--2026-11-20). No Office 2007
 runtime preset or sample tile is delivered by G2.
@@ -17,7 +17,7 @@ replaces the initial flat backing with the WPF reference ramp, including native 
 The [caption hover-outline completion](#g6-caption-hover-outlines-and-slice-completion--2026-11-21)
 finishes the requested G6 corrections. Live review remains separate from recorded checks.
 The [framed Backstage addition](#framed-backstage-workspace-before-g7--2026-11-21)
-implements the subsequent design proposal while G7 remains paused.
+implements the subsequent design proposal approved before G7.
 The [animated-paint correction](#orb-only-return-and-animated-paint-correction--2026-11-21)
 supersedes the initial separate return button and fixes the retained header paint.
 The [accent, KeyTip and caption-join follow-up](#backstage-accent-orb-keytips-and-a-joined-standard-caption--2026-11-21)
@@ -27,6 +27,8 @@ addresses the user's subsequent opening/closing clips and WPF message reference.
 The [Orb flicker correction](#orb-layer-handoff-and-flicker-correction--2026-11-21)
 then fixes publication order and repeated native updates during those transitions.
 Current family acceptance and continuation authorization remain in the themes ledger.
+The [G7 review record](#g7-composed-normal-theme-review---2026-11-27) covers both
+samples and an independent package consumer.
 
 ## Reference and boundary
 
@@ -221,9 +223,9 @@ this document does not introduce runtime APIs.
 | G3 - application button and menu composition | **Implemented.** Shared shape/override, Orb geometry/glyph, caption hit testing, QAT reservation and native Orb/menu cutouts/anchor. Independent keyboard/UIA/native-content evidence below; no family tile yet. |
 | G4 - normal Blue preset and ribbon | **Implemented.** Family identity, opaque palette, connected tabs, groups, rectangular override and Orb states; exposed in both permanent View galleries. Current review and continuation authorization are in the themes ledger. |
 | G5 - Application Menu palette | **Implemented.** Frame/top/footer bands and gold/split feedback on the G3 composition. Current menu review and continuation authorization are in the themes ledger; focused native-content and caption-clearance evidence is below. |
-| G6 - Options and companion surfaces | **Implementation complete.** Options/customization, editor, gallery, menu and tip roles; full-surface valley backgrounds, thin dialog action outlines, split/QAT/overflow feedback, Simplified separators and hover-only caption rims. Focused evidence and known baseline limits below. Current user review belongs in the ledger; G7 has not started. |
+| G6 - Options and companion surfaces | **Complete at the user's reviewed scope.** Options/customization, editor, gallery, menu and tip roles, full-surface valley backgrounds, thin dialog action outlines, split/QAT/overflow feedback, Simplified separators and hover-only caption rims. Focused evidence and known baseline limits are recorded below. |
 | Backstage addition before G7 | **Implemented separately.** Creased return header and one framed navigation/page workspace, a single divider, gold navigation and equal 4-pixel top/side row and separator clearance. Existing native pages and File routing remain. Focused evidence below; runtime appearance review is separate. |
-| G7 - composed normal-theme review | Refresh the existing Designer Sample in place and verify both samples plus a consumer without sample resources. Human review covers Classic/Simplified, density, state feedback, File routes and resize/maximize/restore. |
+| G7 - composed normal-theme review | **Composed verification complete. Options startup awaits live retest.** The user confirmed the message-motion correction. The refreshed Designer Sample, Showcase and independent package consumer pass the composed 120 DPI checks. See the G7 record and its follow-up. |
 | G8 - separate Aero palette and review | After normal acceptance, supply the 2007 palette and edge width to the shared frame. Review restored edges, edge resizing, maximize/restore, Solid/material choices and Backstage with background load. |
 
 For each later slice, use normal Debug review outputs and only affected focused
@@ -1390,4 +1392,144 @@ compact fallback. Mixed-monitor and physical-input review are pending.
 
 Normal Debug and Release builds passed. The refreshed Designer Sample uses
 `0.1.0-designer.local20261127T101508002Z`. The pre-G7 frame corner correction
-is retained in the same working tree.
+and document context bar are committed at `137f7bf`.
+
+## G7 composed normal-theme review - 2026-11-27
+
+The user authorized G7 at `137f7bf` on `codex/Ribbonkit-Winform`. The
+Designer Sample was refreshed in place in Debug with
+`0.1.0-designer.local20261127T102311153Z`. Its runtime DLL matches the previous
+document-header package byte for byte. G7 changes the checks and review record.
+
+- In both authored samples and the independent package-only consumer, the shell
+  checks pass 12 native scopes at 120 DPI. They cover Classic/Simplified,
+  Compact/Touch, all QAT placements, Orb/rectangular Reset and both File routes.
+  The samples also pass preset selection, accent/caption Reset and preference
+  retention. Showcase passes startup persistence. The independent consumer
+  retains its ribbon editor handle, value and selection across preset changes.
+- The shared shell verifier now drives narrow/wide resize and native
+  maximize/restore of the standard frame in Classic Compact and Simplified Touch.
+  Both File routes work while maximized. Backstage covers the measured client
+  area and keeps its native page and editor handles, text and selection. The
+  test sets outer bounds to exercise Windows placement and verifies the restored
+  outer and client sizes. The host stays invisible during these transitions.
+- All three consumers also pass eight Application Menu scopes, four Options
+  scopes and four Backstage scopes each at 120 DPI. The companion checks cover
+  popup gradients, caption, split/QAT/overflow feedback and native Options
+  controls. Backstage checks cover the Orb timer and KeyTips, the accent header
+  and native page retention. Four-DPI painter evidence and the earlier 91-case
+  focused Release run for the same document-header revision remain available.
+
+Evidence is under `artifacts/office2007-g7/`. `designer-refresh.log` and both
+`*-build-final.log` files record clean Debug builds. `public-final/` contains the
+package-only checks and `samples-final/` contains both authored sample runs.
+`public-shell-release.log` records the clean Release build and shell-only rerun.
+Earlier offscreen attempts that lost popup visibility or Backstage F10 routing
+are retained in `sample-companion/`. The final serialized runs pass those checks.
+Sampled native prints cover the restored Classic Compact and Simplified Touch
+shells, Options, Application Menu and the Backstage document context. Use the
+sample EXE checks `--verify-office2007-shell`,
+`--verify-office2007-menu`, `--verify-office2007-companions` and
+`--verify-office2007-backstage`, each with a fresh evidence directory. To repeat the
+public-only checks from `winforms/`, run:
+
+```powershell
+./eng/Test-Office2007Shell.ps1 -Configuration Debug -Composed
+```
+
+For live review, select **View > Themes > Office 2007 Blue** in the normal frame.
+Switch layouts and densities, check tab/command/QAT/overflow and caption feedback,
+and open an ordinary popup and Options. Use both File routes, then resize,
+maximize and restore with Backstage open. Record the user's result in the
+themes ledger. Actual VS interaction, physical input/IME, mixed-monitor DPI and
+live appearance remain pending. G8 is the separate Aero palette slice.
+
+## G7 message motion and Options page switching - 2026-11-27
+
+The user reported that the rest of the composed theme worked well and supplied
+clips of message motion and the Options page switch. The following corrections
+apply in the shared WinForms library:
+
+- The moving message panel paints its gold row backgrounds over the full
+  natural row height and clips visibility through the moving frame. The
+  stationary ribbon groups retain their rims. The first native animation
+  frame compares the departure scene to itself, before there are message
+  tracks. It now uses the same body clip as the following moving frames.
+- Options lays out the heading and page bounds before showing the selected
+  native controls. The content pane composes its child HWNDs together, including
+  list and tree paints. Returning to a page retains its handles, search text,
+  selection and draft. The navigation rail and footer retain their paint paths.
+
+The new handoff test reproduces the remaining group-rim flash against the
+initial correction in both Compact and Touch. It samples all four sides of
+three group rims on the actual animation plane before Add and Close publish
+their committed frames, throughout timer playback and after native repaint.
+Test logs and samples are in `artifacts/office2007-g7/review-fixes/`.
+The focused message-motion Release run passes **82/82**, including the first native
+message frame, sampled intermediate frames, endpoint repaint and Options
+navigation. One older customization popup-focus assertion failed on the
+prior G7 package and the initial corrected runtime. Its reproduction is
+retained separately from the focused run.
+
+The Options checks passed in Showcase and an independent package consumer at
+120 DPI. The Designer test host still referenced an earlier package at that
+point. All 40 pre-correction and corrected default
+companion/button image pairs matched. The message-motion Designer Sample refresh used
+`0.1.0-designer.local20261127T143810242Z` in the normal Debug configuration.
+The user confirmed that adding and closing messages now works. The Options
+startup follow-up below records the remaining live review.
+
+### Options first paint follow-up - 2026-11-27
+
+The user confirmed the message-motion correction and reported late startup
+paint in Options across themes. The recording shows the loaded page above
+blank footer buttons that fill in one at a time. The prior package also reaches
+`Shown` before any of the three footer buttons receives `WM_PAINT` in the
+Office 2007 modal and Office 2024 modeless probes.
+
+The shared dialog now settles its initial metrics before refreshing page layout
+and synchronously completes pending client paints at `Shown`. Native child
+composition starts with the first visible page switch. The initial paint uses
+normal WinForms drawing. Subsequent switches compose the existing content pane
+and retain its HWND, list selection and draft. Live timing on the user's desktop
+remains the acceptance check.
+
+The focused Release run passes **55/55**. Evidence is under
+`artifacts/office2007-g7/review-fixes/options-startup/`, including `prior-startup.log`
+and `focused-final.log`. The normal Debug Designer Sample was refreshed in place
+with `0.1.0-designer.local20261127T144739733Z`. Both sample paths and the
+independent package consumer pass all four native Options scopes at 120 DPI.
+The Designer check host was restored against the refreshed package and its
+runtime hash matches the editable sample. All 40 comparison images match the
+previous package byte for byte.
+
+Options now shows the Windows wait cursor during its first-show preparation
+and restores the previous cursor before raising `Shown`, after the pending
+paints complete. The cursor is also released if startup ends early. The focused
+Release selection passes **56/56**, covering modal and modeless first paint and
+hiding before `Shown`. The Debug sample refresh uses
+`0.1.0-designer.local20261127T145553778Z`.
+
+#### Final placement and first reveal
+
+The next live recording shows Customize Ribbon and Quick Access Toolbar briefly
+appearing at an offset, then moving while their controls paint. Centering and
+working-area clamping now run during Load after final measurement. The startup
+probe reproduced the position change on the prior package, even in the faster
+Office 2024 path.
+
+For dialogs with a gradient body, including Office 2007 Blue, DWM keeps the
+window out of view while its normal HWNDs paint at the final size. Options
+publishes the window after the client and native child paints complete, then
+restores the wait cursor and raises `Shown`. Ordinary solid-body themes keep
+their native first show. Hiding early releases both the DWM state and cursor.
+
+The focused Release run passed **62/62**. Both startup paths use their final
+bounds for the first visible window state and native footer paint. Office 2007
+verifies DWM concealment during Load and first paint, release before `Shown`
+and cleanup on early Hide. Evidence is recorded under
+`artifacts/office2007-g7/review-fixes/options-first-reveal/`. Live desktop and
+mixed-monitor review remain pending. The normal Debug Designer Sample was
+refreshed in place with `0.1.0-designer.local20261127T150913815Z`. Showcase and
+the refreshed Designer Sample check host pass their native Options scopes at
+120 DPI on the corrected runtime.

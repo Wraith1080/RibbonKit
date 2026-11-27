@@ -118,6 +118,155 @@ public sealed class MessageMotionTests
         Assert.Throws<InvalidOperationException>(row.Dismiss); Assert.False(row.IsOpen); Assert.False(ribbon.IsAnimating); Assert.False(RibbonDrawingHold.HasOpacity(ribbon.Handle)); Assert.Single(ribbon.MessageBar.Items);
     });
 
+    [Theory]
+    [InlineData(RibbonDensity.Compact)]
+    [InlineData(RibbonDensity.Touch)]
+    public void Office2007_message_motion_keeps_gold_row_canvases_and_stationary_group_rims(RibbonDensity density) => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture(true);
+        var ribbon = f.Ribbon;
+        ribbon.Theme = RibbonThemes.Office2007Blue;
+        ribbon.Density = density;
+        ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
+        using var empty = new RibbonMotionScene(ribbon);
+        var slot = Assert.Single(ribbon.Snapshot.Groups);
+        using var endpointGraphics = Graphics.FromImage(empty.Image);
+        var group = RibbonGroupPanelMetrics.Resolve(new(endpointGraphics, slot.Bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi)
+        { GroupFrameBounds = slot.Frame }, slot.Collapsed).Panel;
+        Assert.Equal(ribbon.Theme.BodyAppearance!.GroupPanel!.BorderColor.ToArgb(), empty.Image.GetPixel(group.Left + group.Width / 2, group.Top).ToArgb());
+        var first = Row("First", Color.Lime);
+        var second = Row("Second", Color.Magenta);
+        ribbon.MessageBar.Items.Add(first);
+        using var one = new RibbonMotionScene(ribbon);
+        ribbon.MessageBar.Items.Add(second);
+        using var both = new RibbonMotionScene(ribbon);
+        first.Dismiss();
+        using var survivor = new RibbonMotionScene(ribbon);
+        foreach (var (from, to) in new[] { (empty, one), (one, both), (both, survivor), (one, empty) })
+        foreach (double progress in new[] { .25, .5, .75 })
+        {
+            var canvas = Rectangle.Union(from.Bounds, to.Bounds);
+            using var frame = new Bitmap(canvas.Width, canvas.Height, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(frame);
+            using var alpha = new ImageAttributes();
+            RibbonMotionScene.Render(g, canvas, ribbon, from, to, progress, alpha);
+            Sample(group.Left + group.Width / 2, group.Top, empty.Image);
+            Sample(group.Left + group.Width / 2, group.Bottom - 1, empty.Image);
+            Sample(group.Left, group.Top + group.Height / 2, empty.Image);
+            double p = 1 - Math.Pow(1 - progress, 3);
+            var panel = RibbonMotionScene.Between(from.Messages.IsEmpty ? to.Messages with { Height = 0 } : from.Messages,
+                to.Messages.IsEmpty ? from.Messages with { Height = 0 } : to.Messages, p);
+            for (int y = panel.Top + 1; y < panel.Bottom - 1; y++)
+            {
+                // A moving seam is amber. All remaining pixels in this empty
+                // part of the rows come from the unchanged natural-height ramp.
+                var pixel = frame.GetPixel(panel.Width / 2 + panel.Left, y);
+                Assert.True(pixel.ToArgb() == ribbon.Theme.MessageBorder.ToArgb() || pixel.R == 255 && pixel.G >= 230 && pixel.B >= 160,
+                    $"Expected a gold row or amber seam at {y}, received {pixel}");
+            }
+            if (ReferenceEquals(from, one) && ReferenceEquals(to, both))
+            {
+                var secondRow = both.MessageRows[second].Bounds;
+                Sample(panel.Left + panel.Width / 2, secondRow.Top + 3, both.Image);
+            }
+
+            void Sample(int x, int y, Bitmap endpoint)
+            {
+                var expected = endpoint.GetPixel(x, y);
+                var actual = frame.GetPixel(x, y);
+                Assert.InRange(Math.Abs(actual.R - expected.R), 0, 1);
+                Assert.InRange(Math.Abs(actual.G - expected.G), 0, 1);
+                Assert.InRange(Math.Abs(actual.B - expected.B), 0, 1);
+            }
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonDensity.Compact, RibbonAnimationLevel.Subtle)]
+    [InlineData(RibbonDensity.Touch, RibbonAnimationLevel.Expressive)]
+    public void Office2007_live_message_cover_keeps_group_rims_before_the_change_and_through_release(RibbonDensity density, RibbonAnimationLevel level) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { Bounds = new(-16000, -16000, 900, 650), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+        using var ribbon = new RibbonControl { Theme = RibbonThemes.Office2007Blue, Density = density, QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon };
+        var tab = new RibbonTab { Text = "Home" };
+        var field = new RibbonTextBoxItem { Text = "Name", Value = "Native draft" };
+        foreach (string text in new[] { "Clipboard", "Editing", "Inputs" })
+        {
+            var group = new RibbonGroup { Text = text };
+            group.Items.Add(new RibbonButtonItem { Text = text });
+            if (text == "Inputs") group.Items.Add(field);
+            tab.Groups.Add(group);
+        }
+        ribbon.Tabs.Add(tab);
+        ribbon.QuickAccessItems.Add(new RibbonButtonItem { Text = "Save", Icon = new Icon(Color.Cyan) });
+        ribbon.QuickAccessVisible = true;
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        form.Show(); Application.DoEvents();
+        var editor = ribbon.Editors.EditorFor(field)!;
+        nint handle = editor.Handle;
+        using var baseline = new RibbonMotionScene(ribbon);
+        using var measurement = Graphics.FromImage(baseline.Image);
+        var borders = ribbon.Snapshot.Groups.SelectMany(slot =>
+        {
+            var panel = RibbonGroupPanelMetrics.Resolve(new(measurement, slot.Bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi)
+            { GroupFrameBounds = slot.Frame }, slot.Collapsed).Panel;
+            return new Point[] { new(panel.Left + panel.Width / 2, panel.Top), new(panel.Left + panel.Width / 2, panel.Bottom - 1),
+                new(panel.Left, panel.Top + panel.Height / 2), new(panel.Right - 1, panel.Top + panel.Height / 2) };
+        }).Select(p => (Point: p, Color: baseline.Image.GetPixel(p.X, p.Y))).ToArray();
+        Assert.Equal(12, borders.Length);
+        Assert.All(borders, pixel => Assert.Equal(ribbon.Theme.BodyAppearance!.GroupPanel!.BorderColor.ToArgb(), pixel.Color.ToArgb()));
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.AnimationLevel = level;
+        int departures = 0;
+        ribbon.MessageBar.HasOpenMessagesChanged += (_, _) =>
+        {
+            Assert.True(ribbon.Motion.Changing);
+            Assert.False(ribbon.Motion.IsRunning);
+            VerifyCover();
+            departures++;
+        };
+        var row = Row("Notice", Color.Lime);
+        ribbon.MessageBar.Items.Add(row);
+        FinishTransition();
+        ribbon.Activate(ribbon.Snapshot.Targets.Single(t => t.Kind == TargetKind.MessageClose));
+        FinishTransition();
+        Assert.Equal(2, departures);
+        Assert.False(row.IsOpen);
+        Assert.Equal(handle, editor.Handle);
+        Assert.Equal("Native draft", field.Value);
+
+        void VerifyCover()
+        {
+            using var image = ribbon.Motion.CaptureFrame();
+            Assert.NotNull(image);
+            VerifyBorders(image);
+        }
+        void VerifyBorders(Bitmap image)
+        {
+            foreach (var (point, expected) in borders)
+            {
+                var actual = image.GetPixel(point.X, point.Y);
+                Assert.Equal(expected.ToArgb(), actual.ToArgb());
+            }
+        }
+        void FinishTransition()
+        {
+            Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
+            VerifyCover();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (ribbon.Motion.IsRunning && clock.ElapsedMilliseconds < 1500)
+            {
+                Application.DoEvents();
+                if (ribbon.Motion.IsRunning) VerifyCover();
+                Thread.Sleep(1);
+            }
+            Assert.False(ribbon.Motion.IsRunning);
+            Assert.Null(ribbon.Motion.CaptureFrame());
+            using var current = new RibbonMotionScene(ribbon);
+            VerifyBorders(current.Image);
+        }
+    });
+
     private static Rectangle Ink(Bitmap image, Func<Color, bool> predicate)
     {
         var data = image.LockBits(new(Point.Empty, image.Size), ImageLockMode.ReadOnly, image.PixelFormat); int bytes = Image.GetPixelFormatSize(image.PixelFormat) / 8;

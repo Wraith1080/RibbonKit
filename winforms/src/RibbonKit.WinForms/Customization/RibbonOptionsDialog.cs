@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms;
 
@@ -12,11 +13,15 @@ public class RibbonOptionsDialog : Form
     private readonly Panel _viewport = new() { Dock = DockStyle.Fill, AutoScroll = true };
     private readonly Label _heading = new() { AutoSize = true, Dock = DockStyle.Top };
     private readonly RibbonOptionsFooter _footer;
-    private readonly Panel _body = new() { Dock = DockStyle.Fill };
+    private readonly OptionsBody _body = new() { Dock = DockStyle.Fill };
     private readonly RoundedPainter _rounded = new();
     private Font? _headingFont;
     private readonly List<Font> _headingFonts = [];
-    private bool _accepted, _refreshingPages;
+    private bool _accepted, _refreshingPages, _presented;
+    private bool _waitingForFirstPaint;
+    private Cursor? _previousCursor;
+    private nint _cloakedStartupWindow;
+    private RibbonOptionsPage? _displayedPage;
     private readonly PageCollection _pages;
 
     /// <summary>Creates a shell borrowing the ribbon's palette, font and density. Applications add pages containing ordinary native controls.</summary>
@@ -76,9 +81,28 @@ public class RibbonOptionsDialog : Form
     private void ShowSelectedPage()
     {
         if (_refreshingPages) return;
-        foreach (var page in _pages) page.Visible = ReferenceEquals(page, SelectedPage);
-        _heading.Text = SelectedPage?.Text ?? ""; _footer.Controls["ApplyCustomization"]!.Enabled = SelectedPage is not null;
-        _viewport.AutoScrollPosition = Point.Empty; LayoutPage();
+        var selected = SelectedPage;
+        if (_presented && Visible && !ReferenceEquals(selected, _displayedPage))
+            _body.EnablePageCompositing();
+        _body.SuspendLayout();
+        _viewport.SuspendLayout();
+        try
+        {
+            _heading.Text = selected?.Text ?? "";
+            _viewport.AutoScrollPosition = Point.Empty;
+            _viewport.AutoScrollMinSize = selected?.MinimumSize ?? Size.Empty;
+        }
+        finally
+        {
+            _viewport.ResumeLayout(true);
+            _body.ResumeLayout(true);
+        }
+        LayoutPage();
+        foreach (var page in _pages)
+            if (!ReferenceEquals(page, SelectedPage)) page.Hide();
+        SelectedPage?.Show();
+        _displayedPage = SelectedPage;
+        _footer.Controls["ApplyCustomization"]!.Enabled = _displayedPage is not null;
     }
     private void LayoutPage()
     {
@@ -117,15 +141,107 @@ public class RibbonOptionsDialog : Form
             e.State.HasFlag(DrawItemState.Selected), _navigation.Focused);
     }
     /// <inheritdoc />
-    protected override void OnLoad(EventArgs e) { base.OnLoad(e); RefreshPages(); UpdateMetrics(true); }
+    protected override void SetVisibleCore(bool value)
+    {
+        if (value && !_presented && !_waitingForFirstPaint)
+        {
+            _previousCursor = Cursor.Current;
+            _waitingForFirstPaint = true;
+            Cursor.Current = Cursors.WaitCursor;
+            if (IsHandleCreated) CloakStartupWindow();
+        }
+        try { base.SetVisibleCore(value); }
+        catch { FinishStartup(); throw; }
+        if (!Visible) FinishStartup();
+    }
+    /// <inheritdoc />
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        if (_waitingForFirstPaint) CloakStartupWindow();
+        base.OnHandleCreated(e);
+    }
+    /// <inheritdoc />
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        _cloakedStartupWindow = 0;
+        base.OnHandleDestroyed(e);
+    }
+    /// <inheritdoc />
+    protected override void WndProc(ref Message m)
+    {
+        // Keep the wait cursor when Windows rechecks it over the client area
+        // during startup. Native controls retain their own cursor properties.
+        if (_waitingForFirstPaint && m.Msg == 0x20 && (short)m.LParam == 1) // WM_SETCURSOR / HTCLIENT
+        {
+            Cursor.Current = Cursors.WaitCursor;
+            m.Result = 1;
+            return;
+        }
+        base.WndProc(ref m);
+    }
+    /// <inheritdoc />
+    protected override void OnLoad(EventArgs e)
+    {
+        try
+        {
+            base.OnLoad(e);
+            UpdateMetrics(true);
+            RefreshPages();
+            // Measure first, then place the final rectangle while the window
+            // is still in its startup path rather than moving it from Shown.
+            if (StartPosition == FormStartPosition.CenterParent) CenterToParent();
+            FitWorkingArea();
+        }
+        catch { FinishStartup(); throw; }
+    }
     /// <inheritdoc />
     protected override void OnShown(EventArgs e)
     {
-        // Load/DPI layout establishes the final size after the initial native
-        // startup placement. Center that final rectangle on the actual owner.
-        if (StartPosition == FormStartPosition.CenterParent) CenterToParent();
-        FitWorkingArea();
+        try
+        {
+            // Finish pending client paints before handing the completed UI to callers.
+            if (IsHandleCreated && Visible)
+            {
+                if (_cloakedStartupWindow != 0) RibbonDrawingHold.Repaint(Handle);
+                else RibbonDrawingHold.UpdatePending(Handle);
+            }
+            _presented = true;
+        }
+        finally { FinishStartup(); }
         base.OnShown(e);
+    }
+    private void CloakStartupWindow()
+    {
+        if (!TopLevel || DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime || !OperatingSystem.IsWindowsVersionAtLeast(6, 2)) return;
+        var appearance = _ribbon.Theme.OptionsAppearance;
+        if (appearance?.BackgroundFill is not { } body || RibbonFillColors.IsSolid(body)) return;
+        if (DwmGetWindowAttribute(Handle, 14, out int cloak, sizeof(int)) < 0 || (cloak & 1) != 0) return; // DWMWA_CLOAKED / DWM_CLOAKED_APP
+        int hide = 1;
+        // DWM still composes the HWND while cloaked. The normal dialog style,
+        // owner, input and layout can be ready before its first visible frame.
+        if (DwmSetWindowAttribute(Handle, 13, ref hide, sizeof(int)) >= 0) _cloakedStartupWindow = Handle; // DWMWA_CLOAK
+    }
+    private void FinishStartup()
+    {
+        if (_cloakedStartupWindow != 0)
+        {
+            nint window = _cloakedStartupWindow;
+            _cloakedStartupWindow = 0;
+            int show = 0;
+            DwmSetWindowAttribute(window, 13, ref show, sizeof(int));
+        }
+        RestoreStartupCursor();
+    }
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(nint window, int attribute, out int value, int size);
+    private void RestoreStartupCursor()
+    {
+        if (!_waitingForFirstPaint) return;
+        _waitingForFirstPaint = false;
+        if (Cursor.Current?.Handle == Cursors.WaitCursor.Handle) Cursor.Current = _previousCursor;
+        _previousCursor = null;
     }
     private void FitWorkingArea()
     {
@@ -151,9 +267,34 @@ public class RibbonOptionsDialog : Form
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
-        if (disposing) foreach (var page in _pages) page.TextChanged -= PageTextChanged;
+        if (disposing)
+        {
+            RestoreStartupCursor();
+            foreach (var page in _pages) page.TextChanged -= PageTextChanged;
+        }
         base.Dispose(disposing);
         if (disposing) { foreach (var font in _headingFonts) font.Dispose(); _headingFonts.Clear(); _headingFont = null; _rounded.Dispose(); }
+    }
+    private sealed class OptionsBody : Panel
+    {
+        private bool _composePages;
+        internal void EnablePageCompositing()
+        {
+            if (_composePages) return;
+            _composePages = true;
+            UpdateStyles();
+        }
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var parameters = base.CreateParams;
+                // Buffer visible page switches across the native child HWNDs.
+                // The initial dialog layout uses the normal WinForms paint path.
+                if (_composePages) parameters.ExStyle |= 0x02000000; // WS_EX_COMPOSITED
+                return parameters;
+            }
+        }
     }
     private sealed class PageCollection(RibbonOptionsDialog owner) : Collection<RibbonOptionsPage>
     {

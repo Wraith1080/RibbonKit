@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using RibbonKit.WinForms;
 
 namespace IndependentConsumer;
@@ -89,14 +90,120 @@ internal static class Office2007ShellChecks
         var route = ribbon.FileMenuMode;
         foreach (var fileRoute in Enum.GetValues<RibbonFileMenuMode>())
         {
-            ribbon.FileMenuMode = fileRoute; ribbon.FileMenu.PerformClick(); Application.DoEvents();
+            ribbon.FileMenuMode = fileRoute; ribbon.FileMenu.PerformClick();
             Require(ribbon.FileMenu.IsDropDownOpen, "Existing File route opens with Orb");
             ribbon.FileMenu.CloseDropDown(); Application.DoEvents();
         }
         ribbon.FileMenuMode = route;
-        File.WriteAllText(Path.Combine(directory, "result.log"), $"PASS: {name}; {scopes} native scopes at {ribbon.DeviceDpi} DPI; Classic/Simplified, Compact/Touch, all QAT placements, models retained, shape override/Reset, both File routes.\nLIMIT: offscreen print/native evidence; live normal-ribbon review, actual VS, physical input and mixed-monitor acceptance remain separate. Dedicated menu/Options/Aero palettes are later slices.\n");
+        VerifyWindowTransitions(form, ribbon, directory, name);
+        File.AppendAllText(Path.Combine(directory, "result.log"), $"PASS: {name}; {scopes} native scopes at {ribbon.DeviceDpi} DPI; Classic/Simplified, Compact/Touch, all QAT placements, models retained, shape override/Reset, both File routes.\nLIMIT: offscreen print/native evidence; live normal-ribbon review, actual VS, physical input and mixed-monitor acceptance remain separate.\n");
         form.Hide();
     }
+
+    private static void VerifyWindowTransitions(RibbonForm form, RibbonControl ribbon, string directory, string name)
+    {
+        var originalBounds = form.Bounds;
+        var originalState = form.WindowState;
+        var originalOpacity = form.Opacity;
+        var originalRoute = ribbon.FileMenuMode;
+        var originalFrame = form.FrameAppearance;
+        var originalBackdrop = form.Backdrop;
+        var originalLayout = ribbon.LayoutMode;
+        var originalDensity = ribbon.Density;
+        var originalTab = ribbon.SelectedTab;
+        nint formHandle = form.Handle, ribbonHandle = ribbon.Handle;
+        int S(int value) => (int)Math.Round(value * ribbon.DeviceDpi / 96d);
+        try
+        {
+            form.FrameAppearance = RibbonWindowFrameAppearance.Standard;
+            form.Backdrop = RibbonWindowBackdrop.None;
+            form.WindowState = FormWindowState.Normal;
+            // The standard frame maximizes to the real work area. Keep the
+            // verification host invisible while it exercises that native path.
+            form.Opacity = 0;
+            var workArea = Screen.FromHandle(formHandle).WorkingArea;
+            var normalBounds = new Rectangle(-16000, -16000, Math.Min(S(940), workArea.Width * 3 / 4),
+                Math.Min(S(570), workArea.Height * 3 / 4));
+            form.Bounds = normalBounds;
+            Application.DoEvents();
+            var restoredSize = form.ClientSize;
+            foreach (var (mode, density) in new[]
+            {
+                (RibbonLayoutMode.Classic, RibbonDensity.Compact),
+                (RibbonLayoutMode.Simplified, RibbonDensity.Touch)
+            })
+            {
+                ribbon.LayoutMode = mode; ribbon.Density = density;
+                ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
+                ribbon.FileMenu.PerformClick(); Application.DoEvents();
+                Require(ribbon.IsBackstageOpen, "The normal window opens its Backstage route");
+                var page = ribbon.Backstage.SelectedPage?.Content ?? throw new InvalidOperationException("A native Backstage page is required");
+                var field = Descendants(page).Prepend(page).OfType<TextBox>().First();
+                string text = field.Text;
+                field.Select(1, Math.Min(3, Math.Max(0, text.Length - 1)));
+                var selection = (field.SelectionStart, field.SelectionLength);
+                var parent = page.Parent;
+                nint pageHandle = page.Handle, fieldHandle = field.Handle;
+                var surface = page;
+                while (surface.Parent is { } ancestor && !ReferenceEquals(ancestor, form)) surface = ancestor;
+                Require(ReferenceEquals(surface.Parent, form), "The Backstage surface is attached to the host");
+
+                void VerifyOpenPage()
+                {
+                    Require(ribbon.IsBackstageOpen && ReferenceEquals(ribbon.Backstage.SelectedPage?.Content, page), "Window state retains the open page");
+                    Require(page.Handle == pageHandle && ReferenceEquals(page.Parent, parent), "Window state retains the page HWND and parent");
+                    Require(field.Handle == fieldHandle && field.Text == text && selection == (field.SelectionStart, field.SelectionLength),
+                        "Window state retains the native editor HWND, text and selection");
+                    Require(surface.Left == 0 && surface.Right == form.ClientSize.Width && surface.Bottom == form.ClientSize.Height,
+                        "Office 2007 Backstage tracks the standard client area");
+                    var orb = ribbon.ApplicationButtonBounds;
+                    Require(!orb.IsEmpty && ribbon.ClientRectangle.Contains(orb), "The Orb retains a valid ribbon target");
+                }
+
+                // Native window placement restores outer bounds. Resizing through
+                // ClientSize also runs WinForms' standard caption-size correction.
+                form.Size = new(Math.Min(S(480), normalBounds.Width * 3 / 4), Math.Min(S(375), normalBounds.Height * 3 / 4));
+                Application.DoEvents(); VerifyOpenPage();
+                Require(form.ClientSize.Width < restoredSize.Width, "Resize narrows the actual client extent");
+                form.Bounds = normalBounds; Application.DoEvents(); VerifyOpenPage();
+                form.WindowState = FormWindowState.Maximized; Application.DoEvents();
+                Require(form.WindowState == FormWindowState.Maximized && IsZoomed(formHandle), "The native window entered maximized state");
+                Require(form.ClientSize.Width > restoredSize.Width, "Maximize changed the actual client extent");
+                VerifyOpenPage();
+                ribbon.FileMenu.CloseDropDown(); Application.DoEvents();
+                Require(!ribbon.IsBackstageOpen, "Backstage closes while maximized");
+                Capture(ribbon, Path.Combine(directory, $"{name}-{mode}-{density}-maximized.png"));
+                ribbon.FileMenuMode = RibbonFileMenuMode.CommandMenu;
+                ribbon.FileMenu.PerformClick();
+                Require(ribbon.FileMenu.IsDropDownOpen && !ribbon.IsBackstageOpen, "The Application Menu route works while maximized");
+                ribbon.FileMenu.CloseDropDown(); Application.DoEvents();
+
+                // Restore with Backstage open again to exercise the reverse resize.
+                ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
+                ribbon.FileMenu.PerformClick(); Application.DoEvents(); VerifyOpenPage();
+                form.WindowState = FormWindowState.Normal; Application.DoEvents();
+                Require(!IsZoomed(formHandle) && form.Bounds == normalBounds && form.ClientSize == restoredSize,
+                    $"Restore reinstates the normal window and client extents (actual {form.Bounds}, {form.ClientSize})");
+                VerifyOpenPage();
+                ribbon.FileMenu.CloseDropDown(); Application.DoEvents();
+                Require(!ribbon.IsBackstageOpen && form.Handle == formHandle && ribbon.Handle == ribbonHandle &&
+                    ReferenceEquals(ribbon.SelectedTab, originalTab), "The composed routes retain the host, ribbon and selected tab");
+                Capture(ribbon, Path.Combine(directory, $"{name}-{mode}-{density}-restored.png"));
+            }
+            File.AppendAllText(Path.Combine(directory, "result.log"),
+                $"PASS: {name}; native narrow/wide resize and maximize/restore in Classic Compact and Simplified Touch at {form.DeviceDpi} DPI. Both File routes, retained page/editor and standard client coverage.\n");
+        }
+        finally
+        {
+            ribbon.FileMenu.CloseDropDown(); ribbon.IsBackstageOpen = false;
+            form.WindowState = FormWindowState.Normal;
+            form.Bounds = originalBounds; form.Opacity = originalOpacity;
+            form.FrameAppearance = originalFrame; form.Backdrop = originalBackdrop; form.WindowState = originalState;
+            ribbon.FileMenuMode = originalRoute; ribbon.LayoutMode = originalLayout; ribbon.Density = originalDensity;
+        }
+    }
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(nint window);
     private static void Capture(RibbonControl ribbon, string path) { using var image = new Bitmap(ribbon.Width, ribbon.Height); ribbon.DrawToBitmap(image, new(Point.Empty, image.Size)); image.Save(path); }
     private static void PaintAtlas(string directory)
     {
