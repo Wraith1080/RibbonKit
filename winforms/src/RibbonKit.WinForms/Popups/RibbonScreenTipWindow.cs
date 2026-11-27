@@ -46,10 +46,11 @@ internal sealed class RibbonScreenTipWindow : Form
     private readonly string _title, _description;
     private readonly PopupChromeWindow _chrome = new();
     private readonly int _radius;
-    internal RibbonScreenTipWindow(RibbonControl ribbon, RibbonItem item, Rectangle anchor, Point pointer)
+    internal RibbonScreenTipWindow(RibbonControl ribbon, RibbonItem item, Rectangle anchor, Point pointer, string? titleOverride = null)
     {
         _ribbon = ribbon;
-        _title = RibbonScreenTipLayout.TitleFor(item); _description = item.ScreenTipDescription;
+        _title = titleOverride ?? RibbonScreenTipLayout.TitleFor(item);
+        _description = titleOverride is null ? item.ScreenTipDescription : "";
         var work = Screen.FromRectangle(anchor).WorkingArea;
         int inset = RibbonFrameMetrics.PopupPadding(ribbon.Painter, ribbon.Theme, ribbon.DeviceDpi);
         if (work.Width > 2 * inset && work.Height > 2 * inset) work.Inflate(-inset, -inset);

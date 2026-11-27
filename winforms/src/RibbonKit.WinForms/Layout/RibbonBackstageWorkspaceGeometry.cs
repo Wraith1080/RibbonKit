@@ -3,10 +3,10 @@ namespace RibbonKit.WinForms.Layout;
 // One value snapshot drives native placement and both shared paint paths.
 internal readonly record struct RibbonBackstageWorkspaceGeometry(Rectangle Header, Rectangle Frame, Rectangle Interior, int Border, int InnerBorder, int Radius)
 {
-    internal static RibbonBackstageWorkspaceGeometry Measure(Rectangle bounds, int dpi, RibbonBackstageMetrics metrics)
+    internal static RibbonBackstageWorkspaceGeometry Measure(Rectangle bounds, int dpi, RibbonBackstageMetrics metrics, int minimumHeaderHeight = 0)
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);
-        int header = Math.Min(bounds.Height, S(metrics.WorkspaceHeaderHeight));
+        int header = Math.Min(bounds.Height, Math.Max(S(metrics.WorkspaceHeaderHeight), minimumHeaderHeight));
         var headerBounds = new Rectangle(bounds.Left, bounds.Top, bounds.Width, header);
         var area = Rectangle.FromLTRB(bounds.Left, bounds.Top + header, bounds.Right, bounds.Bottom);
         int inset = Math.Clamp(S(metrics.WorkspaceInset), 0, Math.Max(0, Math.Min(area.Width, area.Height) / 2));

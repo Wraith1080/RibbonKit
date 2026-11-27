@@ -10,16 +10,20 @@ internal sealed class RoundedPainter : IDisposable
 {
     private readonly Dictionary<Key, Bitmap> _cache = [];
     private readonly Queue<Key> _order = [];
-    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds);
-    internal void Draw(Graphics graphics, Rectangle bounds, int radius, RibbonFill fill, Color border, int stroke = 1, bool squareTop = false, bool squareBottom = false, Rectangle fillBounds = default)
+    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth);
+    internal void Draw(Graphics graphics, Rectangle bounds, int radius, RibbonFill fill, Color border, int stroke = 1, bool squareTop = false, bool squareBottom = false, Rectangle fillBounds = default,
+        Color highlight = default, int highlightWidth = 0)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return;
         radius = Math.Clamp(radius, 0, Math.Min(bounds.Width, bounds.Height) / 2);
-        stroke = Math.Clamp(stroke, 0, Math.Min(bounds.Width, bounds.Height) / 2);
+        int limit = Math.Min(bounds.Width, bounds.Height) / 2;
+        stroke = Math.Clamp(stroke, 0, limit);
+        highlightWidth = Math.Clamp(highlightWidth, 0, limit - stroke);
+        if (highlightWidth == 0) highlight = Color.Empty;
         if (fillBounds.IsEmpty) fillBounds = bounds;
         fillBounds.Offset(-bounds.X, -bounds.Y);
-        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds);
+        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth);
         if (!_cache.TryGetValue(key, out var bitmap))
         {
             bitmap = Create(key);
@@ -38,12 +42,14 @@ internal sealed class RoundedPainter : IDisposable
     {
         var bitmap = new Bitmap(key.Width, key.Height, PixelFormat.Format32bppPArgb);
         var pixels = new int[key.Width * key.Height];
-        int edge = Math.Max(key.Radius, key.Stroke);
+        int inset = key.Stroke + key.HighlightWidth;
+        int edge = Math.Max(key.Radius, inset);
         bool horizontal = key.Fill.Direction == RibbonGradientDirection.Horizontal;
         for (int y = 0; y < key.Height; y++)
         {
             var row = pixels.AsSpan(y * key.Width, key.Width);
-            bool strokeRow = y < key.Stroke || y >= key.Height - key.Stroke;
+            int fromEdge = Math.Min(y, key.Height - 1 - y);
+            Color? band = fromEdge < key.Stroke ? key.Border : fromEdge < inset ? key.Highlight : null;
             if (horizontal)
             {
                 for (int x = 0; x < key.Width; x++)
@@ -51,7 +57,7 @@ internal sealed class RoundedPainter : IDisposable
                     double t = key.FillBounds.Width <= 1 ? 0 : (double)(x - key.FillBounds.Left) / (key.FillBounds.Width - 1);
                     var fill = RibbonFillColors.At(key.Fill, t);
                     row[x] = x >= edge && x < key.Width - edge
-                        ? Premultiply(strokeRow ? key.Border : fill)
+                        ? Premultiply(band ?? fill)
                         : EdgePixel(key, x, y, fill);
                 }
                 continue;
@@ -61,7 +67,7 @@ internal sealed class RoundedPainter : IDisposable
             var rowFill = RibbonFillColors.At(key.Fill, rowPosition);
             // The center of a vertical fill has one color per row. Only the
             // mirrored side bands need coverage samples.
-            row.Slice(edge, key.Width - 2 * edge).Fill(Premultiply(strokeRow ? key.Border : rowFill));
+            row.Slice(edge, key.Width - 2 * edge).Fill(Premultiply(band ?? rowFill));
             for (int x = 0; x < edge; x++)
             {
                 int pixel = EdgePixel(key, x, y, rowFill);
@@ -86,16 +92,23 @@ internal sealed class RoundedPainter : IDisposable
     private static int EdgePixel(Key key, int x, int y, Color fill)
     {
         bool square = y < key.Height / 2 ? key.SquareTop : key.SquareBottom;
-        double outer = Coverage(x, y, key.Width, key.Height, square ? 0 : key.Radius);
-        double inner = key.Stroke == 0 ? outer : Coverage(x - key.Stroke, y - key.Stroke,
-            key.Width - 2 * key.Stroke, key.Height - 2 * key.Stroke, square ? 0 : Math.Max(0, key.Radius - key.Stroke));
-        double fillCoverage = inner * fill.A / 255d;
+        int radius = square ? 0 : key.Radius;
+        double outer = Coverage(x, y, key.Width, key.Height, radius);
+        double inner = key.Stroke == 0 ? outer : InsetCoverage(x, y, key, radius, key.Stroke);
+        double interior = key.HighlightWidth == 0 ? inner : InsetCoverage(x, y, key, radius, key.Stroke + key.HighlightWidth);
+        double fillCoverage = interior * fill.A / 255d;
         double borderCoverage = (outer - inner) * key.Border.A / 255d;
-        return PackPixel(Math.Clamp((int)Math.Round(255 * (fillCoverage + borderCoverage)), 0, 255),
-            Math.Clamp((int)Math.Round(fill.R * fillCoverage + key.Border.R * borderCoverage), 0, 255),
-            Math.Clamp((int)Math.Round(fill.G * fillCoverage + key.Border.G * borderCoverage), 0, 255),
-            Math.Clamp((int)Math.Round(fill.B * fillCoverage + key.Border.B * borderCoverage), 0, 255));
+        // Disjoint bands share the same samples. Compositing separate
+        // antialiased bitmaps would let the highlight dilute the outer ink.
+        double highlightCoverage = (inner - interior) * key.Highlight.A / 255d;
+        return PackPixel(Math.Clamp((int)Math.Round(255 * (fillCoverage + borderCoverage + highlightCoverage)), 0, 255),
+            Math.Clamp((int)Math.Round(fill.R * fillCoverage + key.Border.R * borderCoverage + key.Highlight.R * highlightCoverage), 0, 255),
+            Math.Clamp((int)Math.Round(fill.G * fillCoverage + key.Border.G * borderCoverage + key.Highlight.G * highlightCoverage), 0, 255),
+            Math.Clamp((int)Math.Round(fill.B * fillCoverage + key.Border.B * borderCoverage + key.Highlight.B * highlightCoverage), 0, 255));
     }
+
+    private static double InsetCoverage(int x, int y, Key key, int radius, int inset) =>
+        Coverage(x - inset, y - inset, key.Width - 2 * inset, key.Height - 2 * inset, Math.Max(0, radius - inset));
 
     // Format32bppPArgb stores premultiplied BGRA bytes in a little-endian int.
     private static int PackPixel(int alpha, int red, int green, int blue) => (alpha << 24) | (red << 16) | (green << 8) | blue;

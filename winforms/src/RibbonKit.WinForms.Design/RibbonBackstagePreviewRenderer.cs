@@ -17,12 +17,19 @@ internal static class RibbonBackstagePreviewRenderer
             if (nodes[item.Id].Key == draft.SelectionKey) item.Visible = true;
         theme ??= ribbon.Theme;
         probe.Theme = theme;
+        probe.Backstage.DocumentName = ribbon.Backstage.DocumentName;
+        probe.Backstage.DocumentStatus = ribbon.Backstage.DocumentStatus;
         var initial = RibbonBackstageLayout.Build(new(width, 300), font, dpi, probe.Backstage);
         int contentHeight = probe.Backstage.NavigationItems.Where(item => item.Visible).Sum(initial.EntryHeight);
         int height = Math.Clamp(Math.Max(draft.PreviewHeight, initial.Navigation.Top + contentHeight + initial.Inset), 180, 4096);
         var layout = RibbonBackstageLayout.Build(new(width, height), font, dpi, probe.Backstage);
         using var pixels = new Bitmap(width, height); using var graphics = Graphics.FromImage(pixels);
-        var context = new RibbonPaintContext(graphics, new(Point.Empty, pixels.Size), theme, font, dpi) { Density = ribbon.Density };
+        var context = new RibbonPaintContext(graphics, new(Point.Empty, pixels.Size), theme, font, dpi)
+        {
+            Density = ribbon.Density,
+            BackstageDocumentName = probe.Backstage.DocumentName,
+            BackstageDocumentStatus = probe.Backstage.DocumentStatus
+        };
         ribbon.Painter.DrawBackstageBackground(context, layout.Page.Left);
         if (theme.BackstageStyle == RibbonBackstageStyle.Office2007 && !layout.Header.IsEmpty)
         {

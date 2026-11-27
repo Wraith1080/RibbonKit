@@ -13,7 +13,7 @@ internal sealed class RibbonBackstage2007Layout : RibbonBackstageLayoutProvider
     internal override RibbonBackstageLayout Build(Size size, in RibbonBackstageLayoutInput input)
     {
         int seam = Math.Clamp(RibbonLayoutEngine.Scale(input.Metrics.TopSeamHeight, input.DeviceDpi), 0, size.Height);
-        var geometry = RibbonBackstageWorkspaceGeometry.Measure(new(0, seam, size.Width, size.Height - seam), input.DeviceDpi, input.Metrics);
+        var geometry = RibbonBackstageWorkspaceGeometry.Measure(new(0, seam, size.Width, size.Height - seam), input.DeviceDpi, input.Metrics, input.MinimumWorkspaceHeaderHeight);
         var content = geometry.Interior;
         var measured = base.Build(content.Size, input with { CaptionHeight = 0, PageShadowInset = 0, Metrics = input.Metrics with { BackButtonVisible = false, TopSeamHeight = 0 } });
         Rectangle Move(Rectangle r) => new(r.Left + content.Left, r.Top + content.Top, r.Width, r.Height);

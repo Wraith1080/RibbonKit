@@ -623,6 +623,12 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     public Rectangle BackgroundBounds { get; init; }
     /// <summary>Gets the full device-pixel Backstage header gradient canvas, including a joined colored caption above Bounds when present. Empty uses the measured header. Header content layout continues to use BackgroundBounds; partial paints retain this complete gradient canvas.</summary>
     public Rectangle BackstageHeaderBackgroundBounds { get; init; }
+    /// <summary>Gets the application document name for Office 2007 Backstage paint. Null or empty uses the File label.</summary>
+    public string? BackstageDocumentName { get; init; }
+    /// <summary>Gets the application document status for Office 2007 Backstage paint. Null or empty hides the status.</summary>
+    public string? BackstageDocumentStatus { get; init; }
+    internal bool HasBackstageDocumentContext => !string.IsNullOrWhiteSpace(BackstageDocumentName) || !string.IsNullOrWhiteSpace(BackstageDocumentStatus);
+    internal int BackstageWorkspaceHeaderHeight { get; init; }
     /// <summary>Gets the measured device-pixel opening under the visible selected Filled tab. Its top aligns with the body frame; height reports available body depth. Empty means no connection. RibbonControl supplies this value to body and selected-tab hooks; standalone painters may supply it explicitly. It does not alter target bounds.</summary>
     public Rectangle HeaderBodyConnectionBounds { get; init; }
     /// <summary>Gets whether this frame's top edge adjoins the preceding ribbon/QAT surface and uses square top corners.</summary>

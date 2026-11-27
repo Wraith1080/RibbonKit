@@ -96,6 +96,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _ribbon.Painter.DrawBackstageHeader(new(graphics, Rectangle.Intersect(bounds, canvas), PaintTheme, child.Font, DeviceDpi, hot, pressed, focused)
         {
             BackgroundBounds = canvas, BackstageHeaderBackgroundBounds = HeaderBackgroundBounds(child, bounds), Density = _ribbon.Density,
+            BackstageDocumentName = _ribbon.Backstage.DocumentName, BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
             ApplicationButtonShape = _ribbon.EffectiveApplicationButtonShape, ApplicationButtonIcon = _ribbon.ApplicationButtonIcon,
             SuppressApplicationButton = _ribbon.BackstageOpeningMotion?.OwnsApplicationButton == true,
             CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint
@@ -250,6 +251,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     internal Rectangle NavigationBounds => new(0, 0, _pageFrameBounds.Left, ClientSize.Height);
     internal Control PageArea => _pages;
     internal Rectangle HeaderBounds => _headerBounds;
+    internal bool ShowsKeyTips => _tips;
     internal int CaptionHeight => _ribbon.HasFullHeightBackstage ? _ribbon.WindowCaptionHeight : 0;
     internal RibbonBackstageSurface(RibbonControl ribbon)
     {
@@ -289,6 +291,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var returnText = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? _ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? "Back to document" : "Back";
             _back.Text = returnText;
             _back.AccessibleName = string.IsNullOrEmpty(returnText) ? "Back" : returnText;
+            UpdateDocumentDescription();
             if (_motionOpacity is not null && !ReferenceEquals(_motionTarget, MotionTarget)) ReleaseMotionOpacity();
             if (Visible && MaterialPaint && _motionOpacity is null) PrepareBackdrop();
             var items = _ribbon.Backstage.NavigationItems.Where(i => i.Visible && !i.IsDisposed).ToArray();
@@ -482,7 +485,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _arranging = true;
         try
         {
-            var layout = RibbonBackstageLayout.Build(ClientSize, _navigation.Font, DeviceDpi, _ribbon.Backstage, captionHeight: CaptionHeight);
+            var layout = RibbonBackstageLayout.Build(ClientSize, _navigation.Font, DeviceDpi, _ribbon.Backstage,
+                captionHeight: CaptionHeight, minimumWorkspaceHeaderHeight: MinimumWorkspaceHeaderHeight());
             _headerBounds = layout.Header; _navigationCanvas = layout.NavigationCanvas;
             _back.Bounds = layout.Back;
             _back.Visible = !layout.Back.IsEmpty;
@@ -514,6 +518,33 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                 if (!IsPageAnimating || !ReferenceEquals(_pageMotion!.Target, slot)) slot.Bounds = new(Point.Empty, _pageContent.ClientSize);
         }
         finally { _arranging = false; }
+    }
+    private int MinimumWorkspaceHeaderHeight()
+    {
+        var theme = _ribbon.Theme;
+        if (theme.BackstageStyle != RibbonBackstageStyle.Office2007 || theme.BackstageAppearance?.Workspace?.HeaderHeight is not null)
+            return 0;
+        var orb = RibbonApplicationButtonMetrics.Measure(_ribbon);
+        if (orb.IsEmpty) return 0;
+        int bottom = IsHandleCreated && _ribbon.IsHandleCreated
+            ? PointToClient(_ribbon.PointToScreen(orb.Location)).Y + orb.Height
+            : orb.Bottom - _ribbon.WindowCaptionHeight;
+        int padding = RibbonLayoutEngine.Scale(2, DeviceDpi);
+        int shadow = RibbonApplicationButtonMetrics.ShadowPadding(theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default, DeviceDpi);
+        return Math.Max(0, bottom + padding + shadow - RibbonRenderer.BackstageSeamHeight(theme, DeviceDpi, Height));
+    }
+    internal void UpdateDocumentContext(bool remeasure)
+    {
+        UpdateDocumentDescription();
+        if (remeasure) { PerformLayout(); Invalidate(true); }
+        else Invalidate(_headerBounds, true);
+    }
+    private void UpdateDocumentDescription()
+    {
+        var backstage = _ribbon.Backstage;
+        AccessibleDescription = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && backstage.HasDocumentContext
+            ? string.Join(Environment.NewLine, new[] { backstage.DocumentName, backstage.DocumentStatus }.Where(text => text.Length > 0))
+            : null;
     }
     private void UpdatePageRegion(int radius)
     {
@@ -555,6 +586,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         void Paint(Graphics graphics)
         {
             _ribbon.Painter.DrawBackstageBackground(new(graphics, ClientRectangle, PaintTheme, Font, DeviceDpi) { Density = _ribbon.Density,
+                BackstageWorkspaceHeaderHeight = _headerBounds.Height, BackstageDocumentName = _ribbon.Backstage.DocumentName,
+                BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
                 BackstageHeaderBackgroundBounds = HeaderBackgroundBounds(this, ClientRectangle), CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _pageFrameBounds.Left);
             if (!_headerBounds.IsEmpty) PaintWorkspaceHeader(graphics, this, ClientRectangle);
         }

@@ -28,7 +28,8 @@ public partial class RibbonControl
         if (caption != header || header.Direction == RibbonGradientDirection.Horizontal) return false;
         int captionHeight = WindowCaptionHeight;
         int headerHeight = _backstageSurface?.HeaderBounds.Height ?? 0;
-        if (headerHeight <= 0) headerHeight = RibbonLayoutEngine.Scale(RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, Density).WorkspaceHeaderHeight, DeviceDpi);
+        if (headerHeight <= 0) headerHeight = RibbonLayoutEngine.Scale(
+            RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, Density, Backstage.HasDocumentContext).WorkspaceHeaderHeight, DeviceDpi);
         if (captionHeight < 2 || headerHeight < 1) return false;
         fill = RibbonBackstageHeaderJoin.Extend(header, captionHeight, headerHeight);
         if (composited) fill = RibbonFillColors.Map(fill, color => Color.FromArgb((int)Math.Round(color.A * WindowHost.TitleBarTintOpacity), color));

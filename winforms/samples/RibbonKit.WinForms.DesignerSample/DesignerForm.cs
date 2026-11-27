@@ -14,6 +14,9 @@ public partial class DesignerForm : RibbonForm
         ConfigurePopup(pasteSplitButton, "Paste options");
         ConfigurePopup(applicationOpen, "Open options");
         pasteSplitButton.Click += (_, _) => statusLabel.Text = "Paste primary action";
+        ribbon.Backstage.DocumentName = "Sample document";
+        ribbon.Backstage.DocumentStatus = statusLabel.Text ?? "";
+        statusLabel.TextChanged += (_, _) => ribbon.Backstage.DocumentStatus = statusLabel.Text ?? "";
     }
     private void ConfigurePopup(RibbonDropDownItem item, string caption)
     {

@@ -5,7 +5,7 @@ public sealed record RibbonBackstageWorkspaceSettings
 {
     /// <summary>Initializes overrides retaining the framed presentation defaults.</summary>
     public RibbonBackstageWorkspaceSettings() { }
-    /// <summary>Gets header height in logical pixels, 0..1024. Null uses 48; Touch retains its minimum Back target height.</summary>
+    /// <summary>Gets header height in logical pixels, 0..1024. Null uses 36 without document context or 48 with context or an explicit Back button. Touch and the measured Orb retain their minimum clearance.</summary>
     public int? HeaderHeight { get; init; }
     /// <summary>Gets the header fill, including alpha and exact gradient stops. Alpha blends once over an opaque navigation-color backing. Null follows the effective File background.</summary>
     public RibbonFill? HeaderBackground { get; init; }
@@ -13,7 +13,7 @@ public sealed record RibbonBackstageWorkspaceSettings
     public bool? JoinColoredCaption { get; init; }
     /// <summary>Gets header ink. Empty uses White; Transparent hides ink.</summary>
     public Color HeaderForeground { get; init; } = Color.Empty;
-    /// <summary>Gets the localized return label. Null uses "Back to document"; empty hides the label while retaining its accessible Back target.</summary>
+    /// <summary>Gets the localized return label and Orb ScreenTip. Null uses "Back to document". Empty hides the text and tip while retaining the return target.</summary>
     public string? ReturnText { get; init; }
     /// <summary>Gets preferred return target width in logical pixels, 0..1024. Null uses 300. Available header space and the actual File visual clamp it.</summary>
     public int? ReturnWidth { get; init; }

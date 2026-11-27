@@ -19,6 +19,37 @@ public sealed class RibbonBackstage : RibbonElement
     private int? _navigationWidth;
     private int _minimumNavigationWidth = 160, _maximumNavigationWidth = 320;
     private float _navigationBackgroundOpacity = 1;
+    private string _documentName = "", _documentStatus = "";
+    /// <summary>Gets or sets the application-owned document name beside the Office 2007 Backstage Orb. Empty uses the File label.</summary>
+    [Category("Data"), Bindable(true), DefaultValue(""), Localizable(true)]
+    public string DocumentName
+    {
+        get => _documentName;
+        set => SetDocumentText(ref _documentName, value, DocumentNameChanged);
+    }
+    /// <summary>Gets or sets optional application-owned status at the right of the Office 2007 Backstage header. Empty hides the status.</summary>
+    [Category("Data"), Bindable(true), DefaultValue(""), Localizable(true)]
+    public string DocumentStatus
+    {
+        get => _documentStatus;
+        set => SetDocumentText(ref _documentStatus, value, DocumentStatusChanged);
+    }
+    /// <summary>Occurs after <see cref="DocumentName"/> changes.</summary>
+    public event EventHandler? DocumentNameChanged;
+    /// <summary>Occurs after <see cref="DocumentStatus"/> changes.</summary>
+    public event EventHandler? DocumentStatusChanged;
+    internal bool HasDocumentContext => _documentName.Length != 0 || _documentStatus.Length != 0;
+
+    private void SetDocumentText(ref string field, string? value, EventHandler? changed)
+    {
+        Ribbon?.VerifyAccess();
+        value = string.IsNullOrWhiteSpace(value) ? "" : value.Trim();
+        if (field == value) return;
+        bool hadContext = HasDocumentContext;
+        field = value;
+        Ribbon?.UpdateBackstageDocumentContext(hadContext != HasDocumentContext);
+        changed?.Invoke(this, EventArgs.Empty);
+    }
     /// <summary>Gets or sets navigation background coverage from 0 to 1. Default 1 is opaque. Lower values expose an active RibbonForm backdrop; text, icons and native page content retain their opacity. Solid/unsupported hosts retain an opaque navigation surface.</summary>
     [Category("Appearance"), Bindable(true), DefaultValue(1f)]
     public float NavigationBackgroundOpacity

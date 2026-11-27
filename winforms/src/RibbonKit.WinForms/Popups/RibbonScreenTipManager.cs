@@ -55,6 +55,8 @@ internal sealed class RibbonScreenTipManager(RibbonControl ribbon) : IDisposable
         // Choice strings have no per-row metadata in M2E. Do not let a tip from
         // an underlying command show through the list or another popup surface.
         if (ribbon.Editors.HasOpenList) return null;
+        if (ribbon.IsBackstageOpen && ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007)
+            return FindBackstageOrb(screen);
         foreach (var surface in ribbon.Popups.Surfaces.Reverse().Cast<Control>().Append(ribbon))
         {
             if (surface.IsDisposed || !surface.Visible || !surface.IsHandleCreated) continue;
@@ -71,6 +73,21 @@ internal sealed class RibbonScreenTipManager(RibbonControl ribbon) : IDisposable
         }
         return null;
     }
+    private (Control Surface, RibbonItem Item, Rectangle Anchor)? FindBackstageOrb(Point screen)
+    {
+        if (ribbon.BackstageSurface is not { Visible: true, IsHandleCreated: true, ShowsKeyTips: false } surface ||
+            ribbon.BackstageOpeningMotion?.IsRunning == true || ribbon.EffectiveApplicationButtonShape != RibbonApplicationButtonShape.Orb ||
+            !ribbon.HasFileMenu || !ribbon.FileMenu.EffectiveEnabled || BackstageReturnText.Length == 0)
+            return null;
+        var orb = ribbon.ApplicationButtonBounds;
+        if (!RibbonApplicationButtonMetrics.Contains(orb, ribbon.PointToClient(screen))) return null;
+        var anchor = ribbon.RectangleToScreen(orb);
+        var point = surface.PointToClient(screen);
+        if (surface.ClientRectangle.Contains(point))
+            return surface.HeaderBounds.Contains(point) ? (surface, ribbon.FileMenu, anchor) : null;
+        return (ribbon, ribbon.FileMenu, anchor);
+    }
+    private string BackstageReturnText => ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? "Back to document";
     private void OnTick(object? sender, EventArgs e)
     {
         if (_item is null || _surface is null || !ribbon.Visible || ribbon.IsDisposed || ribbon.KeyTipsActive || Control.MouseButtons != MouseButtons.None)
@@ -85,7 +102,8 @@ internal sealed class RibbonScreenTipManager(RibbonControl ribbon) : IDisposable
         if (hit is not { } target || !ReferenceEquals(target.Item, _item) || !ReferenceEquals(target.Surface, _surface) || target.Anchor != _anchor)
         { Cancel(); return; }
         if (Window is not null || Environment.TickCount64 < _due) return;
-        Window = new(ribbon, _item, _anchor, Control.MousePosition);
+        string? returnTitle = ribbon.IsBackstageOpen && ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? BackstageReturnText : null;
+        Window = new(ribbon, _item, _anchor, Control.MousePosition, returnTitle);
         Window.Show(_form);
         Window.RaiseAbovePopups();
     }

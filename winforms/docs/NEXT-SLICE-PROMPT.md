@@ -3,10 +3,9 @@
 Workspace:
 `C:\Users\LENOVO\Claude\Projects\Professional Ribbon Custom Control for WPF`
 
-Updated **2026-11-21**. Last verified checkout: `codex/Ribbonkit-Winform` at
-`8663a3f` (`2007 Backstage Implementation`). G6 and the subsequent framed
-Backstage addition are committed. The stationary-Orb/message-panel follow-up is
-implemented and uncommitted. Start with
+Updated **2026-11-27**. Last verified checkout was `codex/Ribbonkit-Winform` at
+`bb8cea1` (`2007 Backstage Paint Optimization`). The frame corner correction
+and document context bar are implemented in the working tree. Start with
 `git status --short`, verify the live branch/HEAD, and preserve user edits and
 commits. Do not stage, commit, push, publish or change branches unless requested.
 
@@ -39,7 +38,7 @@ user acceptance separately from automated, native-print and sampled evidence.
   action outlines are one device pixel; explicit logical widths and focus cues win.
 
 The Designer Sample was refreshed **in place**, normal Debug/default output,
-with package `0.1.0-designer.local20261121T155405129Z`; authored Forms/resources
+with package `0.1.0-designer.local20261127T101508002Z`; authored Forms/resources
 were preserved. Select **View > Themes > Office 2007 Blue**, then the existing
 Options/customization commands. ScreenTips retain their near-white role and native
 text editor wells stay white; list/tree/icon wells use the reference gradient.
@@ -174,7 +173,7 @@ Backstage/message paint sheets remain byte-exact against the pre-follow-up packa
 Supplied video frame sheets and native message prints are inspected evidence, not a new
 desktop recording or live acceptance. G7 remains paused pending continuation.
 
-## Latest Orb flicker correction
+## Orb flicker correction
 
 Read the [Orb flicker correction](OFFICE2007-BLUE-PLAN.md#orb-layer-handoff-and-flicker-correction--2026-11-21)
 before continuing. The user subsequently reported flicker during both transitions.
@@ -190,6 +189,23 @@ remains pending; G7 stays paused.
 Independent package and both actual sample paths pass their four retained native
 scopes plus opening/closing Orb timer checks under hidden owners; all 32 old-family
 Backstage/message paint pairs remain byte-exact against the pre-flicker package.
+
+## Backstage frame corner correction
+
+Read the [frame corner correction](OFFICE2007-BLUE-PLAN.md#backstage-frame-corner-correction---2026-11-27)
+for the shared blue outer stroke and white inner highlight. Both strokes now
+use one raster with disjoint coverage at all four corners. The divider meets
+the highlight at its inside edge, as designed. Current verification and user
+review are tracked in the themes ledger.
+
+## Latest Backstage document context bar
+
+The user approved the [document context bar](OFFICE2007-BLUE-PLAN.md#backstage-document-context-bar---2026-11-27).
+Bindable Backstage document name and status populate the header. Clearing both
+uses the compact File fallback. DPI-scaled measurement reserves the Orb, status
+yields at narrow widths, and the Orb shows its return ScreenTip. Focused
+evidence passes 91 cases. Both samples and the independent consumer pass at
+120 DPI. G7 remains the next slice.
 
 ## Preserve accepted work and verification boundaries
 

@@ -90,6 +90,16 @@ public partial class RibbonControl
     /// <summary>Occurs after Backstage visibility changes, including forced teardown.</summary>
     public event EventHandler? IsBackstageOpenChanged;
     internal RibbonBackstageSurface? BackstageSurface => _backstageSurface;
+    internal void UpdateBackstageDocumentContext(bool presenceChanged)
+    {
+        if (Theme.BackstageStyle != RibbonBackstageStyle.Office2007 || _backstageSurface is not { IsDisposed: false } surface) return;
+        var appearance = Theme.BackstageAppearance;
+        bool remeasure = presenceChanged && appearance?.Workspace?.HeaderHeight is null && appearance?.BackButtonVisible != true;
+        if (remeasure) _backstageMotion?.Dispose();
+        if (surface.IsDisposed) return;
+        surface.UpdateDocumentContext(remeasure);
+        if (remeasure && IsBackstageOpen && HasWindowCaption) WindowHost!.InvalidateCaption();
+    }
     private Rectangle BackstageHostBounds(Form form)
     {
         var client = form is RibbonForm windowHost && ReferenceEquals(windowHost, WindowHost)
@@ -265,6 +275,7 @@ public partial class RibbonControl
                 }
             }
             _backstageClosing = false; _backstageMotion = null; _backstageOpen = false;
+            if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _screenTips.Cancel();
             _layoutDirty = true;
             // Uncover the ordinary caption before its foreground handback.
             if (_backstageSurface is { IsDisposed: false } surface) { surface.HideKeyTips(); surface.Visible = false; }

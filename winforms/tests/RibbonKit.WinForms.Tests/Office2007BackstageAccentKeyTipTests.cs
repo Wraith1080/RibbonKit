@@ -21,7 +21,7 @@ public sealed class Office2007BackstageAccentKeyTipTests
         using (var g = Graphics.FromImage(image))
         {
             var bounds = new Rectangle(Point.Empty, image.Size); int header = S(48);
-            var context = new RibbonPaintContext(g, bounds, theme, Control.DefaultFont, dpi);
+            var context = new RibbonPaintContext(g, bounds, theme, Control.DefaultFont, dpi) { BackstageDocumentName = "Document" };
             painter.DrawBackstageBackground(context, S(230));
             int body = image.GetPixel(S(400), S(150)).ToArgb();
             foreach (var accent in new[] { theme.Accent, Color.FromArgb(35, 145, 75), Color.Firebrick, Color.Purple })

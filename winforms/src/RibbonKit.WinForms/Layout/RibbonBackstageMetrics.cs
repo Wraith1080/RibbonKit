@@ -2,17 +2,17 @@ namespace RibbonKit.WinForms.Layout;
 
 internal readonly record struct RibbonBackstageMetrics
 {
-    internal RibbonBackstageMetrics(RibbonTheme? theme, RibbonDensity density, RibbonBackstageLayoutDefaults defaults)
+    internal RibbonBackstageMetrics(RibbonTheme? theme, RibbonDensity density, RibbonBackstageLayoutDefaults defaults, bool hasDocumentContext = false)
     {
         bool touch = density == RibbonDensity.Touch;
         var workspace = theme?.BackstageAppearance?.Workspace;
-        WorkspaceHeaderHeight = Math.Max(workspace?.HeaderHeight ?? 48, touch ? 44 : 0);
+        BackButtonVisible = theme?.BackstageAppearance?.BackButtonVisible ?? defaults.BackButtonVisible;
+        WorkspaceHeaderHeight = Math.Max(workspace?.HeaderHeight ?? (hasDocumentContext || BackButtonVisible ? 48 : 36), touch ? 44 : 0);
         WorkspaceReturnWidth = workspace?.ReturnWidth ?? 300;
         WorkspaceInset = workspace?.FrameInset ?? 8;
         WorkspaceBorderWidth = workspace?.BorderWidth;
         WorkspaceInnerBorderWidth = workspace?.InnerBorderWidth;
         WorkspaceRadius = workspace?.CornerRadius ?? 3;
-        BackButtonVisible = theme?.BackstageAppearance?.BackButtonVisible ?? defaults.BackButtonVisible;
         TopSeamHeight = theme?.BackstageAppearance?.TopSeamHeight ?? defaults.TopSeamHeight;
         PageDividerShadowWidth = theme?.BackstageAppearance?.PageDividerShadowWidth ?? defaults.PageDividerShadowWidth;
         RowHeight = Math.Max(theme?.BackstageMinimumRowHeight ?? (touch ? defaults.TouchRowHeight : defaults.CompactRowHeight), touch ? defaults.TouchRowHeight : 1);

@@ -66,6 +66,7 @@ internal static class Office2007BackstageChecks
         ribbon.AnimationLevel = RibbonAnimationLevel.None;
         var oldRoute = ribbon.FileMenuMode; var oldShape = ribbon.ApplicationButtonShape;
         var oldBounds = host.Bounds; var oldTheme = ribbon.Theme; var oldDensity = ribbon.Density; var oldLayout = ribbon.LayoutMode;
+        string oldDocumentName = ribbon.Backstage.DocumentName, oldDocumentStatus = ribbon.Backstage.DocumentStatus;
         var oldRenderer = ribbon.Renderer; using var probe = new TipProbe();
         ribbon.FileMenuMode = RibbonFileMenuMode.Backstage; ribbon.Theme = RibbonThemes.Office2007Blue;
         host.Show(); Application.DoEvents();
@@ -74,6 +75,8 @@ internal static class Office2007BackstageChecks
         var page = pages[0]; var second = pages[1]; int scopes = 0;
         try
         {
+            if (oldDocumentName.Length == 0) ribbon.Backstage.DocumentName = "Quarterly report.docx";
+            if (oldDocumentStatus.Length == 0) ribbon.Backstage.DocumentStatus = "Unsaved changes";
             ribbon.Renderer = probe;
             foreach (var density in new[] { RibbonDensity.Compact, RibbonDensity.Touch }) foreach (var layout in new[] { RibbonLayoutMode.Classic, RibbonLayoutMode.Simplified })
             {
@@ -109,6 +112,7 @@ internal static class Office2007BackstageChecks
                     Require(content.Handle == handle && ReferenceEquals(content.Parent, parent) && (field is null || field.Handle == editorHandle && field.Text == text), "Native page/editor identity, parent and value survive navigation");
                     Require(host.Controls.GetChildIndex(surface) == 0 && content.Visible, "The native Backstage is in front and its selected content is visible");
                     using (var image = Print(surface)) image.Save(Path.Combine(directory, $"{name}-{density}-{layout}.png"));
+                    VerifyDocumentHeader(ribbon, surface, probe, navigation, directory, $"{name}-{density}-{layout}");
                     VerifyAccentAndKeyTips(host, ribbon, surface, probe, directory, $"{name}-{density}-{layout}");
                     host.ClientSize = new(540, 420); Application.DoEvents();
                     Require(content.Handle == handle && content.Width >= 0 && content.Height >= 0, "Narrow layout retains native page");
@@ -136,8 +140,33 @@ internal static class Office2007BackstageChecks
         finally
         {
             ribbon.IsBackstageOpen = false; ribbon.Theme = oldTheme; ribbon.Density = oldDensity; ribbon.LayoutMode = oldLayout;
+            ribbon.Backstage.DocumentName = oldDocumentName; ribbon.Backstage.DocumentStatus = oldDocumentStatus;
             ribbon.ApplicationButtonShape = oldShape; ribbon.FileMenuMode = oldRoute; ribbon.Renderer = oldRenderer; host.Bounds = oldBounds;
         }
+    }
+    private static void VerifyDocumentHeader(RibbonControl ribbon, Control surface, TipProbe probe, Control navigation, string directory, string name)
+    {
+        var backstage = ribbon.Backstage;
+        string document = backstage.DocumentName, status = backstage.DocumentStatus;
+        var origin = navigation.Top;
+        try
+        {
+            using (var pixels = Print(surface))
+            {
+                Require(probe.DocumentName == document && probe.DocumentStatus == status, "Native header exposes host document context to the shared renderer");
+                Require((surface.AccessibilityObject.Description ?? "").Contains(document, StringComparison.Ordinal), "Native Backstage exposes the document context to accessibility");
+            }
+            backstage.DocumentStatus = "Read-only";
+            using (var pixels = Print(surface))
+            {
+                Require(probe.DocumentStatus == "Read-only" && navigation.Top == origin, "Live status refreshes the band without rearranging the page");
+            }
+            backstage.DocumentName = ""; backstage.DocumentStatus = "";
+            using var fallback = Print(surface);
+            Require(probe.DocumentName == "" && probe.DocumentStatus == "" && navigation.Top < origin, "Clearing context restores the compact File band");
+            fallback.Save(Path.Combine(directory, name + "-file-fallback.png"));
+        }
+        finally { backstage.DocumentName = document; backstage.DocumentStatus = status; }
     }
     private static void VerifyNativeOrbMotion(RibbonForm host, RibbonControl ribbon, string directory)
     {
@@ -272,12 +301,18 @@ internal static class Office2007BackstageChecks
     {
         internal List<(string Keys, Rectangle Bounds)> Tips = [];
         internal Rectangle HeaderCanvas;
+        internal string? DocumentName, DocumentStatus;
         internal Dictionary<RibbonMessage, Rectangle> Messages = [];
         public override void DrawMessage(RibbonPaintContext context, RibbonMessage message, Rectangle title, Rectangle text, Rectangle icon, bool first)
         { Messages[message] = context.Bounds; base.DrawMessage(context, message, title, text, icon, first); }
         public override void DrawKeyTip(RibbonPaintContext context, string keys) { Tips.Add((keys, context.Bounds)); base.DrawKeyTip(context, keys); }
         public override void DrawBackstageHeader(RibbonPaintContext context, RibbonDropDownItem file, Rectangle bounds)
-        { HeaderCanvas = context.BackstageHeaderBackgroundBounds; base.DrawBackstageHeader(context, file, bounds); }
+        {
+            HeaderCanvas = context.BackstageHeaderBackgroundBounds;
+            DocumentName = context.BackstageDocumentName;
+            DocumentStatus = context.BackstageDocumentStatus;
+            base.DrawBackstageHeader(context, file, bounds);
+        }
     }
     private static Bitmap Print(Control control)
     {

@@ -1320,3 +1320,74 @@ members nor activate a window. The native timer paths ran; no policy skip was
 reported. Background KeyTip/validation/ownership and message checks remain in the
 retained sample scopes. The shipped API baseline and prior additive message API
 entries are unchanged by this correction.
+
+## Backstage frame corner correction - 2026-11-27
+
+The blue perimeter and the white inner highlight now share one rounded
+raster. Separate antialiased strokes previously overlapped at the curves,
+and the frame fill's opaque clip removed the outer stroke's partially
+covered pixels. The new raster assigns disjoint coverage to each of the
+two strokes and blends them once over the existing backing. The white
+highlight follows the outer radius reduced by the measured blue stroke
+width. The rounded painter retains its row and edge cache.
+
+The divider still ends at the inside edge of the white highlight at the
+top and bottom. This is the intended continuous perimeter detail from the
+framed Backstage design. The correction uses the existing frame dimensions,
+colors, scaled stroke overrides and native pane bounds.
+
+Evidence is under `artifacts/office2007-frame-rim/`. The four corner tests
+failed before the change on missing outer-edge blue pixels. They now pass
+at 96, 120, 144 and 192 DPI with both public renderers, including translucent
+ink, zero-width strokes, caller clipping and the top/bottom divider joins.
+The focused Release selection passed **129/130**. Its caption-opacity failure
+reproduces with identical expected and actual values in the retained
+`artifacts/backstage-first-open/raster-optimization/baseline-gradient-tests.log`.
+
+The independent package consumer passed four native Backstage scopes at
+120 DPI and matched 32 older-theme paint sheets byte for byte. All four
+corners were inspected in the 120-DPI native render. The Debug Showcase build
+and in-place Designer Sample refresh passed with package
+`0.1.0-designer.local20261127T100039958Z`. Live corner review remains pending.
+
+## Backstage document context bar - 2026-11-27
+
+The caption accent made the mostly empty Office 2007 header particularly
+visible. The agreed layout puts the active document beside the Orb and status
+at the right, where it is available while Backstage covers the status bar.
+The application supplies both values through the bindable, localizable
+`RibbonBackstage.DocumentName` and `DocumentStatus` properties. The shared
+paint context exposes both values to renderer overrides. The native Backstage
+description exposes the full text to accessibility.
+
+With document context the normal band is 48 logical pixels. Clearing both
+values moves the File label beside the Orb in a 36-pixel Compact or 44-pixel
+Touch band. Shared measurement reserves the Orb's visible height and shadow,
+and authored header heights remain authoritative. The renderer reserves room
+for the name first, then shortens or omits the status as room runs out. Live
+text changes invalidate the header and keep the active page and editor in
+place. Adding or clearing the final value updates the default band height
+and the joined caption gradient together.
+
+The Orb keeps the File return route and shows a passive Back to document
+ScreenTip on either side of the caption boundary. The location uses the
+existing circular hit shape and the tip follows the localized workspace
+return text. Opening, closing and KeyTips use the existing targets.
+
+Showcase binds the name to its document model and reports its in-memory
+unsaved state. The Designer Sample mirrors its application status label.
+The designer preview and public renderer follow the same header layout.
+
+Evidence is under `artifacts/office2007-document-header/`. The focused Release
+selection passed **91/91**. The five new cases cover text bounds and compact
+fallback at 96, 120, 144 and 192 DPI, plus native page and editor retention,
+the joined caption, accessibility text and Orb ScreenTip targeting. The
+independent package and both sample paths pass four native scopes each at
+120 DPI, with live status refresh and fallback checked through public APIs.
+All 32 old-family paint pairs match the pre-header package byte for byte.
+Native render inspection covered the document header, joined accent and
+compact fallback. Mixed-monitor and physical-input review are pending.
+
+Normal Debug and Release builds passed. The refreshed Designer Sample uses
+`0.1.0-designer.local20261127T101508002Z`. The pre-G7 frame corner correction
+is retained in the same working tree.

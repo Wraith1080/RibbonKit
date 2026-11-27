@@ -6,19 +6,19 @@ internal readonly record struct RibbonBackstageLayoutInput(
     RibbonBackstageMetrics Metrics, int DeviceDpi, int FontHeight,
     int? NavigationWidth, int MinimumNavigationWidth, int MaximumNavigationWidth,
     int? MaximumLabelWidth, int MainRows, int MainSeparators, int FooterRows, int FooterSeparators,
-    int CaptionHeight, int PageShadowInset);
+    int CaptionHeight, int PageShadowInset, int MinimumWorkspaceHeaderHeight = 0);
 
 internal static class RibbonBackstageLayoutMeasurement
 {
-    internal static RibbonBackstageLayout Build(Size size, Font font, int dpi, RibbonBackstage? backstage, RibbonItem? reveal, int captionHeight)
+    internal static RibbonBackstageLayout Build(Size size, Font font, int dpi, RibbonBackstage? backstage, RibbonItem? reveal, int captionHeight, int minimumWorkspaceHeaderHeight)
     {
         var ribbon = backstage?.Ribbon;
         var theme = ribbon?.Theme;
         var presentation = RibbonPresentationResolver.Backstage(theme);
-        var metrics = presentation.ResolveMetrics(theme, ribbon?.Density ?? RibbonDensity.Compact);
+        var metrics = presentation.ResolveMetrics(theme, ribbon?.Density ?? RibbonDensity.Compact, backstage?.HasDocumentContext == true);
         int shadow = ribbon is { HasWindowBackdrop: true } ? RibbonBackstageLayout.PageShadowInset(ribbon.Painter, theme!, dpi, size) : 0;
         var input = Measure(font, dpi, backstage, reveal, captionHeight, metrics, shadow);
-        return presentation.Layout.Build(size, input);
+        return presentation.Layout.Build(size, input with { MinimumWorkspaceHeaderHeight = minimumWorkspaceHeaderHeight });
     }
 
     internal static RibbonBackstageLayoutInput Measure(Font font, int dpi, RibbonBackstage? backstage, RibbonItem? reveal,

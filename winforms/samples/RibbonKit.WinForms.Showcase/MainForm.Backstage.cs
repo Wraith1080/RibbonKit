@@ -33,6 +33,20 @@ public partial class MainForm
             new RibbonBackstagePageItem { Id = "backstage.info", Text = "Info", KeyTip = "I", Content = info, Image = infoImage },
             newCommand, saveCommand,
             new RibbonBackstagePageItem { Id = "backstage.print", Text = "Print", KeyTip = "P", Content = print });
+        string initialName = _formatting.Name, initialNotes = notes.Text;
+        void UpdateDocumentContext()
+        {
+            ribbon.Backstage.DocumentName = _formatting.Name;
+            ribbon.Backstage.DocumentStatus = _formatting.Name != initialName || notes.Text != initialNotes || document.Modified
+                ? "Unsaved changes" : "Unsaved document";
+        }
+        _formatting.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FormattingState.Name)) UpdateDocumentContext();
+        };
+        notes.TextChanged += (_, _) => UpdateDocumentContext();
+        document.ModifiedChanged += (_, _) => UpdateDocumentContext();
+        UpdateDocumentContext();
         Disposed += (_, _) => { info.Dispose(); print.Dispose(); infoImage.Dispose(); };
         static Panel Page(string title, string description)
         {

@@ -18,8 +18,8 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
     {
         var theme = context.Theme;
         var settings = theme.BackstageAppearance?.Workspace;
-        var metrics = RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, context.Density);
-        var geometry = RibbonBackstageWorkspaceGeometry.Measure(context.Bounds, context.DeviceDpi, metrics);
+        var metrics = RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, context.Density, context.HasBackstageDocumentContext);
+        var geometry = RibbonBackstageWorkspaceGeometry.Measure(context.Bounds, context.DeviceDpi, metrics, context.BackstageWorkspaceHeaderHeight);
         owner.PaintFill(context, theme.BackstageNavigationFill);
         owner.PaintWorkspaceHeaderBackground(context with { Bounds = geometry.Header, BackgroundBounds = geometry.Header });
         if (geometry.Frame.Width <= 0 || geometry.Frame.Height <= 0) return;
@@ -40,12 +40,11 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
                 context.Graphics.FillRectangle(ink, Math.Max(geometry.Interior.Left, pageLeft - geometry.Border), geometry.Interior.Top,
                     Math.Min(geometry.Border, pageLeft - geometry.Interior.Left), geometry.Interior.Height);
             }
-            owner.PaintRounded(context with { Bounds = geometry.Frame }, geometry.Radius, new(Color.Transparent), border, geometry.Border);
-            if (geometry.InnerBorder > 0 && settings is { InnerBorderColor.A: > 0 })
-                owner.PaintRounded(context with { Bounds = Rectangle.Inflate(geometry.Frame, -geometry.Border, -geometry.Border) },
-                    Math.Max(0, geometry.Radius - geometry.Border), new(Color.Transparent), settings.InnerBorderColor, geometry.InnerBorder);
         }
         finally { context.Graphics.Restore(saved); }
+        // Only the backing is clipped to fully covered pixels. The paired
+        // perimeter needs its partial outer pixels to round into the gutter.
+        owner.PaintWorkspaceRim(context, geometry, border, settings?.InnerBorderColor ?? Color.Empty);
     }
     internal static RibbonFill HeaderFill(RibbonTheme theme) => theme.BackstageAppearance?.Workspace?.HeaderBackground
         ?? theme.FileButtonAppearance?.Background ?? theme.IdentityAccent?.AdaptFill(theme.IdentityAccent.FileBackground, theme.Accent, theme.IdentityAccent.FileStrength) ?? new(theme.Accent);
@@ -53,6 +52,19 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
 
 public partial class RibbonRenderer
 {
+    internal void PaintWorkspaceRim(RibbonPaintContext context, RibbonBackstageWorkspaceGeometry geometry, Color border, Color highlight)
+    {
+        var mode = context.Graphics.CompositingMode;
+        try
+        {
+            context.Graphics.CompositingMode = CompositingMode.SourceOver;
+            _rounded.Draw(context.Graphics, geometry.Frame, geometry.Radius, new(Color.Transparent), border, geometry.Border,
+                context.IsTopEdgeConnected, context.IsBottomEdgeConnected, highlight: highlight,
+                highlightWidth: highlight.A > 0 ? geometry.InnerBorder : 0);
+        }
+        finally { context.Graphics.CompositingMode = mode; }
+    }
+
     internal void PaintWorkspaceHeaderBackground(RibbonPaintContext c)
     {
         if (!c.BackstageHeaderBackgroundBounds.IsEmpty) c = c with { BackgroundBounds = c.BackstageHeaderBackgroundBounds };
@@ -76,7 +88,7 @@ public partial class RibbonRenderer
         RibbonStateChromeRenderer.Paint(_rounded, c, RibbonLayoutEngine.Scale(appearance?.NavigationCornerRadius ?? 3, c.DeviceDpi), fill, border, width, chrome);
     }
 
-    /// <summary>Paints an Office2007 Backstage header through the existing Back-entry, File-button and glyph hooks. Bounds is the clip/target; BackgroundBounds anchors the full header. The supplied File visual is measured in the same device coordinates, including any caption overlap. It is passive paint; the native Back target owns input.</summary>
+    /// <summary>Paints the Office 2007 Backstage header, including document name and status from the context. Bounds clips the paint and BackgroundBounds anchors the full header. The File visual includes any caption overlap. The existing File and Back targets own input.</summary>
     public virtual void DrawBackstageHeader(RibbonPaintContext context, RibbonDropDownItem fileMenu, Rectangle applicationButtonBounds)
     {
         var canvas = context.BackgroundBounds.IsEmpty ? context.Bounds : context.BackgroundBounds;
@@ -88,7 +100,8 @@ public partial class RibbonRenderer
             int S(int n) => RibbonLayoutEngine.Scale(n, context.DeviceDpi);
             int left = Math.Min(canvas.Right, Math.Max(canvas.Left + S(12), applicationButtonBounds.Right + S(8)));
             int right = Math.Min(canvas.Right, Math.Max(left, canvas.Left + S(context.Theme.BackstageAppearance?.Workspace?.ReturnWidth ?? 300)));
-            if (RibbonPresentationResolver.Backstage(context.Theme).ResolveMetrics(context.Theme, context.Density).BackButtonVisible)
+            bool showBack = RibbonPresentationResolver.Backstage(context.Theme).ResolveMetrics(context.Theme, context.Density).BackButtonVisible;
+            if (showBack)
                 DrawBackstageEntry(context with { Bounds = Rectangle.FromLTRB(left, canvas.Top, right, canvas.Bottom), BackgroundBounds = canvas }, null, false);
             if (applicationButtonBounds.Width > 0 && applicationButtonBounds.Height > 0)
             {
@@ -100,12 +113,44 @@ public partial class RibbonRenderer
                 }
                 finally { context.Graphics.Restore(fileClip); }
             }
-            var ink = context.Theme.BackstageAppearance?.Workspace is { HeaderForeground.IsEmpty: false } a ? a.HeaderForeground : Color.White;
-            int labelRight = Math.Max(canvas.Left, canvas.Right - S(16));
-            DrawText(context with { Bounds = Rectangle.FromLTRB(Math.Min(labelRight, right + S(8)), canvas.Top, labelRight, canvas.Bottom) },
-                fileMenu.Text, ink, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            DrawWorkspaceDocument(context, canvas, showBack ? right + S(8) : left, fileMenu.Text);
         }
         finally { context.Graphics.Restore(saved); }
+    }
+
+    private void DrawWorkspaceDocument(RibbonPaintContext context, Rectangle canvas, int left, string fileText)
+    {
+        int S(int n) => RibbonLayoutEngine.Scale(n, context.DeviceDpi);
+        int end = canvas.Right - S(16);
+        int width = end - left;
+        if (width <= 0 || canvas.Height <= 0) return;
+        var ink = context.Theme.BackstageAppearance?.Workspace is { HeaderForeground.IsEmpty: false } a ? a.HeaderForeground : Color.White;
+        const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
+            TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
+        string? status = context.BackstageDocumentStatus;
+        int statusWidth = 0;
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            int measured = TextRenderer.MeasureText(context.Graphics, status, context.Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width;
+            int available = Math.Min(width / 3, width - S(72) - S(12));
+            if (available >= Math.Min(measured, S(48))) statusWidth = Math.Min(measured, available);
+        }
+        // Center the text slightly below the gloss in the standalone band.
+        int top = canvas.Top + Math.Min(S(8), canvas.Height / 4);
+        if (statusWidth > 0)
+        {
+            DrawText(context with { Bounds = Rectangle.FromLTRB(end - statusWidth, top, end, canvas.Bottom) }, status!, ink, flags | TextFormatFlags.Right);
+            end -= statusWidth + S(12);
+        }
+        string? name = context.BackstageDocumentName;
+        var bounds = Rectangle.FromLTRB(left, top, end, canvas.Bottom);
+        if (string.IsNullOrWhiteSpace(name))
+            DrawText(context with { Bounds = bounds }, fileText, ink, flags);
+        else
+        {
+            using var nameFont = new Font(context.Font, context.Font.Style | FontStyle.Bold);
+            DrawText(context with { Bounds = bounds, Font = nameFont }, name, ink, flags);
+        }
     }
 
     private void DrawWorkspaceReturn(RibbonPaintContext c)

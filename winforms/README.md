@@ -223,6 +223,14 @@ remain independent.
 `RibbonPaintContext.BackstageHeaderBackgroundBounds` gives custom painters the
 complete gradient canvas; header content keeps its existing layout coordinates.
 
+Set `ribbon.Backstage.DocumentName` and `DocumentStatus` to show the active
+document beside the Orb and its status at the right of the Office 2007 header.
+Both properties support WinForms binding. The application supplies the values,
+and status gives way to the name at narrow widths. Clearing both uses a compact
+band with the File label beside the Orb. The band scales in logical pixels and
+reserves space for the measured Orb. Hovering the Orb in Backstage shows the
+return ScreenTip, whose text follows `BackstageAppearance.Workspace.ReturnText`.
+
 Alt/F10 also shows File's KeyTip on the visible foot of the Orb while Backstage
 is active. It shares the navigation/footer resolver, preserving authored keys,
 multi-letter prefixes and collision handling. Completing it returns through

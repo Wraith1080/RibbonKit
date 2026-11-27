@@ -8,7 +8,8 @@ internal enum RibbonBackstagePlacement { CaptionPolicy, BelowTabs }
 internal sealed record RibbonBackstagePresentation(RibbonBackstageLayoutProvider Layout, RibbonBackstageRenderer Renderer,
     RibbonBackstageCaptionProfile Caption, RibbonBackstageMotionProfile Motion, RibbonBackstagePlacement Placement = RibbonBackstagePlacement.CaptionPolicy)
 {
-    internal RibbonBackstageMetrics ResolveMetrics(RibbonTheme? theme, RibbonDensity density) => new(theme, density, Layout.Defaults);
+    internal RibbonBackstageMetrics ResolveMetrics(RibbonTheme? theme, RibbonDensity density, bool hasDocumentContext = false) =>
+        new(theme, density, Layout.Defaults, hasDocumentContext);
 }
 
 internal sealed record RibbonHeaderPresentationRegistration(RibbonHeaderRenderer Renderer, RibbonHeaderLayoutDefaults Defaults)

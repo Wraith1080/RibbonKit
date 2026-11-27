@@ -2644,3 +2644,13 @@ RibbonKit.WinForms.RibbonTheme.MessageAppearance.get -> RibbonKit.WinForms.Ribbo
 RibbonKit.WinForms.RibbonTheme.MessageAppearance.init -> void
 static RibbonKit.WinForms.RibbonMessageAppearanceSettings.operator !=(RibbonKit.WinForms.RibbonMessageAppearanceSettings? left, RibbonKit.WinForms.RibbonMessageAppearanceSettings? right) -> bool
 static RibbonKit.WinForms.RibbonMessageAppearanceSettings.operator ==(RibbonKit.WinForms.RibbonMessageAppearanceSettings? left, RibbonKit.WinForms.RibbonMessageAppearanceSettings? right) -> bool
+RibbonKit.WinForms.RibbonBackstage.DocumentName.get -> string!
+RibbonKit.WinForms.RibbonBackstage.DocumentName.set -> void
+RibbonKit.WinForms.RibbonBackstage.DocumentNameChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonBackstage.DocumentStatus.get -> string!
+RibbonKit.WinForms.RibbonBackstage.DocumentStatus.set -> void
+RibbonKit.WinForms.RibbonBackstage.DocumentStatusChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentName.get -> string?
+RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentName.init -> void
+RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentStatus.get -> string?
+RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentStatus.init -> void
