@@ -58,10 +58,10 @@ Backstage reserves the caption; temporary minimized bodies open below the tabs
 and retain the existing side margins/overlay rules. Minimized TitleBar messages
 keep the standalone not-BelowRibbon frame.
 
-Moves involving TitleBar are **immediate in this first pass**, including menu/
-profile routes. TabRow/BelowRibbon movement retains its existing opt-in motion.
-Body/header motion keeps a steady caption drawing at its committed coordinates.
-No application handler completes motion or dismisses library popups.
+With animation enabled, the placement property and context menu animate movement
+between TitleBar, TabRow and BelowRibbon. A profile batch applies its layout
+immediately. Caption moves carry the toolbar commands across the caption and body
+while those surfaces keep their existing fills.
 
 Showcase now inherits RibbonForm and associates its ribbon through the public
 property. Fresh defaults use TitleBar; saved application customization still wins.

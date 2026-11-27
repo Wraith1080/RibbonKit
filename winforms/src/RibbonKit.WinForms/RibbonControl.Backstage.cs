@@ -125,6 +125,7 @@ public partial class RibbonControl
         try
         {
             if (!FileMenu.CanOpen() || !CanShowBackstage || !Backstage.CanOpen() || !CanShowBackstage || !ReferenceEquals(FindForm(), form) || form.IsDisposed) return;
+            _scrollMotion?.Cancel();
             _motion?.Settle();
             _backstagePriorFocus = _keyTips ? _priorFocus : FocusedControl(form);
             _screenTips.Cancel();
@@ -155,12 +156,20 @@ public partial class RibbonControl
             WindowHost?.BeginBackstageTitle(this, opening: true);
             _backstageOpen = true;
             _layoutDirty = true; // Suppress title-bar QAT presentation without changing its preference or host height.
+            if (BackstageKeepsHeaders)
+            {
+                // Commit the exposed tabs and their shared body edge before
+                // native drawing starts consuming the opening frame budget.
+                Invalidate();
+                Update();
+                if (_backstageSurface is not { IsDisposed: false } || !_backstageOpen) return;
+            }
             _backstageSurface.Visible = true;
             _backstageSurface.BringToFront();
             _backstageSurface.FocusInitial(tips);
             UpdateBackstageCaption();
             _backstageMotion?.Start();
-            Invalidate();
+            if (!BackstageKeepsHeaders) Invalidate();
             IsBackstageOpenChanged?.Invoke(this, EventArgs.Empty);
             if (_backstageOpen) Backstage.OnOpened();
         }
@@ -173,7 +182,18 @@ public partial class RibbonControl
         _backstagePositioning = true;
         try
         {
-            if (_backstageSurface is { IsDisposed: false } surface && _backstageForm is { } form) surface.Bounds = BackstageHostBounds(form);
+            if (_backstageSurface is { IsDisposed: false } surface && _backstageForm is { } form)
+            {
+                var bounds = BackstageHostBounds(form);
+                if (BackstageOpeningMotion is { IsRunning: true } motion)
+                {
+                    // Aero host layouts can run between frames. Compare the
+                    // settled anchor, since the pane's current X is animated.
+                    if (bounds == new Rectangle(motion.Origin, surface.Size)) return;
+                    motion.Dispose();
+                }
+                if (!surface.IsDisposed) surface.Bounds = bounds;
+            }
             WindowHost?.SnapCaptionTitle();
         }
         finally { _backstagePositioning = false; }

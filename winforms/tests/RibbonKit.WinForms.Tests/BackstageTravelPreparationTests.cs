@@ -6,12 +6,17 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class BackstageTravelPreparationTests
 {
     [Theory]
-    [InlineData(RibbonBuiltInTheme.Office2024Light)]
-    [InlineData(RibbonBuiltInTheme.Office2010Blue)]
-    public void Solid_opening_seeds_the_full_native_pane_before_travel_without_repainting_unexposed_fields(RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
+    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, false)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, false)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true)]
+    public void Opening_seeds_the_full_native_pane_before_travel_without_repainting_unexposed_fields(RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop, bool aero) => FoundationTests.Sta(() =>
     {
+        if ((backdrop != RibbonWindowBackdrop.None && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) || SystemInformation.HighContrast) return;
         Application.EnableVisualStyles();
-        using var host = new RibbonForm { Bounds = new(80, 80, 1050, 750), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+        using var host = new RibbonForm { Bounds = new(80, 80, 1050, 750), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false,
+            Backdrop = backdrop, FrameAppearance = aero ? RibbonWindowFrameAppearance.Office2010Aero : RibbonWindowFrameAppearance.Standard };
         var ribbon = new RibbonControl { BuiltInTheme = theme, FileMenuMode = RibbonFileMenuMode.Backstage, AnimationLevel = RibbonAnimationLevel.Expressive };
         using var renderer = new PreparationProbe(ribbon); ribbon.Renderer = renderer;
         using var page = new Panel { BackColor = Color.White };
@@ -20,19 +25,79 @@ public sealed class BackstageTravelPreparationTests
         ribbon.FileMenu.Visible = true; ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
         ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
         host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, host.EffectiveBackdrop);
+        Assert.Equal(aero, host.AeroFrameSettings is not null);
         ribbon.Motion.SystemPolicyOverride = true;
         ribbon.IsBackstageOpen = true;
         var surface = ribbon.BackstageSurface!; var motion = ribbon.BackstageOpeningMotion!;
-        Assert.Equal(0, renderer.FirstPaintLeft);
+        Assert.Equal(host.AeroContentBounds.Left, renderer.FirstPaintLeft);
         Assert.Equal(1, renderer.FirstPaintAlpha);
-        Assert.True(surface.Left < 0, "Preparation must retain the authored slide.");
+        Assert.True(surface.Left < motion.Origin.X, "Preparation must retain the authored slide.");
+        int movingLeft = surface.Left;
+        host.PerformLayout(ribbon, nameof(ribbon.Height));
+        Assert.Equal(movingLeft, surface.Left);
         var parent = field.Parent; nint handle = field.Handle;
         field.Select(2, 4); RibbonDrawingHold.UpdatePending(field.Handle); field.Paints = field.Erases = 0;
         foreach (double progress in new[] { .25, .5, .75, 1d }) motion.SetProgress(progress);
         Assert.Equal(0, field.Paints); Assert.Equal(0, field.Erases);
         Assert.Same(parent, field.Parent); Assert.Equal(handle, field.Handle);
         Assert.Equal("Retained native field", field.Text); Assert.Equal(2, field.SelectionStart); Assert.Equal(4, field.SelectionLength);
-        ribbon.SettleMotion(); Assert.Equal(0, surface.Left);
+        ribbon.SettleMotion(); Assert.Equal(host.AeroContentBounds.Left, surface.Left);
+    });
+
+    [Theory]
+    [InlineData(0f)] [InlineData(1f)]
+    public void Aero_material_travel_fades_seeded_navigation_and_live_page_on_the_same_frame(float navigationOpacity) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var host = new RibbonForm { Bounds = new(80, 80, 1050, 700), Backdrop = RibbonWindowBackdrop.Acrylic,
+            FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, FileMenuMode = RibbonFileMenuMode.Backstage,
+            AnimationLevel = RibbonAnimationLevel.Expressive };
+        using var renderer = new PreparationProbe(ribbon);
+        using var page = new TextBox { Text = "Retained content" };
+        ribbon.Renderer = renderer; ribbon.FileMenu.Visible = true; ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.Backstage.NavigationBackgroundOpacity = navigationOpacity;
+        var info = new RibbonBackstagePageItem { Text = "Info", Content = page };
+        ribbon.Backstage.Items.Add(info);
+        host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
+        Assert.Equal(RibbonWindowBackdrop.Acrylic, host.EffectiveBackdrop);
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.IsBackstageOpen = true;
+        var surface = ribbon.BackstageSurface!;
+        nint editor = page.Handle;
+        Assert.Equal(navigationOpacity == 0, surface.TransparentNavigation);
+        CheckFrames();
+        ribbon.IsBackstageOpen = false;
+        CheckFrames();
+        info.Text = "Updated label";
+        ribbon.IsBackstageOpen = true;
+        Assert.Equal("Updated label", renderer.LastPageLabel);
+        CheckFrames();
+        Assert.Equal(editor, page.Handle);
+
+        void CheckFrames()
+        {
+            var motion = ribbon.BackstageOpeningMotion!;
+            Assert.True(surface.RetainsMotionRail);
+            Assert.True(renderer.RailPaints > 0 && renderer.EntryPaints > 0);
+            int railPaints = renderer.RailPaints, entryPaints = renderer.EntryPaints;
+            int ribbonPaints = 0;
+            PaintEventHandler countPaint = (_, _) => ribbonPaints++;
+            ribbon.Paint += countPaint;
+            foreach (double progress in new[] { .25, .5, .75, .95 })
+            {
+                motion.SetProgress(progress);
+                Assert.True(GetLayeredWindowAttributes(surface.PageArea.Handle, out _, out byte alpha, out _));
+                Assert.Equal(surface.MotionAlpha, alpha);
+            }
+            ribbon.Paint -= countPaint;
+            Assert.Equal(railPaints, renderer.RailPaints);
+            Assert.Equal(entryPaints, renderer.EntryPaints);
+            Assert.Equal(0, ribbonPaints);
+            ribbon.SettleMotion();
+            Assert.False(surface.RetainsMotionRail);
+        }
     });
 
     [Fact]
@@ -55,16 +120,25 @@ public sealed class BackstageTravelPreparationTests
     private sealed class PreparationProbe(RibbonControl ribbon) : RibbonOffice2024Renderer
     {
         internal int? FirstPaintLeft, FirstPaintAlpha;
+        internal int RailPaints, EntryPaints;
+        internal string? LastPageLabel;
         internal Action? FirstPainted;
         public override void DrawBackstageBackground(RibbonPaintContext context, int navigationWidth)
         {
+            RailPaints++;
             if (FirstPaintLeft is null && ribbon.BackstageSurface is { Visible: true } surface)
             {
                 FirstPaintLeft = surface.Left;
-                if (GetLayeredWindowAttributes(surface.Handle, out _, out byte alpha, out _)) FirstPaintAlpha = alpha;
+                FirstPaintAlpha = surface.MotionAlpha;
                 var painted = FirstPainted; FirstPainted = null; painted?.Invoke();
             }
             base.DrawBackstageBackground(context, navigationWidth);
+        }
+        public override void DrawBackstageEntry(RibbonPaintContext context, RibbonItem? item, bool selected)
+        {
+            EntryPaints++;
+            if (item is RibbonBackstagePageItem) LastPageLabel = item.Text;
+            base.DrawBackstageEntry(context, item, selected);
         }
     }
     private sealed class FieldProbe : TextBox

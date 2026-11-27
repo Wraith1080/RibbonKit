@@ -7,6 +7,45 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class TitleBarAppearanceTests
 {
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    public void Modern_title_color_is_opaque_by_default_and_explicit_material_coverage_can_be_reset(RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { TitleBarColor = Color.Navy };
+        using var ribbon = new RibbonControl { BuiltInTheme = theme };
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        var opacity = TypeDescriptor.GetProperties(form)[nameof(form.TitleBarTintOpacity)]!;
+        Assert.Equal(1f, form.TitleBarTintOpacity);
+        Assert.Equal(Color.Navy.ToArgb(), form.CaptionColor(ribbon.Theme, composited: true).ToArgb());
+        Assert.False(opacity.ShouldSerializeValue(form));
+        form.TitleBarTintOpacity = .6f;
+        Assert.True(opacity.ShouldSerializeValue(form));
+        Assert.Equal(153, form.CaptionColor(ribbon.Theme, composited: true).A);
+        Assert.Equal(255, form.CaptionColor(ribbon.Theme, composited: false).A);
+        opacity.ResetValue(form);
+        Assert.Equal(255, form.CaptionColor(ribbon.Theme, composited: true).A);
+        form.TitleBarColor = Color.Empty;
+        Assert.Equal(0, form.CaptionColor(ribbon.Theme, composited: true).A);
+    });
+
+    [Fact]
+    public void Office2010_titlebar_toolbar_keeps_the_caption_gradient_under_the_strip() => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { ClientSize = new(1000, 525) };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, QuickAccessPosition = RibbonQuickAccessPosition.TitleBar };
+        ribbon.QuickAccessItems.Add(new RibbonButtonItem { Text = "Save" });
+        form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
+        var qat = ribbon.Snapshot.QuickAccessBounds;
+        Assert.True(qat.Width > 0);
+        using var image = new Bitmap(ribbon.Width, ribbon.Height);
+        ribbon.DrawToBitmap(image, new(Point.Empty, image.Size));
+        // Sample the toolbar's left padding and the same rows beyond the caption text.
+        foreach (int y in new[] { qat.Top + 2, qat.Top + qat.Height / 2, qat.Bottom - 3 })
+            Assert.Equal(image.GetPixel(ribbon.Width - form.Caption.Buttons.Width - 8, y).ToArgb(), image.GetPixel(qat.Left + 1, y).ToArgb());
+    });
+
     [Fact]
     public void Designer_color_picker_serializes_resets_and_reports_changes() => FoundationTests.Sta(() =>
     {

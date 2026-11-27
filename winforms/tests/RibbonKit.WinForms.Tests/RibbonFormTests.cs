@@ -202,16 +202,19 @@ public sealed class RibbonFormTests
     private static Point Center(Rectangle bounds) => new(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
 
     [Fact]
-    public void TitleBar_moves_are_immediate_while_existing_tabrow_lower_context_motion_is_retained() => FoundationTests.Sta(() =>
+    public void Context_menu_animates_all_three_toolbar_placements_and_obeys_system_policy() => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { Width = 900, Height = 550 }; var ribbon = Create(); form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
         ribbon.AnimationLevel = RibbonAnimationLevel.Subtle; ribbon.Motion.SystemPolicyOverride = true;
         using (var menu = ribbon.CreateCustomizationMenu(null, true)) ((RibbonButtonItem)menu.Items.Single(i => i.Id == "TabRowQuickAccess")).PerformClick();
-        Assert.Equal(RibbonQuickAccessPosition.TabRow, ribbon.QuickAccessPosition); Assert.False(ribbon.IsAnimating);
+        Assert.Equal(RibbonQuickAccessPosition.TabRow, ribbon.QuickAccessPosition); Assert.True(ribbon.IsAnimating); ribbon.SettleMotion();
         using (var menu = ribbon.CreateCustomizationMenu(null, true)) ((RibbonButtonItem)menu.Items.Single(i => i.Id == "MoveQuickAccess")).PerformClick();
         Assert.Equal(RibbonQuickAccessPosition.BelowRibbon, ribbon.QuickAccessPosition); Assert.True(ribbon.IsAnimating); ribbon.SettleMotion();
         using (var menu = ribbon.CreateCustomizationMenu(null, true)) ((RibbonButtonItem)menu.Items.Single(i => i.Id == "TitleBarQuickAccess")).PerformClick();
-        Assert.Equal(RibbonQuickAccessPosition.TitleBar, ribbon.QuickAccessPosition); Assert.False(ribbon.IsAnimating);
+        Assert.Equal(RibbonQuickAccessPosition.TitleBar, ribbon.QuickAccessPosition); Assert.True(ribbon.IsAnimating); ribbon.SettleMotion();
+        ribbon.Motion.SystemPolicyOverride = false;
+        ribbon.QuickAccessPosition = RibbonQuickAccessPosition.TabRow;
+        Assert.Equal(RibbonQuickAccessPosition.TabRow, ribbon.EffectiveQuickAccessPosition); Assert.False(ribbon.IsAnimating);
     });
 
     private static RibbonControl Create()

@@ -30,7 +30,11 @@ public partial class RibbonControl
         set
         {
             VerifyAccess(); if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); if (_quickAccessPosition == value) return;
-            if (value != RibbonQuickAccessPosition.TitleBar && _quickAccessPosition != RibbonQuickAccessPosition.TitleBar && AnimationLevel != RibbonAnimationLevel.None && _motion?.Changing != true && _updateDepth == 0) { Motion.Change(true, () => QuickAccessPosition = value); return; }
+            if (CanAnimateQuickAccess(value))
+            {
+                Motion.Change(true, () => QuickAccessPosition = value, captionToolbar: MovesCaptionQuickAccess(value));
+                return;
+            }
             _quickAccessPosition = value; ModelChanged(); QuickAccessPositionChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -44,9 +48,78 @@ public partial class RibbonControl
         set { VerifyAccess(); if (value < RibbonQuickAccess.ButtonWidth) throw new ArgumentOutOfRangeException(nameof(value)); if (_quickAccessMaxWidth == value) return; _quickAccessMaxWidth = value; ModelChanged(); }
     }
     internal bool HasQuickAccess => QuickAccessVisible && QuickAccessItems.Any(e => e.Visible);
+    private bool CanAnimateQuickAccess(RibbonQuickAccessPosition position) => position != QuickAccessPosition && HasQuickAccess &&
+        AnimationLevel != RibbonAnimationLevel.None && _motion?.Changing != true && _updateDepth == 0;
+    private bool MovesCaptionQuickAccess(RibbonQuickAccessPosition position) => HasWindowCaption &&
+        (EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar || position == RibbonQuickAccessPosition.TitleBar);
     internal bool ShowQuickAccess => HasQuickAccess && (!IsBackstageOpen || BackstageKeepsHeaders || EffectiveQuickAccessPosition != RibbonQuickAccessPosition.TitleBar);
     internal bool JoinBelowRibbonQuickAccess => HasQuickAccess && QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon && RibbonBodyFrameMetrics.JoinQuickAccess(Theme, Painter);
     internal int QuickAccessHeight => HasQuickAccess && QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? RibbonLayoutEngine.Scale(RibbonDensityMetrics.For(Density).QuickAccessRow, DeviceDpi) : 0;
+    private RibbonTheme QuickAccessPaintTheme(bool composited)
+    {
+        var theme = EffectiveQuickAccessPosition switch
+        {
+            RibbonQuickAccessPosition.TitleBar => WindowHost!.CaptionTheme(Theme, composited),
+            RibbonQuickAccessPosition.TabRow => HeaderPaintTheme(composited, chrome: true),
+            _ => Theme
+        };
+        return composited && ReferenceEquals(theme, Theme) ? WindowPaintTheme : theme;
+    }
+    internal static bool IsQuickAccessMotionTarget(RibbonTarget target) =>
+        (target.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow) && target.Element is not RibbonSimplifiedMore;
+
+    internal Bitmap CaptureQuickAccessMotion(Rectangle strip)
+    {
+        var image = new Bitmap(strip.Width, strip.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        try
+        {
+            using var buffer = new RibbonBackdropBuffer();
+            using var output = Graphics.FromImage(image);
+            bool composited = HasWindowBackdrop;
+            var theme = QuickAccessPaintTheme(composited);
+            buffer.Paint(output, strip.Size, strip.Height, Color.Transparent, graphics =>
+            {
+                var context = new RibbonPaintContext(graphics, Rectangle.Empty, theme, Font, DeviceDpi)
+                { Density = Density, CompositedText = composited, PreserveTextAlpha = true };
+                foreach (var target in Snapshot.Targets)
+                {
+                    if (!IsQuickAccessMotionTarget(target) || target.DropDownPart || target.VisibleBounds.IsEmpty) continue;
+                    var bounds = target.Bounds; bounds.Offset(-strip.X, -strip.Y);
+                    var clip = target.Clip; clip.Offset(-strip.X, -strip.Y);
+                    var state = graphics.Save();
+                    try
+                    {
+                        graphics.SetClip(Rectangle.Intersect(new(Point.Empty, strip.Size), clip));
+                        PaintQuickAccessTarget(TargetPaintContext(context, target, bounds), target, SplitArrow(target));
+                    }
+                    finally { graphics.Restore(state); }
+                }
+            }, copyToDestination: false);
+            output.DrawImageUnscaled(buffer.Image, Point.Empty);
+            return image;
+        }
+        catch { image.Dispose(); throw; }
+    }
+
+    private void PaintQuickAccessTarget(RibbonPaintContext context, RibbonTarget target, RibbonTarget? arrow)
+    {
+        if (target.Kind == TargetKind.QuickAccess && target.Element is RibbonQuickAccessDropDownReference split && arrow is not null)
+        {
+            var arrowBounds = arrow.Bounds;
+            arrowBounds.Offset(context.Bounds.X - target.Bounds.X, context.Bounds.Y - target.Bounds.Y);
+            Painter.DrawQuickAccessSplitItem(context, context with
+            {
+                Bounds = arrowBounds,
+                Hot = target.Enabled && _hotDropDown && ReferenceEquals(target.Element, _hot),
+                Pressed = target.Enabled && _pressedDropDown && ReferenceEquals(target.Element, _pressed),
+                Focused = target.Enabled && _focusedDropDown && _keyboardFocusCues && Focused && ReferenceEquals(target.Element, _focused)
+            }, split, false);
+        }
+        else if (target.Kind == TargetKind.QuickAccess)
+            Painter.DrawQuickAccessItem(context, target.Element!, false);
+        else
+            Painter.DrawQuickAccessOverflow(context with { Pressed = context.Pressed || target.Enabled && _popups.IsExpanded(target.Element ?? QuickAccessOverflow) });
+    }
     internal void ActivateQuickAccess(RibbonElement entry, Control opener, Rectangle anchor, bool dropDownPart = false)
     {
         if (!RibbonQuickAccess.Available(entry)) return;

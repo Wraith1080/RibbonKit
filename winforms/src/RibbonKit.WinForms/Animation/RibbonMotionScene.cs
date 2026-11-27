@@ -10,6 +10,7 @@ internal sealed class RibbonMotionScene : IDisposable
 {
     internal readonly RibbonContentMotionPolicy ContentMotion;
     internal readonly Bitmap Image;
+    internal readonly Bitmap? Toolbar;
     internal readonly Rectangle Bounds, Header, Body, Frame, Qat, Strip, Messages;
     internal readonly RibbonQuickAccessPosition Placement;
     internal readonly bool Joined, BottomConnected, Minimized;
@@ -26,7 +27,7 @@ internal sealed class RibbonMotionScene : IDisposable
     private RibbonMotionScene? _headerDeparture;
     private HeaderTrack[] _headerTracks = [];
     internal readonly record struct HeaderTrack(Rectangle Bounds, bool Arriving);
-    internal RibbonMotionScene(RibbonControl ribbon)
+    internal RibbonMotionScene(RibbonControl ribbon, bool separateToolbar = false)
     {
         var snapshot = ribbon.Snapshot; Dpi = ribbon.DeviceDpi; Bounds = ribbon.RectangleToScreen(ribbon.ClientRectangle);
         ContentMotion = RibbonContentMotionPolicy.Resolve(ribbon.Theme);
@@ -39,9 +40,9 @@ internal sealed class RibbonMotionScene : IDisposable
                 if (slot.Width > 0 && slot.Height > 0) content = content.IsEmpty ? slot : Rectangle.Union(content, slot);
             return new MessageRow(row.Bounds, Rectangle.Intersect(row.Bounds, content));
         });
-        var strip = snapshot.Targets.Where(t => (t.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow) && t.Element is not RibbonSimplifiedMore).Select(t => t.VisibleBounds).Where(b => !b.IsEmpty).ToArray();
+        var strip = snapshot.Targets.Where(RibbonControl.IsQuickAccessMotionTarget).Select(t => t.VisibleBounds).Where(b => !b.IsEmpty).ToArray();
         Strip = strip.Length == 0 ? Rectangle.Empty : strip.Aggregate(Rectangle.Union);
-        Placement = ribbon.QuickAccessPosition; Joined = ribbon.JoinBelowRibbonQuickAccess && !Body.IsEmpty; BottomConnected = ribbon.MotionBottomConnected;
+        Placement = ribbon.EffectiveQuickAccessPosition; Joined = ribbon.JoinBelowRibbonQuickAccess && !Body.IsEmpty; BottomConnected = ribbon.MotionBottomConnected;
         ActiveTab = ribbon.SelectedTab; Minimized = ribbon.IsMinimized;
         TabViewport = snapshot.TabViewport;
         Headers = snapshot.Targets.Where(t => t.Kind == TargetKind.Tab && t.Element is RibbonTab).ToDictionary(t => (RibbonTab)t.Element!, t => t.Bounds);
@@ -55,16 +56,18 @@ internal sealed class RibbonMotionScene : IDisposable
         // Endpoint surfaces are opaque; the optional native material header stays
         // live and is excluded from the body drawing.
         Image = new(ribbon.Width, ribbon.Height, ribbon.HasWindowBackdrop ? PixelFormat.Format32bppPArgb : PixelFormat.Format24bppRgb);
-        bool previous = ribbon.CapturingMotionIndicators, material = ribbon.CapturingBackdropScene;
+        bool previous = ribbon.CapturingMotionIndicators, material = ribbon.CapturingBackdropScene, omitToolbar = ribbon.CapturingMotionWithoutQuickAccess;
         ribbon.CapturingMotionIndicators = true; ribbon.CapturingBackdropScene = ribbon.HasWindowBackdrop;
+        ribbon.CapturingMotionWithoutQuickAccess = separateToolbar;
         try
         {
+            if (separateToolbar && !Strip.IsEmpty) Toolbar = ribbon.CaptureQuickAccessMotion(Strip);
             Capture(ribbon, ribbon, Image);
         }
-        catch { Image.Dispose(); throw; }
-        finally { ribbon.CapturingMotionIndicators = previous; ribbon.CapturingBackdropScene = material; }
+        catch { Dispose(); throw; }
+        finally { ribbon.CapturingMotionIndicators = previous; ribbon.CapturingBackdropScene = material; ribbon.CapturingMotionWithoutQuickAccess = omitToolbar; }
     }
-    public void Dispose() => Image.Dispose();
+    public void Dispose() { Toolbar?.Dispose(); Image.Dispose(); }
     internal static void Capture(RibbonControl ribbon, Control surface, Bitmap image, bool includeNonClient = false)
     {
         PrintClient(surface, image, includeNonClient);
@@ -151,6 +154,23 @@ internal sealed class RibbonMotionScene : IDisposable
             RenderCore(graphics, canvas, ribbon, from, to, progress, alpha);
         }
         finally { graphics.Restore(state); }
+        // The caption strip must travel over both the live material header and
+        // the body plane. Its item bitmap has no sampled caption or body fill.
+        if (from.Toolbar is { } departure && to.Toolbar is { } arrival)
+        {
+            double p = 1 - Math.Pow(1 - Math.Clamp(progress, 0, 1), 3);
+            var strip = Between(At(from.Strip, from.Bounds), At(to.Strip, to.Bounds), p);
+            strip.Offset(-canvas.X, -canvas.Y);
+            if (p < 1) DrawToolbar(departure, 1 - p);
+            if (p > 0) DrawToolbar(arrival, p);
+
+            void DrawToolbar(Bitmap image, double opacity)
+            {
+                int width = Math.Min(strip.Width, image.Width), height = Math.Min(strip.Height, image.Height);
+                alpha.SetColorMatrix(new ColorMatrix { Matrix33 = (float)opacity });
+                graphics.DrawImage(image, new Rectangle(strip.Location, new(width, height)), 0, 0, width, height, GraphicsUnit.Pixel, alpha);
+            }
+        }
     }
     private static void RenderCore(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to, double progress, ImageAttributes alpha)
     {
@@ -319,7 +339,7 @@ internal sealed class RibbonMotionScene : IDisposable
                 // QAT glyphs keep their existing independently moving track.
                 var caption = new Rectangle(0, 0, scene.Image.Width, scene.Header.Top);
                 var destination = new Rectangle(origin.X - canvas.X, origin.Y - canvas.Y, caption.Width, caption.Height);
-                Rectangle? qat = scene.Placement == RibbonQuickAccessPosition.TitleBar && !scene.Strip.IsEmpty
+                Rectangle? qat = scene.Toolbar is null && scene.Placement == RibbonQuickAccessPosition.TitleBar && !scene.Strip.IsEmpty
                     ? new Rectangle(origin.X + scene.Strip.X - canvas.X, origin.Y + scene.Strip.Y - canvas.Y, scene.Strip.Width, scene.Strip.Height) : null;
                 Segment(caption, destination, exclude: qat);
             }
@@ -330,7 +350,7 @@ internal sealed class RibbonMotionScene : IDisposable
                 // crossfading up/down glyphs would briefly produce an X.
                 if (minimize || instantHeaderSelection) alpha.SetColorMatrix(new ColorMatrix { Matrix33 = 1 });
                 Segment(scene.Header, new(origin.X + scene.Header.X - canvas.X, origin.Y + scene.Header.Y - canvas.Y, scene.Header.Width, scene.Header.Height), header,
-                    scene.Placement == RibbonQuickAccessPosition.TabRow ? new Rectangle(origin.X + scene.Qat.X - canvas.X, origin.Y + scene.Qat.Y - canvas.Y, scene.Qat.Width, scene.Qat.Height) : null, headerBackdrop: true);
+                    scene.Toolbar is null && scene.Placement == RibbonQuickAccessPosition.TabRow ? new Rectangle(origin.X + scene.Qat.X - canvas.X, origin.Y + scene.Qat.Y - canvas.Y, scene.Qat.Width, scene.Qat.Height) : null, headerBackdrop: true);
                 if (minimize || instantHeaderSelection) alpha.SetColorMatrix(matrix);
             }
             if (minimize && !scene.Body.IsEmpty)
@@ -349,7 +369,7 @@ internal sealed class RibbonMotionScene : IDisposable
                 var position = Interpolate(from.Body, to.Body); position.Inflate(-inset, -inset); Segment(crop, position, position);
             }
             if (!messages && !scene.Messages.IsEmpty && !other.Messages.IsEmpty) Segment(scene.Messages, Interpolate(from.Messages, to.Messages));
-            if ((!ribbon.HasWindowBackdrop || scene.Placement == RibbonQuickAccessPosition.BelowRibbon) && !scene.Strip.IsEmpty && !other.Strip.IsEmpty) { var strip = Interpolate(from.Strip, to.Strip); Segment(scene.Strip, strip, strip); }
+            if (scene.Toolbar is null && (!ribbon.HasWindowBackdrop || scene.Placement == RibbonQuickAccessPosition.BelowRibbon) && !scene.Strip.IsEmpty && !other.Strip.IsEmpty) { var strip = Interpolate(from.Strip, to.Strip); Segment(scene.Strip, strip, strip); }
         }
     }
 }

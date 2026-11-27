@@ -82,6 +82,8 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Paints the measured Quick Access strip using the shared palette.</summary>
     public virtual void DrawQuickAccessToolbar(RibbonPaintContext context, RibbonQuickAccessPosition position)
     {
+        // The caption already owns the full-band fill, including its gradient origin.
+        if (position == RibbonQuickAccessPosition.TitleBar) return;
         PaintFill(context, position == RibbonQuickAccessPosition.BelowRibbon ? context.Theme.QuickAccessBackgroundFill ?? context.Theme.SurroundFill : context.Theme.SurroundFill);
         using var border = new SolidBrush(context.Theme.Border);
         if (position == RibbonQuickAccessPosition.TabRow)
@@ -199,7 +201,7 @@ public partial class RibbonRenderer : IDisposable
     public virtual void DrawText(RibbonPaintContext context, string text, Color color, TextFormatFlags flags)
     {
         flags |= TextFormatFlags.PreserveGraphicsClipping;
-        if (context.CompositedText) RibbonBackdropBuffer.DrawText(context, text, color, flags);
+        if (context.CompositedText || context.PreserveTextAlpha) RibbonBackdropBuffer.DrawText(context, text, color, flags);
         else TextRenderer.DrawText(context.Graphics, text, context.Font, context.Bounds, color, flags);
     }
     /// <summary>Paints passive ScreenTip content in library-measured title and description slots. The popup frame and shadow use the existing popup hooks.</summary>

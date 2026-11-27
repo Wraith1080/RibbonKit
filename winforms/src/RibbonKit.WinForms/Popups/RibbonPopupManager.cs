@@ -25,6 +25,8 @@ internal sealed class RibbonPopupManager : IDisposable
     internal RibbonPopupManager(RibbonControl ribbon) => _ribbon = ribbon;
     internal bool HasOpen => _sessions.Count > 0;
     internal bool IsAnimating => _dismissal?.IsRunning == true || _sessions.Any(s => s.Window.OpeningMotion?.IsRunning == true);
+    internal bool HasScrollingBody => _sessions.Any(s => s.Surface.IsBodyScrolling);
+    internal void CancelBodyScroll() { foreach (var session in _sessions) session.Surface.CancelBodyScroll(); }
     internal bool IsOpening(RibbonPopupSurface surface) => _sessions.Any(s => ReferenceEquals(s.Surface, surface) && s.Window.OpeningMotion?.IsRunning == true);
     internal void SettleMotion() { _dismissal?.Dispose(); _dismissal = null; foreach (var session in _sessions.ToArray()) session.Window.SettleMotion(); }
     internal void ObserveMotionInput(ref Message message)
@@ -440,6 +442,9 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     private RibbonLayoutSnapshot? _bodyLayout;
     private Rectangle _menuHeader;
     private int _bodyOffset, _bodyWidth;
+    private RibbonScrollMotion? _bodyScrollMotion;
+    internal bool IsBodyScrolling => _bodyScrollMotion?.IsRunning == true;
+    internal void CancelBodyScroll() => _bodyScrollMotion?.Cancel();
     private RibbonElement? _hot, _pressed, _focused;
     private TargetKind? _hotKind, _pressedKind;
     private bool _hotDropDown, _pressedDropDown, _focusedDropDown;
@@ -468,6 +473,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     internal RibbonPopupSurface(RibbonControl ribbon, RibbonElement owner, Size workArea, RibbonDropDownItem? menuSource = null, RibbonGroup? groupSource = null, bool quickAccess = false, int applicationTopBand = 0, bool pinApplicationHeight = false)
     {
         _ribbon = ribbon;
+        Disposed += (_, _) => { _bodyScrollMotion?.Dispose(); _bodyScrollMotion = null; };
         _applicationTopBand = applicationTopBand;
         _pinApplicationHeight = pinApplicationHeight;
         OwnerElement = owner;
@@ -816,6 +822,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     internal void FocusElement(RibbonElement item, bool dropDownPart = false, bool enterEditor = true)
     {
         if (item is RibbonMenuSeparatorItem || !item.EffectiveEnabled || !item.Visible) return;
+        CancelBodyScroll();
         if (HasGalleryPresenter && item is RibbonGalleryTile tile) { FocusPresenterItem(tile); return; }
         _focused = item;
         _focusedDropDown = RibbonSplitLayout.IsSplit(item) && dropDownPart;
@@ -882,18 +889,26 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     }
     private void ActivateTarget(RibbonTarget target)
     {
-        if (target.Kind is TargetKind.BodyBack or TargetKind.BodyNext) ScrollBody(target.Kind == TargetKind.BodyBack ? -120 : 120);
+        if (target.Kind is TargetKind.BodyBack or TargetKind.BodyNext) ScrollBody(target.Kind == TargetKind.BodyBack ? -120 : 120, animate: true);
         else _ribbon.Activate(target, this);
     }
-    private void ScrollBody(int amount)
+    private void ScrollBody(int amount, bool animate = false)
     {
-        if (_bodyLayout is not { } body || OwnerElement is not RibbonTab tab) return;
+        if (_bodyLayout is not { } body || OwnerElement is not RibbonTab) return;
         _ribbon.ScreenTips.Cancel();
         if (_ribbon.Popups.Surfaces.Contains(this)) _ribbon.Popups.PrepareChoice(this);
-        _bodyOffset = Math.Clamp(_bodyOffset + amount, 0, Math.Max(0, body.BodyExtent - body.BodyViewport.Width));
+        if (IsDisposed) return;
+        var motion = _bodyScrollMotion ??= new(this, _ribbon, ApplyBodyScroll, _ribbon.AccessibilityChanged);
+        motion.Move(_bodyOffset, amount, Math.Max(0, body.BodyExtent - body.BodyViewport.Width), animate);
+        if (!motion.IsRunning) _ribbon.AccessibilityChanged();
+    }
+    private void ApplyBodyScroll(int offset)
+    {
+        if (_bodyOffset == offset || OwnerElement is not RibbonTab tab) return;
+        _bodyOffset = offset;
         _bodyLayout = BuildTabBody(tab, _bodyWidth, _bodyOffset);
         _targets.Clear(); _targets.AddRange(_bodyLayout.Targets);
-        _ribbon.SyncEditors(); Invalidate(); _ribbon.AccessibilityChanged();
+        _ribbon.SyncEditors(); Invalidate();
     }
     private RibbonLayoutSnapshot BuildTabBody(RibbonTab tab, int width, int offset)
     {
@@ -911,6 +926,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     internal void RefreshSimplifiedBody()
     {
         if (OwnerElement is not RibbonTab tab || _bodyLayout is null) return;
+        CancelBodyScroll();
         _bodyLayout = BuildTabBody(tab, _bodyWidth, _bodyOffset); _targets.Clear(); _targets.AddRange(_bodyLayout.Targets); Invalidate();
     }
     protected override void OnMouseWheel(MouseEventArgs e)
@@ -923,7 +939,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
             for (int i = 0; i < Math.Max(1, Math.Abs(e.Delta) / SystemInformation.MouseWheelScrollDelta); i++) ScrollOverflow(e.Delta < 0);
             if (e is HandledMouseEventArgs handled) handled.Handled = true;
         }
-        else if (_bodyLayout is { } body && body.BodyExtent > body.BodyViewport.Width) ScrollBody(e.Delta < 0 ? 120 : -120);
+        else if (e.Delta != 0 && _bodyLayout is { } body && body.BodyExtent > body.BodyViewport.Width) ScrollBody(e.Delta < 0 ? 120 : -120, animate: true);
         else base.OnMouseWheel(e);
     }
     protected override bool ProcessCmdKey(ref Message msg, Keys keys)

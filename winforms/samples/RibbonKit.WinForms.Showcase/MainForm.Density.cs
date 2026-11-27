@@ -1,4 +1,4 @@
-namespace RibbonKit.WinForms.Showcase;
+namespace RibbonKit.WinForms.Showcase; 
 
 public partial class MainForm
 {

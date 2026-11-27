@@ -76,7 +76,7 @@ public partial class RibbonControl
         string? presentation = null;
         if (element is not null && QuickAccessItems.Contains(element) && CommandCatalog.Managed(element, CommandCatalog.Sources()))
             presentation = CommandCatalog.GetQuickAccessEntryId(element);
-        void Add(string name, string text, Action<RibbonCustomizationSession> change, bool enabled = true, bool toolbarMotion = false)
+        void Add(string name, string text, Action<RibbonCustomizationSession> change, bool enabled = true, RibbonQuickAccessPosition? placement = null)
         {
             var item = new RibbonButtonItem { Id = name, Text = text, Enabled = enabled };
             item.Click += (_, _) =>
@@ -84,14 +84,14 @@ public partial class RibbonControl
                 using var session = CommandCatalog.BeginCustomization(CustomizationApplicationId, RibbonCustomizationTarget.QuickAccess);
                 try
                 {
+                    change(session);
                     void Apply()
                     {
-                        change(session);
                         if (!session.Apply()) MessageBox.Show(FindForm(), "Complete the highlighted ribbon input before changing the toolbar.", "Quick Access Toolbar", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     // The placement command retains the customization transaction
                     // and notification, while one outer motion covers its batch.
-                    if (toolbarMotion && QuickAccessPosition != RibbonQuickAccessPosition.TitleBar && AnimationLevel != RibbonAnimationLevel.None && _updateDepth == 0) Motion.Change(true, Apply);
+                    if (placement is { } position && CanAnimateQuickAccess(position)) Motion.Change(true, Apply, captionToolbar: MovesCaptionQuickAccess(position));
                     else Apply();
                 }
                 catch (InvalidOperationException e) when (session.ApplyVersion == 0) { MessageBox.Show(FindForm(), e.Message, "Quick Access Toolbar", MessageBoxButtons.OK, MessageBoxIcon.Information); }
@@ -106,11 +106,12 @@ public partial class RibbonControl
             Add("AddToQuickAccess", "Add to Quick Access Toolbar", s => s.Draft.QuickAccess.Add(new() { CommandId = entry.CommandId }), !session.Draft.QuickAccess.Any(e => e.CommandId == entry.CommandId));
         }
         if (menu.Items.Count > 0) menu.Items.Add(new RibbonMenuSeparatorItem());
-        Add("MoveQuickAccess", QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? "Show Quick Access Toolbar above the ribbon" : "Show Quick Access Toolbar below the ribbon", s => s.Draft.QuickAccessPosition = s.Draft.QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? RibbonQuickAccessPosition.TabRow : RibbonQuickAccessPosition.BelowRibbon, toolbarMotion: true);
+        var move = QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? RibbonQuickAccessPosition.TabRow : RibbonQuickAccessPosition.BelowRibbon;
+        Add("MoveQuickAccess", move == RibbonQuickAccessPosition.TabRow ? "Show Quick Access Toolbar above the ribbon" : "Show Quick Access Toolbar below the ribbon", s => s.Draft.QuickAccessPosition = move, placement: move);
         if (HasWindowCaption)
         {
-            Add("TitleBarQuickAccess", "Show Quick Access Toolbar in title bar", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar);
-            Add("TabRowQuickAccess", "Show Quick Access Toolbar beside tabs", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TabRow, toolbarMotion: true);
+            Add("TitleBarQuickAccess", "Show Quick Access Toolbar in title bar", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar, placement: RibbonQuickAccessPosition.TitleBar);
+            Add("TabRowQuickAccess", "Show Quick Access Toolbar beside tabs", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TabRow, placement: RibbonQuickAccessPosition.TabRow);
         }
         Add("ToggleQuickAccess", QuickAccessVisible ? "Hide Quick Access Toolbar" : "Show Quick Access Toolbar", s => s.Draft.QuickAccessVisible = !s.Draft.QuickAccessVisible);
         if (LayoutMode == RibbonLayoutMode.Simplified && source is RibbonItem command && SelectedTab is { IsContextual: false, IsModal: false } selected

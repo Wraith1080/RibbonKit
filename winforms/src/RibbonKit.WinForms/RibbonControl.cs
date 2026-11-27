@@ -501,7 +501,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnVisibleChanged(EventArgs e)
     {
-        if (!Visible) { _groupMotion?.Settle(); _motion?.Settle(); }
+        if (!Visible) { _scrollMotion?.Cancel(); _groupMotion?.Settle(); _motion?.Settle(); }
         base.OnVisibleChanged(e);
         if (_popups is null)
             return;
@@ -520,6 +520,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnParentChanged(EventArgs e)
     {
+        _scrollMotion?.Cancel();
         _groupMotion?.Settle();
         _motion?.Settle();
         ReleaseBackstageSurface();
@@ -548,6 +549,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        _scrollMotion?.Cancel();
         _backdropBuffer?.Dispose(); _backdropBuffer = null;
         _groupMotion?.Settle();
         _motion?.Settle();
@@ -631,9 +633,8 @@ public partial class RibbonControl : Control, ISupportInitialize
         PaintMessages(context);
         if (!_snapshot.BodyBounds.IsEmpty) Painter.DrawBody(context with { Bounds = _snapshot.BodyFrameBounds, IsBottomEdgeConnected = MessageBar.HasOpenMessages && MessageTopConnected });
         if (HasWindowCaption) WindowHost!.PaintCaption(e.Graphics, this, composited);
-        var qatTheme = HasWindowCaption && EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar ? WindowHost!.CaptionTheme(Theme, composited)
-            : EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TabRow ? headerChromeTheme : Theme;
-        if (ReferenceEquals(qatTheme, Theme)) qatTheme = context.Theme;
+        var qatTheme = QuickAccessPaintTheme(composited);
+        bool hideToolbar = CapturingMotionWithoutQuickAccess || _motion?.HidesCaptionQuickAccess == true;
         if (!_snapshot.QuickAccessBounds.IsEmpty) Painter.DrawQuickAccessToolbar(context with
             { Bounds = _snapshot.QuickAccessBounds,
             BackgroundBounds = EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TabRow ? headerBackgroundBounds : context.BackgroundBounds,
@@ -675,37 +676,25 @@ public partial class RibbonControl : Control, ISupportInitialize
             // Caption/title animation must not rerender every command and SVG
             // in the body. Keep the native invalidation and caller clip intact.
             if (!target.Clip.IntersectsWith(e.ClipRectangle)) continue;
+            if (hideToolbar && IsQuickAccessMotionTarget(target)) continue;
             if (maskContent && IsBodyContent(target) || target.DropDownPart || target.Element is RibbonItem field && RibbonEditorLayout.IsField(field, target.Size))
                 continue;
-            var arrow = RibbonSplitLayout.IsSplit(target.Element) ? _snapshot.Targets.First(t => ReferenceEquals(t.Element, target.Element) && t.DropDownPart) : null;
+            var arrow = SplitArrow(target);
             if (target.VisibleBounds.IsEmpty && (arrow is null || arrow.VisibleBounds.IsEmpty))
                 continue;
             state = e.Graphics.Save();
             try
             {
                 e.Graphics.SetClip(target.Clip, System.Drawing.Drawing2D.CombineMode.Intersect);
-                var ctx = context with
+                var ctx = TargetPaintContext(context with
                 {
                     Theme = target.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow ? qatTheme
                         : target.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.TabBack or TargetKind.TabNext ? headerTheme
                         : target.Kind is TargetKind.Minimize or TargetKind.ModalClose ? headerChromeTheme : context.Theme,
-                    Bounds = target.Bounds,
-                    BackgroundBounds = target.Kind == TargetKind.Minimize ? headerBackgroundBounds : context.BackgroundBounds,
-                    Hot = target.Enabled && !_hotDropDown && ReferenceEquals(target.Element, _hot),
-                    Pressed = target.Enabled && !_pressedDropDown && ReferenceEquals(target.Element, _pressed),
-                    Focused = target.Enabled && !_focusedDropDown && _keyboardFocusCues && Focused && target.Element is not null && ReferenceEquals(target.Element, _focused),
-                    ReserveIcon = target.ReserveIcon,
-                    IsGalleryDropDown = target.GalleryDropDown
-                };
-                if (target.Kind == TargetKind.QuickAccess && target.Element is RibbonQuickAccessDropDownReference splitReference && arrow is not null)
-                    Painter.DrawQuickAccessSplitItem(ctx, ctx with { Bounds = arrow.Bounds,
-                        Hot = target.Enabled && _hotDropDown && ReferenceEquals(target.Element, _hot),
-                        Pressed = target.Enabled && _pressedDropDown && ReferenceEquals(target.Element, _pressed),
-                        Focused = target.Enabled && _focusedDropDown && _keyboardFocusCues && Focused && ReferenceEquals(target.Element, _focused) }, splitReference, false);
-                else if (target.Kind == TargetKind.QuickAccess)
-                    Painter.DrawQuickAccessItem(ctx, target.Element!, false);
-                else if (target.Kind == TargetKind.QuickAccessOverflow)
-                    Painter.DrawQuickAccessOverflow(ctx with { Pressed = ctx.Pressed || target.Enabled && _popups.IsExpanded(target.Element ?? QuickAccessOverflow) });
+                    BackgroundBounds = target.Kind == TargetKind.Minimize ? headerBackgroundBounds : context.BackgroundBounds
+                }, target, target.Bounds);
+                if (target.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow)
+                    PaintQuickAccessTarget(ctx, target, arrow);
                 else if (target.Kind == TargetKind.ModalClose)
                     Painter.DrawModalClose(ctx, _modalClose.Text);
                 else if (target.Kind == TargetKind.FileMenu)
@@ -753,8 +742,19 @@ public partial class RibbonControl : Control, ISupportInitialize
         }
         if (IsInDesignMode) DrawDesignEditors(e.Graphics);
         if (_keyTips && !_popups.HasOpen)
-            DrawTips(e.Graphics, maskContent ? TipTargets().Where(target => !IsBodyContent(target)).ToArray() : TipTargets(), composited);
+            DrawTips(e.Graphics, maskContent || hideToolbar ? TipTargets().Where(target => (!maskContent || !IsBodyContent(target)) && (!hideToolbar || !IsQuickAccessMotionTarget(target))).ToArray() : TipTargets(), composited);
     }
+    private RibbonTarget? SplitArrow(RibbonTarget target) => RibbonSplitLayout.IsSplit(target.Element)
+        ? _snapshot.Targets.First(t => ReferenceEquals(t.Element, target.Element) && t.DropDownPart) : null;
+    private RibbonPaintContext TargetPaintContext(RibbonPaintContext context, RibbonTarget target, Rectangle bounds) => context with
+    {
+        Bounds = bounds,
+        Hot = target.Enabled && !_hotDropDown && ReferenceEquals(target.Element, _hot),
+        Pressed = target.Enabled && !_pressedDropDown && ReferenceEquals(target.Element, _pressed),
+        Focused = target.Enabled && !_focusedDropDown && _keyboardFocusCues && Focused && target.Element is not null && ReferenceEquals(target.Element, _focused),
+        ReserveIcon = target.ReserveIcon,
+        IsGalleryDropDown = target.GalleryDropDown
+    };
     private static bool IsBodyContent(RibbonTarget target) => target.Kind is TargetKind.Item or TargetKind.Group or TargetKind.BodyBack or TargetKind.BodyNext || target.Element is RibbonSimplifiedMore;
     internal void DrawTips(Graphics graphics, IReadOnlyList<RibbonTarget> targets, bool composited = false)
     {
@@ -851,7 +851,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
-        Scroll(false, e.Delta < 0 ? 120 : -120);
+        if (e.Delta != 0) Scroll(false, e.Delta < 0 ? 120 : -120, animate: true);
     }
     /// <inheritdoc />
     protected override bool IsInputKey(Keys keyData) => keyData is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End || base.IsInputKey(keyData);
@@ -972,13 +972,13 @@ public partial class RibbonControl : Control, ISupportInitialize
     }
     internal void Activate(RibbonTarget target, Control? opener = null)
     {
-        SettleMotion();
+        SettleMotion(keepScroll: target.Kind is TargetKind.TabBack or TargetKind.TabNext or TargetKind.BodyBack or TargetKind.BodyNext);
         bool closingSelectedTab = false;
         if (IsBackstageOpen)
         {
             if (!target.Enabled || !IsExposedBackstageTarget(target)) return;
             if (target.Kind == TargetKind.FileMenu) { CloseBackstage(true); return; }
-            if (target.Kind is TargetKind.TabBack or TargetKind.TabNext) { Scroll(true, target.Kind == TargetKind.TabBack ? -120 : 120); return; }
+            if (target.Kind is TargetKind.TabBack or TargetKind.TabNext) { Scroll(true, target.Kind == TargetKind.TabBack ? -120 : 120, animate: true); return; }
             if (target.Kind == TargetKind.Minimize) { ToggleMinimizedByUser(); return; }
             closingSelectedTab = target.Element is RibbonTab selected && ReferenceEquals(selected, SelectedTab);
             if (!CloseBackstage(false, animate: false)) return;
@@ -1036,22 +1036,35 @@ public partial class RibbonControl : Control, ISupportInitialize
                 break;
             default:
                 if (target.Kind == TargetKind.Minimize) IsMinimized = !IsMinimized;
-                else Scroll(target.Kind is TargetKind.TabBack or TargetKind.TabNext, target.Kind is TargetKind.TabBack or TargetKind.BodyBack ? -120 : 120);
+                else Scroll(target.Kind is TargetKind.TabBack or TargetKind.TabNext, target.Kind is TargetKind.TabBack or TargetKind.BodyBack ? -120 : 120, animate: true);
                 break;
         }
     }
-    internal void Scroll(bool tabs, int amount)
+    internal void Scroll(bool tabs, int amount, bool animate = false)
     {
         _screenTips.Cancel();
+        if (animate) SettleMotion(keepScroll: true);
         EnsureLayout();
-        if (tabs)
-            _tabOffset = Math.Clamp(_tabOffset + amount, 0, Math.Max(0, _snapshot.TabExtent - _snapshot.TabViewport.Width));
-        else
-            _bodyOffset = Math.Clamp(_bodyOffset + amount, 0, Math.Max(0, _snapshot.BodyExtent - _snapshot.BodyViewport.Width));
+        if (_scrollTabs != tabs) _scrollMotion?.Cancel();
+        _scrollTabs = tabs;
+        int maximum = tabs ? _snapshot.TabExtent - _snapshot.TabViewport.Width : _snapshot.BodyExtent - _snapshot.BodyViewport.Width;
+        var motion = _scrollMotion ??= new(this, this, ApplyScrollOffset, AccessibilityChanged);
+        motion.Move(tabs ? _tabOffset : _bodyOffset, amount, Math.Max(0, maximum), animate);
+        if (!motion.IsRunning) AccessibilityChanged();
+    }
+    private void ApplyScrollOffset(int offset)
+    {
+        ref int current = ref (_scrollTabs ? ref _tabOffset : ref _bodyOffset);
+        if (current == offset) return;
+        current = offset;
         _layoutDirty = true;
         SyncEditors();
-        Invalidate();
-        AccessibilityChanged();
+        if (_scrollTabs)
+        {
+            int bottom = BackdropHeaderHeight + (RibbonHeaderBodyConnectionMetrics.Enabled(Theme) ? 1 : 0);
+            Invalidate(Rectangle.FromLTRB(0, WindowCaptionHeight, Width, bottom));
+        }
+        else Invalidate(_snapshot.BodyBounds);
     }
     internal bool ActivateGalleryTile(RibbonGalleryTile tile, Control? opener, bool editorValidated = false)
     {
@@ -1204,6 +1217,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             _backdropBuffer?.Dispose(); _backdropBuffer = null;
             _groupMotion?.Dispose();
             _motion?.Dispose();
+            _scrollMotion?.Dispose(); _scrollMotion = null;
             _modalScope?.Release();
             ReleaseBackstageSurface();
             ReleaseCustomizationMenu();

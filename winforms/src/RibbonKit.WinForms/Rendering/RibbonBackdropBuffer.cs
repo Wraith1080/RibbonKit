@@ -10,31 +10,48 @@ internal sealed class RibbonBackdropBuffer : IDisposable
 {
     private nint _dc, _dib, _old, _bits;
     private byte[]? _opaquePixels;
+    private byte[]? _retainedPixels;
+    private object? _retainedSource;
     private Bitmap? _image;
     private Graphics? _graphics;
     internal Bitmap Image => _image!;
-    internal void Paint(Graphics destination, Size size, int headerHeight, Color fallback, Action<Graphics> paint, bool opaque = false, byte opacity = 255, Point origin = default, bool copyToDestination = true)
+    internal void Paint(Graphics destination, Size size, int headerHeight, Color fallback, Action<Graphics> paint, bool opaque = false, byte opacity = 255, Point origin = default, bool copyToDestination = true, object? retainedSource = null)
     {
         if (size.Width < 1 || size.Height < 1 || (long)size.Width * size.Height > 4_194_304) throw new Win32Exception("Backdrop drawing exceeds its bounded pixel budget.");
         if (_image?.Size != size) Allocate(size);
-        var state = _graphics!.Save();
-        try
+        if (!ReferenceEquals(_retainedSource, retainedSource))
         {
-            _graphics.Clear(Color.Transparent);
-            using (var background = new SolidBrush(fallback)) _graphics.FillRectangle(background, 0, headerHeight, size.Width, Math.Max(0, size.Height - headerHeight));
-            if (!origin.IsEmpty) _graphics.TranslateTransform(-origin.X, -origin.Y);
-            paint(_graphics); _graphics.Flush();
+            _retainedSource = retainedSource;
+            _retainedPixels = null;
         }
-        finally { _graphics.Restore(state); }
+        int length = checked(size.Width * size.Height * 4);
+        if (_retainedPixels is null)
+        {
+            var state = _graphics!.Save();
+            try
+            {
+                _graphics.Clear(Color.Transparent);
+                using (var background = new SolidBrush(fallback)) _graphics.FillRectangle(background, 0, headerHeight, size.Width, Math.Max(0, size.Height - headerHeight));
+                if (!origin.IsEmpty) _graphics.TranslateTransform(-origin.X, -origin.Y);
+                paint(_graphics); _graphics.Flush();
+            }
+            finally { _graphics.Restore(state); }
+            if (retainedSource is not null)
+            {
+                GdiFlush();
+                _retainedPixels = new byte[length];
+                Marshal.Copy(_bits, _retainedPixels, 0, length);
+            }
+        }
         if (opaque || opacity < 255)
         {
             // Opaque children restore coverage erased by native GDI artwork.
             // Fade all premultiplied channels together, including text; every
-            // paint starts from a clear buffer so coverage never accumulates.
+            // frame starts from unfaded pixels so coverage never accumulates.
             GdiFlush();
-            int length = checked(size.Width * size.Height * 4);
             if (_opaquePixels?.Length != length) _opaquePixels = new byte[length];
-            Marshal.Copy(_bits, _opaquePixels, 0, length);
+            if (_retainedPixels is { } retained) retained.CopyTo(_opaquePixels, 0);
+            else Marshal.Copy(_bits, _opaquePixels, 0, length);
             for (int pixel = 0; pixel < length; pixel += 4)
             {
                 if (opaque) _opaquePixels[pixel + 3] = 255;
@@ -43,6 +60,11 @@ internal sealed class RibbonBackdropBuffer : IDisposable
                         _opaquePixels[pixel + channel] = (byte)((_opaquePixels[pixel + channel] * opacity + 127) / 255);
             }
             Marshal.Copy(_opaquePixels, 0, _bits, length);
+        }
+        else if (_retainedPixels is { } retained)
+        {
+            GdiFlush();
+            Marshal.Copy(retained, 0, _bits, length);
         }
         if (!copyToDestination) return;
         nint output = destination.GetHdc();
@@ -112,7 +134,8 @@ internal sealed class RibbonBackdropBuffer : IDisposable
         _graphics?.Dispose(); _graphics = null; _image?.Dispose(); _image = null;
         if (_dc != 0 && _old != 0) SelectObject(_dc, _old);
         if (_dib != 0) DeleteObject(_dib); if (_dc != 0) DeleteDC(_dc);
-        _dc = _dib = _old = _bits = 0; _opaquePixels = null;
+        _dc = _dib = _old = _bits = 0; _opaquePixels = _retainedPixels = null;
+        _retainedSource = null;
     }
     [DllImport("gdi32.dll")] private static extern bool GdiFlush();
     [StructLayout(LayoutKind.Sequential)] private struct BitmapInfo { internal int Size, Width, Height; internal short Planes, Bits; internal int Compression, ImageSize, X, Y, Colors, Important; }

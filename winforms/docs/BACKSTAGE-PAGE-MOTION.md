@@ -411,3 +411,24 @@ The captured strip is corrected in these sampled scopes. Other hardware/DPI/
 material combinations remain outside this evidence. Continuous playback and
 the user's live review are separate from the sampled counts; current acceptance
 belongs in the [themes ledger](THEMES-PLAN.md#current-status-and-review-ledger).
+
+## Office 2010 Aero with a material backdrop — 2026-11-27
+
+Solid and material openings paint the native pane at its final origin before
+starting travel. Aero host layout compares the settled bounds, so a layout that
+leaves those bounds in place does not move the pane back mid-animation.
+
+The Office 2010 Aero material path commits the exposed tabs before the opening
+clock starts. It reuses the rail and seam's unfaded pixels during travel and
+updates the native page's opacity in the same frame. The stationary caption and
+outer frame leave the per-frame repaint path. Navigation opacity remains
+adjustable, and the retained drawing ends when the pane settles or closes.
+
+At 120 DPI, the packaged Designer Sample with Office 2010 Aero/Acrylic and
+clear navigation completed ten openings, six page switches and ten closes
+with zero detected dark strips in 520 compositor samples. The public-only
+Office 2024 Mica fixture completed the same sequence with zero in 518 samples.
+The clear and opaque Office 2010 native cases also check rail paint reuse,
+page opacity, editor identity and a fresh label after reopening. Evidence is
+under `artifacts/theme-motion-followup/`. Continuous playback under Zoom
+remains a separate review.

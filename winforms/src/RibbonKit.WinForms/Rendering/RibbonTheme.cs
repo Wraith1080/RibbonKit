@@ -71,6 +71,7 @@ public sealed record RibbonTheme
     public RibbonFill? QuickAccessBackgroundFill { get; init; }
     /// <summary>Gets an optional opaque caption fill. Form.TitleBarColor wins. Null follows existing caption colors; assigning TitleBarBackground clears it.</summary>
     public RibbonFill? TitleBarBackgroundFill { get; init; }
+    internal bool OpaqueColoredCaptionByDefault { get; init; }
     /// <summary>Gets an optional opaque Backstage navigation fill, preceding accent derivation. Assigning BackstageNavigationBackground clears it.</summary>
     public RibbonFill? BackstageNavigationBackgroundFill { get; init; }
     /// <summary>Gets the native corner preference followed by an associated RibbonForm without an explicit override. Defaults to SystemDefault; Office 2019 uses Square. Unsupported systems retain the request. Control and popup radii are independent.</summary>
@@ -552,10 +553,11 @@ public sealed record RibbonTheme
 public static partial class RibbonThemes
 {
     /// <summary>Gets the initial Office 2024 inspired light palette.</summary>
-    public static RibbonTheme Office2024Light { get; } = new();
+    public static RibbonTheme Office2024Light { get; } = new() { OpaqueColoredCaptionByDefault = true };
     /// <summary>Gets the flat Office 2019 light theme with filled headers, square chrome, full-width body and bordered, shadowed popups.</summary>
     public static RibbonTheme Office2019Light { get; } = new()
     {
+        OpaqueColoredCaptionByDefault = true,
         WindowCornerPreference = RibbonWindowCornerPreference.Square,
         AccentStates = new()
         {
@@ -608,6 +610,7 @@ public readonly record struct RibbonIconContext(int DeviceDpi, Color Foreground,
 /// <summary>Describes device-pixel geometry, palette, font and interaction state for painting.</summary>
 public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bounds, RibbonTheme Theme, Font Font, int DeviceDpi, bool Hot = false, bool Pressed = false, bool Focused = false, bool ReserveIcon = false)
 {
+    internal bool PreserveTextAlpha { get; init; }
     /// <summary>Gets whether the context belongs to the root two-pane Application Menu, including its native/layered popup frame. False retains ordinary popup paint. Nested menus and root File custom-content overrides remain ordinary popups.</summary>
     public bool IsApplicationMenu { get; init; }
     /// <summary>Gets whether this is a passive ScreenTip frame context, including its native and layered edges. False retains ordinary popup paint. Keyboard KeyTips remain independent.</summary>

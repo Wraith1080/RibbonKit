@@ -53,14 +53,11 @@ internal sealed class RibbonBackstageMotion : IDisposable
         var motion = new RibbonBackstageMotion(ribbon, surface, form, closing, completed, policy);
         try
         {
-            byte alpha = policy.PaneOpacity(0, closing);
             // Let the first native drawing finish before exposing even an
             // opening whose authored fade starts at full opacity.
-            surface.AcquireMotionOpacity(closing ? alpha : (byte)1);
+            byte alpha = closing ? policy.PaneOpacity(0, closing: true) : (byte)1;
+            surface.AcquireMotionOpacity(alpha);
             surface.SetMotionAlpha(alpha);
-            // Material owns a separate page layer. Solid must seed its whole
-            // native drawing at the unclipped origin before the initial move.
-            if (!closing && ribbon.UsesMaterialBackstage) surface.MoveForMotion(new(motion._origin.X - motion._travel, motion._origin.Y));
             return motion;
         }
         catch (Win32Exception error) { Trace.WriteLine("Backstage motion skipped: " + error.Message); motion.Cancel(); return null; }
@@ -75,6 +72,8 @@ internal sealed class RibbonBackstageMotion : IDisposable
         _subscribed = true;
         try
         {
+            if (_ribbon.BackstageKeepsHeaders && _ribbon.UsesMaterialBackstage && _ribbon.WindowHost?.AeroFrameSettings is not null)
+                _surface.MotionRailSource = new object();
             if (_ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && _ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb)
             {
                 // Publish before transferring paint ownership. Native seed/flush
@@ -88,17 +87,16 @@ internal sealed class RibbonBackstageMotion : IDisposable
                 }
                 catch { drawing.Dispose(); throw; }
             }
-            if (!IsClosing && !_ribbon.UsesMaterialBackstage)
+            if (!IsClosing)
             {
-                // Alpha remains one while every native child draws at its
-                // final, unclipped position. Otherwise the cached pane starts
-                // with unpainted left pixels that travel can briefly reveal.
+                // Seed every native child at the settled origin. Material
+                // keeps its own alpha rail and separately redirected page,
+                // but both must draw before travel can expose their pixels.
                 _surface.RepaintBackdrop(publishOpacity: false);
                 if (_disposed) return;
-                _surface.MoveForMotion(new(_origin.X - _travel, _origin.Y));
-                PaintFrame(retainPage: true);
+                SetProgress(0);
             }
-            else PaintFrame();
+            else PaintFrame(retainPage: _surface.RetainsMotionRail);
             // Cold native drawing can outlast the transition itself. Start its
             // clock only after frame zero is ready, including under CPU load.
             if (_disposed) return;
@@ -127,8 +125,13 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private void PaintFrame(bool retainPage = false)
     {
         _surface.RepaintBackdrop(retainPage, publishOpacity: false);
-        _ribbon.InvalidateBackstageCaption();
-        _surface.PublishMotionOpacity();
+        if (_disposed) return;
+        if (!_surface.RetainsMotionRail)
+        {
+            _ribbon.InvalidateBackstageCaption();
+            _surface.PublishMotionOpacity();
+        }
+        else if (!_ribbon.BackstageCaptionTintBounds.IsEmpty) _ribbon.InvalidateBackstageCaption();
         _applicationButton?.RenderBackstageApplicationButton(_ribbon, IsClosing);
     }
     private void Tick(object? sender, EventArgs e)
@@ -161,6 +164,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     public void Dispose()
     {
         if (_disposed) return; _disposed = true; _timer.Stop();
+        _surface.MotionRailSource = null;
         if (_subscribed)
         {
             _surface.ClientSizeChanged -= Unsafe; _surface.HandleDestroyed -= Unsafe; _surface.VisibleChanged -= Visibility; _surface.Disposed -= Unsafe;

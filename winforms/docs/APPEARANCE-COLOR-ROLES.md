@@ -35,7 +35,8 @@ body and editor state fills retain existing Hover/Pressed/Checked/Accent roles.
 
 `RibbonForm.TitleBarColor` is an ordinary designer Color picker, default/reset
 `Color.Empty`, overriding the theme caption color. `TitleBarTintOpacity` defaults
-to `.6` and accepts finite values from zero to one. Both have Changed events and
+to `1` in Office 2013, 2019 and 2024 Light and `.6` in the other palettes. It
+accepts finite values from zero to one. Both have Changed events and
 normal designer serialization/reset behavior. Tint covers the existing material
 without changing the requested/effective backdrop, HWNDs or native opening
 animation. Solid windows use the selected RGB without material opacity.

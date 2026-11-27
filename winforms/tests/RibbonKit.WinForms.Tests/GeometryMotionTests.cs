@@ -8,6 +8,56 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class GeometryMotionTests
 {
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.None, RibbonQuickAccessPosition.TabRow)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonQuickAccessPosition.TabRow)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonQuickAccessPosition.BelowRibbon)]
+    public void Caption_toolbar_uses_one_moving_strip_in_both_directions(RibbonWindowBackdrop backdrop, RibbonQuickAccessPosition row) => FoundationTests.Sta(() =>
+    {
+        if (backdrop != RibbonWindowBackdrop.None && (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast)) return;
+        using var form = new RibbonForm { ClientSize = new(950, 525), Backdrop = backdrop };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, QuickAccessPosition = row };
+        var save = new RibbonButtonItem { Id = "save", Text = "Save", Icon = new SolidIcon(Color.Magenta) };
+        var tab = new RibbonTab { Id = "home", Text = "Home" };
+        var group = new RibbonGroup { Id = "tools", Text = "Tools" };
+        group.Items.Add(save); tab.Groups.Add(group); ribbon.Tabs.Add(tab);
+        ribbon.QuickAccessItems.Add(new RibbonQuickAccessReference { Source = save });
+        form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        ribbon.Motion.SystemPolicyOverride = true;
+        using var from = new RibbonMotionScene(ribbon, separateToolbar: true);
+        ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+        using var menu = ribbon.CreateCustomizationMenu(null, quickAccessContext: true);
+        ((RibbonButtonItem)menu.Items.Single(item => item.Id == "TitleBarQuickAccess")).PerformClick();
+        Assert.Equal(RibbonQuickAccessPosition.TitleBar, ribbon.EffectiveQuickAccessPosition);
+        Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
+        Assert.True(ribbon.Motion.HidesCaptionQuickAccess);
+        using var to = new RibbonMotionScene(ribbon, separateToolbar: true);
+        var canvas = Rectangle.Union(from.Bounds, to.Bounds);
+        using var frame = new Bitmap(canvas.Width, canvas.Height, PixelFormat.Format32bppPArgb);
+        using var graphics = Graphics.FromImage(frame);
+        using var alpha = new ImageAttributes();
+        const double progress = .2;
+        var midway = RibbonMotionScene.Between(from.Strip, to.Strip, 1 - Math.Pow(1 - progress, 3));
+        Assert.NotEqual(from.Strip.Location, midway.Location);
+        Assert.NotEqual(to.Strip.Location, midway.Location);
+        RibbonMotionScene.Render(graphics, canvas, ribbon, from, to, progress, alpha);
+        Assert.Equal(0, from.Toolbar!.GetPixel(0, 0).A);
+        Assert.Equal(0, to.Toolbar!.GetPixel(0, 0).A);
+        var item = Assert.Single(ribbon.Snapshot.Targets, target => target.Kind == TargetKind.QuickAccess).Bounds;
+        var glyphOffset = new Point(item.Left + item.Width / 2 - to.Strip.Left, item.Top + item.Height / 2 - to.Strip.Top);
+        var glyph = to.Toolbar.GetPixel(glyphOffset.X, glyphOffset.Y);
+        Assert.Equal(Color.Magenta.ToArgb(), glyph.ToArgb());
+        var moved = frame.GetPixel(midway.Left + glyphOffset.X, midway.Top + glyphOffset.Y);
+        Assert.True(moved.R > 150 && moved.B > 150 && moved.G < 120, $"Expected the moving glyph at {midway}, got {moved}.");
+        ribbon.SettleMotion();
+        ribbon.QuickAccessPosition = row;
+        Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
+        ribbon.SettleMotion();
+        Assert.False(ribbon.Motion.HidesCaptionQuickAccess);
+        Assert.False(ribbon.IsAnimating);
+    });
+
     private sealed class Fixture : IDisposable
     {
         internal readonly Form Host = new() { Size = new(1200, 700) };

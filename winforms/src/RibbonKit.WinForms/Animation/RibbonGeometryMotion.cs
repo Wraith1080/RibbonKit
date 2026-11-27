@@ -19,6 +19,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
     private bool _headerArrival;
     private bool _messageChange;
     internal bool KeepsBodyFrame { get; private set; }
+    internal bool HidesCaptionQuickAccess { get; private set; }
     internal bool Changing { get; private set; }
     internal bool IsRunning => _from is not null && _to is not null;
     internal bool CanCoalesceHeaderSelection => _headerArrival && IsRunning && FrameIntervals.Count == 0;
@@ -27,7 +28,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
     internal bool? SystemPolicyOverride;
     internal string? LastSkipReason;
     internal bool SystemEnabled => SystemPolicyOverride ?? (SystemParametersInfo(0x1042, 0, out bool enabled, 0) && enabled);
-    internal void Change(bool toolbar, Action mutation, bool headers = false, bool messages = false, bool tabContents = false)
+    internal void Change(bool toolbar, Action mutation, bool headers = false, bool messages = false, bool tabContents = false, bool captionToolbar = false)
     {
         if (Changing) { mutation(); return; }
         if (IsRunning)
@@ -62,11 +63,12 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
         try
         {
             KeepsBodyFrame = tabContents && !ribbon.IsMinimized && (ribbon.HasWindowBackdrop || ribbon.WindowPaintTheme.Background.A == 255);
-            _from = new(ribbon); _form = ribbon.FindForm()!;
+            _from = new(ribbon, captionToolbar); _form = ribbon.FindForm()!;
             try
             {
                 _window = new(_form, clipToOwner: _form is RibbonForm);
                 _window.Render(ribbon, _from, _from, 0);
+                HidesCaptionQuickAccess = captionToolbar;
                 // Publish the opaque departure drawing before clearing the live
                 // material body or lowering native editor opacity. The mask
                 // repaints synchronously and can otherwise expose a bare frame.
@@ -83,8 +85,9 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
             if (_window is null || ribbon.IsDisposed || !ribbon.IsHandleCreated || !SafeBounds()) { Release(); return; }
             bool arrivals = _from!.HasHeaderArrivals(ribbon);
             if (headers ? !arrivals : messages ? !_from.HasMessageChanges(ribbon) : before == (ribbon.LayoutMode, ribbon.Density, ribbon.QuickAccessPosition, ribbon.SelectedTab, ribbon.IsMinimized)) { Release(); return; }
-            _to = new(ribbon);
+            _to = new(ribbon, captionToolbar);
             if (_to.Dpi != _from!.Dpi || _to.Bounds.Width != _from.Bounds.Width) { Release(); return; }
+            if (captionToolbar && (_from.Placement == _to.Placement || _from.Toolbar is null || _to.Toolbar is null)) { Release(); return; }
             // A host selection callback may change geometry as well. Commit
             // that exceptional state immediately instead of exposing a live
             // frame outside the tab-content drawing plane.
@@ -155,6 +158,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
         _timer.Stop();
         _headerArrival = false;
         _messageChange = false;
+        HidesCaptionQuickAccess = false;
         ribbon.LocationChanged -= Unsafe;
         if (_form is not null) { _form.ResizeBegin -= Unsafe; _form.Deactivate -= Unsafe; _form = null; }
         foreach (var parent in _ancestors)

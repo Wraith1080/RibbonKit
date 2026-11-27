@@ -484,8 +484,8 @@ ribbon.AnimationLevel = RibbonAnimationLevel.Subtle; // None is the library defa
 ribbon.TabContentAnimation = RibbonTabContentAnimation.SlideDown; // Fade is the default.
 ```
 
-This animates individual Classic/Simplified, Compact/Touch, TabRow/BelowRibbon
-QAT changes, minimize/restore and expanded tab selection by pointer, keyboard or
+This animates individual Classic/Simplified, Compact/Touch, QAT placement
+changes, minimize/restore and expanded tab selection by pointer, keyboard or
 the matching properties. Minimize/restore reveals or retracts opaque natural-size
 body drawings while the QAT and message frame follow the changing edge. It uses
 180 ms for Subtle and 252 ms for Expressive. Temporary minimized-tab popups use
@@ -495,7 +495,9 @@ adds a gentle horizontal spring before the pill settles; Subtle keeps a bounded
 ease-out. Hovered unselected tabs use themed grey. The library commits real layout once and owns the inert drawings and
 completion. System-disabled client animations, startup, batch updates and unsafe
 presentation contexts keep immediate changes. Input and interruption settle the
-latest committed state. `IsAnimating` reports geometry, group, message-panel, popup and Backstage motion. Application
+latest committed state. `IsAnimating` also reports smooth scrolling. Tab and
+body arrows, and the body mouse wheel, move the live viewport with easing.
+Keyboard focus brings its target into view immediately. Application
 content currently reflows immediately; optional host synchronization is next work.
 
 Adaptive Classic group collapse/restore and Simplified inline overflow/return also
@@ -1922,16 +1924,16 @@ leaves the caption accessible; messages and temporary minimized bodies retain
 the existing frame/overlay rules. The same menu/gallery/group/ComboBox projections,
 validation, KeyTips, overflow and editor handles serve every placement.
 
-**First-pass motion limit:** moves into/out of TitleBar settle immediately.
-TabRow/BelowRibbon movement retains its existing opt-in animation; the caption
-band stays steady during body/header motion. Document/MDI management remains
-application-owned. [M6B scope and evidence](docs/M6B-WINDOW-INTEGRATION.md).
+TitleBar, TabRow and BelowRibbon moves use the ribbon's opt-in animation.
+During a caption move, the toolbar commands travel over the existing caption
+and body surfaces. [M6B scope and evidence](docs/M6B-WINDOW-INTEGRATION.md).
 
 Select **TitleBarColor** on the Form's Properties panel to choose its caption
 color. Reset follows `ribbon.Theme.TitleBarBackground`, whose default retains the
-existing appearance. With Mica/Acrylic, the color tints the retained material;
-`TitleBarTintOpacity` controls coverage (default `.6`). Without a backdrop, the
-color is solid. Caption text/buttons and TitleBar QAT choose black/white contrast;
+existing appearance. Office 2013, 2019 and 2024 Light use opaque caption color
+over Mica/Acrylic by default. `TitleBarTintOpacity` controls coverage, with `1`
+for opaque color and `.6` for a translucent tint. Reset follows the palette.
+Without a backdrop, the color is solid. Caption text/buttons and TitleBar QAT choose black/white contrast;
 `Theme.TitleBarForeground` can override it. A theme with
 `ExtendTitleBarColorToHeader` (Office 2019 Light) also colors the tab band and
 contrasts its inactive labels, TabRow QAT and utilities. BelowRibbon QAT and

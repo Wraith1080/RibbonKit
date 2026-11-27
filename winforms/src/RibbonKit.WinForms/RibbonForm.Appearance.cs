@@ -5,7 +5,7 @@ namespace RibbonKit.WinForms;
 public partial class RibbonForm
 {
     private Color _titleBarColor = Color.Empty;
-    private float _titleBarTintOpacity = .6f;
+    private float? _titleBarTintOpacity;
     private RibbonTheme? _captionThemeSource, _captionTheme;
     private Color _captionThemeColor;
     private float _captionThemeOpacity;
@@ -28,29 +28,41 @@ public partial class RibbonForm
     /// <summary>Occurs after TitleBarColor changes.</summary>
     public event EventHandler? TitleBarColorChanged;
 
-    /// <summary>Gets or sets selected caption-color coverage over Mica/Acrylic, from zero to one. Defaults to .6. Has no effect on solid windows or an unset caption color.</summary>
-    [Category("Appearance"), DefaultValue(.6f), Description("Caption color coverage over Mica/Acrylic, from 0 to 1.")]
+    /// <summary>Gets or sets caption-color coverage over Mica/Acrylic, from zero to one. The Office 2013, 2019 and 2024 palettes default to 1. Other palettes default to .6. Has no effect on solid windows or an unset caption color.</summary>
+    [Category("Appearance"), Description("Caption color coverage over Mica/Acrylic, from 0 to 1. Reset follows the ribbon theme.")]
     public float TitleBarTintOpacity
     {
-        get => _titleBarTintOpacity;
+        get => CaptionTintOpacity(_ribbon?.Theme);
         set
         {
             _ribbon?.VerifyAccess();
             if (!float.IsFinite(value) || value < 0 || value > 1) throw new ArgumentOutOfRangeException(nameof(value));
-            if (_titleBarTintOpacity == value) return;
-            if (_ribbon?.Theme.ExtendTitleBarColorToHeader == true) _ribbon.SettleMotion();
-            _titleBarTintOpacity = value; InvalidateCaption(); TitleBarTintOpacityChanged?.Invoke(this, EventArgs.Empty);
+            SetTitleBarTintOpacity(value);
         }
     }
     /// <summary>Occurs after TitleBarTintOpacity changes.</summary>
     public event EventHandler? TitleBarTintOpacityChanged;
+
+    private float CaptionTintOpacity(RibbonTheme? theme) => _titleBarTintOpacity ?? (theme?.OpaqueColoredCaptionByDefault == true ? 1f : .6f);
+    private bool ShouldSerializeTitleBarTintOpacity() => _titleBarTintOpacity.HasValue;
+    private void ResetTitleBarTintOpacity() => SetTitleBarTintOpacity(null);
+    private void SetTitleBarTintOpacity(float? value)
+    {
+        _ribbon?.VerifyAccess();
+        if (_titleBarTintOpacity == value) return;
+        float before = TitleBarTintOpacity;
+        _titleBarTintOpacity = value;
+        if (before == TitleBarTintOpacity) return;
+        if (_ribbon?.Theme.ExtendTitleBarColorToHeader == true) _ribbon.SettleMotion();
+        InvalidateCaption(); TitleBarTintOpacityChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     internal Color CaptionColor(RibbonTheme theme, bool composited)
     {
         if (CaptionFill(theme, composited) is { } fill) return RibbonFillColors.At(fill, .5);
         var color = TitleBarColor.IsEmpty ? theme.TitleBarBackground : TitleBarColor;
         return color.IsEmpty ? composited ? Color.Transparent : theme.Background
-            : composited ? Color.FromArgb((int)Math.Round(255 * TitleBarTintOpacity), color) : color;
+            : composited ? Color.FromArgb((int)Math.Round(255 * CaptionTintOpacity(theme)), color) : color;
     }
     internal RibbonTheme CaptionTheme(RibbonTheme theme, bool composited)
     {
@@ -59,11 +71,12 @@ public partial class RibbonForm
             : TitleBarColor.IsEmpty ? theme.TitleBarBackground : TitleBarColor;
         if (frame is null && TitleBarColor.IsEmpty && theme.TitleBarBackgroundFill is { } fill) color = RibbonFillColors.At(fill, .5);
         if (color.IsEmpty && theme.TitleBarForeground.IsEmpty) return theme;
+        float opacity = CaptionTintOpacity(theme);
         if (ReferenceEquals(theme, _captionThemeSource) && color == _captionThemeColor &&
-            _captionThemeOpacity == TitleBarTintOpacity && _captionThemeComposited == composited && _captionThemeAero == (frame is not null)) return _captionTheme!;
-        var background = color.IsEmpty ? theme.Background : composited && frame is null ? Blend(color, theme.Background, TitleBarTintOpacity) : color;
+            _captionThemeOpacity == opacity && _captionThemeComposited == composited && _captionThemeAero == (frame is not null)) return _captionTheme!;
+        var background = color.IsEmpty ? theme.Background : composited && frame is null ? Blend(color, theme.Background, opacity) : color;
         var foreground = frame is not null || theme.TitleBarForeground.IsEmpty ? Contrast(background) : theme.TitleBarForeground;
-        _captionThemeSource = theme; _captionThemeColor = color; _captionThemeOpacity = TitleBarTintOpacity; _captionThemeComposited = composited;
+        _captionThemeSource = theme; _captionThemeColor = color; _captionThemeOpacity = opacity; _captionThemeComposited = composited;
         _captionThemeAero = frame is not null;
         return _captionTheme = theme with
         {
@@ -79,7 +92,7 @@ public partial class RibbonForm
     {
         if (!TitleBarColor.IsEmpty) return null;
         var fill = theme.TitleBarBackgroundFill ?? (!composited && theme.TitleBarBackground.IsEmpty ? theme.BackgroundFill : null);
-        return fill is { } value && composited ? RibbonFillColors.Map(value, color => Color.FromArgb((int)Math.Round(color.A * TitleBarTintOpacity), color)) : fill;
+        return fill is { } value && composited ? RibbonFillColors.Map(value, color => Color.FromArgb((int)Math.Round(color.A * CaptionTintOpacity(theme)), color)) : fill;
     }
     internal RibbonTheme BackstageNavigationCaptionTheme(RibbonControl ribbon, RibbonTheme normal, bool composited)
     {
@@ -111,7 +124,7 @@ public partial class RibbonForm
     private Color CaptionContrastBackground(RibbonTheme theme, bool composited)
     {
         var color = TitleBarColor.IsEmpty ? theme.TitleBarBackground : TitleBarColor;
-        return color.IsEmpty ? theme.Background : composited ? Blend(color, theme.Background, TitleBarTintOpacity) : color;
+        return color.IsEmpty ? theme.Background : composited ? Blend(color, theme.Background, CaptionTintOpacity(theme)) : color;
     }
     private static Color ReadableCaptionInk(Color preferred, Color fallback, Color background)
     {

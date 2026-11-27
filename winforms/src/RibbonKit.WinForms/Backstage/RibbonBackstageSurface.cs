@@ -35,9 +35,11 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private Rectangle _pageFrameBounds;
     private Rectangle _headerBounds, _navigationCanvas;
     private Size _pageRegionSize;
-    private int _pageRegionRadius;
+    private int _pageRegionRadius, _motionClip;
     private bool _movingForMotion;
     internal byte MotionAlpha { get; private set; } = 255;
+    internal object? MotionRailSource;
+    internal bool RetainsMotionRail => MotionRailSource is not null;
     // Existing material styles retain their rail/page redirection owners at full
     // opacity. Office2007 is an opaque workspace without changing the host preference.
     private bool MaterialPaint => _ribbon.UsesMaterialBackstage;
@@ -141,10 +143,17 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             // rather than erasing every application editor on each timer step.
             int rail = Math.Clamp(_pages.Left + _pageRegionRadius, 0, Width);
             int top = Math.Clamp(_pages.Top, 0, Height);
+            if (RetainsMotionRail)
+            {
+                // Seed newly exposed page pixels, then publish its alpha in
+                // the same turn as the retained rail. The Aero frame stays live.
+                RibbonDrawingHold.UpdatePending(_pages.Handle);
+                PublishMotionOpacity();
+            }
             if (rail > 0) Invalidate(new Rectangle(0, 0, rail, Height), true);
             if (top > 0 && rail < Width) Invalidate(new Rectangle(rail, 0, Width - rail, top), true);
             RibbonDrawingHold.UpdatePending(Handle);
-            if (_motionTarget is { IsDisposed: false, IsHandleCreated: true } target) RibbonDrawingHold.UpdatePending(target.Handle);
+            if (!RetainsMotionRail && _motionTarget is { IsDisposed: false, IsHandleCreated: true } target) RibbonDrawingHold.UpdatePending(target.Handle);
         }
         else if (retainPage)
             RibbonDrawingHold.UpdatePending(Handle);
@@ -178,8 +187,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             // live pane that would otherwise slide over the restored Aero rail.
             int left = clipFrame && Parent is RibbonForm host ? host.AeroContentBounds.Left : 0;
             int clip = left > 0 ? Math.Clamp(left - location.X, 0, Width) : 0;
-            if (clip > 0) Region = new Region(new Rectangle(clip, 0, Width - clip, Height));
-            else if (Region is not null) Region = null;
+            if (clip != _motionClip)
+            {
+                var previous = Region;
+                Region = clip > 0 ? new Region(new Rectangle(clip, 0, Width - clip, Height)) : null;
+                _motionClip = clip;
+                previous?.Dispose();
+            }
             Location = location;
         }
         finally { _movingForMotion = false; }
@@ -532,9 +546,9 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             // uncovered rail/corner and top frame, not a window-sized white page.
             int rail = Math.Clamp(_pages.Left + _pageRegionRadius, 0, Width);
             int top = Math.Clamp(_pages.Top, 0, Height);
-            if (rail > 0) (_paintBuffer ??= new()).Paint(e.Graphics, new(rail, Height), Height, Color.Transparent, Paint, opacity: MotionAlpha);
+            if (rail > 0) (_paintBuffer ??= new()).Paint(e.Graphics, new(rail, Height), Height, Color.Transparent, Paint, opacity: MotionAlpha, retainedSource: MotionRailSource);
             if (top > 0 && rail < Width)
-                (_topFrameBuffer ??= new()).Paint(e.Graphics, new(Width - rail, top), top, Color.Transparent, Paint, opacity: MotionAlpha, origin: new(rail, 0));
+                (_topFrameBuffer ??= new()).Paint(e.Graphics, new(Width - rail, top), top, Color.Transparent, Paint, opacity: MotionAlpha, origin: new(rail, 0), retainedSource: MotionRailSource);
         }
         else
         {
@@ -571,7 +585,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                 return;
             }
             (_buffer ??= new()).Paint(e.Graphics, Size, Height, Color.Transparent, graphics =>
-            { _surface.PaintNavigationPanel(graphics, this); }, opacity: _surface.MotionAlpha);
+            { _surface.PaintNavigationPanel(graphics, this); }, opacity: _surface.MotionAlpha, retainedSource: _surface.MotionRailSource);
         }
         protected override void Dispose(bool disposing) { if (disposing) _buffer?.Dispose(); base.Dispose(disposing); }
     }
@@ -704,7 +718,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         {
             void Paint(Graphics graphics) => _surface._ribbon.Painter.DrawBackstageEntry(new(graphics, ClientRectangle, _surface.PaintTheme, Font, DeviceDpi)
                 { BackgroundBounds = _surface.GradientBounds(this, ClientRectangle), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, ClientRectangle), Density = _surface._ribbon.Density, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint }, _item, false);
-            if (_surface.MaterialPaint) (_buffer ??= new()).Paint(e.Graphics, Size, Height, Color.Transparent, Paint, opacity: _surface.MotionAlpha);
+            if (_surface.MaterialPaint) (_buffer ??= new()).Paint(e.Graphics, Size, Height, Color.Transparent, Paint, opacity: _surface.MotionAlpha, retainedSource: _surface.MotionRailSource);
             else { _buffer?.Dispose(); _buffer = null; Paint(e.Graphics); }
         }
         protected override void Dispose(bool disposing) { if (disposing) _buffer?.Dispose(); base.Dispose(disposing); }
@@ -744,7 +758,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         protected override void OnPaintBackground(PaintEventArgs e) { if (!_surface.MaterialPaint) base.OnPaintBackground(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            if (_surface.MaterialPaint) (_buffer ??= new()).Paint(e.Graphics, Size, Height, Color.Transparent, PaintEntry, opacity: _surface.MotionAlpha);
+            if (_surface.MaterialPaint) (_buffer ??= new()).Paint(e.Graphics, Size, Height, Color.Transparent, PaintEntry, opacity: _surface.MotionAlpha, retainedSource: _surface.MotionRailSource);
             else { _buffer?.Dispose(); _buffer = null; PaintEntry(e.Graphics); }
         }
         internal void PaintAt(Graphics graphics, Point origin)
