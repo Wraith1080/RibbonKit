@@ -53,6 +53,52 @@ public class Office2024FlatThemeTests
     [InlineData(120)]
     [InlineData(144)]
     [InlineData(192)]
+    public void Header_utilities_use_the_flat_outline_only_while_pressed(int dpi)
+    {
+        var flat = RibbonThemes.Office2024Flat;
+        int border = Color.FromArgb(138, 138, 138).ToArgb();
+        using var painter = new RibbonOffice2024Renderer();
+        int S(int value) => RibbonLayoutEngine.Scale(value, dpi);
+
+        foreach (bool modal in new[] { false, true })
+        {
+            using var bitmap = new Bitmap(S(modal ? 120 : 28), S(32));
+            using var graphics = Graphics.FromImage(bitmap);
+            var slot = new Rectangle(Point.Empty, bitmap.Size);
+            var outline = Rectangle.Inflate(RibbonHeaderButtonLayout.PaintBounds(slot, flat, dpi, square: !modal), -1, -1);
+            int x = outline.Left + outline.Width / 2, y = outline.Top + outline.Height / 2;
+            Point[] edges = [new(x, outline.Top), new(x, outline.Bottom - 1), new(outline.Left, y), new(outline.Right - 1, y)];
+
+            Paint(flat, hot: false, pressed: false);
+            Assert.All(edges, edge => Assert.NotEqual(border, Pixel(edge)));
+            Paint(flat, hot: true, pressed: false);
+            Assert.All(edges, edge => Assert.Equal(flat.Hover.Start.ToArgb(), Pixel(edge)));
+            Paint(flat, hot: true, pressed: true);
+            Assert.All(edges, edge => Assert.Equal(border, Pixel(edge)));
+            var corner = Pixel(outline.Location);
+            Assert.NotEqual(border, corner);
+            Assert.Equal(corner, Pixel(new(outline.Right - 1, outline.Top)));
+            Assert.Equal(corner, Pixel(new(outline.Left, outline.Bottom - 1)));
+            Assert.Equal(corner, Pixel(new(outline.Right - 1, outline.Bottom - 1)));
+            Paint(RibbonThemes.Office2024Light, hot: true, pressed: true);
+            Assert.All(edges, edge => Assert.NotEqual(border, Pixel(edge)));
+
+            int Pixel(Point point) => bitmap.GetPixel(point.X, point.Y).ToArgb();
+            void Paint(RibbonTheme theme, bool hot, bool pressed)
+            {
+                graphics.Clear(theme.Background);
+                var context = new RibbonPaintContext(graphics, slot, theme, Control.DefaultFont, dpi, Hot: hot, Pressed: pressed);
+                if (modal) painter.DrawModalClose(context, "Close Preview");
+                else painter.DrawMinimizeButton(context, minimized: false);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(192)]
     public void Shared_surfaces_distinguish_popup_body_and_backstage_ink_without_changing_panel_geometry(int dpi)
     {
         var theme = RibbonThemes.Office2024Flat;

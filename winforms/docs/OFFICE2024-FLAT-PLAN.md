@@ -60,3 +60,11 @@ the Designer Sample's printed Flat top stroke moved from row 103 to row 96,
 matching regular Office 2024. The sample was refreshed in place with
 `0.1.0-designer.local20261128T022852387Z`. Evidence is under
 `artifacts/office2024-flat/body-gap/`.
+
+## Pressed borders for header buttons
+
+The ribbon minimize and modal close buttons use Flat’s `#8A8A8A` pressed outline
+through the existing header appearance settings. Their hover state uses the
+fill alone. The focused Release run passed 79 cases, including checks of all
+four edges and rounded corners at 96, 120, 144 and 192 DPI. Evidence is in
+`artifacts/office2024-flat/header-utility-final.log`.
