@@ -53,6 +53,36 @@ public class Office2024FlatThemeTests
     [InlineData(120)]
     [InlineData(144)]
     [InlineData(192)]
+    public void Message_actions_use_flat_surface_and_pressed_outlines(int dpi)
+    {
+        var flat = RibbonThemes.Office2024Flat;
+        using var painter = new RibbonOffice2024Renderer();
+        using var action = new RibbonButtonItem();
+        using var image = new Bitmap(210, 64);
+        using var graphics = Graphics.FromImage(image);
+        var bounds = new Rectangle(4, 4, 200, 54);
+        int x = bounds.Left + bounds.Width / 2, y = bounds.Top + bounds.Height / 2;
+        var outline = Rectangle.Inflate(bounds, -1, -1);
+        Point[] edges = [new(x, outline.Top), new(x, outline.Bottom - 1), new(outline.Left, y), new(outline.Right - 1, y)];
+        var context = new RibbonPaintContext(graphics, bounds, flat, Control.DefaultFont, dpi);
+        foreach (var (hot, pressed) in new[] { (false, false), (true, false), (true, true) })
+        {
+            graphics.Clear(Color.Magenta);
+            painter.DrawMessageAction(context with { Hot = hot, Pressed = pressed }, action);
+            int shade = pressed ? 138 : 166;
+            int expected = Color.FromArgb(shade, shade, shade).ToArgb();
+            Assert.All(edges, point => Assert.Equal(expected, image.GetPixel(point.X, point.Y).ToArgb()));
+            Assert.Equal(Color.Magenta.ToArgb(), image.GetPixel(x, bounds.Top).ToArgb());
+        }
+        painter.DrawMessageAction(context with { Theme = RibbonThemes.Office2024Light }, action);
+        Assert.All(edges, point => Assert.Equal(RibbonThemes.Office2024Light.Border.ToArgb(), image.GetPixel(point.X, point.Y).ToArgb()));
+    }
+
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(192)]
     public void Header_utilities_use_the_flat_outline_only_while_pressed(int dpi)
     {
         var flat = RibbonThemes.Office2024Flat;

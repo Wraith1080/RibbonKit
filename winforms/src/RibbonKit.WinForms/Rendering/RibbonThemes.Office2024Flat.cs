@@ -20,6 +20,10 @@ public static partial class RibbonThemes
             PopupBorder = popupBorder,
             PopupShadowEnabled = false,
             TipAppearance = new() { ScreenTipBorderColor = popupBorder },
+            MessageAppearance = new()
+            {
+                DefaultActionStateChrome = new() { IdleBorderColor = surfaceBorder, HoverBorderColor = surfaceBorder, PressedBorderColor = activeBorder }
+            },
             HeaderAppearance = (office2024.HeaderAppearance ?? new()) with { UtilityStateChrome = stateChrome },
             CommandAppearance = new()
             {

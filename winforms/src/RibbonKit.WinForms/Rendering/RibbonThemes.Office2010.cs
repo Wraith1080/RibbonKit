@@ -17,6 +17,7 @@ public static partial class RibbonThemes
         var goldHover = Gold(0xFFF7CE, 0xFFDC8C, 0xFFEFB6, 0xFFFFFB);
         var goldPressed = RibbonIdentityAccentSettings.Ramp(0xF3C258, 0xF8CC6A, 0xFCDA86);
         var footerButton = new RibbonFill(C(0xF6FAFE), C(0xDCE9F8));
+        const int footerButtonRadius = 3;
         var footerBand = new RibbonFill(C(0xE4EDF7), C(0xCBDAEC));
         // Selected outlines follow Accent; native focus cues remain separate.
         var navigationChrome = goldChrome with { CheckedBorderColor = Color.Empty, CheckedHoverBorderColor = Color.Empty };
@@ -39,6 +40,23 @@ public static partial class RibbonThemes
             BodyCornerRadius = 0, BodyMargin = Padding.Empty, BodyShadowColor = Color.Transparent,
             BodyAppearance = new() { BorderWidth = 1, GroupSeparatorColor = C(0xB4C9E1), QuickAccessSeparatorColor = C(0x8DA5C4) },
             QuickAccessBackgroundFill = new(C(0xDAE5F1)),
+            MessageBackground = new(C(0xFFFFE4), C(0xFFF7D2))
+            {
+                IntermediateStops = new([new(.38, C(0xFFF8D0)), new(.72, C(0xFFF0B5))])
+            },
+            MessageBorder = C(0xD9B451), MessageSideBordersVisible = false,
+            MessageForeground = C(0x1E1E1E), MessageIconForeground = C(0x1E5A9C),
+            MessageAppearance = new()
+            {
+                BackgroundPerRow = true, CornerRadius = 0, TitleBold = false, ShowDefaultIconExclamation = true,
+                ActionBackground = footerButton, ActionCornerRadius = footerButtonRadius, ActionStateChrome = goldChrome,
+                // Let the gold row show through the disabled button's gradient and outline.
+                DisabledActionBackground = RibbonFillColors.Map(footerButton, color => Color.FromArgb(115, color)),
+                DisabledActionStateChrome = new() { IdleBorderColor = Color.FromArgb(115, C(0x8DA5C4)) },
+                DisabledActionForeground = C(0x9A9577),
+                CloseCornerRadius = 2, CloseBorderWidth = 1,
+                CloseStateChrome = new() { HoverBorderColor = C(0xA67924), PressedBorderColor = C(0xA67924) }
+            },
             HeaderPresentation = RibbonHeaderPresentation.Filled, HeaderFilledCornerRadius = 3, FileButtonMinimumWidth = 64,
             HeaderForeground = C(0x15428B), HeaderSelectedForeground = C(0x15428B),
             HeaderSelectedBackground = new(C(0xFCFDFF), C(0xF6F9FC)),
@@ -58,7 +76,7 @@ public static partial class RibbonThemes
             CornerRadius = 3, PopupCornerRadius = 3, FocusCornerRadius = 2, CheckBoxCornerRadius = 2,
             OptionsButtonCornerRadius = 3, KeyTipCornerRadius = 2,
             PopupBackgroundFill = new(C(0xF6F9FC), C(0xDAE5F1)),
-            ApplicationMenuFooterCornerRadius = 3,
+            ApplicationMenuFooterCornerRadius = footerButtonRadius,
             ApplicationMenuAppearance = new()
             {
                 SurroundBackground = new(C(0xEDF3FA), C(0xD9E5F2)), FooterSurfaceBackground = footerBand,

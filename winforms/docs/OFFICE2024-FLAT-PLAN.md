@@ -68,3 +68,10 @@ through the existing header appearance settings. Their hover state uses the
 fill alone. The focused Release run passed 79 cases, including checks of all
 four edges and rounded corners at 96, 120, 144 and 192 DPI. Evidence is in
 `artifacts/office2024-flat/header-utility-final.log`.
+
+## Message action outline
+
+The message panel action uses Flat's `#A6A6A6` surface outline at rest and on
+hover, and `#8A8A8A` while pressed. The button keeps its flat fill.
+[Focused evidence](OFFICE2010-BLUE-PLAN.md#message-action-button-follow-up)
+covers all four edges.

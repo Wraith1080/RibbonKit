@@ -1237,11 +1237,14 @@ The additional message panel uses the read-only WPF
 `Tokens.Office2007.xaml` MessageBar roles and `Controls.MessageBar.xaml` reference:
 `#FFFFE6` -> `.45 #FFF6C7` -> `.46 #FFEAA0` -> `#FFF2C0` on **each row**, amber
 `#D69A2D` frame/separators, `#1E1E1E` text and `#1E5A9C` shield/exclamation ink.
-White action buttons have pale-blue idle rims and gold/orange hover/press states;
-Close uses `#A97F2A` active rims. Message-frame radius 3 and action radius 2 are
-independent of the square ribbon body. Title measurement and paint use the same
-regular font. App-authored titles, text, icons, actions and dismissal remain with
+Close uses `#A97F2A` active rims. The message-frame radius is 3, independent of
+the square ribbon body. Title measurement and paint use the same regular font.
+App-authored titles, text, icons, actions and dismissal remain with
 their existing models; the reference's document operations are not injected.
+
+The message action now shares the Application Menu footer button's creased
+blue fill, inner highlight and gold interaction states. See the [message action
+follow-up](OFFICE2010-BLUE-PLAN.md#message-action-button-follow-up).
 
 Additive `RibbonTheme.MessageAppearance` / immutable
 `RibbonMessageAppearanceSettings` exposes per-row background repetition, frame

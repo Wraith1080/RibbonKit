@@ -1173,3 +1173,38 @@ Captures are in `artifacts/office2010-aero-solid/desktop/`.
 
 Physical Snap hover, mixed-monitor behavior, actual Visual Studio designer
 and older Windows material behavior remain separate review gates.
+
+## Message panel appearance
+
+Office 2010 Blue uses the WPF reference's four-stop gold gradient on each
+row, square edges and full-width amber dividers. The default blue shield
+includes an exclamation mark. The close target uses an amber outline when
+hovered or pressed. The shared motion painter extends the row dividers to
+both edges for themes that omit side borders.
+
+On 2026-11-28, all 74 focused Release cases passed, including the new
+96, 120, 144 and 192 DPI raster checks and the animated-divider regression.
+The results are in `artifacts/office2010-review/message-panel/focused-release.log`.
+Showcase and Designer Sample built in Debug. Designer Sample was refreshed in
+place with local package `0.1.0-designer.local20261128T144002481Z`.
+
+For live review, select **Office 2010 Blue** in Showcase, then choose
+**View → Messages → Add message** several times. Hover the action and close
+targets, dismiss a row, and reopen the stack. Review the yellow ramps and
+the full-width divider as the rows move.
+
+### Message action button follow-up
+
+Office 2007 Blue and Office 2010 Blue share each theme's Application Menu
+footer fill, rim, corner and hover/pressed settings. Office 2007 uses the
+creased gradient and Office 2010 uses the smooth gradient. The Office 2010
+disabled gradient and border remain translucent over the yellow panel.
+Office 2024 Flat uses the stronger neutral outline at its existing inset.
+
+All 99 focused Release cases passed. The four-DPI raster cases compare the
+2007 and 2010 message-action paint with their footer buttons and check all four
+Flat border edges. Results are in
+`artifacts/office2010-review/message-panel/action-buttons-final.log`.
+The Debug Showcase build passed and Designer Sample was refreshed in place with
+`0.1.0-designer.local20261128T144921669Z`.
+Live review of these action-button changes is pending in all three themes.

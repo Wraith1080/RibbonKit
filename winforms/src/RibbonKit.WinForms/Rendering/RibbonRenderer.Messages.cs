@@ -82,14 +82,20 @@ public partial class RibbonRenderer
     /// <summary>Paints the measured optional message action, including ordinary enabled, hover, pressed and keyboard-focus states.</summary>
     public virtual void DrawMessageAction(RibbonPaintContext context, RibbonButtonItem action)
     {
-        context = EnabledContext(context, action.EffectiveEnabled);
+        bool enabled = action.EffectiveEnabled;
+        context = EnabledContext(context, enabled);
         var a = context.Theme.MessageAppearance;
         var fill = context.Pressed ? a?.ActionPressedBackground ?? context.Theme.Pressed : context.Hot ? a?.ActionHoverBackground ?? context.Theme.Hover : a?.ActionBackground ?? new(context.Theme.Surface);
+        if (!enabled && a?.DisabledActionBackground is { } disabledFill) fill = disabledFill;
+        var defaultBorder = a?.DefaultActionStateChrome?.Border(context, context.Theme.Border) ?? context.Theme.Border;
         if (a?.HasActionChrome == true)
+        {
+            var chrome = enabled ? a.ActionStateChrome : a.DisabledActionStateChrome ?? a.ActionStateChrome;
+            var border = chrome?.Border(context, defaultBorder) ?? defaultBorder;
             PaintStateChrome(context, RibbonLayoutEngine.Scale(a.ActionCornerRadius ?? context.Theme.CornerRadius, context.DeviceDpi), fill,
-                a.ActionStateChrome?.Border(context, context.Theme.Border) ?? context.Theme.Border,
-                a.ActionBorderWidth is { } width ? RibbonLayoutEngine.Scale(width, context.DeviceDpi) : 1, a.ActionStateChrome);
-        else DrawChrome(context, fill, context.Theme.Border);
+                border, a.ActionBorderWidth is { } width ? RibbonLayoutEngine.Scale(width, context.DeviceDpi) : 1, chrome);
+        }
+        else DrawChrome(context, fill, defaultBorder);
         int S(int n) => RibbonLayoutEngine.Scale(n, context.DeviceDpi);
         var text = Rectangle.Inflate(context.Bounds, -S(6), 0);
         if (action.Icon is not null || action.Image is not null)
@@ -97,7 +103,10 @@ public partial class RibbonRenderer
             DrawItemImage(context with { Bounds = new(context.Bounds.Left + S(6), context.Bounds.Top + (context.Bounds.Height - S(16)) / 2, S(16), S(16)) }, action, RibbonItemSize.Small);
             text = Rectangle.FromLTRB(text.Left + S(24), text.Top, text.Right, text.Bottom);
         }
-        DrawText(context with { Bounds = text }, action.Text, action.EffectiveEnabled ? a is { ActionForeground.IsEmpty: false } ? a.ActionForeground : context.Theme.MessageForeground : context.Theme.DisabledColor,
+        var foreground = enabled
+            ? a is { ActionForeground.IsEmpty: false } ? a.ActionForeground : context.Theme.MessageForeground
+            : a is { DisabledActionForeground.IsEmpty: false } ? a.DisabledActionForeground : context.Theme.DisabledColor;
+        DrawText(context with { Bounds = text }, action.Text, foreground,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         if (context.Focused) DrawFocus(context);
     }

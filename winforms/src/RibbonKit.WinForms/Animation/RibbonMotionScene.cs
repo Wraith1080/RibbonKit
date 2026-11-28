@@ -252,7 +252,8 @@ internal sealed class RibbonMotionScene : IDisposable
         }
         if (messages && messageFrame.Width > 2 && messageFrame.Height > 2)
         {
-            var interior = Rectangle.Inflate(messageFrame, -1, -1);
+            int sideInset = ribbon.Theme.MessageSideBordersVisible ? 1 : 0;
+            var interior = Rectangle.Inflate(messageFrame, -sideInset, -1);
             foreach (var track in messageTracks)
             {
                 var row = Interpolate(track.From, track.To);

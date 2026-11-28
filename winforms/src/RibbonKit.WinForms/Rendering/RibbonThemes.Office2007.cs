@@ -20,6 +20,9 @@ public static partial class RibbonThemes
         var body = Ramp(0xDBE6F4, 0xE3F4FF, (.17, 0xC8D9ED));
         var menuSurround = C(0xBED3EC);
         var menuFooter = Ramp(0xBDD3EF, 0xC9EEFF, (.47, 0xBFD5F1), (.47, 0xB1CAEA), (.96, 0xCFE0F6));
+        var footerButton = Ramp(0xF4F9FE, 0xE8F2FD, (.45, 0xE2EDFB), (.45, 0xD3E4F8));
+        var footerButtonBorder = C(0x7793B9);
+        const int footerButtonRadius = 3, footerButtonBorderWidth = 1;
         var selected = Ramp(0xFFF3D2, 0xFFDC8A, (.38, 0xFFDE84), (.38, 0xFFCB43), (.48, 0xFFC739));
         var primary = Ramp(0x6FB4E4, 0x4C93CD, (.45, 0x3585C6), (.45, 0x1F63A6));
         var action = Ramp(0xFBFDFF, 0xE9F2FB, (.48, 0xE1EDF9), (.54, 0xBCD3EA));
@@ -95,8 +98,8 @@ public static partial class RibbonThemes
             MessageAppearance = new()
             {
                 BackgroundPerRow = true, CornerRadius = 3, TitleBold = false, ShowDefaultIconExclamation = true,
-                ActionBackground = new(Color.White), ActionCornerRadius = 2,
-                ActionStateChrome = new() { IdleBorderColor = C(0x8DB2E3), HoverBorderColor = C(0xC1A877), PressedBorderColor = C(0xB6A892) },
+                ActionBackground = footerButton, ActionCornerRadius = footerButtonRadius, ActionBorderWidth = footerButtonBorderWidth,
+                ActionStateChrome = goldChrome with { IdleBorderColor = footerButtonBorder },
                 CloseCornerRadius = 3, CloseStateChrome = new() { HoverBorderColor = C(0xA97F2A), PressedBorderColor = C(0xA97F2A) }
             },
             Checked = selected,
@@ -115,7 +118,7 @@ public static partial class RibbonThemes
                 GlyphColor = C(0x15428B), ShadowColor = Color.FromArgb(128, C(0x2E4257)), ShadowBlur = 2
             },
             FileButtonAppearance = new() { SquareBottomCorners = true, DisabledForeground = C(0xBECBD9) },
-            ApplicationMenuFooterCornerRadius = 3,
+            ApplicationMenuFooterCornerRadius = footerButtonRadius,
             ApplicationMenuContent = new() { SeparatorColor = C(0xC5C5C5) },
             ApplicationMenuAppearance = new()
             {
@@ -130,8 +133,8 @@ public static partial class RibbonThemes
                 RowCornerRadius = 3, RowBorderWidth = 1, RowStateChrome = goldChrome, OpenBackground = hover,
                 SelectedPrimaryBackground = RibbonFillColors.Map(hover, color => Color.FromArgb(82, color)),
                 SplitDividerWidth = 2, SplitDividerColor = C(0xC1A877), SplitDividerHighlightColor = Color.FromArgb(204, C(0xFFEDC2)), SplitDividerHighlightWidth = 1,
-                FooterBackground = Ramp(0xF4F9FE, 0xE8F2FD, (.45, 0xE2EDFB), (.45, 0xD3E4F8)),
-                FooterIdleBorderColor = C(0x7793B9), FooterBorderWidth = 1, FooterStateChrome = goldChrome
+                FooterBackground = footerButton, FooterIdleBorderColor = footerButtonBorder,
+                FooterBorderWidth = footerButtonBorderWidth, FooterStateChrome = goldChrome
             },
             CornerRadius = 3, PopupCornerRadius = 3, FocusCornerRadius = 2, CheckBoxCornerRadius = 2, KeyTipCornerRadius = 2,
             KeyTipBackground = new(C(0xFDFEFF), C(0xDDE9F8)), KeyTipBorder = C(0x8DB2E3),

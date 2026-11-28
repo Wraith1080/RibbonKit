@@ -38,20 +38,26 @@ public class Office2007MessageAppearanceTests
     });
 
     [Theory] [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
-    public void Message_actions_and_close_states_have_thin_independent_rims_and_keep_the_callers_clip(int dpi) => FoundationTests.Sta(() =>
+    public void Message_actions_match_the_menu_footer_and_keep_independent_close_rims_and_clip(int dpi) => FoundationTests.Sta(() =>
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);
         var theme = RibbonThemes.Office2007Blue; using var painter = new RibbonOffice2024Renderer();
         using var action = new RibbonButtonItem(); var bounds = new Rectangle(S(10), S(10), S(100), S(28));
         using var image = new Bitmap(S(130), S(55)); using var g = Graphics.FromImage(image);
+        using var footer = new Bitmap(image.Width, image.Height); using var footerGraphics = Graphics.FromImage(footer);
+        int center = bounds.Left + bounds.Width / 2;
         foreach (int state in new[] { 0, 1, 2, 3 })
         {
             action.Enabled = state != 3; g.Clear(Color.Magenta);
             var c = new RibbonPaintContext(g, bounds, theme, Control.DefaultFont, dpi, Hot: state == 1, Pressed: state == 2);
             painter.DrawMessageAction(c, action);
-            var border = state == 2 ? Color.FromArgb(0xB6, 0xA8, 0x92) : state == 1 ? Color.FromArgb(0xC1, 0xA8, 0x77) : Color.FromArgb(0x8D, 0xB2, 0xE3);
-            Assert.Equal(border.ToArgb(), image.GetPixel(bounds.Left + bounds.Width / 2, bounds.Top).ToArgb());
-            if (state == 0) Assert.Equal(Color.White.ToArgb(), image.GetPixel(bounds.Left + bounds.Width / 2, bounds.Top + 1).ToArgb());
+            footerGraphics.Clear(Color.Magenta);
+            RibbonApplicationMenuChromeRenderer.DrawItemState(painter,
+                c with { Graphics = footerGraphics, Bounds = Rectangle.Inflate(bounds, 1, 1) }, footer: true, marked: false, open: false);
+            for (int y = bounds.Top; y < bounds.Bottom; y++)
+                Assert.Equal(footer.GetPixel(center, y), image.GetPixel(center, y));
+            if (state == 0)
+                Assert.NotEqual(image.GetPixel(center, bounds.Top + S(8)), image.GetPixel(center, bounds.Top + S(16)));
             g.Clear(Color.Magenta); painter.DrawMessageClose(c, action.Enabled);
             if (state is 1 or 2) Assert.Equal(Color.FromArgb(0xA9, 0x7F, 0x2A).ToArgb(), image.GetPixel(bounds.Left + bounds.Width / 2, bounds.Top).ToArgb());
             else Assert.Equal(Color.Magenta.ToArgb(), image.GetPixel(bounds.Left + bounds.Width / 2, bounds.Top).ToArgb());
