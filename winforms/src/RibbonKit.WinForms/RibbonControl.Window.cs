@@ -16,9 +16,11 @@ public partial class RibbonControl
     private bool _headerComposited;
     internal RibbonTheme HeaderPaintTheme(bool composited, bool chrome = false)
     {
-        var source = composited ? WindowPaintTheme : Theme;
-        bool aero = WindowHost?.AeroFrameSettings is not null;
-        bool colored = Theme.ExtendTitleBarColorToHeader && HasWindowCaption &&
+        var frame = WindowHost?.AeroFrameSettings;
+        bool separate = frame is { SeparateTabBand: true };
+        var source = composited && !separate ? WindowPaintTheme : Theme;
+        bool aero = frame is { SeparateTabBand: false };
+        bool colored = !separate && Theme.ExtendTitleBarColorToHeader && HasWindowCaption &&
             (!WindowHost!.TitleBarColor.IsEmpty || !Theme.TitleBarBackground.IsEmpty || Theme.TitleBarBackgroundFill is not null);
         if (!aero && !colored && source.HeaderHover is null && source.HeaderPressed is null && source.HeaderForeground.IsEmpty) return source;
         var caption = colored || aero ? WindowHost!.CaptionTheme(Theme, composited) : null;
@@ -87,12 +89,19 @@ public partial class RibbonControl
             var canvas = new Rectangle(0, 0, WindowHost?.CaptionHostBounds.Width ?? Width, WindowCaptionHeight);
             var fill = WindowHost?.CaptionFill(Theme, composited);
             bool joined = TryGetBackstageHeaderJoin(composited, out var joinedFill, out var joinedCanvas);
-            BackstageCaptionFrame(composited).Paint(graphics, canvas, WindowHost?.AeroFrameSettings is { } frame
+            BackstageCaptionFrame(composited).Paint(graphics, canvas, joined
+                ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi) { BackgroundBounds = joinedCanvas }, joinedFill)
+                : WindowHost?.AeroFrameSettings is { } frame
                 ? () => WindowHost.PaintAeroFrameBand(new(graphics, bounds, Theme, Font, DeviceDpi) { CompositedText = composited },
-                    new(0, 0, canvas.Width, BackdropHeaderHeight), frame)
-                : joined ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi) { BackgroundBounds = joinedCanvas }, joinedFill)
+                    new(0, 0, canvas.Width, frame.SeparateTabBand ? canvas.Height : BackdropHeaderHeight), frame)
                 : fill is { } authored
                 ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi), authored) : null);
+            if (WindowHost is { } host)
+            {
+                int separatorY = host.AeroClientSeparatorY(joinedCanvas.Bottom);
+                if (separatorY < canvas.Bottom)
+                    host.PaintAeroClientSeparator(graphics, new(canvas.Left, separatorY, canvas.Width, 1), composited);
+            }
         }
         finally { graphics.Restore(state); }
     }

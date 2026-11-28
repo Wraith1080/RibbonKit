@@ -3,6 +3,17 @@ namespace RibbonKit.WinForms.Layout;
 // One value snapshot drives native placement and both shared paint paths.
 internal readonly record struct RibbonBackstageWorkspaceGeometry(Rectangle Header, Rectangle Frame, Rectangle Interior, int Border, int InnerBorder, int Radius)
 {
+    internal static int MinimumHeaderHeight(RibbonControl ribbon, int dpi, int ribbonTopInPane, int paneHeight)
+    {
+        var theme = ribbon.Theme;
+        if (theme.BackstageAppearance?.Workspace?.HeaderHeight is not null) return 0;
+        var orb = RibbonApplicationButtonMetrics.Measure(ribbon);
+        if (orb.IsEmpty) return 0;
+        int padding = RibbonLayoutEngine.Scale(2, dpi);
+        int shadow = RibbonApplicationButtonMetrics.ShadowPadding(theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default, dpi);
+        return Math.Max(0, ribbonTopInPane + orb.Bottom + padding + shadow - RibbonRenderer.BackstageSeamHeight(theme, dpi, paneHeight));
+    }
+
     internal static RibbonBackstageWorkspaceGeometry Measure(Rectangle bounds, int dpi, RibbonBackstageMetrics metrics, int minimumHeaderHeight = 0)
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);

@@ -11,8 +11,8 @@ public partial class DesignerForm
         var commands = groups.SelectMany(g => g.Items).ToArray(); var qat = ribbon.QuickAccessItems.ToArray();
         var pages = ribbon.Backstage.Items.ToArray(); var fileMode = ribbon.FileMenuMode;
         Require(tabs.Select(t => t.Text).SequenceEqual(new[] { "Home", "Edit", "Gallery", "View" }), "Authored startup tabs");
-        Require(viewTab.Groups.SequenceEqual(new[] { themesGroup, accentGroup }) && ReferenceEquals(themesGroup.Items.Single(), themeGallery), "Authored View theme and accent groups");
-        Require(themeGallery.Items.SequenceEqual(new[] { applicationThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2024ThemeTile }), "Only available themes plus Application Reset");
+        Require(viewTab.Groups.SequenceEqual(new[] { themesGroup, accentGroup }) && themesGroup.Items.SequenceEqual(new RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle }), "Authored View theme and accent groups");
+        Require(themeGallery.Items.SequenceEqual(new[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2024ThemeTile, office2024FlatThemeTile }), "Available themes plus Application Reset");
         Require(ReferenceEquals(themeGallery.SelectedItem, office2024ThemeTile) && ribbon.BuiltInTheme == RibbonBuiltInTheme.Office2024Light, "Startup theme selection");
         Require(TitleBarColor.IsEmpty, "Authored sample follows the theme's caption/header colors");
         var nodes = Descendants(ribbon.Tabs).ToArray();
@@ -39,6 +39,7 @@ public partial class DesignerForm
                 (office2013ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2013Light, RibbonThemes.Office2013Light, RibbonWindowCornerPreference.Square),
                 (office2019ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2019Light, RibbonThemes.Office2019Light, RibbonWindowCornerPreference.Square),
                 (office2024ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2024Light, RibbonThemes.Office2024Light, RibbonWindowCornerPreference.SystemDefault),
+                (office2024FlatThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2024Flat, RibbonThemes.Office2024Flat, RibbonWindowCornerPreference.SystemDefault),
                 (applicationThemeTile, (RibbonBuiltInTheme?)null, application, RibbonWindowCornerPreference.SmallRounded)
             })
             {
@@ -70,19 +71,25 @@ public partial class DesignerForm
         Require(EffectiveWindowCornerPreference == RibbonWindowCornerPreference.Square, "Form Reset follows selected theme");
         // Exercise the original inline source's expand route. Simplified uses a
         // projected launcher; its source commit/state checks are covered above.
+        ribbon.AnimationLevel = RibbonAnimationLevel.None;
         ribbon.LayoutMode = RibbonLayoutMode.Classic;
+        ribbon.IsMinimized = false;
         ribbon.SelectedTab = viewTab;
+        ClientSize = new Size((int)Math.Ceiling(1440 * DeviceDpi / 96d), ClientSize.Height);
+        Application.DoEvents();
         bool opening = false, closed = false;
         themeGallery.DropDownOpening += (_, _) => opening = true;
         themeGallery.DropDownClosed += (_, _) => closed = true;
         themeGallery.PerformClick();
         Require(themeGallery.IsDropDownOpen, $"Built-in gallery expands (opening={opening}, closed={closed})");
-        applicationThemeTile.PerformClick(); themeGallery.CloseDropDown();
-        Require(ReferenceEquals(application, ribbon.Theme), "Expanded gallery source restores authored application theme");
+        office2024FlatThemeTile.PerformClick(); themeGallery.CloseDropDown();
+        Require(ReferenceEquals(RibbonThemes.Office2024Flat, ribbon.Theme), "Expanded gallery source selects Office 2024 Flat");
+        applicationThemeTile.PerformClick();
+        Require(ReferenceEquals(application, ribbon.Theme), "Gallery restores the authored application theme");
         AssertRetained();
         log.Add($"PASS: built-in expanded gallery; explicit Form override/Reset; actual DPI={DeviceDpi}; offscreen direct paint only, actual VS and physical input not run");
         foreach (var mode in Enum.GetValues<RibbonLayoutMode>())
-        foreach (var themeTile in new[] { office2013ThemeTile, office2019ThemeTile, office2024ThemeTile })
+        foreach (var themeTile in new[] { office2013ThemeTile, office2019ThemeTile, office2024ThemeTile, office2024FlatThemeTile })
         {
             ribbon.LayoutMode = mode; themeTile.PerformClick();
             var selectedTheme = _sampleAppearance!.SelectedTheme; var baseAccent = ribbon.Theme.Accent;
@@ -101,7 +108,7 @@ public partial class DesignerForm
             log.Add($"PASS: {mode}/{themeTile.Text}; all six accent actions, selected family retained, title toggle/white ink, independent default/off and native/model retention");
         }
         ribbon.LayoutMode = RibbonLayoutMode.Classic;
-        foreach (var (tile, captureName) in new[] { (office2013ThemeTile, "designer-accent-title"), (office2019ThemeTile, "designer-2019-accent-title"), (office2024ThemeTile, "designer-2024-accent-title") })
+        foreach (var (tile, captureName) in new[] { (office2013ThemeTile, "designer-accent-title"), (office2019ThemeTile, "designer-2019-accent-title"), (office2024ThemeTile, "designer-2024-accent-title"), (office2024FlatThemeTile, "designer-2024-flat-accent-title") })
         {
             tile.PerformClick(); purpleAccentTile.PerformClick();
             if (!colorTitleBarToggle.Checked) colorTitleBarToggle.PerformClick();

@@ -2,7 +2,7 @@ namespace RibbonKit.WinForms;
 
 public static partial class RibbonThemes
 {
-    /// <summary>Gets normal opaque Office 2007 Blue: valley surfaces, creased gold states, framed groups, an Orb, Application Menu, framed Backstage, Options and companion surfaces. File routing, window material and explicit application-button shape remain host choices. The Aero palette is separate.</summary>
+    /// <summary>Gets Office 2007 Blue with valley surfaces, creased gold states, framed groups, an Orb, Application Menu, framed Backstage, Options and companion surfaces. File routing, the optional Aero frame, window material and explicit application-button shape remain host choices.</summary>
     public static RibbonTheme Office2007Blue { get; } = CreateOffice2007Blue();
 
     private static RibbonTheme CreateOffice2007Blue()
@@ -29,6 +29,16 @@ public static partial class RibbonThemes
         return new()
         {
             Accent = C(0x1E5A9C), AccentStates = null,
+            AeroFrameAppearance = new()
+            {
+                SeparateTabBand = true,
+                RestoredFrameThickness = 6,
+                ActiveBackground = new(C(0x9BBBE3)),
+                InactiveBackground = new(C(0xBCC8D6)),
+                TintColor = C(0x1A78A5),
+                ActiveBorderColor = C(0x587BA4),
+                InactiveBorderColor = C(0x8096B0)
+            },
             BackstageStyle = RibbonBackstageStyle.Office2007, BackstageFullWidthNavigation = true,
             BackstageNavigationBackgroundFill = body, BackstageNavigationHover = hover, BackstageNavigationSelected = selected,
             BackstageNavigationForeground = C(0x15428B), BackstageSelectedForeground = C(0x15428B), BackstagePressedForeground = C(0x15428B),

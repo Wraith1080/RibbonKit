@@ -20,20 +20,33 @@ public partial class RibbonControl
     {
         fill = default; canvas = Rectangle.Empty;
         var theme = Theme; var a = theme.BackstageAppearance;
-        if (!IsBackstageOpen || theme.BackstageStyle != RibbonBackstageStyle.Office2007 || !HasWindowCaption
-            || WindowHost!.AeroFrameSettings is not null || !WindowHost.TitleBarColor.IsEmpty
+        if (theme.BackstageStyle != RibbonBackstageStyle.Office2007 || !HasWindowCaption
             || a?.Workspace?.JoinColoredCaption == false || a?.Workspace?.HeaderBackground is not null
             || a?.TopSeamHeight is > 0 || theme.TitleBarBackgroundFill is not { } caption) return false;
+        var host = WindowHost!;
+        var aero = host.AeroFrameSettings;
+        bool solidAero = aero is { SeparateTabBand: true } && !composited && !host.HasWindowBackdrop;
+        if (!host.TitleBarColor.IsEmpty || (!solidAero && (aero is not null || !IsBackstageOpen))) return false;
         var header = RibbonBackstage2007Renderer.HeaderFill(theme);
         if (caption != header || header.Direction == RibbonGradientDirection.Horizontal) return false;
         int captionHeight = WindowCaptionHeight;
-        int headerHeight = _backstageSurface?.HeaderBounds.Height ?? 0;
-        if (headerHeight <= 0) headerHeight = RibbonLayoutEngine.Scale(
+        int headerHeight = solidAero ? MeasureAeroWorkspaceHeaderHeight(host) : _backstageSurface?.HeaderBounds.Height ?? 0;
+        if (!solidAero && headerHeight <= 0) headerHeight = RibbonLayoutEngine.Scale(
             RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, Density, Backstage.HasDocumentContext).WorkspaceHeaderHeight, DeviceDpi);
         if (captionHeight < 2 || headerHeight < 1) return false;
         fill = RibbonBackstageHeaderJoin.Extend(header, captionHeight, headerHeight);
-        if (composited) fill = RibbonFillColors.Map(fill, color => Color.FromArgb((int)Math.Round(color.A * WindowHost.TitleBarTintOpacity), color));
-        canvas = new(0, 0, WindowHost.CaptionHostBounds.Width, captionHeight + headerHeight);
+        if (composited) fill = RibbonFillColors.Map(fill, color => Color.FromArgb((int)Math.Round(color.A * host.TitleBarTintOpacity), color));
+        canvas = new(0, 0, host.CaptionHostBounds.Width, captionHeight + headerHeight);
         return true;
+    }
+
+    private int MeasureAeroWorkspaceHeaderHeight(RibbonForm host)
+    {
+        // Measure from the settled host bounds in both states. A travelling
+        // or previously opened Backstage HWND must not change the frame ramp.
+        var pane = BackstageHostBounds(host);
+        var metrics = RibbonPresentationResolver.Backstage(Theme).ResolveMetrics(Theme, Density, Backstage.HasDocumentContext);
+        int minimum = RibbonBackstageWorkspaceGeometry.MinimumHeaderHeight(this, DeviceDpi, Top - pane.Top, pane.Height);
+        return RibbonBackstageWorkspaceGeometry.Measure(pane, DeviceDpi, metrics, minimum).Header.Height;
     }
 }

@@ -172,6 +172,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 RibbonBuiltInTheme.Office2013Light => RibbonThemes.Office2013Light,
                 RibbonBuiltInTheme.Office2010Blue => RibbonThemes.Office2010Blue,
                 RibbonBuiltInTheme.Office2007Blue => RibbonThemes.Office2007Blue,
+                RibbonBuiltInTheme.Office2024Flat => RibbonThemes.Office2024Flat,
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             };
             if (_builtInTheme == value) return;
@@ -615,9 +616,10 @@ public partial class RibbonControl : Control, ISupportInitialize
         var headerChromeTheme = HeaderPaintTheme(composited, chrome: true);
         if (!BackstageHeadersUnselected && RibbonHeaderBodyConnectionMetrics.Enabled(context.Theme) && _snapshot.Targets.FirstOrDefault(t => t.Kind == TargetKind.Tab && ReferenceEquals(t.Element, DisplaySelectedTab)) is { } selectedHeader)
             context = context with { HeaderBodyConnectionBounds = RibbonHeaderBodyConnectionMetrics.Resolve(context.Theme, DeviceDpi, _snapshot.BodyFrameBounds, selectedHeader.Bounds, selectedHeader.Clip) };
-        if (WindowHost?.AeroFrameSettings is { } frame)
-            WindowHost.PaintAeroFrameBand(context with { Bounds = headerBackgroundBounds }, new(0, 0, Width, BackdropHeaderHeight), frame);
-        else if (!ReferenceEquals(headerTheme, context.Theme))
+        var frame = WindowHost?.AeroFrameSettings;
+        if (frame is { SeparateTabBand: false })
+            WindowHost!.PaintAeroFrameBand(context with { Bounds = headerBackgroundBounds }, new(0, 0, Width, BackdropHeaderHeight), frame);
+        else if (frame is { SeparateTabBand: true } || !ReferenceEquals(headerTheme, context.Theme))
         {
             var headerState = e.Graphics.Save();
             try

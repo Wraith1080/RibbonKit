@@ -47,6 +47,10 @@ public sealed record RibbonBackstageAppearanceSettings
     public int? NavigationBorderWidth { get; init; }
     /// <summary>Gets navigation-state outline ink, including alpha. Empty follows the family: Office2010 derives selected/pressed borders from IdentityAccent; existing families remain transparent. Transparent hides the outline.</summary>
     public Color NavigationBorderColor { get; init; } = Color.Empty;
+    /// <summary>Gets optional outline ink for a selected Modern or Classic navigation row. Empty follows NavigationBorderColor. Transparent hides the selected outline.</summary>
+    public Color NavigationSelectedBorderColor { get; init; } = Color.Empty;
+    /// <summary>Gets optional top and leading page-frame ink for the shared Backstage page frame. Empty follows Theme.Border. Width and native page bounds are independent.</summary>
+    public Color PageBorderColor { get; init; } = Color.Empty;
     /// <summary>Gets optional neutral separate-caption tint eligibility. Null retains the family default (Modern true, Classic/Office2010 false). False disables tint. Full-height panes and authored Form/theme caption colors retain precedence.</summary>
     public bool? CaptionTintEnabled { get; init; }
     /// <summary>Gets optional separate-caption tint color, including alpha. Empty follows navigation color with its existing coverage; Transparent hides tint. Full-height pane paint is unaffected. TitleBarForeground can author caption ink.</summary>
@@ -54,7 +58,9 @@ public sealed record RibbonBackstageAppearanceSettings
     /// <summary>Gets optional separate-caption tint strength, 0..1. Null uses 1. Multiplies pane alpha, material navigation opacity and authored tint-color alpha; zero hides tint. Must be finite. Does not change motion or RibbonForm.TitleBarTintOpacity.</summary>
     public double? CaptionTintOpacity { get; init; }
 
-    internal bool HasNavigationOverrides => NavigationCornerRadius is not null || NavigationBorderWidth is not null || !NavigationBorderColor.IsEmpty;
+    internal bool HasNavigationOverrides => NavigationCornerRadius is not null || NavigationBorderWidth is not null || !NavigationBorderColor.IsEmpty || !NavigationSelectedBorderColor.IsEmpty;
+    internal Color NavigationBorder(bool selected, Color fallback) => selected && !NavigationSelectedBorderColor.IsEmpty
+        ? NavigationSelectedBorderColor : NavigationBorderColor.IsEmpty ? fallback : NavigationBorderColor;
     internal static void Validate(RibbonBackstageAppearanceSettings? settings)
     {
         if (settings is null) return;

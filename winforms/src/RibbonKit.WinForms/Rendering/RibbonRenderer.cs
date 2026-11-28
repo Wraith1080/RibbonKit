@@ -98,7 +98,7 @@ public partial class RibbonRenderer : IDisposable
         bool check = command is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true } or RibbonSplitButtonItem { Checked: true };
         bool open = entry is RibbonQuickAccessComboBoxReference { IsDropDownOpen: true } or RibbonQuickAccessDropDownReference { IsDropDownOpen: true } or RibbonQuickAccessGroupReference { IsDropDownOpen: true };
         if (check || open || context.Hot || context.Pressed)
-            PaintCommandState(context with { StateChecked = check, StatePressed = open }, QuickAccessFill(context with { StateChecked = check }, context.Theme.CommandStateFill(context.Hot, open || context.Pressed, check), menu,
+            PaintCommandState(context with { StateChecked = check, StatePressed = open, IsDropDownCommandState = entry is RibbonQuickAccessDropDownReference || command is RibbonDropDownItem }, QuickAccessFill(context with { StateChecked = check }, context.Theme.CommandStateFill(context.Hot, open || context.Pressed, check), menu,
                 pressed: open || context.Pressed, marked: check && !context.Hot), Color.Transparent);
         DrawQuickAccessContent(context, entry, menu);
         if (command is RibbonCheckBoxItem { CheckState: CheckState.Indeterminate })
@@ -422,7 +422,8 @@ public partial class RibbonRenderer : IDisposable
         bool check = item is RibbonToggleItem { Checked: true };
         bool open = enabled && item is RibbonDropDownItem { IsDropDownOpen: true };
         if (open || check || context.Hot || context.Pressed)
-            PaintCommandState(context with { StateChecked = check, StatePressed = open }, context.Theme.CommandStateFill(context.Hot, open || context.Pressed, check), Color.Transparent);
+            PaintCommandState(context with { StateChecked = check, StatePressed = open, IsDropDownCommandState = item is RibbonDropDownItem },
+                context.Theme.CommandStateFill(context.Hot, open || context.Pressed, check), Color.Transparent);
         DrawItemContent(context, item, size, menu);
         if (context.Focused)
             DrawFocus(context);

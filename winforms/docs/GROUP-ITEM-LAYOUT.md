@@ -87,3 +87,26 @@ From the repository root, the package-only check is:
 ```powershell
 dotnet run --project winforms/samples/RibbonKit.WinForms.DesignerSample -c Debug --no-build -- --verify-group-layout winforms/artifacts/group-item-layout
 ```
+
+## Long group labels - 2026-11-28
+
+The ribbon body now gives Large and Medium buttons the width already reserved
+for a longer group label when the visible commands form one column of buttons.
+Small buttons keep their measured width. A mixed Small/Medium stack stays
+leading-aligned. Rows with side-by-side controls, separators, native fields and
+inline galleries keep their natural widths and centered content block. Split
+paint, mouse targets and keyboard targets use the same expanded command bounds.
+Group flyouts cache a separate measurement at natural width because they omit
+the group label. Collapsed-button and Simplified inline layout keep their own
+measurement rules.
+
+The focused selection passed 73 of 74 Release cases. The seven new cases cover
+all six presets, four DPI values, both densities, all three group layouts,
+Small buttons, hidden items, and split and flyout geometry. An older popup test
+expects the plain hover fill on a checked toggle. The exact fixture fails with the
+same checked-hover color against the earlier package and the current build.
+The in-place Designer Sample package `0.1.0-designer.local20261128T062912007Z`
+passed public-API width and native editor checks at 120 DPI. The actual Showcase
+Chart command painted 149 pixels wide inside its 166-pixel group at 120 DPI in
+all six presets. Evidence is under `artifacts/group-caption-fit/`. The
+[themes ledger](THEMES-PLAN.md#current-status-and-review-ledger) records the live review.

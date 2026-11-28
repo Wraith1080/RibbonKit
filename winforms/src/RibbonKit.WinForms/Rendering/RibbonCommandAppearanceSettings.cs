@@ -5,6 +5,8 @@ public sealed record RibbonCommandAppearanceSettings
 {
     /// <summary>Gets optional per-state outer ink and inner rim. Explicit BorderColor/BorderWidth remain authoritative.</summary>
     public RibbonStateChromeSettings? StateChrome { get; init; }
+    /// <summary>Gets the hover outline for ordinary and Quick Access dropdown and split commands. Empty follows StateChrome and Transparent hides the ink. Pressed, open and checked states retain their own colors. BorderColor remains authoritative.</summary>
+    public Color DropDownHoverBorderColor { get; init; } = Color.Empty;
     /// <summary>Initializes overrides that retain existing command appearance.</summary>
     public RibbonCommandAppearanceSettings() { }
     /// <summary>Gets optional state corner radius in logical pixels, 0..64. Null retains square neutral chrome or the active Office radius. Hit targets and split layout are unchanged.</summary>
@@ -33,7 +35,7 @@ public sealed record RibbonCommandAppearanceSettings
     public RibbonFill? QuickAccessCheckedBackground { get; init; }
     /// <summary>Gets optional Quick Access toolbar checked-and-hovered fill, preceding caption/material recoloring. Null retains the existing recipe.</summary>
     public RibbonFill? QuickAccessCheckedHoverBackground { get; init; }
-    internal bool HasChromeOverrides => SplitFillUsesPartBounds || StateChrome?.HasOverrides == true || CornerRadius is not null || BorderWidth is not null || !BorderColor.IsEmpty || Inset is not null;
+    internal bool HasChromeOverrides => SplitFillUsesPartBounds || StateChrome?.HasOverrides == true || !DropDownHoverBorderColor.IsEmpty || CornerRadius is not null || BorderWidth is not null || !BorderColor.IsEmpty || Inset is not null;
     internal static void Validate(RibbonCommandAppearanceSettings? settings)
     {
         if (settings is null) return;

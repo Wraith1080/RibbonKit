@@ -6,6 +6,128 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class GroupItemLayoutTests
 {
     [Theory]
+    [InlineData(RibbonGroupLayout.Columns)]
+    [InlineData(RibbonGroupLayout.TwoRows)]
+    [InlineData(RibbonGroupLayout.ThreeRows)]
+    public void A_single_button_fills_caption_width_at_large_and_medium_but_not_small(RibbonGroupLayout layout) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        var group = new RibbonGroup { Layout = layout };
+        var command = new RibbonDropDownItem { Text = "Chart", SizePolicy = RibbonSizePolicy.Adaptive(RibbonItemSize.Large, RibbonItemSize.Medium, RibbonItemSize.Small) };
+        group.Items.Add(command);
+        var tab = new RibbonTab();
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+
+        foreach (var theme in Enum.GetValues<RibbonBuiltInTheme>())
+        foreach (var density in Enum.GetValues<RibbonDensity>())
+        foreach (int dpi in new[] { 96, 120, 144, 192 })
+        {
+            ribbon.BuiltInTheme = theme;
+            ribbon.Density = density;
+            int inset = RibbonLayoutEngine.Scale(new RibbonChromeMetrics(ribbon.Theme, density).GroupPadding(), dpi);
+            group.Text = "";
+            var natural = Enumerable.Range(0, 3).Select(state => ribbon.Engine.Measure(group, state, ribbon.Font, dpi, ribbon.ClassicLayoutTheme).Items.Single().Bounds).ToArray();
+            group.Text = "Application context and other document commands";
+            foreach (int state in new[] { 0, 1, 2 })
+            {
+                var groupLayout = ribbon.Engine.Measure(group, state, ribbon.Font, dpi, ribbon.ClassicLayoutTheme);
+                var bounds = Assert.Single(groupLayout.Items).Bounds;
+                Assert.Equal(natural[state].Top, bounds.Top);
+                Assert.Equal(natural[state].Height, bounds.Height);
+                int rightClearance = groupLayout.Width - RibbonLayoutEngine.GroupDividerWidth - bounds.Right;
+                Assert.Equal(bounds.Left, rightClearance);
+                if (state == 2) Assert.Equal(natural[state].Width, bounds.Width);
+                else
+                {
+                    Assert.Equal(inset, bounds.Left);
+                    Assert.True(bounds.Width > natural[state].Width);
+                }
+            }
+        }
+    });
+
+    [Fact]
+    public void A_medium_stack_fills_the_group_while_small_buttons_keep_their_width() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        var group = new RibbonGroup();
+        var first = Command("First", RibbonItemRow.First);
+        var small = Command("Small", RibbonItemRow.Second, RibbonItemSize.Small);
+        var last = Command("Last", RibbonItemRow.Third);
+        group.Items.AddRange(first, small, last);
+        var tab = new RibbonTab(); tab.Groups.Add(group); ribbon.Tabs.Add(tab);
+        var natural = ribbon.Engine.Measure(group, 0, ribbon.Font, 96, ribbon.ClassicLayoutTheme);
+        group.Text = "A group caption that is much wider than the stack of buttons";
+        var expanded = ribbon.Engine.Measure(group, 0, ribbon.Font, 96, ribbon.ClassicLayoutTheme);
+        int inset = RibbonLayoutEngine.GroupSideInset;
+        Assert.All(expanded.Items, item => Assert.Equal(inset, item.Bounds.Left));
+        int fillWidth = expanded.Width - RibbonLayoutEngine.GroupDividerWidth - 2 * inset;
+        Assert.Equal(fillWidth, expanded.Items[0].Bounds.Width);
+        Assert.Equal(natural.Items[1].Bounds.Width, expanded.Items[1].Bounds.Width);
+        Assert.Equal(fillWidth, expanded.Items[2].Bounds.Width);
+
+        last.Visible = false;
+        var withHiddenButton = ribbon.Engine.Measure(group, 0, ribbon.Font, 96, ribbon.ClassicLayoutTheme);
+        Assert.Equal(fillWidth, withHiddenButton.Items[0].Bounds.Width);
+        Assert.DoesNotContain(withHiddenButton.Items, item => ReferenceEquals(item.Item, last));
+    });
+
+    [Fact]
+    public void Captions_keep_natural_widths_for_multi_column_groups_native_fields_and_inline_galleries() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        var tab = new RibbonTab(); ribbon.Tabs.Add(tab);
+        var multiColumn = new RibbonGroup(); multiColumn.Items.AddRange(new RibbonButtonItem { Text = "First" }, new RibbonButtonItem { Text = "Last" });
+        var separated = new RibbonGroup(); separated.Items.AddRange(new RibbonButtonItem { Text = "First" }, new RibbonMenuSeparatorItem());
+        var editorColumn = new RibbonGroup(); editorColumn.Items.AddRange(Command("Toggle", RibbonItemRow.First), new RibbonTextBoxItem { Text = "Name" });
+        var inlineGallery = new RibbonGroup(); inlineGallery.Items.Add(new RibbonGalleryItem { Text = "Styles", IsInRibbon = true, InRibbonColumnCount = 1, TileWidth = 40,
+            SizePolicy = RibbonSizePolicy.Adaptive(RibbonItemSize.Large, RibbonItemSize.Medium, RibbonItemSize.Small) });
+        foreach (var group in new[] { multiColumn, separated, editorColumn, inlineGallery })
+        {
+            tab.Groups.Add(group);
+            foreach (int state in new[] { 0, 1, 2 })
+            {
+                group.Text = "";
+                var natural = ribbon.Engine.Measure(group, state, ribbon.Font, 96, ribbon.ClassicLayoutTheme);
+                group.Text = "A deliberately wide group caption that keeps the authored command widths and columns";
+                var expanded = ribbon.Engine.Measure(group, state, ribbon.Font, 96, ribbon.ClassicLayoutTheme);
+                Assert.True(expanded.Width > natural.Width);
+                int shift = (expanded.Width - natural.Width) / 2;
+                Assert.Equal(natural.Items.Select(item => item.Bounds with { X = item.Bounds.X + shift }), expanded.Items.Select(item => item.Bounds));
+            }
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonSplitButtonLayout.Horizontal)]
+    [InlineData(RibbonSplitButtonLayout.Vertical)]
+    public void Stretched_splits_share_the_full_hit_bounds_and_keep_natural_width_in_group_flyouts(RibbonSplitButtonLayout splitLayout) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { Width = 1000, AnimationLevel = RibbonAnimationLevel.None };
+        var split = new RibbonSplitButtonItem { Text = "Chart", Layout = splitLayout };
+        var group = new RibbonGroup { CanResize = false };
+        group.Items.Add(split);
+        var tab = new RibbonTab(); tab.Groups.Add(group); ribbon.Tabs.Add(tab);
+        using var naturalPopup = new RibbonPopupSurface(ribbon, group, new(900, 500));
+        var natural = naturalPopup.Targets.Select(target => target.Bounds).ToArray();
+        group.Text = "Application context and other document commands";
+        var snapshot = ribbon.Snapshot;
+        var frame = Assert.Single(snapshot.Groups).Frame;
+        var parts = snapshot.Targets.Where(target => ReferenceEquals(split, target.Element)).ToArray();
+        Assert.Equal(2, parts.Length);
+        var target = Rectangle.Union(parts[0].Bounds, parts[1].Bounds);
+        int inset = RibbonLayoutEngine.Scale(RibbonLayoutEngine.GroupSideInset, ribbon.DeviceDpi);
+        Assert.Equal(frame.Left + inset, target.Left);
+        Assert.Equal(frame.Right - inset - RibbonLayoutEngine.GroupDividerWidth, target.Right);
+        Assert.False(parts[0].Bounds.IntersectsWith(parts[1].Bounds));
+        Assert.Contains(parts, part => part.Contains(new Point(target.Right - 1, part.Bounds.Top + part.Bounds.Height / 2)));
+        using var popup = new RibbonPopupSurface(ribbon, group, new(900, 500));
+        Assert.Equal(naturalPopup.Size, popup.Size);
+        Assert.Equal(natural, popup.Targets.Select(item => item.Bounds));
+    });
+
+    [Theory]
     [InlineData(96, false)] [InlineData(120, false)] [InlineData(144, false)] [InlineData(192, false)]
     [InlineData(96, true)] [InlineData(120, true)] [InlineData(144, true)] [InlineData(192, true)]
     public void Explicit_rows_flow_independently_and_remain_centered_at_each_density_and_reduction(int dpi, bool threeRows) => FoundationTests.Sta(() =>

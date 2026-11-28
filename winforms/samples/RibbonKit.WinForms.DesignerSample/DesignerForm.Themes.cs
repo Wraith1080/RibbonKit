@@ -20,6 +20,7 @@ public partial class DesignerForm
         else if (ReferenceEquals(selected, office2013ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2013Light);
         else if (ReferenceEquals(selected, office2019ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2019Light);
         else if (ReferenceEquals(selected, office2024ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2024Light);
+        else if (ReferenceEquals(selected, office2024FlatThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2024Flat);
         else if (ReferenceEquals(selected, applicationThemeTile)) _sampleAppearance.SelectTheme(null);
         else return;
         SynchronizeThemeGallery();
@@ -37,6 +38,7 @@ public partial class DesignerForm
             RibbonBuiltInTheme.Office2013Light => office2013ThemeTile,
             RibbonBuiltInTheme.Office2019Light => office2019ThemeTile,
             RibbonBuiltInTheme.Office2024Light => office2024ThemeTile,
+            RibbonBuiltInTheme.Office2024Flat => office2024FlatThemeTile,
             _ => applicationThemeTile
         };
         if (_sampleAppearance is { } appearance)

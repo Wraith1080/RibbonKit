@@ -1,6 +1,6 @@
 # Native Office 2007 Blue appearance contract
 
-**2026-11-27 - The user confirmed the message-motion fix. The shared Options startup correction awaits live retest.**
+**2026-11-28 - G1–G8 implementation and evidence. See the themes ledger for live acceptance.**
 G1 remains the appearance reference. G2's additive APIs and focused evidence are
 [recorded below](#g2-shared-paint-foundations--2026-11-20). No Office 2007
 runtime preset or sample tile is delivered by G2.
@@ -29,6 +29,15 @@ then fixes publication order and repeated native updates during those transition
 Current family acceptance and continuation authorization remain in the themes ledger.
 The [G7 review record](#g7-composed-normal-theme-review---2026-11-27) covers both
 samples and an independent package consumer.
+The [G8 delivery](#g8-shared-aero-palette---2026-11-27) records the separate
+palette and native frame verification. The [frame correction](#g8-caption-and-client-separation---2026-11-27)
+records the review feedback and the revised Solid and material treatments.
+The [Solid outline follow-up](#g8-solid-inner-outline---2026-11-27) covers
+the Backstage color match and caption accent.
+The [joined gradient follow-up](#g8-joined-caption-and-frame-gradient---2026-11-28)
+records the restored caption-to-Backstage gradient.
+The [Orb repaint follow-up](#g8-orb-repaint-on-maximize-and-restore---2026-11-28)
+covers window state changes with Backstage open.
 
 ## Reference and boundary
 
@@ -166,31 +175,33 @@ WPF custom scrollbars or its visual tree into the native dialogs.
 
 ## Future palette on the shared Aero frame
 
-Office 2007 will supply its own `RibbonAeroFrameAppearanceSettings` through
-`RibbonTheme.AeroFrameAppearance`. Reuse
+Office 2007 supplies its own `RibbonAeroFrameAppearanceSettings` through
+`RibbonTheme.AeroFrameAppearance` using
 [the existing frame contract](../src/RibbonKit.WinForms/Rendering/RibbonAeroFrameAppearanceSettings.cs)
-and [native frame owner](../src/RibbonKit.WinForms/RibbonForm.FrameAppearance.cs),
-without an Office 2007 form subclass or an Office 2010-only color/eligibility check.
+and [native frame owner](../src/RibbonKit.WinForms/RibbonForm.FrameAppearance.cs).
 
-- Proposed `RestoredFrameThickness` is **6 logical pixels**, explicitly owned by
-  the 2007 palette and adjustable independently of 2010. The shared frame insets
-  left/right/bottom only when restored; maximize removes those insets. Preserve
-  native resize, restore, work-area and caption-button ownership; no Form.Region.
-- WPF reference colors are active fallback `#9BBBE3`, inactive `#BCC8D6` and tint
-  `#1A78A5`. Use a separate 2007 palette with these reference anchors, including
-  its own border inks; review the final Solid recipe in the later Aero slice.
-- Current native **Solid uses `InactiveBackground` for active and inactive
-  windows**. `ActiveBackground` estimates material contrast; it is not an active
-  Solid fill. Retain this shared policy and specify the 2007 Solid appearance in
-  its own `InactiveBackground`, rather than assuming the WPF active/inactive
-  brushes select automatically.
+- The 2007 palette sets `RestoredFrameThickness` to **6 logical pixels**.
+  The shared frame insets the left, right and bottom when restored and removes
+  those insets when maximized. Windows owns resize, restore, the work area and
+  outer corners. The shared caption retains its native hit targets.
+- Solid uses the native 2007 title-bar fill in both activation states. The
+  restored edges sample the same fill as the caption at the same height and
+  continue its final color down the frame. When Color title bar makes the
+  caption and Backstage header fills match, their shared gradient extends
+  down the frame even with Backstage closed. An explicit Form caption color
+  extends around the frame as well.
+- The material reference colors are `#9BBBE3` for active contrast,
+  `#BCC8D6` for the inactive fill and `#1A78A5` for the default tint.
+  The DWM perimeter uses `#8096B0` for Solid and inactive frames.
+  Active material uses `#587BA4` blended with the resolved frame tint.
 - Frame selection and Solid/Mica/Acrylic selection remain independent host
   preferences. Form tint overrides, intensity, Reset, high-contrast and
   unsupported/designer/child-window fallbacks keep their current precedence.
-- The current native frame spans caption, tab band and restored edges. WPF's
-  opaque-tab/material-caption split, diagonal reflection and tiled grain are
-  additional effects, not supplied by the current palette API. They are deferred
-  unless separately reviewed; normal opaque `#BFDBFF` tabs remain the baseline.
+- The tab band keeps its opaque `#BFDBFF` background inside the frame. The
+  one-device-pixel inner outline uses the Backstage workspace border color in
+  Solid, rebased with the caption accent when applied. Mica and Acrylic use
+  white. Both outlines stay visible around Backstage. Reflection and grain
+  remain deferred.
 
 The existing public `Office2010Aero` enum value already selects this shared
 frame without a theme-family check. Preserve its identity and saved values;
@@ -206,7 +217,7 @@ to supply a 2007 palette.
 | File | Shared File command/routes and rectangular paint; G3 adds theme-owned shape, explicit override/Reset, sphere/glyph/focus hooks, overlap reservations and circular input. | G4 supplies the family palette/default and preserves an explicit rectangular override and saved File route. |
 | Application Menu | Native two-pane model, state/frame roles, footer/scrolling/nested popups/custom content; G3 adds native Orb/caption cutouts, measured origin and top-band content clearance. G5 supplies the blue band/frame/footer palette. | Menu appearance review is pending. Native font/DPI clearances are not a claim of WPF pixel parity. |
 | Other surfaces | Shared menu/gallery/tip/editor and Options appearance pipelines; real native editors and dialog drafts. | Compose and review their own 2007 roles, especially creased fills and primary/secondary button feedback. |
-| Aero | Theme-owned palette/edge width and native frame/material owner; restored/maximized transitions. | A separately reviewed 2007 palette using that owner. Reflection/grain and a different material/tab split remain deferred. |
+| Aero | Theme-owned 2007 palette, separate opaque tab band and six-logical-pixel restored edges on the shared native owner. | Live frame retest. Reflection and grain remain deferred. |
 | Consumers / designer | Permanent View galleries in both samples, persistence and independent package-only verification. | G4 appends identity 4 without renumbering existing values and updates serialization, inert preview and both galleries. No diagnostic tabs. |
 
 Keep new settings optional with existing defaults and explicit override/Reset
@@ -225,8 +236,8 @@ this document does not introduce runtime APIs.
 | G5 - Application Menu palette | **Implemented.** Frame/top/footer bands and gold/split feedback on the G3 composition. Current menu review and continuation authorization are in the themes ledger; focused native-content and caption-clearance evidence is below. |
 | G6 - Options and companion surfaces | **Complete at the user's reviewed scope.** Options/customization, editor, gallery, menu and tip roles, full-surface valley backgrounds, thin dialog action outlines, split/QAT/overflow feedback, Simplified separators and hover-only caption rims. Focused evidence and known baseline limits are recorded below. |
 | Backstage addition before G7 | **Implemented separately.** Creased return header and one framed navigation/page workspace, a single divider, gold navigation and equal 4-pixel top/side row and separator clearance. Existing native pages and File routing remain. Focused evidence below; runtime appearance review is separate. |
-| G7 - composed normal-theme review | **Composed verification complete. Options startup awaits live retest.** The user confirmed the message-motion correction. The refreshed Designer Sample, Showcase and independent package consumer pass the composed 120 DPI checks. See the G7 record and its follow-up. |
-| G8 - separate Aero palette and review | After normal acceptance, supply the 2007 palette and edge width to the shared frame. Review restored edges, edge resizing, maximize/restore, Solid/material choices and Backstage with background load. |
+| G7 - composed normal-theme review | **Accepted at the user's reviewed scope.** The refreshed Designer Sample, Showcase and independent package consumer pass the composed 120 DPI checks. See the G7 record and its follow-up. |
+| G8 - separate Aero palette and review | The native title fill extends around the Solid frame. Material surrounds the opaque tabs and client on the inside of the six-logical-pixel restored edges. [Corrections](#g8-caption-and-client-separation---2026-11-27) and [live acceptance](THEMES-PLAN.md#current-status-and-review-ledger). |
 
 For each later slice, use normal Debug review outputs and only affected focused
 checks; preserve passed families and retired diagnostic tabs. Keep build/test,
@@ -1528,8 +1539,219 @@ The focused Release run passed **62/62**. Both startup paths use their final
 bounds for the first visible window state and native footer paint. Office 2007
 verifies DWM concealment during Load and first paint, release before `Shown`
 and cleanup on early Hide. Evidence is recorded under
-`artifacts/office2007-g7/review-fixes/options-first-reveal/`. Live desktop and
-mixed-monitor review remain pending. The normal Debug Designer Sample was
-refreshed in place with `0.1.0-designer.local20261127T150913815Z`. Showcase and
+`artifacts/office2007-g7/review-fixes/options-first-reveal/`. The themes ledger
+records the subsequent live review. Mixed-monitor review remains pending. The
+normal Debug Designer Sample was refreshed in place with
+`0.1.0-designer.local20261127T150913815Z`. Showcase and
 the refreshed Designer Sample check host pass their native Options scopes at
 120 DPI on the corrected runtime.
+
+## G8 shared Aero palette - 2026-11-27
+
+This records the first palette delivery. The
+[caption and client correction](#g8-caption-and-client-separation---2026-11-27)
+owns the current visual review.
+
+Office 2007 Blue now enables the existing **Aero frame** control in both
+samples. The palette and six-logical-pixel restored inset use the existing
+`RibbonTheme.AeroFrameAppearance` contract and native `RibbonForm`. The
+Standard frame keeps the opaque Office 2007 paint. File routing, Aero selection
+and Solid/Mica/Acrylic remain independent host choices.
+
+### Focused verification
+
+- **126 Release cases passed** through the in-process xUnit runner. The normal
+  VSTest host connection was denied by the local socket policy. The selection
+  includes split frame paint at 96, 120, 144 and 192 DPI, all four Solid client
+  corners and restored edges in both activation states, material tint
+  precedence and Reset, backdrop eligibility, and the G7 Orb, message motion,
+  Backstage header and Options startup regressions.
+- Normal Debug builds refreshed the Designer Sample in place with
+  `0.1.0-designer.local20261127T152859295Z`. The authored sample check host uses
+  this package. The independent application compiles the same checks with
+  only the public package.
+- Showcase, Designer Sample and the package-only application passed at actual
+  120 DPI. Each checked the eight native resize hit targets, narrow/wide
+  sizing, maximize/restore via system commands, both File routes and retained
+  Backstage page/editor handles. Tests covered Classic Compact and Simplified
+  Touch, restored and maximized insets, and Solid fallback in a layered window.
+  Windows accepted Mica and Acrylic in all three hosts. The sample controls
+  retained their preferences across Office 2024, 2010 and 2007. Showcase also
+  restored its saved Aero, Mica and Backstage choices with the 2007 preset and
+  accent tint.
+
+Evidence is under `artifacts/office2007-g8/`. See `focused-in-process.log`
+for the Release selection, `designer-refresh-final.log` and the final Debug
+build logs, and `public-final/evidence/`, `showcase-aero-final/` and
+`designer-aero-final/` for the native checks and offscreen ribbon renders.
+To repeat the supported package and Designer Sample checks from `winforms/`:
+
+```powershell
+./eng/Test-Office2007Shell.ps1 -Configuration Debug -Aero
+./eng/Test-DesignerSample.ps1 -Configuration Debug -Check --verify-office2007-aero
+```
+
+Showcase accepts `--verify-office2007-aero <evidence-directory>` in the normal
+Debug executable.
+
+### First-pass review scope
+
+1. Select **View → Themes → Office 2007 Blue** and compare Standard and Aero
+   with Solid. Check all four visible rounded corners, the three restored
+   edges and the caption-to-tab join. Change focus and check that the Solid
+   fill remains steady.
+2. In Showcase, try **View → Window → Backdrop → Mica** and **Acrylic**. In
+   Designer Sample, use **Acrylic backdrop**. Verify the live material and
+   active/inactive appearance at the caption, tabs and restored edges.
+   Use a different Accent with **Color title bar**, then turn it off to
+   restore the theme tint. Switch themes with Aero and a backdrop requested.
+3. Drag edges and corners, maximize and restore, and check caption buttons
+   and Snap. Repeat across monitors with different scaling. Check the
+   Standard frame fallback in high contrast and the Solid Aero fallback
+   on a system without native material.
+4. With a background workload such as Zoom, open and close Backstage in
+   Solid and material modes. Check the stationary Orb, title handoff, page
+   retention and motion during restore and maximize. Review ordinary
+   Application Menu, message motion and Options startup in Standard.
+
+Live DWM pixels, physical input, mixed-monitor DPI and actual Visual Studio
+designer interaction await review.
+
+## G8 caption and client separation - 2026-11-27
+
+The user reported that Solid still read as Office 2010 because it joined the
+caption and tabs in one blue-gray band. For Solid they requested the native
+Office 2007 appearance without transparency. For material they supplied the
+WPF reference with an opaque tab strip and a white client outline.
+
+- Solid uses the existing Office 2007 caption recipe. Its gradient lines up
+  with the restored sides and its final color continues below the title bar
+  and across the bottom. The chosen caption color follows that same geometry.
+  Unsupported material requests use this Solid version.
+- Active Mica and Acrylic place the translucent tint on the caption and restored
+  edges. The opaque Office 2007 tab band begins immediately below the caption.
+  A one-device-pixel white outline joins the top separator to the restored
+  side and bottom edges. The Backstage workspace owns its own framing while
+  open. A maximized window retains the separator with zero restored insets.
+- Office 2010 continues to paint its caption and tab band as one surface.
+  Both compositions use the same native frame, layout and resize mechanism.
+
+**137 focused Release cases passed** through in-process xUnit. The tests check
+Solid caption continuity across the client corners and side/bottom edges,
+the default and accent ramps, and an explicit Form caption color. Source
+pixel checks confirm opaque tabs, the four white outline joins and correct
+frame alpha for Mica and Acrylic. The frame is read from its paint buffer
+because a GDI window print flattens alpha. The selection also checks paint
+at 96, 120, 144 and 192 DPI and repeats the affected Backstage, Orb,
+message motion and Options startup regressions.
+
+The Designer Sample was refreshed in normal Debug with
+`0.1.0-designer.local20261127T160313431Z`. Correction evidence is under
+`artifacts/office2007-g8/frame-composition/`. See `focused-dib.log` for the
+Release selection and `designer-refresh.log` for the package and sample build.
+The `showcase/`, `designer/` and `public/evidence/` runs cover the authored
+samples and a public-package application at actual 120 DPI. The G8 checks
+exercise accepted Mica/Acrylic requests, native resize targets and system
+maximize/restore, both File routes and retained Backstage content.
+
+The live retest starts with **Office 2007 Blue → Aero frame** and **Solid**.
+Toggle **Color title bar** and confirm the caption and restored frame change
+together while the tab band stays opaque. Check that the Solid outline follows
+the caption accent and returns to the Backstage blue when the toggle is off.
+Select **Acrylic** or **Mica** and check their white outline where the opaque
+client meets the material. Open and close Backstage in both modes and check
+that the outline stays visible. Repeat after deactivation and maximizing or
+restoring. Continue with the physical resize, mixed-monitor and
+Backstage-under-load steps from the first-pass walkthrough.
+
+## G8 Solid inner outline - 2026-11-27
+
+The user requested the Backstage blue for the Solid frame and asked that the
+outline follow the accent when **Color title bar** is on. The Solid outline
+uses the same workspace border color as Backstage, `#8DB2E3` in Office 2007
+Blue. When the caption uses the colored-title recipe, the border is rebased
+onto the current accent using the same recipe strength. An explicit Form
+caption color also rebases the outline. Mica and Acrylic use the white outline.
+On 2026-11-28 the user clarified that both outlines should stay visible while
+Backstage is shown. The top segment uses the last device pixel of the stationary
+caption. The native Backstage pane travels below that row and keeps its
+separate workspace border. The side and bottom segments follow the same
+restored insets throughout the transition.
+
+**75 focused Release cases passed** in-process. They check the Solid and
+fallback outline with the base ink, accent, explicit caption color and Reset.
+The tests sample the white and Solid outlines with Backstage open and after
+close, including the Solid outline while the native pane is offset. Material
+alpha and the affected Backstage, Orb and message-motion checks also pass.
+Evidence is under `artifacts/office2007-g8/outline-through-backstage/`.
+The Designer Sample was refreshed in place in Debug with
+`0.1.0-designer.local20261128T011929635Z`. The Showcase, Designer Sample and
+public-package runs verify native behavior at 120 DPI. Live visual review is
+pending.
+
+## G8 joined caption and frame gradient - 2026-11-28
+
+The user showed that the Solid Aero Backstage header restarted the colored
+caption gradient. Matching Office 2007 caption and header fills now use the
+original joined ramp. The crease stays at its caption position, and the final
+color is reached at the bottom of the measured Backstage header. The caption
+and restored frame use those same colors when Backstage is closed, open or
+moving. While the joined header is open, the accent-aware outline starts at
+the first row below the header, where its horizontal stroke meets the restored
+sides. Closing Backstage returns the outline to the bottom of the caption.
+
+The frame uses the same workspace header measurement as Backstage, including
+the Orb clearance, density and document context. Measuring from the settled
+frame bounds keeps the ramp independent of the pane's current position.
+The join honors the existing caption and workspace overrides. Active Mica and
+Acrylic keep their material frame and independent opaque Backstage header.
+
+**78 focused Release cases passed** in-process. Tests sample the Backstage
+header and compare caption and restored-edge pixels before opening, while
+Backstage is settled or offset, and after closing. Compact and Touch,
+document context, Solid fallback, and the existing material, Orb and
+message-motion checks are covered. The outline follow-up checks the unbroken
+caption gradient, the stroke below the header and its joins with both sides,
+then checks the return to the caption on close.
+Evidence is under `artifacts/office2007-g8/border-below-header/`.
+The in-place Debug Designer Sample uses
+`0.1.0-designer.local20261128T013725381Z`. Showcase, Designer Sample and the
+public-package consumer run the G8 native checks at 120 DPI. Live visual
+retest is pending.
+
+## G8 Orb repaint on maximize and restore - 2026-11-28
+
+The user showed the two halves of the Orb offset after maximizing with
+Backstage open. The native test found both paints still queued after the
+maximize command returned. Once the new native window state and docked
+bounds are applied, the Aero host invalidates the caption and Backstage
+header and immediately repaints both Orb halves from those bounds.
+The open pane and its native editor keep their handles.
+
+**95 focused Release cases passed** in-process. The new Compact and Touch
+cases send native maximize and restore commands with Backstage already
+open. They compare the two painted Orb rectangles with the final screen
+bounds before pumping messages. Both cases failed at maximize on the
+earlier build because neither half had painted by that point. Evidence is
+under `artifacts/office2007-g8/orb-maximize/`.
+The in-place Debug Designer Sample uses
+`0.1.0-designer.local20261128T014713632Z`. The native sample and public-package
+checks use 120 DPI.
+
+The user still saw the lower half shift by the restored frame inset in opposite
+directions on maximize and restore. The timing check covered paints once both
+native children had settled. A separate paint regression reproduces the shift
+when the Backstage pane and caption temporarily have different native origins.
+The lower Orb now uses the shared docked content origin and caption height, so
+the pane keeps the same local Orb geometry as the native frame moves it.
+
+**97 focused Release cases passed** in-process. The two new Compact and Touch
+cases failed on the earlier build with a six-pixel displacement at 96 DPI.
+Both now pass with the Backstage pane offset in either direction. The existing
+native maximize and restore cases still verify both paints and editor handle
+retention. Evidence is under `artifacts/office2007-g8/orb-settled-origin/`.
+The in-place Debug Designer Sample uses
+`0.1.0-designer.local20261128T015453221Z`. Showcase, Designer Sample and the
+public-package consumer passed their native G8 checks at 120 DPI, including
+maximize and restore with Backstage open. The [themes ledger](THEMES-PLAN.md#current-status-and-review-ledger)
+records the live retest.

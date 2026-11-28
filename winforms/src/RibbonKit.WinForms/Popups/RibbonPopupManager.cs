@@ -498,9 +498,8 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         }
         else if (GroupSource is { } group)
         {
-            var measured = ribbon.Engine.Measure(group, 0, Font, ribbon.DeviceDpi, ribbon.ClassicLayoutTheme);
-            // Group measurement includes a strip caption and trailing column
-            // spacing. Neither is painted in the flyout: fit its command bounds.
+            // The flyout has no group caption, so fit the natural command bounds.
+            var measured = ribbon.Engine.Measure(group, 0, Font, ribbon.DeviceDpi, ribbon.ClassicLayoutTheme, includeCaption: false);
             int left = measured.Items.Select(i => i.Bounds.Left).DefaultIfEmpty(0).Min();
             int top = measured.Items.Select(i => i.Bounds.Top).DefaultIfEmpty(0).Min();
             int right = measured.Items.Select(i => i.Bounds.Right).DefaultIfEmpty(S(62)).Max();

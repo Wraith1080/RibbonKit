@@ -30,7 +30,8 @@ internal static class RibbonCommandRenderer
                 bool perPart = whole.Theme.CommandAppearance?.SplitFillUsesPartBounds == true;
                 var paint = new RibbonCommandAppearanceMetrics(whole.Theme, whole.DeviceDpi, 0, Color.Transparent, RibbonPresentationResolver.CommandChrome).StateBounds(whole.Bounds);
                 owner.PaintCommandState(whole with { StateChecked = check, StatePressed = primary.Pressed || dropDown.Pressed || open, StateHot = primary.Hot || dropDown.Hot,
-                    IsSplitCommandState = perPart, BackgroundBounds = perPart ? Rectangle.Intersect(paint, part.Bounds) : whole.BackgroundBounds }, fill, quickAccess ? Color.Transparent : whole.Theme.Border);
+                    IsDropDownCommandState = true, IsSplitCommandState = perPart,
+                    BackgroundBounds = perPart ? Rectangle.Intersect(paint, part.Bounds) : whole.BackgroundBounds }, fill, quickAccess ? Color.Transparent : whole.Theme.Border);
             }
             finally { whole.Graphics.Restore(saved); }
         }
@@ -46,6 +47,9 @@ public partial class RibbonRenderer
         if (!context.IsCommandState || context.Theme.CommandAppearance is not { HasChromeOverrides: true }) return false;
         var settings = context.Theme.CommandAppearance;
         border = settings.StateChrome?.Border(context, border) ?? border;
+        if (context.IsDropDownCommandState && (context.Hot || context.StateHot) &&
+            !context.Pressed && !context.StatePressed && !context.StateChecked && !settings.DropDownHoverBorderColor.IsEmpty)
+            border = settings.DropDownHoverBorderColor;
         var metrics = new RibbonCommandAppearanceMetrics(context.Theme, context.DeviceDpi, defaultRadius, border, RibbonPresentationResolver.CommandChrome);
         PaintStateChrome(context with { Bounds = metrics.StateBounds(context.Bounds) }, metrics.Radius, fill, metrics.Border, metrics.BorderWidth, settings.StateChrome);
         return true;

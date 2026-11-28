@@ -92,13 +92,18 @@ public partial class RibbonControl
     internal RibbonBackstageSurface? BackstageSurface => _backstageSurface;
     internal void UpdateBackstageDocumentContext(bool presenceChanged)
     {
-        if (Theme.BackstageStyle != RibbonBackstageStyle.Office2007 || _backstageSurface is not { IsDisposed: false } surface) return;
+        if (Theme.BackstageStyle != RibbonBackstageStyle.Office2007) return;
         var appearance = Theme.BackstageAppearance;
         bool remeasure = presenceChanged && appearance?.Workspace?.HeaderHeight is null && appearance?.BackButtonVisible != true;
-        if (remeasure) _backstageMotion?.Dispose();
-        if (surface.IsDisposed) return;
-        surface.UpdateDocumentContext(remeasure);
-        if (remeasure && IsBackstageOpen && HasWindowCaption) WindowHost!.InvalidateCaption();
+        if (_backstageSurface is { IsDisposed: false } surface)
+        {
+            if (remeasure) _backstageMotion?.Dispose();
+            if (surface.IsDisposed) return;
+            surface.UpdateDocumentContext(remeasure);
+        }
+        if (remeasure && HasWindowCaption && WindowHost is { } host &&
+            (IsBackstageOpen || host is { HasWindowBackdrop: false, AeroFrameSettings.SeparateTabBand: true }))
+            host.InvalidateCaption();
     }
     private Rectangle BackstageHostBounds(Form form)
     {
@@ -165,6 +170,7 @@ public partial class RibbonControl
             if (_backstageMotion is { } opening) { opening.HoldBackground(openingBackground); openingBackground = null; }
             WindowHost?.BeginBackstageTitle(this, opening: true);
             _backstageOpen = true;
+            WindowHost?.InvalidateBackstageAeroEdges();
             _layoutDirty = true; // Suppress title-bar QAT presentation without changing its preference or host height.
             if (BackstageKeepsHeaders)
             {
@@ -215,6 +221,19 @@ public partial class RibbonControl
         // ribbon reflow may recompute its settled anchor; do not undo travel.
         if ((BackstageKeepsHeaders || WindowHost is { FrameAppearance: not RibbonWindowFrameAppearance.Standard })
             && !ReferenceEquals(e.AffectedControl, _backstageSurface)) BackstageHostResized(sender, e);
+    }
+    internal void RepaintBackstageOrbAfterFrameResize()
+    {
+        if (_disposing || !IsBackstageOpen || _backstageSurface is not { Visible: true } surface ||
+            Theme.BackstageStyle != RibbonBackstageStyle.Office2007 || EffectiveApplicationButtonShape != RibbonApplicationButtonShape.Orb ||
+            ApplicationButtonBounds.IsEmpty) return;
+
+        // The restored inset can move both HWNDs. Clear the old Orb pixels
+        // and paint both halves after native docking has committed.
+        Invalidate(new Rectangle(0, 0, Width, WindowCaptionHeight));
+        surface.Invalidate(surface.HeaderBounds, true);
+        Update();
+        if (!surface.IsDisposed && surface.Visible) surface.Update();
     }
     internal bool ValidateBackstagePage() => !IsBackstageOpen || _backstageSurface?.ValidatePage() != false;
     private bool CloseBackstage(bool restoreFocus, bool force = false, bool animate = true)
@@ -275,6 +294,7 @@ public partial class RibbonControl
                 }
             }
             _backstageClosing = false; _backstageMotion = null; _backstageOpen = false;
+            WindowHost?.InvalidateBackstageAeroEdges();
             if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _screenTips.Cancel();
             _layoutDirty = true;
             // Uncover the ordinary caption before its foreground handback.

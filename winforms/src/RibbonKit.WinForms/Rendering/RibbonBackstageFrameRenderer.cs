@@ -5,6 +5,9 @@ namespace RibbonKit.WinForms;
 
 public partial class RibbonRenderer
 {
+    private static Color BackstagePageBorder(RibbonTheme theme) => theme.BackstageAppearance is { PageBorderColor.IsEmpty: false } appearance
+        ? appearance.PageBorderColor : theme.Border;
+
     internal static int BackstageSeamHeight(RibbonTheme theme, int dpi, int height) => Math.Clamp(RibbonLayoutEngine.Scale(
         RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, RibbonDensity.Compact).TopSeamHeight, dpi), 0, Math.Max(0, height));
     internal static int BackstageDividerShadowWidth(RibbonTheme theme, int dpi, int available) => Math.Clamp(RibbonLayoutEngine.Scale(
@@ -61,7 +64,8 @@ public partial class RibbonRenderer
         if (page.Width <= 0 || page.Height <= 0) return;
         int radius = RibbonBackstageLayout.PageCornerRadius(this, context.Theme, context.DeviceDpi, page.Size);
         int stroke = RibbonBackstageLayout.PageBorderWidth(this, context.Theme, context.DeviceDpi, page.Size);
-        using var fill = new SolidBrush(context.Theme.Surface); using var border = new SolidBrush(context.Theme.Border);
+        var borderColor = BackstagePageBorder(context.Theme);
+        using var fill = new SolidBrush(context.Theme.Surface); using var border = new SolidBrush(borderColor);
         context.Graphics.FillRectangle(fill, page.Left + radius, page.Top, page.Width - radius, page.Height);
         context.Graphics.FillRectangle(fill, page.Left, page.Top + radius, radius, page.Height - radius);
         if (radius > 0)
@@ -70,7 +74,7 @@ public partial class RibbonRenderer
             try
             {
                 context.Graphics.SetClip(new Rectangle(page.Location, new Size(radius, radius)), CombineMode.Intersect);
-                PaintRounded(context with { Bounds = new(page.Location, new Size(2 * radius, 2 * radius)) }, radius, new(context.Theme.Surface), context.Theme.Border, stroke);
+                PaintRounded(context with { Bounds = new(page.Location, new Size(2 * radius, 2 * radius)) }, radius, new(context.Theme.Surface), borderColor, stroke);
             }
             finally { context.Graphics.Restore(state); }
         }

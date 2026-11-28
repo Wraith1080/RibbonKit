@@ -37,7 +37,15 @@ public sealed class Office2007ThemeTests
         Assert.Equal(new RibbonFill(C(0xC1D9F1)), panel.LabelBackground); Assert.Equal(C(0x15428B), panel.LabelForeground);
         Assert.Equal(C(0x1E1E1E), t.Foreground); Assert.Equal(Color.White, t.EditorBackground);
         Assert.Equal(C(0x15428B), t.HeaderSelectedForeground); Assert.Equal(C(0x1E5A9C), t.Accent);
-        Assert.Null(t.AccentStates); Assert.Null(t.AeroFrameAppearance);
+        Assert.Null(t.AccentStates);
+        var frame = Assert.IsType<RibbonAeroFrameAppearanceSettings>(t.AeroFrameAppearance);
+        Assert.True(frame.SeparateTabBand);
+        Assert.Equal(6, frame.RestoredFrameThickness);
+        Assert.Equal(new RibbonFill(C(0x9BBBE3)), frame.ActiveBackground);
+        Assert.Equal(new RibbonFill(C(0xBCC8D6)), frame.InactiveBackground);
+        Assert.Equal(C(0x1A78A5), frame.TintColor);
+        Assert.Equal(C(0x587BA4), frame.ActiveBorderColor);
+        Assert.Equal(C(0x8096B0), frame.InactiveBorderColor);
     }
 
     [Theory] [InlineData(RibbonFileMenuMode.CommandMenu)] [InlineData(RibbonFileMenuMode.Backstage)]

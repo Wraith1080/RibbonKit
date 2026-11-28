@@ -30,8 +30,9 @@ public partial class MainForm
         AddTheme(RibbonBuiltInTheme.Office2013Light, "Office 2013 Light", "Office2013Light");
         AddTheme(RibbonBuiltInTheme.Office2019Light, "Office 2019 Light", "Office2019Light");
         AddTheme(RibbonBuiltInTheme.Office2024Light, "Office 2024 Light", "Office2024Light");
+        AddTheme(RibbonBuiltInTheme.Office2024Flat, "Office 2024 Flat", "Office2024Flat");
         var aeroFrame = new RibbonToggleItem { Id = "demo.frame.aero", Text = "Aero frame", KeyTip = "F", Icon = RibbonStockIcons.Create("desktop-edit"),
-            SimplifiedPlacement = RibbonSimplifiedPlacement.Inline, ScreenTipDescription = "Use the Aero-inspired frame for Office 2010. Choose Acrylic under Window to use material." };
+            SimplifiedPlacement = RibbonSimplifiedPlacement.Inline, ScreenTipDescription = "Use the selected theme's Aero frame. Choose Solid, Mica or Acrylic separately under Window." };
         themeGroup.Items.AddRange(_themeGallery, aeroFrame);
         var colorGroup = new RibbonGroup { Id = "group.accent", Text = "Colors", CanResize = false, Icon = RibbonStockIcons.Create("desktop-edit") };
         _accentGallery = new RibbonGalleryItem { Id = "demo.accent", Text = "Accent colors", KeyTip = "A", IsInRibbon = true,
@@ -79,11 +80,12 @@ public partial class MainForm
         void AddTheme(RibbonBuiltInTheme? theme, string text, string id)
         {
             string band = theme == RibbonBuiltInTheme.Office2007Blue ? "#bfdbff" : theme == RibbonBuiltInTheme.Office2010Blue ? "#d8e5f3" : theme == RibbonBuiltInTheme.Office2019Light ? "#e6e6e6" : "#ffffff";
-            string selection = theme == RibbonBuiltInTheme.Office2024Light ? "<path d='M36 28h25' stroke='#2b579a' stroke-width='3'/>" : "<rect x='30' y='17' width='36' height='15' fill='#ffffff'/>";
+            string selection = theme is RibbonBuiltInTheme.Office2024Light or RibbonBuiltInTheme.Office2024Flat ? "<path d='M36 28h25' stroke='#2b579a' stroke-width='3'/>" : "<rect x='30' y='17' width='36' height='15' fill='#ffffff'/>";
+            string body = theme == RibbonBuiltInTheme.Office2024Flat ? "<rect x='5' y='33' width='150' height='25' rx='4' fill='#ffffff' stroke='#a6a6a6'/>" : "";
             string file = theme is RibbonBuiltInTheme.Office2013Light or RibbonBuiltInTheme.Office2010Blue ? "<rect x='2' y='17' width='23' height='15' fill='#2b579a'/>" : "";
             if (theme == RibbonBuiltInTheme.Office2007Blue) file = "<circle cx='15' cy='18' r='12' fill='#dde4ec' stroke='#8db2e3'/><path d='M10 13h4v4h-4zm6 0h4v4h-4zm-6 6h4v4h-4zm6 0h4v4h-4z' fill='#15428b'/>";
             var tile = new RibbonGalleryTile { Id = "demo.theme." + id, Text = text,
-                Icon = new RibbonSvgIcon($"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#919191'/><rect x='2' y='2' width='156' height='30' fill='{band}'/>{selection}{file}<path d='M8 10h36m92 0h15M10 24h12m16 0h18m19 0h17' stroke='#605e5c' stroke-width='2'/><path d='M11 39h17v14H11zM60 39h17v14H60zM110 39h17v14h-17z' fill='#dae5f2'/></svg>", false) };
+                Icon = new RibbonSvgIcon($"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#919191'/><rect x='2' y='2' width='156' height='30' fill='{band}'/>{selection}{file}{body}<path d='M8 10h36m92 0h15M10 24h12m16 0h18m19 0h17' stroke='#605e5c' stroke-width='2'/><path d='M11 39h17v14H11zM60 39h17v14H60zM110 39h17v14h-17z' fill='#dae5f2'/></svg>", false) };
             choices.Add((theme, tile)); _themeGallery.Items.Add(tile);
         }
     }

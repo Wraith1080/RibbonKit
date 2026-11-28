@@ -6,7 +6,7 @@ namespace IndependentConsumer;
 // Compiles unchanged in a package-only application and in the two sample check hosts.
 internal static class Office2007ShellChecks
 {
-    internal static int Run(string directory)
+    internal static int Run(string directory, bool aero = false)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
@@ -24,8 +24,8 @@ internal static class Office2007ShellChecks
             using var pageField = new TextBox { Text = "Retained page", Dock = DockStyle.Fill };
             ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = pageField });
             form.Controls.Add(ribbon); form.Ribbon = ribbon;
-            PaintAtlas(directory);
-            VerifyCore(form, ribbon, directory, "independent");
+            if (!aero) PaintAtlas(directory);
+            VerifyCore(form, ribbon, directory, "independent", aero);
             var native = Descendants(ribbon).OfType<TextBox>().Single(c => c.Name == field.Id);
             native.Select(2, 4); var handle = native.Handle; var parent = native.Parent;
             foreach (var theme in new[] { RibbonThemes.Office2024Light, RibbonThemes.Office2007Blue, RibbonThemes.Office2010Blue, RibbonThemes.Office2007Blue })
@@ -39,12 +39,17 @@ internal static class Office2007ShellChecks
         catch (Exception error) { File.WriteAllText(Path.Combine(directory, "failure.log"), error.ToString()); return 1; }
     }
 
-    internal static void VerifySample(RibbonForm form, RibbonControl ribbon, string directory, string name)
+    internal static void VerifySample(RibbonForm form, RibbonControl ribbon, string directory, string name, bool aero = false)
     {
         Directory.CreateDirectory(directory);
         var items = ribbon.Tabs.SelectMany(t => t.Groups).SelectMany(g => g.Items).ToArray();
         var themes = items.OfType<RibbonGalleryItem>().Single(g => g.Items.Any(i => i.Text == "Office 2007 Blue"));
         var tile = themes.Items.Single(i => i.Text == "Office 2007 Blue");
+        if (aero)
+        {
+            VerifyCore(form, ribbon, directory, name, aero: true, verifyAeroChoices: VerifyAeroChoices);
+            return;
+        }
         var accents = items.OfType<RibbonGalleryItem>().Single(g => g.Text == "Accent colors");
         var title = items.OfType<RibbonToggleItem>().Single(i => i.Text == "Color title bar");
         if (title.Checked) title.PerformClick();
@@ -64,13 +69,75 @@ internal static class Office2007ShellChecks
         themes.Items.Single(i => i.Text == "Application theme").PerformClick(); Require(ReferenceEquals(application, ribbon.Theme), "Gallery Application Reset");
         tile.PerformClick(); VerifyCore(form, ribbon, directory, name);
         File.AppendAllText(Path.Combine(directory, "result.log"), "PASS: actual authored theme/accent/title actions, family selection and independent Reset; frame/material/File preferences preserved.\n");
+
+        void VerifyAeroChoices()
+        {
+            tile.PerformClick();
+            var frameToggle = items.OfType<RibbonToggleItem>().Single(i => i.Text == "Aero frame");
+            var titleToggle = items.OfType<RibbonToggleItem>().Single(i => i.Text == "Color title bar");
+            var backdropMenu = items.OfType<RibbonDropDownItem>().SingleOrDefault(i => i.Text == "Backdrop");
+            var acrylicToggle = items.OfType<RibbonToggleItem>().SingleOrDefault(i => i.Text == "Acrylic backdrop");
+            Require(frameToggle.Enabled && !frameToggle.Checked && form.FrameAppearance == RibbonWindowFrameAppearance.Standard,
+                "The 2007 preset enables the Aero control and starts in its standard frame");
+            foreach (var backdrop in Enum.GetValues<RibbonWindowBackdrop>())
+            {
+                if (backdropMenu is not null)
+                    backdropMenu.Items.Single(i => i.Text == (backdrop == RibbonWindowBackdrop.None ? "Solid" : backdrop.ToString())).PerformClick();
+                else if (backdrop is RibbonWindowBackdrop.Acrylic && acrylicToggle is not null)
+                    acrylicToggle.PerformClick();
+                else
+                    form.Backdrop = backdrop;
+                Require(form.Backdrop == backdrop && !frameToggle.Checked, "Selecting a backdrop leaves the frame choice independent");
+                var fileRoute = backdrop == RibbonWindowBackdrop.Mica ? RibbonFileMenuMode.CommandMenu : RibbonFileMenuMode.Backstage;
+                ribbon.FileMenuMode = fileRoute;
+                frameToggle.PerformClick();
+                Require(frameToggle.Checked && form.FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero, "The authored Aero action selects the shared frame");
+                foreach (var theme in new[] { "Office 2024 Light", "Office 2010 Blue", "Office 2007 Blue" })
+                {
+                    themes.Items.Single(i => i.Text == theme).PerformClick();
+                    bool eligible = theme != "Office 2024 Light";
+                    Require(frameToggle.Enabled == eligible && frameToggle.Checked && form.FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero
+                        && form.Backdrop == backdrop && ribbon.FileMenuMode == fileRoute, "Theme switching retains requested frame, material and File route");
+                    var effective = eligible && !SystemInformation.HighContrast ? RibbonWindowFrameAppearance.Office2010Aero : RibbonWindowFrameAppearance.Standard;
+                    Require(form.EffectiveFrameAppearance == effective, $"{theme} resolves the expected effective frame ({effective})");
+                }
+                titleToggle.PerformClick();
+                Require(titleToggle.Checked && form.AeroFrameTint.ToArgb() == ribbon.Theme.Accent.ToArgb(), "Color title bar applies the accent as the Aero tint");
+                titleToggle.PerformClick();
+                Require(!titleToggle.Checked && form.AeroFrameTint.IsEmpty, "Color title bar Reset restores the theme tint");
+                frameToggle.PerformClick();
+                Require(!frameToggle.Checked && form.FrameAppearance == RibbonWindowFrameAppearance.Standard
+                    && form.Backdrop == backdrop && ribbon.FileMenuMode == fileRoute, "Turning off Aero preserves backdrop and File route");
+            }
+            form.Backdrop = RibbonWindowBackdrop.None;
+            File.AppendAllText(Path.Combine(directory, "result.log"),
+                "PASS: authored theme, Aero and Color title bar actions preserve independent frame, backdrop and File preferences across three themes.\n");
+        }
     }
 
-    private static void VerifyCore(RibbonForm form, RibbonControl ribbon, string directory, string name)
+    private static void VerifyCore(RibbonForm form, RibbonControl ribbon, string directory, string name, bool aero = false, Action? verifyAeroChoices = null)
     {
         form.StartPosition = FormStartPosition.Manual; form.Bounds = new(-16000, -16000, 1200, 740); form.ShowInTaskbar = false;
         ribbon.AnimationLevel = RibbonAnimationLevel.None; ribbon.QuickAccessVisible = true;
         form.Show(); Application.DoEvents();
+        if (aero)
+        {
+            verifyAeroChoices?.Invoke();
+            form.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
+            foreach (var requested in new[] { RibbonWindowBackdrop.Mica, RibbonWindowBackdrop.Acrylic })
+            {
+                form.Backdrop = requested;
+                var applied = form.EffectiveBackdrop;
+                Require(form.Backdrop == requested && (applied == requested || applied == RibbonWindowBackdrop.None),
+                    "Aero and native material are independent requests");
+                File.AppendAllText(Path.Combine(directory, "result.log"), $"PASS: {name}; native backdrop requested {requested}, effective {applied}.\n");
+            }
+            form.Backdrop = RibbonWindowBackdrop.None;
+            form.FrameAppearance = RibbonWindowFrameAppearance.Standard;
+            VerifyWindowTransitions(form, ribbon, directory, name, aero: true);
+            form.Hide();
+            return;
+        }
         var tabs = ribbon.Tabs.ToArray(); var commands = tabs.SelectMany(t => t.Groups).SelectMany(g => g.Items).ToArray();
         ribbon.SelectedTab = tabs[0];
         int scopes = 0;
@@ -100,7 +167,7 @@ internal static class Office2007ShellChecks
         form.Hide();
     }
 
-    private static void VerifyWindowTransitions(RibbonForm form, RibbonControl ribbon, string directory, string name)
+    private static void VerifyWindowTransitions(RibbonForm form, RibbonControl ribbon, string directory, string name, bool aero = false)
     {
         var originalBounds = form.Bounds;
         var originalState = form.WindowState;
@@ -115,7 +182,7 @@ internal static class Office2007ShellChecks
         int S(int value) => (int)Math.Round(value * ribbon.DeviceDpi / 96d);
         try
         {
-            form.FrameAppearance = RibbonWindowFrameAppearance.Standard;
+            form.FrameAppearance = aero ? RibbonWindowFrameAppearance.Office2010Aero : RibbonWindowFrameAppearance.Standard;
             form.Backdrop = RibbonWindowBackdrop.None;
             form.WindowState = FormWindowState.Normal;
             // The standard frame maximizes to the real work area. Keep the
@@ -127,6 +194,18 @@ internal static class Office2007ShellChecks
             form.Bounds = normalBounds;
             Application.DoEvents();
             var restoredSize = form.ClientSize;
+            if (aero)
+            {
+                var effective = SystemInformation.HighContrast ? RibbonWindowFrameAppearance.Standard : RibbonWindowFrameAppearance.Office2010Aero;
+                Require(form.EffectiveFrameAppearance == effective, "Office 2007 supports the shared Aero frame with high-contrast fallback");
+                Require(form.EffectiveWindowCornerPreference == RibbonWindowCornerPreference.Rounded && form.Region is null,
+                    "The palette retains native rounded-corner preference and an unclipped HWND");
+                VerifyResizeHitTargets(form);
+                form.Backdrop = RibbonWindowBackdrop.Acrylic;
+                Require(form.Backdrop == RibbonWindowBackdrop.Acrylic && form.EffectiveBackdrop == RibbonWindowBackdrop.None,
+                    "An ineligible layered window retains Acrylic preference with solid fallback");
+                form.Backdrop = RibbonWindowBackdrop.None;
+            }
             foreach (var (mode, density) in new[]
             {
                 (RibbonLayoutMode.Classic, RibbonDensity.Compact),
@@ -154,8 +233,10 @@ internal static class Office2007ShellChecks
                     Require(page.Handle == pageHandle && ReferenceEquals(page.Parent, parent), "Window state retains the page HWND and parent");
                     Require(field.Handle == fieldHandle && field.Text == text && selection == (field.SelectionStart, field.SelectionLength),
                         "Window state retains the native editor HWND, text and selection");
-                    Require(surface.Left == 0 && surface.Right == form.ClientSize.Width && surface.Bottom == form.ClientSize.Height,
-                        "Office 2007 Backstage tracks the standard client area");
+                    int inset = aero && !SystemInformation.HighContrast && !IsZoomed(formHandle) ? S(6) : 0;
+                    Require(ribbon.Left == inset && ribbon.Right == form.ClientSize.Width - inset, "Ribbon tracks the restored or maximized frame width");
+                    Require(surface.Left == inset && surface.Right == form.ClientSize.Width - inset && surface.Bottom == form.ClientSize.Height - inset,
+                        "Office 2007 Backstage tracks the restored or maximized content area");
                     var orb = ribbon.ApplicationButtonBounds;
                     Require(!orb.IsEmpty && ribbon.ClientRectangle.Contains(orb), "The Orb retains a valid ribbon target");
                 }
@@ -166,7 +247,9 @@ internal static class Office2007ShellChecks
                 Application.DoEvents(); VerifyOpenPage();
                 Require(form.ClientSize.Width < restoredSize.Width, "Resize narrows the actual client extent");
                 form.Bounds = normalBounds; Application.DoEvents(); VerifyOpenPage();
-                form.WindowState = FormWindowState.Maximized; Application.DoEvents();
+                if (aero) SendMessage(formHandle, 0x112, 0xF030, 0); // WM_SYSCOMMAND / SC_MAXIMIZE
+                else form.WindowState = FormWindowState.Maximized;
+                Application.DoEvents();
                 Require(form.WindowState == FormWindowState.Maximized && IsZoomed(formHandle), "The native window entered maximized state");
                 Require(form.ClientSize.Width > restoredSize.Width, "Maximize changed the actual client extent");
                 VerifyOpenPage();
@@ -181,7 +264,9 @@ internal static class Office2007ShellChecks
                 // Restore with Backstage open again to exercise the reverse resize.
                 ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
                 ribbon.FileMenu.PerformClick(); Application.DoEvents(); VerifyOpenPage();
-                form.WindowState = FormWindowState.Normal; Application.DoEvents();
+                if (aero) SendMessage(formHandle, 0x112, 0xF120, 0); // SC_RESTORE
+                else form.WindowState = FormWindowState.Normal;
+                Application.DoEvents();
                 Require(!IsZoomed(formHandle) && form.Bounds == normalBounds && form.ClientSize == restoredSize,
                     $"Restore reinstates the normal window and client extents (actual {form.Bounds}, {form.ClientSize})");
                 VerifyOpenPage();
@@ -190,8 +275,9 @@ internal static class Office2007ShellChecks
                     ReferenceEquals(ribbon.SelectedTab, originalTab), "The composed routes retain the host, ribbon and selected tab");
                 Capture(ribbon, Path.Combine(directory, $"{name}-{mode}-{density}-restored.png"));
             }
+            var scope = aero ? "Aero coverage with all eight native resize hit targets and Solid fallback" : "standard client coverage";
             File.AppendAllText(Path.Combine(directory, "result.log"),
-                $"PASS: {name}; native narrow/wide resize and maximize/restore in Classic Compact and Simplified Touch at {form.DeviceDpi} DPI. Both File routes, retained page/editor and standard client coverage.\n");
+                $"PASS: {name}; native narrow/wide resize and maximize/restore in Classic Compact and Simplified Touch at {form.DeviceDpi} DPI. Both File routes, retained page/editor and {scope}.\n");
         }
         finally
         {
@@ -202,6 +288,27 @@ internal static class Office2007ShellChecks
             ribbon.FileMenuMode = originalRoute; ribbon.LayoutMode = originalLayout; ribbon.Density = originalDensity;
         }
     }
+
+    private static void VerifyResizeHitTargets(RibbonForm form)
+    {
+        int right = form.ClientSize.Width - 1, bottom = form.ClientSize.Height - 1;
+        (int X, int Y, int Hit)[] targets =
+        [
+            (0, bottom / 2, 10), (right, bottom / 2, 11), (right / 2, 0, 12),
+            (0, 0, 13), (right, 0, 14), (right / 2, bottom, 15),
+            (0, bottom, 16), (right, bottom, 17)
+        ];
+        foreach (var (x, y, expected) in targets)
+        {
+            var point = form.PointToScreen(new(x, y));
+            nint packedPoint = (point.X & 0xffff) | (point.Y << 16);
+            nint hit = SendMessage(form.Handle, 0x84, 0, packedPoint); // WM_NCHITTEST
+            Require(hit == expected, $"Native resize hit target at ({x}, {y}) returned {hit}, expected {expected}");
+        }
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint parameter, nint flags);
     [DllImport("user32.dll")]
     private static extern bool IsZoomed(nint window);
     private static void Capture(RibbonControl ribbon, string path) { using var image = new Bitmap(ribbon.Width, ribbon.Height); ribbon.DrawToBitmap(image, new(Point.Empty, image.Size)); image.Save(path); }

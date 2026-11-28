@@ -12,7 +12,9 @@ public enum RibbonBuiltInTheme
     /// <summary>The dimensional Office 2010 Blue ribbon/File palette.</summary>
     Office2010Blue = 3,
     /// <summary>The opaque Office 2007 Blue ribbon palette with creased gold feedback, framed groups and an Orb.</summary>
-    Office2007Blue = 4
+    Office2007Blue = 4,
+    /// <summary>The Office 2024 light palette with stronger outlines and lighter body shadows.</summary>
+    Office2024Flat = 5
 }
 
 /// <summary>Identifies the default Office renderer's tab and File presentation.</summary>
@@ -542,7 +544,7 @@ public sealed record RibbonTheme
     public int TabHeight { get; init; } = 40;
     /// <summary>Gets the minimum command body height in 96-DPI logical pixels.</summary>
     public int BodyHeight { get; init; } = 110;
-    /// <summary>Gets the maximum total width of a Large button in 96-DPI logical pixels; must be at least 60. Captions wrap to two rows and ellipsize within this width.</summary>
+    /// <summary>Gets the width limit for measuring a Large button in 96-DPI logical pixels; must be at least 60. Buttons in a single column can fill extra width reserved for the group caption.</summary>
     public int LargeButtonMaxWidth { get; init; } = 108;
     /// <summary>Gets the maximum collapsed group frame width in 96-DPI logical pixels, excluding its one-device-pixel divider. Captions grow from the density minimum, then wrap/ellipsize. Must be at least 80.</summary>
     public int CollapsedGroupMaxWidth { get; init; } = 108;
@@ -554,6 +556,8 @@ public static partial class RibbonThemes
 {
     /// <summary>Gets the initial Office 2024 inspired light palette.</summary>
     public static RibbonTheme Office2024Light { get; } = new() { OpaqueColoredCaptionByDefault = true };
+    /// <summary>Gets Office 2024 Flat Light with stronger state and surface outlines, softer body shadows and shadowless floating popups.</summary>
+    public static RibbonTheme Office2024Flat { get; } = CreateOffice2024Flat(Office2024Light);
     /// <summary>Gets the flat Office 2019 light theme with filled headers, square chrome, full-width body and bordered, shadowed popups.</summary>
     public static RibbonTheme Office2019Light { get; } = new()
     {
@@ -674,4 +678,5 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     internal bool FileMenuPreviewOpen { get; init; }
     internal bool IsHeaderUtilityState { get; init; }
     internal bool IsSplitCommandState { get; init; }
+    internal bool IsDropDownCommandState { get; init; }
 }

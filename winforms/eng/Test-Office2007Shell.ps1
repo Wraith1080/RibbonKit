@@ -1,19 +1,23 @@
 param(
     [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
     [string]$Destination,
-    [switch]$Composed
+    [switch]$Composed,
+    [switch]$Aero
 )
 $ErrorActionPreference = 'Stop'
 $nativeRoot = Split-Path $PSScriptRoot -Parent
 $state = Get-Content -LiteralPath (Join-Path $nativeRoot 'samples/RibbonKit.WinForms.DesignerSample/.local/last-refresh.json') -Raw | ConvertFrom-Json
 if (-not $Destination) {
-    $slice = if ($Composed) { 'office2007-g7' } else { 'office2007-g4' }
+    $slice = if ($Aero) { 'office2007-g8' } elseif ($Composed) { 'office2007-g7' } else { 'office2007-g4' }
     $Destination = Join-Path $nativeRoot ("artifacts/$slice/public-" + [DateTime]::UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'"))
 }
 $Destination = [IO.Path]::GetFullPath($Destination)
 if (Test-Path -LiteralPath $Destination) { throw "Preserve existing evidence: $Destination" }
 $app = Join-Path $Destination 'App'; New-Item -ItemType Directory -Path $app -Force | Out-Null
 $checks = [ordered]@{ shell = 'Office2007ShellChecks.Run(args[0])' }
+if ($Aero) {
+    $checks = [ordered]@{ aero = 'Office2007ShellChecks.Run(args[0], aero: true)' }
+}
 if ($Composed) {
     $checks.menu = 'Office2007ApplicationMenuChecks.Run(args[0], true)'
     $checks.companions = 'Office2007CompanionChecks.Run(args[0], true)'
@@ -28,7 +32,7 @@ Set-Content -LiteralPath (Join-Path $app 'Directory.Build.targets') -Value '<Pro
 $routes = $checks.GetEnumerator() | ForEach-Object { '    "' + $_.Key + '" => IndependentConsumer.' + $_.Value + ',' }
 $program = @(
     'internal static class Program {'
-    '    [System.STAThread] private static int Main(string[] args) => (args.Length > 1 ? args[1] : "shell") switch {'
+    ('    [System.STAThread] private static int Main(string[] args) => (args.Length > 1 ? args[1] : "' + @($checks.Keys)[0] + '") switch {')
     $routes
     '    _ => throw new System.ArgumentException("Unknown Office 2007 check.")'
     '}; }'
@@ -42,7 +46,7 @@ $config.configuration.packageSources.add[0].value = $state.PackageFeed
 $config.configuration.config.add.value = $state.PackageCache
 $configPath = Join-Path $app 'NuGet.Config'; $config.Save($configPath)
 @{ PackageVersion = $state.PackageVersion; Configuration = $Configuration; Project = $projectPath; CheckClass = 'Office2007ShellChecks'; Checks = @($checks.Keys) } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Destination 'preparation.json')
-dotnet restore $projectPath --configfile $configPath -p:NuGetAudit=false
+dotnet restore $projectPath --configfile $configPath -p:NuGetAudit=false -m:1
 if ($LASTEXITCODE) { throw 'Office 2007 package restore failed.' }
 dotnet build $projectPath -c $Configuration --no-restore -m:1
 if ($LASTEXITCODE) { throw 'Office 2007 public consumer build failed.' }

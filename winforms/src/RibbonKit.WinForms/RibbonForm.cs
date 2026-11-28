@@ -13,6 +13,7 @@ public partial class RibbonForm : Form
     private bool _updating;
     private bool _captionActive;
     private int _lastCaptionHeight;
+    private FormWindowState _positionedWindowState;
     private bool _materialCaptionStyle;
     private RibbonBackdropBuffer? _captionTextBuffer;
     private readonly RoundedPainter _captionButtonPainter = new();
@@ -318,6 +319,12 @@ public partial class RibbonForm : Form
         if (m.Msg is 0x18 or 0x47) // SHOWWINDOW / WINDOWPOSCHANGED: first native visibility, before deferred Shown.
         {
             base.WndProc(ref m);
+            if (m.Msg == 0x47 && _positionedWindowState != WindowState)
+            {
+                _positionedWindowState = WindowState;
+                if (_positionedWindowState != FormWindowState.Minimized && AeroFrameSettings is { SeparateTabBand: true })
+                    _ribbon?.RepaintBackstageOrbAfterFrameResize();
+            }
             PrepareBackdropStartup();
             return;
         }

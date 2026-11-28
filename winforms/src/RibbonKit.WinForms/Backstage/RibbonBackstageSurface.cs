@@ -85,13 +85,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     {
         if (_headerBounds.Width <= 0 || _headerBounds.Height <= 0) return;
         var origin = child.PointToClient(PointToScreen(_headerBounds.Location)); origin.Offset(bounds.Location);
-        var orb = child.RectangleToClient(_ribbon.RectangleToScreen(_ribbon.ApplicationButtonBounds)); orb.Offset(bounds.Location);
-        if (_ribbon.BackstageOpeningMotion is { } motion)
-        {
-            // Retained drawing moves with the pane. Its paint coordinates must
-            // stay relative to the settled origin, including exposed-strip paints.
-            orb.Offset(Left - motion.Origin.X, Top - motion.Origin.Y);
-        }
+        var orb = WorkspaceHeaderOrbBounds(child, bounds);
         var canvas = new Rectangle(origin, _headerBounds.Size);
         _ribbon.Painter.DrawBackstageHeader(new(graphics, Rectangle.Intersect(bounds, canvas), PaintTheme, child.Font, DeviceDpi, hot, pressed, focused)
         {
@@ -108,6 +102,27 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             if (badge.Width > 0 && badge.Height > 0)
                 _ribbon.Painter.DrawKeyTip(new(graphics, badge, PaintTheme, child.Font, DeviceDpi) { Density = _ribbon.Density, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _fileTip);
         }
+    }
+    private Rectangle WorkspaceHeaderOrbBounds(Control child, Rectangle bounds)
+    {
+        var orb = _ribbon.ApplicationButtonBounds;
+        if (_ribbon.WindowHost is { AeroFrameSettings.SeparateTabBand: true } host &&
+            ReferenceEquals(Parent, host) && _ribbon.HasWindowCaption)
+        {
+            // The docked ribbon and the Office 2007 pane share the same frame
+            // inset. Their HWNDs can move separately during maximize and restore.
+            orb.Offset(0, -host.CaptionHeight);
+            if (!ReferenceEquals(child, this)) orb.Offset(-child.Left, -child.Top);
+        }
+        else
+        {
+            orb = child.RectangleToClient(_ribbon.RectangleToScreen(orb));
+            // Retained drawing moves with the pane, so use its settled origin.
+            if (_ribbon.BackstageOpeningMotion is { } motion)
+                orb.Offset(Left - motion.Origin.X, Top - motion.Origin.Y);
+        }
+        orb.Offset(bounds.Location);
+        return orb;
     }
     private Rectangle DividerShadowBounds(Control child, Rectangle bounds)
     {
@@ -521,17 +536,11 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     }
     private int MinimumWorkspaceHeaderHeight()
     {
-        var theme = _ribbon.Theme;
-        if (theme.BackstageStyle != RibbonBackstageStyle.Office2007 || theme.BackstageAppearance?.Workspace?.HeaderHeight is not null)
-            return 0;
-        var orb = RibbonApplicationButtonMetrics.Measure(_ribbon);
-        if (orb.IsEmpty) return 0;
-        int bottom = IsHandleCreated && _ribbon.IsHandleCreated
-            ? PointToClient(_ribbon.PointToScreen(orb.Location)).Y + orb.Height
-            : orb.Bottom - _ribbon.WindowCaptionHeight;
-        int padding = RibbonLayoutEngine.Scale(2, DeviceDpi);
-        int shadow = RibbonApplicationButtonMetrics.ShadowPadding(theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default, DeviceDpi);
-        return Math.Max(0, bottom + padding + shadow - RibbonRenderer.BackstageSeamHeight(theme, DeviceDpi, Height));
+        if (_ribbon.Theme.BackstageStyle != RibbonBackstageStyle.Office2007) return 0;
+        int ribbonTop = IsHandleCreated && _ribbon.IsHandleCreated
+            ? PointToClient(_ribbon.PointToScreen(Point.Empty)).Y
+            : -_ribbon.WindowCaptionHeight;
+        return RibbonBackstageWorkspaceGeometry.MinimumHeaderHeight(_ribbon, DeviceDpi, ribbonTop, Height);
     }
     internal void UpdateDocumentContext(bool remeasure)
     {
@@ -585,11 +594,14 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         base.OnPaint(e);
         void Paint(Graphics graphics)
         {
+            var joinedCanvas = HeaderBackgroundBounds(this, ClientRectangle);
             _ribbon.Painter.DrawBackstageBackground(new(graphics, ClientRectangle, PaintTheme, Font, DeviceDpi) { Density = _ribbon.Density,
                 BackstageWorkspaceHeaderHeight = _headerBounds.Height, BackstageDocumentName = _ribbon.Backstage.DocumentName,
                 BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
-                BackstageHeaderBackgroundBounds = HeaderBackgroundBounds(this, ClientRectangle), CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _pageFrameBounds.Left);
+                BackstageHeaderBackgroundBounds = joinedCanvas, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _pageFrameBounds.Left);
             if (!_headerBounds.IsEmpty) PaintWorkspaceHeader(graphics, this, ClientRectangle);
+            if (!joinedCanvas.IsEmpty && _ribbon.WindowHost is { AeroFrameSettings.SeparateTabBand: true } host)
+                host.PaintAeroClientSeparator(graphics, new(0, joinedCanvas.Bottom, Width, 1), material: false);
         }
         if (MaterialPaint)
         {

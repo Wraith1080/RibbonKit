@@ -12,6 +12,8 @@ public partial class RibbonForm
     private float _aeroFrameTintIntensity = .16f;
     private int? _aeroBorder;
     private int _priorAeroBorder;
+    private RibbonTheme? _solidClientBorderTheme;
+    private Color _solidClientBorderTitleColor, _solidClientBorder;
     private RibbonBackdropBuffer? _aeroSideBuffer, _aeroBottomBuffer;
     private int AeroFrameInset => WindowState == FormWindowState.Normal && AeroFrameSettings is { } frame
         ? RibbonLayoutEngine.Scale(frame.RestoredFrameThickness, DeviceDpi) : 0;
@@ -53,7 +55,7 @@ public partial class RibbonForm
     public RibbonWindowFrameAppearance EffectiveFrameAppearance => AeroFrameSettings is not null
         ? FrameAppearance : RibbonWindowFrameAppearance.Standard;
 
-    /// <summary>Gets or sets the tint of the Aero caption, tab row and restored window edges when native material is active. Empty follows the explicit TitleBarColor or the palette tint.</summary>
+    /// <summary>Gets or sets the tint of the Aero frame when native material is active. Empty follows the explicit TitleBarColor or the palette tint.</summary>
     [Category("Appearance"), DefaultValue(typeof(Color), "")]
     public Color AeroFrameTint
     {
@@ -70,7 +72,7 @@ public partial class RibbonForm
         }
     }
 
-    /// <summary>Gets or sets tint coverage over active Aero material, from zero to one. Defaults to .16. Solid and inactive frames use the neutral palette.</summary>
+    /// <summary>Gets or sets tint coverage over active Aero material, from zero to one. Defaults to .16. Solid and inactive fills follow the selected theme.</summary>
     [Category("Appearance"), DefaultValue(.16f)]
     public float AeroFrameTintIntensity
     {
@@ -95,30 +97,67 @@ public partial class RibbonForm
     private Color AeroTint(RibbonAeroFrameAppearanceSettings frame) => !AeroFrameTint.IsEmpty ? AeroFrameTint
         : !TitleBarColor.IsEmpty ? TitleBarColor : frame.TintColor;
 
-    private RibbonFill AeroFrameFill(RibbonAeroFrameAppearanceSettings frame, bool composited)
+    private RibbonFill AeroFrameFill(RibbonAeroFrameAppearanceSettings frame, RibbonTheme theme, bool composited)
     {
+        if (!composited && frame.SeparateTabBand)
+            return CaptionFill(theme, false) ?? new(CaptionColor(theme, false));
         if (!composited || !_captionActive) return frame.InactiveBackground;
         return new(Color.FromArgb((int)Math.Round(255 * AeroFrameTintIntensity), AeroTint(frame)));
     }
 
-    private Color AeroCaptionContrastColor(RibbonAeroFrameAppearanceSettings frame, bool composited)
+    private Color AeroCaptionContrastColor(RibbonAeroFrameAppearanceSettings frame, RibbonTheme theme, bool composited)
     {
         var estimate = composited && _captionActive
             ? RibbonFillColors.Map(frame.ActiveBackground, color => Blend(AeroTint(frame), color, AeroFrameTintIntensity))
-            : frame.InactiveBackground;
+            : AeroFrameFill(frame, theme, composited);
         return RibbonFillColors.At(estimate, .5);
     }
 
-    internal void PaintAeroFrameBand(RibbonPaintContext context, Rectangle band, RibbonAeroFrameAppearanceSettings frame)
+    private Color AeroClientBorderColor(bool material) =>
+        AeroFrameSettings is { SeparateTabBand: true } && _ribbon is { } ribbon
+            ? material ? Color.White : SolidAeroClientBorderColor(ribbon.Theme)
+            : Color.Empty;
+
+    private Color SolidAeroClientBorderColor(RibbonTheme theme)
+    {
+        var titleColor = TitleBarColor;
+        if (ReferenceEquals(theme, _solidClientBorderTheme) && titleColor == _solidClientBorderTitleColor)
+            return _solidClientBorder;
+
+        var border = RibbonBackstage2007Renderer.WorkspaceBorderColor(theme);
+        if (theme.IdentityAccent is { } identity)
+        {
+            if (!titleColor.IsEmpty)
+                border = identity.AdaptFill(new(border), titleColor).Start;
+            else if (theme.TitleBarBackgroundFill == identity.CreateCaptionFill(theme.Accent))
+                border = identity.AdaptFill(new(border), theme.Accent, identity.CaptionStrength).Start;
+        }
+        _solidClientBorderTheme = theme;
+        _solidClientBorderTitleColor = titleColor;
+        return _solidClientBorder = border;
+    }
+
+    internal int AeroClientSeparatorY(int joinedHeaderBottom) =>
+        joinedHeaderBottom > 0 && _ribbon is { IsBackstageOpen: true } ? joinedHeaderBottom : CaptionHeight - 1;
+
+    internal void PaintAeroClientSeparator(Graphics graphics, Rectangle separator, bool material)
+    {
+        var color = AeroClientBorderColor(material);
+        if (color.A == 0 || separator.Width <= 0) return;
+        using var brush = new SolidBrush(color);
+        graphics.FillRectangle(brush, separator);
+    }
+
+    internal void PaintAeroFrameBand(RibbonPaintContext context, Rectangle band, RibbonAeroFrameAppearanceSettings frame, RibbonFill? fill = null)
     {
         var mode = context.Graphics.CompositingMode;
         try
         {
-            // Caption and tabs replace their respective part of the same fill.
-            // The translucent material tint is applied once, including restores.
+            // All frame surfaces sample the same canvas. Native material gets
+            // one tint application even when restoring under caption feedback.
             if (context.CompositedText) context.Graphics.CompositingMode = CompositingMode.SourceCopy;
             band.Inflate(AeroContentBounds.Left, 0);
-            _ribbon!.Painter.PaintFill(context with { BackgroundBounds = band }, AeroFrameFill(frame, context.CompositedText));
+            _ribbon!.Painter.PaintFill(context with { BackgroundBounds = band }, fill ?? AeroFrameFill(frame, context.Theme, context.CompositedText));
         }
         finally { context.Graphics.CompositingMode = mode; }
     }
@@ -147,25 +186,48 @@ public partial class RibbonForm
         Invalidate(edges);
     }
 
+    internal void InvalidateBackstageAeroEdges()
+    {
+        if (AeroFrameSettings is { SeparateTabBand: true } &&
+            _ribbon?.TryGetBackstageHeaderJoin(false, out _, out _) == true)
+            InvalidateAeroEdges();
+    }
+
     private void PaintAeroEdges(PaintEventArgs e, bool material)
     {
         if (AeroFrameSettings is not { } frame || _ribbon is not { } ribbon) return;
         var client = ClientRectangle;
         var content = AeroContentBounds;
         if (content == client) return;
-        var band = new Rectangle(content.Left, 0, content.Width, ribbon.BackdropHeaderHeight);
+        var band = new Rectangle(content.Left, 0, content.Width, frame.SeparateTabBand ? CaptionHeight : ribbon.BackdropHeaderHeight);
+        RibbonFill? join = null;
+        if (!material && frame.SeparateTabBand && ribbon.TryGetBackstageHeaderJoin(false, out var joined, out var canvas))
+        {
+            join = joined;
+            band.Height = canvas.Height;
+        }
         var left = Rectangle.FromLTRB(client.Left, client.Top, content.Left, content.Bottom);
         var right = Rectangle.FromLTRB(content.Right, client.Top, client.Right, content.Bottom);
         var bottom = Rectangle.FromLTRB(client.Left, content.Bottom, client.Right, client.Bottom);
-        PaintEdge(left, ref _aeroSideBuffer);
-        PaintEdge(right, ref _aeroSideBuffer);
-        PaintEdge(bottom, ref _aeroBottomBuffer);
+        var color = AeroClientBorderColor(material);
+        using var borderInk = color.A == 0 ? null : new SolidBrush(color);
+        // The gutter strokes start at the same row as the top separator.
+        int separatorY = AeroClientSeparatorY(join.HasValue ? band.Bottom : 0);
+        int borderHeight = Math.Max(0, content.Bottom - separatorY);
+        PaintEdge(left, new(content.Left - 1, separatorY, 1, borderHeight), ref _aeroSideBuffer);
+        PaintEdge(right, new(content.Right, separatorY, 1, borderHeight), ref _aeroSideBuffer);
+        var rim = Rectangle.Intersect(bottom, new Rectangle(content.Left - 1, content.Bottom, content.Width + 2, 1));
+        PaintEdge(bottom, rim, ref _aeroBottomBuffer);
 
-        void PaintEdge(Rectangle edge, ref RibbonBackdropBuffer? buffer)
+        void PaintEdge(Rectangle edge, Rectangle border, ref RibbonBackdropBuffer? buffer)
         {
             if (edge.Width <= 0 || edge.Height <= 0 || !edge.IntersectsWith(e.ClipRectangle)) return;
-            void Paint(Graphics graphics) => PaintAeroFrameBand(new(graphics, edge, ribbon.Theme, ribbon.Font, DeviceDpi)
-                { CompositedText = material }, band, frame);
+            void Paint(Graphics graphics)
+            {
+                PaintAeroFrameBand(new(graphics, edge, ribbon.Theme, ribbon.Font, DeviceDpi)
+                    { CompositedText = material }, band, frame, join);
+                if (borderInk is not null && border.Height > 0) graphics.FillRectangle(borderInk, border);
+            }
             if (material)
                 (buffer ??= new()).Paint(e.Graphics, edge.Size, edge.Height, Color.Transparent, Paint, origin: edge.Location);
             else Paint(e.Graphics);

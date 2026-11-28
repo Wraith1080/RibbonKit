@@ -57,7 +57,7 @@ internal sealed partial class RibbonLayoutEngine
     internal const int CollapsedGroupSideInset = 3;
     internal const int CollapsedGroupCaptionInset = 5;
     internal const int GroupDividerWidth = 1;
-    private readonly Dictionary<(RibbonGroup, int, int), MeasuredGroup> _cache = [];
+    private readonly Dictionary<(RibbonGroup Group, int State, int Dpi, bool IncludeCaption), MeasuredGroup> _cache = [];
     internal void Clear() => _cache.Clear();
     private static int LargeItemWidth(RibbonItem item, Font font, int dpi, RibbonTheme theme)
     {
@@ -71,9 +71,10 @@ internal sealed partial class RibbonLayoutEngine
         return width;
     }
     internal static int Scale(double value, int dpi) => (int)Math.Round(value * dpi / 96d);
-    internal MeasuredGroup Measure(RibbonGroup group, int state, Font font, int dpi, RibbonTheme theme)
+    internal MeasuredGroup Measure(RibbonGroup group, int state, Font font, int dpi, RibbonTheme theme, bool includeCaption = true)
     {
-        if (_cache.TryGetValue((group, state, dpi), out var cached))
+        var key = (group, state, dpi, includeCaption);
+        if (_cache.TryGetValue(key, out var cached))
             return cached;
         int S(double n) => Scale(n, dpi);
         var metrics = RibbonDensityMetrics.For(group.Ribbon?.Density ?? RibbonDensity.Compact);
@@ -84,10 +85,10 @@ internal sealed partial class RibbonLayoutEngine
             int desired = caption + S(2 * (CollapsedGroupSideInset + CollapsedGroupCaptionInset));
             int width = Math.Clamp(desired, S(metrics.Touch ? 80 : 62), S(theme.CollapsedGroupMaxWidth));
             width += 2 * Math.Max(0, S(chrome.GroupPadding(true)) - S(CollapsedGroupSideInset));
-            return _cache[(group, state, dpi)] = new(width + GroupDividerWidth, []);
+            return _cache[key] = new(width + GroupDividerWidth, []);
         }
-        int side = chrome.GroupPadding(), columnGap = chrome.ColumnGap();
-        int x = S(side), row = 0, columnWidth = 0, columnStart = 0;
+        int side = S(chrome.GroupPadding()), columnGap = chrome.ColumnGap();
+        int x = side, row = 0, columnWidth = 0, columnStart = 0;
         int fontLogical = (int)Math.Ceiling(font.Height * 96d / dpi);
         bool fields = group.Items.Any(i => i.Visible && RibbonEditorLayout.IsField(i, i is RibbonComboBoxItem ? i.SizePolicy.At(state) : RibbonItemSize.Medium));
         int rowLogical = RibbonEditorLayout.CommandRowLogical(font, dpi, group.Ribbon?.Density ?? RibbonDensity.Compact, theme, fields), captionLogical = Math.Max(20, fontLogical + 6);
@@ -208,16 +209,28 @@ internal sealed partial class RibbonLayoutEngine
                 if (items[index] is { Size: not RibbonItemSize.Large, Item: not RibbonMenuSeparatorItem } entry)
                     items[index] = entry with { Bounds = entry.Bounds with { Y = entry.Bounds.Y + verticalOffset } };
         }
-        int header = TextRenderer.MeasureText(group.DisplayText, font).Width + S(20);
-        int contentWidth = items.Count == 0 ? 0 : items.Max(i => i.Bounds.Right) - S(side);
-        int groupWidth = Math.Max(contentWidth + 2 * S(side), header);
-        // Caption-driven width is shared equally, without retaining the final
-        // inter-column gap. The right divider owns a separate device-pixel lane.
+        int header = includeCaption ? TextRenderer.MeasureText(group.DisplayText, font).Width + S(20) : 0;
+        // Drop the final column gap. The divider has its own device-pixel lane.
+        int contentWidth = items.Count == 0 ? 0 : items.Max(i => i.Bounds.Right) - side;
+        int groupWidth = Math.Max(contentWidth + 2 * side, header);
         if ((groupWidth - contentWidth) % 2 != 0) groupWidth++;
-        int offset = (groupWidth - contentWidth) / 2 - S(side);
+        int offset = (groupWidth - contentWidth) / 2 - side;
         if (offset != 0)
-            for (int i = 0; i < items.Count; i++) items[i] = items[i] with { Bounds = items[i].Bounds with { X = items[i].Bounds.X + offset } };
-        return _cache[(group, state, dpi)] = new(groupWidth + GroupDividerWidth, items);
+        {
+            // A column of buttons can use the caption's spare width. Preserve
+            // natural widths in mixed layouts and keep small icons at their measured size.
+            bool stretch = items.All(item => item.Bounds.Left == side && item.Item is
+                (RibbonButtonItem and not (RibbonCheckBoxItem or RibbonRadioButtonItem) or RibbonDropDownItem and not RibbonGalleryItem { IsInRibbon: true }))
+                && items.Any(item => item.Size is RibbonItemSize.Large or RibbonItemSize.Medium);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var bounds = items[i].Bounds;
+                if (!stretch) bounds.X += offset;
+                else if (items[i].Size is RibbonItemSize.Large or RibbonItemSize.Medium) bounds.Width = groupWidth - 2 * side;
+                items[i] = items[i] with { Bounds = bounds };
+            }
+        }
+        return _cache[key] = new(groupWidth + GroupDividerWidth, items);
     }
     internal RibbonLayoutSnapshot Build(RibbonControl ribbon, int tabOffset, int bodyOffset)
     {

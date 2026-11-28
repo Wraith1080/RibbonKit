@@ -6,6 +6,102 @@ namespace RibbonKit.WinForms.Tests;
 public class Office2007OrbMotionTests
 {
     [Theory]
+    [InlineData(RibbonDensity.Compact)]
+    [InlineData(RibbonDensity.Touch)]
+    public void Native_maximize_and_restore_repaint_both_orb_halves_at_the_final_bounds(RibbonDensity density) => FoundationTests.Sta(() =>
+    {
+        using var host = new RibbonForm { Bounds = new(-16000, -16000, 900, 640), StartPosition = FormStartPosition.Manual,
+            ShowInTaskbar = false, Opacity = 0, FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero };
+        var theme = RibbonThemes.Office2007Blue;
+        theme = theme with { TitleBarBackgroundFill = theme.IdentityAccent!.CreateCaptionFill(theme.Accent) };
+        using var ribbon = new RibbonControl { Theme = theme, FileMenuMode = RibbonFileMenuMode.Backstage,
+            AnimationLevel = RibbonAnimationLevel.None, Density = density };
+        using var painter = new OrbResizeProbe(ribbon);
+        ribbon.Renderer = painter;
+        ribbon.FileMenu.Visible = true;
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        using var field = new TextBox { Text = "Retained editor" };
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = field });
+        host.Controls.Add(ribbon);
+        host.Ribbon = ribbon;
+        host.Show(); Application.DoEvents();
+        ribbon.IsBackstageOpen = true; Application.DoEvents();
+        var surface = ribbon.BackstageSurface!;
+        nint editor = field.Handle;
+        foreach (var (command, state) in new[] { (0xF030, FormWindowState.Maximized), (0xF120, FormWindowState.Normal) })
+        {
+            painter.CaptionOrb = painter.PaneOrb = Rectangle.Empty;
+            SendMessage(host.Handle, 0x112, command, 0); // WM_SYSCOMMAND
+            Assert.Equal(state, host.WindowState);
+            var expected = ribbon.RectangleToScreen(ribbon.ApplicationButtonBounds);
+            Assert.True(painter.CaptionOrb == expected && painter.PaneOrb == expected,
+                $"At {state}, expected both halves at {expected} before pumping messages. Caption: {painter.CaptionOrb}. Pane: {painter.PaneOrb}.");
+            Assert.True(ribbon.IsBackstageOpen);
+            Assert.Same(surface, ribbon.BackstageSurface);
+            Assert.Equal(editor, field.Handle);
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonDensity.Compact)]
+    [InlineData(RibbonDensity.Touch)]
+    public void Backstage_orb_paints_at_its_settled_local_bounds_during_an_aero_inset_change(RibbonDensity density) => FoundationTests.Sta(() =>
+    {
+        using var host = new RibbonForm { Bounds = new(-16000, -16000, 900, 640), StartPosition = FormStartPosition.Manual,
+            ShowInTaskbar = false, Opacity = 0, FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero };
+        using var ribbon = new RibbonControl { Theme = RibbonThemes.Office2007Blue, FileMenuMode = RibbonFileMenuMode.Backstage,
+            AnimationLevel = RibbonAnimationLevel.None, Density = density };
+        using var painter = new OrbResizeProbe(ribbon);
+        ribbon.Renderer = painter;
+        ribbon.FileMenu.Visible = true;
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info" });
+        host.Controls.Add(ribbon);
+        host.Ribbon = ribbon;
+        host.Show(); Application.DoEvents();
+        if (host.AeroFrameSettings is null) return;
+        ribbon.IsBackstageOpen = true;
+        var surface = ribbon.BackstageSurface!;
+        Assert.Null(ribbon.BackstageOpeningMotion);
+        var origin = surface.Location;
+        var expected = surface.RectangleToClient(ribbon.RectangleToScreen(ribbon.ApplicationButtonBounds));
+        int inset = host.AeroContentBounds.Left;
+        Assert.True(inset > 0);
+        using var image = new Bitmap(ribbon.ApplicationButtonBounds.Right, Math.Max(1, expected.Bottom));
+        foreach (int offset in new[] { 0, -inset, inset })
+        {
+            surface.MoveForMotion(new(origin.X + offset, origin.Y), clipFrame: false);
+            Assert.Equal(origin.X + offset, surface.Left);
+            painter.PaneLocalOrb = Rectangle.Empty;
+            RibbonMotionScene.PrintClient(surface, image);
+            Assert.Equal(expected, painter.PaneLocalOrb);
+        }
+    });
+
+    private sealed class OrbResizeProbe(RibbonControl ribbon) : RibbonOffice2024Renderer
+    {
+        internal Rectangle CaptionOrb, PaneOrb, PaneLocalOrb;
+
+        public override void DrawFileButton(RibbonPaintContext context, RibbonDropDownItem file)
+        {
+            if (!context.FileMenuPreviewOpen && context.Graphics.ClipBounds.IntersectsWith(
+                Rectangle.Intersect(context.Bounds, new(0, 0, ribbon.Width, ribbon.WindowCaptionHeight))))
+                CaptionOrb = ribbon.RectangleToScreen(context.Bounds);
+            base.DrawFileButton(context, file);
+        }
+
+        public override void DrawBackstageHeader(RibbonPaintContext context, RibbonDropDownItem file, Rectangle orb)
+        {
+            PaneLocalOrb = orb;
+            PaneOrb = ribbon.BackstageSurface!.RectangleToScreen(orb);
+            base.DrawBackstageHeader(context, file, orb);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+
+    [Theory]
     [InlineData(RibbonWindowBackdrop.None, false)]
     [InlineData(RibbonWindowBackdrop.Mica, false)]
     [InlineData(RibbonWindowBackdrop.None, true)]

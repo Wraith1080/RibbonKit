@@ -74,9 +74,14 @@ internal static class Program
             catch (Exception error) { Directory.CreateDirectory(args[1]); File.WriteAllText(Path.Combine(args[1], "failure.log"), error.ToString()); Environment.ExitCode = 1; }
             return;
         }
-        if (args.Length == 2 && args[0] == "--verify-office2007-shell")
+        if (args.Length == 2 && args[0] is "--verify-office2007-shell" or "--verify-office2007-aero")
         {
-            try { IndependentConsumer.Office2007ShellChecks.VerifySample(form, form.Ribbon!, args[1], "Showcase"); MainForm.CheckOffice2007Preferences(args[1]); }
+            bool aero = args[0] == "--verify-office2007-aero";
+            try
+            {
+                IndependentConsumer.Office2007ShellChecks.VerifySample(form, form.Ribbon!, args[1], "Showcase", aero);
+                MainForm.CheckOffice2007Preferences(args[1], aero);
+            }
             catch (Exception error) { Directory.CreateDirectory(args[1]); File.WriteAllText(Path.Combine(args[1], "failure.log"), error.ToString()); Environment.ExitCode = 1; }
             return;
         }

@@ -2,17 +2,24 @@ namespace RibbonKit.WinForms.Showcase;
 
 public partial class MainForm
 {
-    internal static void CheckOffice2007Preferences(string output)
+    internal static void CheckOffice2007Preferences(string output, bool aero = false)
     {
         var settings = Path.Combine(output, "isolated-2007-preferences");
         using var writer = new MainForm(settings); _ = writer.Handle; writer.OnLoad(EventArgs.Empty);
-        var route = writer.ribbon.FileMenuMode; var frame = writer.FrameAppearance; var backdrop = writer.Backdrop;
         writer._themeGallery.Items.Single(i => i.Id == "demo.theme.Office2007Blue").PerformClick();
+        if (aero)
+        {
+            writer.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
+            writer.ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
+            writer.Backdrop = RibbonWindowBackdrop.Mica;
+        }
+        var route = writer.ribbon.FileMenuMode; var frame = writer.FrameAppearance; var backdrop = writer.Backdrop;
         writer._accentGallery.Items.Single(i => i.Id == "demo.accent.purple").PerformClick(); writer._titleColorToggle.PerformClick();
         using var reader = new MainForm(settings);
         if (reader._sampleAppearance.SelectedTheme != RibbonBuiltInTheme.Office2007Blue || !reader._titleColorToggle.Checked ||
             reader.ribbon.Theme.TitleBarBackgroundFill != writer.ribbon.Theme.TitleBarBackgroundFill || reader.ribbon.Theme.Accent != writer.ribbon.Theme.Accent ||
-            reader.ribbon.FileMenuMode != route || reader.FrameAppearance != frame || reader.Backdrop != backdrop)
+            reader.ribbon.FileMenuMode != route || reader.FrameAppearance != frame || reader.Backdrop != backdrop ||
+            (aero && reader.AeroFrameTint != writer.ribbon.Theme.Accent))
             throw new InvalidOperationException("Office 2007 startup family/accent/caption/File/frame/material restore disagreed.");
         writer._titleColorToggle.PerformClick(); writer._accentGallery.Items.Single(i => i.Id == "demo.accent.default").PerformClick();
         using var reset = new MainForm(settings);
@@ -48,7 +55,8 @@ public partial class MainForm
         using var writer = new MainForm(settings);
         _ = writer.Handle; writer.OnLoad(EventArgs.Empty);
         var menu = writer._themeGallery;
-        foreach (var theme in new RibbonBuiltInTheme?[] { RibbonBuiltInTheme.Office2013Light, RibbonBuiltInTheme.Office2019Light, RibbonBuiltInTheme.Office2024Light, null })
+        RibbonBuiltInTheme[] families = [RibbonBuiltInTheme.Office2013Light, RibbonBuiltInTheme.Office2019Light, RibbonBuiltInTheme.Office2024Light, RibbonBuiltInTheme.Office2024Flat];
+        foreach (var theme in families.Select(theme => (RibbonBuiltInTheme?)theme).Append(null))
         {
             string id = "demo.theme." + (theme?.ToString() ?? "application");
             menu.Items.Single(i => i.Id == id).PerformClick();
@@ -59,7 +67,7 @@ public partial class MainForm
             if (reader.nameInput.Value != writer.nameInput.Value || reader.fontInput.Value != writer.fontInput.Value)
                 throw new InvalidOperationException("Theme selection changed application field values.");
         }
-        foreach (var family in new[] { RibbonBuiltInTheme.Office2013Light, RibbonBuiltInTheme.Office2019Light, RibbonBuiltInTheme.Office2024Light })
+        foreach (var family in families)
         {
             menu.Items.Single(i => i.Id == "demo.theme." + family).PerformClick();
             foreach (var choice in AccentChoices.Where(c => c.Color is not null))
@@ -92,6 +100,6 @@ public partial class MainForm
         }
         writer.Hide();
         if (writer.Visible) throw new InvalidOperationException("Hidden theme check showed a window.");
-        File.WriteAllText(Path.Combine(output, "result.log"), "PASS: actual Showcase theme and accent galleries, all three themes/six accents, colored title with white ink, independent Reset/off, persisted theme/accent/title startup restore and native field values; offscreen direct-paint only, actual VS/input not run.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: actual Showcase theme and accent galleries, {families.Length} themes including Office 2024 Flat, six accents, colored title with white ink, independent Reset/off, persisted theme/accent/title startup restore and native field values; offscreen direct-paint only, actual VS/input not run.");
     }
 }

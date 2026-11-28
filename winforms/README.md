@@ -90,18 +90,22 @@ the same device-pixel rectangles, with font-aware row/caption metrics.
 Large regular buttons, toggles, dropdowns and both split arrangements share a
 compact two-line caption layout. Native text retains its font size and first-line
 origin; `DrawText` receives each measured line separately. Captions use tighter
-baseline spacing and three logical pixels of bottom clearance. Large buttons grow
-up to `RibbonTheme.LargeButtonMaxWidth` (108 logical pixels by default), wrap to at
-most two rows and end the last row with an ellipsis when needed. The original
-`Text` remains intact and supplies the default ScreenTip title. Caption length does not increase ribbon
-body height. Wrapped dropdowns and vertical splits centre the second row and its
-arrow together; a single-row vertical split keeps its arrow below the caption.
+baseline spacing and three logical pixels of bottom clearance. Caption measurement
+uses `RibbonTheme.LargeButtonMaxWidth` (108 logical pixels by default). Large
+captions wrap to at most two rows and end the last row with an ellipsis when
+needed. The original `Text` supplies the default ScreenTip title. Caption length
+does not increase ribbon body height. Wrapped dropdowns and vertical splits
+centre the second row and its arrow together. A single-row vertical split keeps
+its arrow below the caption.
 Horizontal splits retain their separate arrow column. Medium/Small and menu rows
 retain their existing single-line layout.
 
-The width limit includes the entire Large button, including any separate arrow
-column, and scales with DPI. Values below the existing 60-logical-pixel minimum
-are rejected when assigning `Theme`. For example:
+In a single column of buttons, Large and Medium buttons also fill any extra
+width reserved for a longer group label. Small buttons retain their measured
+width. Group flyouts use the natural command widths because they omit the label.
+
+The measurement limit includes any separate arrow column and scales with DPI.
+Values below the 60-logical-pixel minimum are rejected when assigning `Theme`.
 
 ```csharp
 ribbon.Theme = ribbon.Theme with { LargeButtonMaxWidth = 120 };
@@ -149,7 +153,7 @@ sample View galleries expose it; normal startup remains unchanged. Its Backstage
 begins at the measured tab-header bottom, keeping the real caption/tabs/QAT
 exposed. The pale-blue rail has square blue selected rows and a white page;
 File/current tab closes, and another tab closes/selects after validation. The
-round Back is hidden by default. Aero is deferred. See the
+round Back is hidden by default. See the
 [scope and visual-review guide](docs/OFFICE2010-BLUE-PLAN.md#f4-implementation-and-verification--2026-11-14).
 
 `RibbonBuiltInTheme.Office2007Blue` (append-only identity 4) or
@@ -178,8 +182,8 @@ white hover wash and a 16% black pressed wash. These explicit primary fills reta
 their reference blue when Accent changes; callers can override/reset them through
 OptionsAppearance. Gold selections and command feedback remain independent.
 ScreenTips have a separate near-white fill and blue rim. Gallery/menu/editor
-decoration uses the existing shared appearance roles. The Aero palette remains
-a later slice; current appearance review belongs in the themes ledger.
+decoration uses the existing shared appearance roles. Office 2007 Blue also
+supplies a palette for the optional Aero frame described below.
 Default dialog action outlines are one device pixel at every DPI; the primary
 button's extra inner ring is omitted. Authored ButtonBorderWidth still wins in
 logical pixels, and keyboard focus cues retain their existing owner.
@@ -2062,26 +2066,35 @@ fallback remains opaque. Showcase exposes **Transparent Backstage** in its Backd
 menu when material is active; this option uses a fully clear rail background.
 Neither setting changes application window opacity.
 
-For the Office 2010 Aero-inspired frame, choose the frame separately from the
-backdrop. First associate a top-docked ribbon with the form using `window.Ribbon`.
+Office 2007 Blue and Office 2010 Blue provide Aero frame palettes. Choose the
+frame and backdrop independently. First associate a top-docked ribbon with the
+form using `window.Ribbon`.
 
 ```csharp
-ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2010Blue;
+ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2007Blue;
 window.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
 window.AeroFrameTint = ribbon.Theme.Accent; // Optional tint for native material.
 window.Backdrop = RibbonWindowBackdrop.Acrylic; // Optional. None uses the neutral opaque palette.
 ```
 
-The caption, tab band and restored left, right and bottom edges share a fill.
-The edges default to six logical pixels. Themes can set
+The caption and restored left, right and bottom edges share a fill. Office
+2010 Blue includes the tab band in that fill. Office 2007 Blue keeps its opaque
+tab band and carries its title-bar fill around the Solid frame. The Solid
+client outline follows the Backstage workspace border and adapts with the
+colored caption. Matching colored caption and Backstage header fills share one
+gradient, with the frame using the same ramp while Backstage is closed.
+Mica and Acrylic use a white client outline. Both outlines stay visible while
+Backstage is open.
+The restored edges default to six logical pixels. Themes can set
 `AeroFrameAppearance.RestoredFrameThickness` to a different width or zero for
-the upper band alone. Maximized windows have no inset. Solid and inactive Aero
-windows use the same opaque gradient. Active native material receives the
-Aero tint. Windows owns the outer resize frame.
+the upper band alone. Maximized windows have no inset. Active native material
+receives the Aero tint, and inactive material follows the frame palette.
+Windows owns the outer resize frame.
 `Standard` restores the normal caption, tabs and content bounds. A theme
 without `AeroFrameAppearance` uses its normal frame while retaining the
 requested preference on the form.
-See the [Aero frame review](docs/OFFICE2010-BLUE-PLAN.md#f8-implementation-and-verification--2026-11-20).
+See the [Office 2007 Aero palette](docs/OFFICE2007-BLUE-PLAN.md#future-palette-on-the-shared-aero-frame)
+and [Office 2010 frame record](docs/OFFICE2010-BLUE-PLAN.md#f8-implementation-and-verification--2026-11-20).
 
 Solid and material Backstage share the full-surface slide/fade policy. Native
 material layers retain page fields throughout motion. Explicitly sliding pages
@@ -3715,8 +3728,12 @@ ComboBox **ShowLabel** hides its native-field label without erasing Text;
 Small presentation opens a compact chooser using the same command/validation
 owner. See [designer rearrangement](docs/DESIGNER-REARRANGEMENT.md) for authoring
 and focused evidence.
-The current native catalog offers
-**Office2024Light** and **Office2019Light**; **(Application theme)** preserves the application value.
+The native catalog offers **Office 2024 Light**, **Office 2024 Flat**,
+**Office 2019 Light**, **Office 2013 Light**, **Office 2010 Blue**, and
+**Office 2007 Blue**. **Application theme** restores the application value.
+Select **Office 2024 Flat** in either sample under **View > Themes**, or assign
+`RibbonBuiltInTheme.Office2024Flat` in your application. The preset keeps the
+Office 2024 layout with stronger outlines and lighter body shadows.
 Command **SizePolicy** values have a dropdown of fixed/adaptive choices.
 `BuiltInTheme` defaults to null; Reset restores the last application-assigned
 `Theme`, initially Office 2024 Light. An explicit choice serializes as

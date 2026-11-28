@@ -11,6 +11,7 @@ internal abstract class RibbonBackstageRenderer
     internal abstract void DrawEntryState(RibbonRenderer owner, RibbonPaintContext context, bool selected);
     protected static void PaintNavigationState(RibbonRenderer owner, RibbonPaintContext context, bool selected)
     {
+        context = context with { StateChecked = selected };
         if (context.Theme.BackstageFullWidthNavigation)
         {
             owner.PaintFullWidthBackstageState(context, selected || context.Pressed ? context.Theme.BackstageSelectedFill : context.Theme.BackstageHoverFill);
@@ -32,14 +33,15 @@ public partial class RibbonRenderer
     internal void PaintFullWidthBackstageState(RibbonPaintContext context, RibbonFill fill, Color fallbackBorder = default)
     {
         var settings = context.Theme.BackstageAppearance;
-        var border = settings is null || settings.NavigationBorderColor.IsEmpty ? fallbackBorder.IsEmpty ? Color.Transparent : fallbackBorder : settings.NavigationBorderColor;
+        if (fallbackBorder.IsEmpty) fallbackBorder = Color.Transparent;
+        var border = settings?.NavigationBorder(context.StateChecked, fallbackBorder) ?? fallbackBorder;
         PaintRounded(context, Layout.RibbonLayoutEngine.Scale(settings?.NavigationCornerRadius ?? 0, context.DeviceDpi), fill, border,
             border.A == 0 ? 0 : settings?.NavigationBorderWidth is { } width ? Layout.RibbonLayoutEngine.Scale(width, context.DeviceDpi) : 1);
     }
     private bool TryPaintBackstageState(RibbonPaintContext context, RibbonFill fill, Color fallbackBorder, int defaultRadius)
     {
         if (!context.IsBackstageNavigationState || context.Theme.BackstageAppearance is not { HasNavigationOverrides: true } settings) return false;
-        var border = settings.NavigationBorderColor.IsEmpty ? fallbackBorder : settings.NavigationBorderColor;
+        var border = settings.NavigationBorder(context.StateChecked, fallbackBorder);
         PaintRounded(context with { Bounds = Rectangle.Inflate(context.Bounds, -1, -1) },
             Layout.RibbonFrameMetrics.Radius(settings.NavigationCornerRadius, defaultRadius, context.DeviceDpi), fill, border,
             border.A == 0 ? 0 : settings.NavigationBorderWidth is { } width ? Layout.RibbonLayoutEngine.Scale(width, context.DeviceDpi) : 1);

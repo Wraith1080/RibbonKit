@@ -9,27 +9,31 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class AeroFrameTests
 {
     [Theory]
-    [InlineData(96)]
-    [InlineData(120)]
-    [InlineData(144)]
-    [InlineData(192)]
-    public void Split_frame_paint_matches_one_gradient_at_each_dpi(int dpi) => FoundationTests.Sta(() =>
+    [InlineData(96, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(120, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(144, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(192, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(96, RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(120, RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(144, RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(192, RibbonBuiltInTheme.Office2007Blue)]
+    public void Split_frame_paint_matches_one_gradient_at_each_dpi(int dpi, RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
     {
         int Scale(int value) => RibbonLayoutEngine.Scale(value, dpi);
         using var form = new RibbonForm();
-        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue };
+        using var ribbon = new RibbonControl { BuiltInTheme = theme };
         form.Controls.Add(ribbon);
         form.Ribbon = ribbon;
         SendMessage(form.Handle, 0x86, 1, 0);
-        var band = new Rectangle(0, 0, Scale(320), Scale(36) + Scale(ribbon.Theme.TabHeight));
+        var frame = ribbon.Theme.AeroFrameAppearance!;
+        var band = new Rectangle(0, 0, Scale(320), Scale(36) + (frame.SeparateTabBand ? 0 : Scale(ribbon.Theme.TabHeight)));
         using var whole = new Bitmap(band.Width, band.Height);
         using var parts = new Bitmap(band.Width, band.Height);
         using var wholeGraphics = Graphics.FromImage(whole);
         using var partGraphics = Graphics.FromImage(parts);
-        var frame = ribbon.Theme.AeroFrameAppearance!;
         var context = new RibbonPaintContext(wholeGraphics, band, ribbon.Theme, ribbon.Font, dpi);
         form.PaintAeroFrameBand(context, band, frame);
-        int join = Scale(36);
+        int join = frame.SeparateTabBand ? band.Height / 2 : Scale(36);
         form.PaintAeroFrameBand(context with { Graphics = partGraphics, Bounds = band with { Height = join } }, band, frame);
         form.PaintAeroFrameBand(context with { Graphics = partGraphics, Bounds = Rectangle.FromLTRB(0, join, band.Right, band.Bottom) }, band, frame);
         for (int y = 0; y < band.Height; y++)
@@ -218,13 +222,136 @@ public sealed class AeroFrameTests
     });
 
     [Theory]
-    [InlineData(RibbonWindowBackdrop.Acrylic)]
-    [InlineData(RibbonWindowBackdrop.Mica)]
-    public void Material_replaces_one_active_band_and_leaves_body_opaque(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    [InlineData(false, RibbonDensity.Compact, false)]
+    [InlineData(true, RibbonDensity.Compact, false)]
+    [InlineData(true, RibbonDensity.Compact, true)]
+    [InlineData(true, RibbonDensity.Touch, true)]
+    public void Office_2007_solid_frame_continues_the_title_fill_and_uses_the_backstage_outline(bool colorTitleBar, RibbonDensity density, bool documentContext) => FoundationTests.Sta(() =>
     {
-        using var form = new RibbonForm { Bounds = new(-16000, -16000, 900, 680), Backdrop = backdrop,
+        using var form = new RibbonForm { Bounds = new(-16000, -16000, 900, 640),
+            FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2007Blue,
+            Density = density, AnimationLevel = RibbonAnimationLevel.None, FileMenuMode = RibbonFileMenuMode.Backstage };
+        ribbon.FileMenu.Visible = true;
+        if (documentContext) ribbon.Backstage.DocumentName = "Untitled document";
+        using var page = new Panel();
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        form.Show(); Application.DoEvents();
+        if (SystemInformation.HighContrast) { Assert.Null(form.AeroFrameSettings); return; }
+        // A layered window is ineligible for material, but can still use the Aero palette.
+        form.Opacity = .95;
+        form.Backdrop = RibbonWindowBackdrop.Acrylic;
+        Assert.Equal(RibbonWindowBackdrop.None, form.EffectiveBackdrop);
+        Assert.Equal(RibbonWindowBackdrop.Acrylic, form.Backdrop);
+        form.AeroFrameTint = Color.Purple;
+        form.AeroFrameTintIntensity = 1;
+        var neutral = ribbon.Theme.BackstageAppearance!.Workspace!.BorderColor;
+        Assert.Equal(Color.FromArgb(0x8D, 0xB2, 0xE3), neutral);
+        var accent = Color.SeaGreen;
+        var identity = ribbon.Theme.IdentityAccent!;
+        ribbon.Theme = ribbon.Theme with { Accent = accent };
+        var plainTitleFill = ribbon.Theme.TitleBarBackgroundFill!.Value;
+        var border = neutral;
+        if (colorTitleBar)
+        {
+            ribbon.Theme = ribbon.Theme with { TitleBarBackgroundFill = identity.CreateCaptionFill(accent) };
+            border = identity.AdaptFill(new(neutral), accent, identity.CaptionStrength).Start;
+            Assert.NotEqual(neutral, border);
+        }
+        var titleFill = ribbon.Theme.TitleBarBackgroundFill!.Value;
+        Assert.Equal(colorTitleBar, ribbon.TryGetBackstageHeaderJoin(false, out var joined, out var canvas));
+        var frameFill = colorTitleBar ? joined : titleFill;
+        foreach (int active in new[] { 1, 0 })
+        {
+            SendMessage(form.Handle, 0x86, active, 0);
+            VerifyPaint(frameFill, border, canvas.Height);
+        }
+
+        ribbon.IsBackstageOpen = true;
+        Assert.True(ribbon.IsBackstageOpen);
+        var backstage = ribbon.BackstageSurface!;
+        Assert.Equal(ribbon.WindowCaptionHeight, backstage.Top);
+        if (colorTitleBar)
+        {
+            Assert.Equal(ribbon.WindowCaptionHeight + backstage.HeaderBounds.Height, canvas.Height);
+            using var image = new Bitmap(backstage.Width, backstage.Height);
+            backstage.DrawToBitmap(image, new(Point.Empty, image.Size));
+            int x = image.Width / 2;
+            int last = backstage.HeaderBounds.Height - 1;
+            foreach (int y in new[] { 0, last / 2, last })
+            {
+                var expected = RibbonFillColors.At(joined, (ribbon.WindowCaptionHeight + y) / (double)(canvas.Height - 1));
+                Assert.Equal(expected.ToArgb(), image.GetPixel(x, y).ToArgb());
+            }
+            foreach (int borderX in new[] { 0, x, image.Width - 1 })
+                Assert.Equal(border.ToArgb(), image.GetPixel(borderX, backstage.HeaderBounds.Bottom).ToArgb());
+        }
+        VerifyPaint(frameFill, border, canvas.Height);
+        // Travel only moves the pane horizontally. The separator stays in the
+        // stationary caption above both the settled and travelling HWND.
+        var origin = backstage.Location;
+        backstage.MoveForMotion(new(origin.X - 12, origin.Y));
+        Assert.Equal(ribbon.WindowCaptionHeight, backstage.Top);
+        VerifyPaint(frameFill, border, canvas.Height);
+        backstage.MoveForMotion(origin, clipFrame: false);
+        ribbon.IsBackstageOpen = false;
+        VerifyPaint(frameFill, border, canvas.Height);
+        form.TitleBarColor = Color.DarkSlateBlue;
+        VerifyPaint(new(Color.DarkSlateBlue), identity.AdaptFill(new(neutral), Color.DarkSlateBlue).Start);
+        form.TitleBarColor = Color.Empty;
+        ribbon.Theme = ribbon.Theme with { TitleBarBackgroundFill = plainTitleFill };
+        VerifyPaint(plainTitleFill, neutral);
+
+        void VerifyPaint(RibbonFill fill, Color borderColor, int gradientHeight = 0)
+        {
+            using var image = new Bitmap(form.ClientSize.Width, form.ClientSize.Height);
+            RibbonMotionScene.PrintClient(form, image);
+            using var header = Paint(ribbon);
+            int right = image.Width - 1, bottom = image.Height - 1;
+            int x = header.Width / 2, y = ribbon.WindowCaptionHeight;
+            int bandHeight = gradientHeight > 0 ? gradientHeight : y;
+            Color FrameColorAt(int row) => RibbonFillColors.At(fill, Math.Min(1, row / (double)(bandHeight - 1)));
+            bool joinedBackstage = gradientHeight > 0 && ribbon.IsBackstageOpen;
+            int separatorY = joinedBackstage ? gradientHeight : y - 1;
+            Assert.Equal(fill.Start.ToArgb(), image.GetPixel(0, 0).ToArgb());
+            Assert.Equal(fill.Start.ToArgb(), image.GetPixel(right, 0).ToArgb());
+            Assert.Equal(fill.Start.ToArgb(), header.GetPixel(x, 0).ToArgb());
+            Assert.Equal((joinedBackstage ? FrameColorAt(y - 1) : borderColor).ToArgb(), header.GetPixel(x, y - 1).ToArgb());
+            Assert.Equal(header.GetPixel(x, y - 2).ToArgb(), image.GetPixel(0, y - 2).ToArgb());
+            Assert.Equal(header.GetPixel(x, y / 2).ToArgb(), image.GetPixel(0, y / 2).ToArgb());
+            Assert.Equal(ribbon.Theme.Background.ToArgb(), header.GetPixel(x, y).ToArgb());
+            int sample = y + 5;
+            var sideColor = FrameColorAt(sample).ToArgb();
+            Assert.Equal(sideColor, image.GetPixel(0, sample).ToArgb());
+            Assert.Equal(sideColor, image.GetPixel(right, sample).ToArgb());
+            Assert.Equal(fill.End.ToArgb(), image.GetPixel(0, bottom / 2).ToArgb());
+            Assert.Equal(fill.End.ToArgb(), image.GetPixel(right, bottom / 2).ToArgb());
+            Assert.Equal(fill.End.ToArgb(), image.GetPixel(0, bottom).ToArgb());
+            Assert.Equal(fill.End.ToArgb(), image.GetPixel(right, bottom).ToArgb());
+            Assert.Equal(fill.End.ToArgb(), image.GetPixel(right / 2, bottom).ToArgb());
+            var content = form.AeroContentBounds;
+            Assert.Equal(FrameColorAt(separatorY - 1).ToArgb(), image.GetPixel(content.Left - 1, separatorY - 1).ToArgb());
+            Assert.Equal(FrameColorAt(separatorY - 1).ToArgb(), image.GetPixel(content.Right, separatorY - 1).ToArgb());
+            Assert.Equal(borderColor.ToArgb(), image.GetPixel(content.Left - 1, separatorY).ToArgb());
+            Assert.Equal(borderColor.ToArgb(), image.GetPixel(content.Right, separatorY).ToArgb());
+            Assert.Equal(borderColor.ToArgb(), image.GetPixel(content.Left - 1, content.Bottom).ToArgb());
+            Assert.Equal(borderColor.ToArgb(), image.GetPixel(content.Right, content.Bottom).ToArgb());
+            Assert.Equal(borderColor.ToArgb(), image.GetPixel(right / 2, content.Bottom).ToArgb());
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2007Blue)]
+    public void Material_replaces_one_active_band_and_leaves_body_opaque(RibbonWindowBackdrop backdrop, RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
+    {
+        using var form = new FramePaintForm { Bounds = new(-16000, -16000, 900, 680), Backdrop = backdrop,
             FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero, AeroFrameTintIntensity = .25f };
-        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue };
+        using var ribbon = new RibbonControl { BuiltInTheme = theme };
+        bool separate = theme == RibbonBuiltInTheme.Office2007Blue;
         var tab = new RibbonTab { Text = "Home" };
         tab.Groups.Add(new RibbonGroup { Text = "Commands" });
         ribbon.Tabs.Add(tab);
@@ -241,27 +368,97 @@ public sealed class AeroFrameTests
         using var material = new Bitmap(ribbon.Width, ribbon.Height, PixelFormat.Format32bppPArgb);
         ribbon.Refresh();
         ribbon.CopyBackdropSnapshot(material);
-        int x = material.Width / 2, y = ribbon.WindowCaptionHeight;
-        Assert.InRange(material.GetPixel(x, y - 1).A, 63, 65);
-        Assert.Equal(material.GetPixel(x, y - 1), material.GetPixel(x, y));
+        int x = material.Width / 2, seam = ribbon.WindowCaptionHeight - 1, y = separate ? seam - 1 : seam;
+        Assert.InRange(material.GetPixel(x, y).A, 63, 65);
+        if (separate)
+        {
+            Assert.Equal(Color.White.ToArgb(), material.GetPixel(x, seam).ToArgb());
+            Assert.Equal(ribbon.Theme.Background.ToArgb(), material.GetPixel(x, seam + 1).ToArgb());
+            VerifyMaterialBorder(frameAlpha: 64);
+        }
+        else Assert.Equal(material.GetPixel(x, y), material.GetPixel(x, seam + 1));
         Assert.Equal(255, material.GetPixel(x, material.Height - 2).A);
+        form.AeroFrameTintIntensity = 1;
+        ribbon.Refresh(); ribbon.CopyBackdropSnapshot(material);
+        Assert.Equal(ribbon.Theme.AeroFrameAppearance!.TintColor.ToArgb(), material.GetPixel(x, y).ToArgb());
+        form.TitleBarColor = Color.Teal;
+        ribbon.Refresh(); ribbon.CopyBackdropSnapshot(material);
+        Assert.Equal(Color.Teal.ToArgb(), material.GetPixel(x, y).ToArgb());
         form.AeroFrameTint = Color.Purple;
+        form.AeroFrameTintIntensity = .25f;
         ribbon.Refresh(); ribbon.CopyBackdropSnapshot(material);
         Assert.InRange(material.GetPixel(x, y).A, 63, 65);
         Assert.True(Difference(Color.Purple, material.GetPixel(x, y)) <= 2);
+        TypeDescriptor.GetProperties(form)[nameof(form.AeroFrameTint)]!.ResetValue(form);
+        form.TitleBarColor = Color.Empty;
+        TypeDescriptor.GetProperties(form)[nameof(form.AeroFrameTintIntensity)]!.ResetValue(form);
+        ribbon.Refresh(); ribbon.CopyBackdropSnapshot(material);
+        Assert.InRange(material.GetPixel(x, y).A, 40, 42);
         SendMessage(form.Handle, 0x86, 0, 0);
         ribbon.Refresh(); ribbon.CopyBackdropSnapshot(material);
         var inactive = material.GetPixel(x, y);
         Assert.Equal(255, inactive.A);
+        if (separate)
+            Assert.Equal(ribbon.Theme.AeroFrameAppearance!.InactiveBackground.Start.ToArgb(), inactive.ToArgb());
         Assert.Equal(backdrop, form.EffectiveBackdrop);
+        if (separate)
+        {
+            ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            ribbon.FileMenu.Visible = true;
+            ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
+            using var page = new Panel();
+            ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
+            ribbon.IsBackstageOpen = true;
+            Assert.True(ribbon.IsBackstageOpen);
+            Assert.Equal(seam + 1, ribbon.BackstageSurface!.Top);
+            VerifyMaterialBorder(frameAlpha: 255);
+            ribbon.IsBackstageOpen = false;
+            VerifyMaterialBorder(frameAlpha: 255);
+        }
         form.Backdrop = RibbonWindowBackdrop.None;
         SendMessage(form.Handle, 0x86, 1, 0);
-        using (var solid = Paint(ribbon)) Assert.Equal(inactive, solid.GetPixel(x, y));
+        using (var solid = Paint(ribbon))
+        {
+            if (separate) Assert.Equal(ribbon.Theme.BackstageAppearance!.Workspace!.BorderColor.ToArgb(), solid.GetPixel(x, seam).ToArgb());
+            else Assert.Equal(inactive.ToArgb(), solid.GetPixel(x, y).ToArgb());
+        }
         form.Backdrop = backdrop;
         form.FrameAppearance = RibbonWindowFrameAppearance.Standard;
         Assert.Equal(backdrop, form.Backdrop);
         Assert.Equal(backdrop, form.EffectiveBackdrop);
+
+        void VerifyMaterialBorder(int frameAlpha)
+        {
+            ribbon.Refresh(); ribbon.CopyBackdropSnapshot(material);
+            Assert.Equal(Color.White.ToArgb(), material.GetPixel(x, seam).ToArgb());
+            // WM_PRINT into a GDI+ bitmap flattens the window's alpha. Read
+            // the same background paint into a DIB before that conversion.
+            using var buffer = new RibbonBackdropBuffer();
+            using var destination = Graphics.FromHwnd(form.Handle);
+            buffer.Paint(destination, form.ClientSize, form.ClientSize.Height, Color.Transparent,
+                form.PaintFrameBackground, copyToDestination: false);
+            var frame = buffer.Image;
+            var content = form.AeroContentBounds;
+            int left = content.Left - 1, right = content.Right, bottom = content.Bottom;
+            Assert.True(left >= 0 && right < frame.Width && bottom < frame.Height);
+            foreach (var point in new Point[]
+            {
+                new(left, seam), new(right, seam), new(left, bottom / 2), new(right, bottom / 2),
+                new(left, bottom), new(right, bottom), new(content.Width / 2, bottom)
+            })
+                Assert.Equal(Color.White.ToArgb(), frame.GetPixel(point.X, point.Y).ToArgb());
+            Assert.NotEqual(Color.White.ToArgb(), frame.GetPixel(left, seam - 1).ToArgb());
+            Assert.NotEqual(Color.White.ToArgb(), frame.GetPixel(right, seam - 1).ToArgb());
+            Assert.Equal(frameAlpha, frame.GetPixel(0, seam).A);
+            Assert.Equal(frameAlpha, frame.GetPixel(frame.Width - 1, seam).A);
+            Assert.Equal(frameAlpha, frame.GetPixel(content.Width / 2, frame.Height - 1).A);
+        }
     });
+
+    private sealed class FramePaintForm : RibbonForm
+    {
+        internal void PaintFrameBackground(Graphics graphics) => OnPaintBackground(new(graphics, ClientRectangle));
+    }
 
     private static Bitmap Paint(RibbonControl ribbon)
     {

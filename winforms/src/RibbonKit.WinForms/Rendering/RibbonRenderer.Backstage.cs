@@ -39,7 +39,7 @@ public partial class RibbonRenderer
         int stroke = RibbonBackstageLayout.PageBorderWidth(this, context.Theme, context.DeviceDpi, bounds.Size);
         if (stroke > 0)
         {
-            using var border = new SolidBrush(context.Theme.Border);
+            using var border = new SolidBrush(BackstagePageBorder(context.Theme));
             context.Graphics.FillRectangle(border, bounds.Left, bounds.Top, bounds.Width, stroke);
             context.Graphics.FillRectangle(border, bounds.Left, bounds.Top, stroke, bounds.Height);
         }

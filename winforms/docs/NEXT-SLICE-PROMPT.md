@@ -1,13 +1,56 @@
-# Continue native Office 2007 after G7 verification
+# Current native WinForms slice
+
+The next planned theme phase is Dark/Black. The [theme sequence](THEMES-PLAN.md#direction-and-sequence)
+and [review ledger](THEMES-PLAN.md#current-status-and-review-ledger) record the
+completed Office 2024 Flat slice. Localization and RTL follow dark themes.
+Crystal Light is deferred.
+
+## Retained Office 2007 Blue G8 handoff
 
 Workspace:
 `C:\Users\LENOVO\Claude\Projects\Professional Ribbon Custom Control for WPF`
 
 Updated **2026-11-27**. Last verified checkout was `codex/Ribbonkit-Winform` at
-`137f7bf` (`Office 2007 backstage layout improvenents`). The Backstage frame
-corner correction and document context bar are committed at that revision. Start with
-`git status --short`, verify the live branch/HEAD, and preserve user edits and
-commits. Do not stage, commit, push, publish or change branches unless requested.
+`7597b0c` (`Office 2007 G7 Check and Fixes`). Start with `git status --short`,
+verify the live branch and HEAD, and preserve user edits and commits.
+
+## G8 implementation and review
+
+Read the repository instructions, the [G7 review ledger](THEMES-PLAN.md#current-status-and-review-ledger),
+the [Office 2007 Aero contract](OFFICE2007-BLUE-PLAN.md#future-palette-on-the-shared-aero-frame)
+and the [Office 2010 F8 native frame record](OFFICE2010-BLUE-PLAN.md#f8-required-aero-inspired-frame-experiment).
+Follow the required design-index links into the bounded Office 2007 frame and
+Backstage history. Use the WPF frame tokens as read-only design references.
+
+- Add the Office 2007 Blue preset's own palette through `RibbonTheme.AeroFrameAppearance`
+  and the existing `RibbonAeroFrameAppearanceSettings`. Use `#9BBBE3` for the
+  active material contrast reference, `#BCC8D6` for the inactive reference and
+  `#1A78A5` for tint. Solid Office 2007 uses the native title-bar fill across
+  the caption and restored edges, with the opaque tab band inside the frame.
+  Matching colored caption and Backstage header fills share a gradient that
+  runs down the restored edges even with Backstage closed.
+  Its inner outline uses the Backstage workspace ink, rebased with the title
+  accent when applied. Mica/Acrylic use the same separation and a white outline.
+  Both outlines stay visible around Backstage.
+- Use the shared `RibbonForm` frame and its existing `Office2010Aero` enum value.
+  Keep the restored left, right and bottom thickness adjustable with a 2007
+  default of six logical pixels. Preserve zero restored insets when maximized,
+  native resize and caption actions, Form tint overrides, Reset, and high-contrast
+  and unsupported-platform fallbacks. Keep reflection and grain deferred.
+- Use the existing **Aero frame** and backdrop controls in Showcase and Designer
+  Sample. Verify standard opaque Office 2007 Blue and host frame, File route and
+  Solid/Mica/Acrylic preferences across theme changes. Preserve the accepted Orb,
+  message animation, Backstage and Options startup behavior.
+- Run focused checks for restored edges, all four corners, edge resizing,
+  maximize/restore, activation, DPI, overrides and fallback. Verify both samples
+  and a consumer using only the public package. Refresh Designer Sample in its
+  existing location with normal Debug output. Record native checks and live
+  review separately. Include Backstage under background load in the live review.
+
+Use one agent. Keep edits under `winforms/`, diagnostic tabs retired, and builds
+in normal Debug/Release output folders. Avoid computer-use tools, desktop capture,
+WPF builds and unrelated matrices. Leave the branch, index and remotes to the
+user. Update the Office 2007 plan and ledger with results, then stop for G8 review.
 
 ## Current state and next boundary
 
@@ -49,7 +92,7 @@ and both actual samples. Use the G6 record for final log paths, commands, native
 background checks and limits; keep earlier attempts. This is focused evidence,
 not a full-suite or physical-input result.
 
-**The user confirmed the G7 message-motion fix. Options placement and first reveal await live retest.**
+**G7 live acceptance is recorded in the review ledger.**
 The [Options follow-up](OFFICE2007-BLUE-PLAN.md#options-first-paint-follow-up---2026-11-27)
 places the final dialog during Load, holds the first reveal for gradient bodies,
 and restores the startup wait cursor after painting and before raising `Shown`.
@@ -58,9 +101,7 @@ Release run passes 62 cases, including first placement and paint in Office 2007
 and Office 2024 and early cleanup. The
 [composed G7 record](OFFICE2007-BLUE-PLAN.md#g7-composed-normal-theme-review---2026-11-27)
 retains the prior coverage across both samples and an independent package
-consumer. Record live acceptance in the ledger. G8 follows that acceptance and
-supplies a separate palette on the shared Aero frame. Theme selection must preserve
-the host's frame, File route and material.
+consumer.
 
 The [pre-G7 Backstage record](OFFICE2007-BLUE-PLAN.md#framed-backstage-workspace-before-g7--2026-11-21)
 covers the shared two-pane frame, divider, blue header and equal row/separator
@@ -240,5 +281,5 @@ evidence passes 91 cases. Both samples and the independent consumer pass at
 
 Previous family context remains in the themes ledger and bounded
 [Office 2010 records](OFFICE2010-BLUE-PLAN.md) /
-[Office 2013 records](OFFICE2013-LIGHT-PLAN.md). Preserve their accepted contracts;
-these are not instructions to repeat their passed matrices for G6/G7.
+[Office 2013 records](OFFICE2013-LIGHT-PLAN.md). Preserve their accepted contracts
+and use the focused G8 scope above for new evidence.

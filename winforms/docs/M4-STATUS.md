@@ -1371,7 +1371,7 @@ Each public API and ownership contract is proposed before its implementation.
 | M4F1 | Tab/group merge foundation accepted at the 2026-10-28 reviewed scope |
 | M4F2 | Modal scopes implemented; human review pending |
 | M4G | Compact/Touch density implemented; human review pending |
-| M4H | Deferred by user direction, 2026-10-28: built-in localization and RTL layout/navigation/editor-direction contracts follow the remaining component work, including customization, animation and themes |
+| M4H | Final phase by user direction, 2026-11-28: built-in localization and RTL layout, navigation and editor direction follow Office 2024 Flat and the Dark/Black theme phase so the RTL pass covers all selected themes. See the [theme sequence](THEMES-PLAN.md#direction-and-sequence). |
 | M4I | Joined Office 2024 BelowRibbon QAT implemented as M4I1, human review pending; appearance consolidation continues in M4I2, with additional themes later |
 | M4I2 | [Appearance inventory, palettes, Backstage frame and synchronized surface/caption slide implemented; current evidence and pending visual review](M4I2-APPEARANCE-INVENTORY.md) |
 | M4J | Message-panel foundation implemented, human review pending; connected/square joins, standalone minimized not-BelowRibbon case and shadow protection included |

@@ -97,6 +97,7 @@ partial class DesignerForm
         office2013ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2019ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2024ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2024FlatThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         galleryGroup = new RibbonKit.WinForms.RibbonGroup();
         documentStylesGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         documentStyle1 = new RibbonKit.WinForms.RibbonGalleryTile();
@@ -665,7 +666,7 @@ partial class DesignerForm
         themeGallery.Id = "view.themeGallery";
         themeGallery.InRibbonColumnCount = 4;
         themeGallery.IsInRibbon = true;
-        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2024ThemeTile });
+        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
         themeGallery.KeyTip = "T";
         themeGallery.MaxVisibleRows = 1;
         themeGallery.ScreenTipDescription = "Choose the ribbon theme. Application theme restores the application's settings.";
@@ -719,6 +720,13 @@ partial class DesignerForm
         office2024ThemeTile.ScreenTipDescription = "Light ribbon with underlined tabs and system-default native window corners.";
         office2024ThemeTile.Text = "Office 2024 Light";
         //
+        // office2024FlatThemeTile
+        //
+        office2024FlatThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2024 Flat</title><rect x='1' y='1' width='158' height='62' rx='5' fill='#f3f3f3' stroke='#8a8886'/><path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/><path d='M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M34 28h24' stroke='#2b579a' stroke-width='3'/><rect x='5' y='33' width='150' height='25' rx='4' fill='#ffffff' stroke='#a6a6a6'/><path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/><path d='M51 38v14m49-14v14' stroke='#e6e6e6'/></svg>", false);
+        office2024FlatThemeTile.Id = "view.theme.office2024flat";
+        office2024FlatThemeTile.ScreenTipDescription = "Underlined tabs, stronger outlines and softer body shadows.";
+        office2024FlatThemeTile.Text = "Office 2024 Flat";
+        //
         // accentGroup
         //
         accentGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
@@ -761,7 +769,7 @@ partial class DesignerForm
         aeroFrameToggle.Text = "Aero frame";
         aeroFrameToggle.KeyTip = "F";
         aeroFrameToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        aeroFrameToggle.ScreenTipDescription = "Use the Aero-inspired frame for Office 2010.";
+        aeroFrameToggle.ScreenTipDescription = "Use the selected theme's Aero frame. Choose the Acrylic backdrop separately.";
         aeroFrameToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         aeroFrameToggle.Click += AeroFrameToggle_Click;
         //
@@ -1147,6 +1155,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonGalleryTile office2013ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2019ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2024ThemeTile = null!;
+    private RibbonKit.WinForms.RibbonGalleryTile office2024FlatThemeTile = null!;
     private RibbonKit.WinForms.RibbonGroup galleryGroup = null!;
     private RibbonKit.WinForms.RibbonGalleryItem documentStylesGallery = null!;
     private RibbonKit.WinForms.RibbonGalleryTile documentStyle1 = null!;

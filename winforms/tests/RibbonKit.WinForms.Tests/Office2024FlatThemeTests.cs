@@ -1,0 +1,123 @@
+using RibbonKit.WinForms.Layout;
+using Xunit;
+
+namespace RibbonKit.WinForms.Tests;
+
+public class Office2024FlatThemeTests
+{
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void Command_outlines_distinguish_dropdowns_from_ordinary_hover_and_keep_one_split_seam(int dpi)
+    {
+        var theme = RibbonThemes.Office2024Flat;
+        var surfaceBorder = Color.FromArgb(166, 166, 166);
+        var activeBorder = Color.FromArgb(138, 138, 138);
+        using var painter = new RibbonOffice2024Renderer();
+        using var bitmap = new Bitmap(206, 156);
+        using var graphics = Graphics.FromImage(bitmap);
+        using var button = new RibbonButtonItem();
+        using var dropDown = new RibbonDropDownItem();
+        using var toggle = new RibbonToggleItem { Checked = true };
+        var bounds = new Rectangle(4, 4, 190, 140);
+        var context = new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi, Hot: true);
+        int center = bounds.Left + bounds.Width / 2;
+        int top = bounds.Top + 1;
+
+        painter.DrawItem(context, button, RibbonItemSize.Large, false);
+        Assert.Equal(theme.Hover.Start.ToArgb(), bitmap.GetPixel(center, top).ToArgb());
+        painter.DrawItem(context, dropDown, RibbonItemSize.Large, false);
+        Assert.Equal(surfaceBorder.ToArgb(), bitmap.GetPixel(center, top).ToArgb());
+        painter.DrawItem(context with { Pressed = true }, dropDown, RibbonItemSize.Large, false);
+        Assert.Equal(activeBorder.ToArgb(), bitmap.GetPixel(center, top).ToArgb());
+        painter.DrawItem(context, toggle, RibbonItemSize.Large, false);
+        Assert.Equal(activeBorder.ToArgb(), bitmap.GetPixel(center, top).ToArgb());
+
+        using var split = new RibbonSplitButtonItem { Layout = RibbonSplitButtonLayout.Horizontal };
+        var (primary, arrow) = RibbonSplitLayout.Calculate(bounds, split, RibbonItemSize.Large, false, dpi);
+        int middle = bounds.Top + bounds.Height / 2 - 15;
+        foreach (bool arrowHot in new[] { false, true })
+        {
+            graphics.Clear(Color.Magenta);
+            painter.DrawSplitItem(context with { Bounds = primary, Hot = !arrowHot }, context with { Bounds = arrow, Hot = arrowHot }, split, RibbonItemSize.Large, false);
+            Assert.Equal(surfaceBorder.ToArgb(), bitmap.GetPixel(arrow.Left, middle).ToArgb());
+            Assert.NotEqual(surfaceBorder.ToArgb(), bitmap.GetPixel(arrow.Left - 1, middle).ToArgb());
+            Assert.NotEqual(surfaceBorder.ToArgb(), bitmap.GetPixel(arrow.Left + 1, middle).ToArgb());
+        }
+    }
+
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void Shared_surfaces_distinguish_popup_body_and_backstage_ink_without_changing_panel_geometry(int dpi)
+    {
+        var theme = RibbonThemes.Office2024Flat;
+        var standard = RibbonThemes.Office2024Light;
+        using var painter = new RibbonOffice2024Renderer();
+        using var bitmap = new Bitmap(206, 156);
+        using var graphics = Graphics.FromImage(bitmap);
+        using var page = new RibbonBackstagePageItem();
+        var bounds = new Rectangle(4, 4, 190, 140);
+        var context = new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi);
+        int center = bounds.Left + bounds.Width / 2;
+
+        Assert.Equal(painter.GetBodyCornerRadius(standard, dpi), painter.GetBodyCornerRadius(theme, dpi));
+        Assert.Equal(painter.GetPopupCornerRadius(standard, dpi), painter.GetPopupCornerRadius(theme, dpi));
+        Assert.Equal(painter.GetPopupBorderWidth(standard, dpi), painter.GetPopupBorderWidth(theme, dpi));
+        Assert.True(theme.BodyShadowColor.A < standard.BodyShadowColor.A);
+        Assert.False(theme.PopupShadowEnabled);
+        painter.DrawBody(context);
+        Assert.Equal(Color.FromArgb(166, 166, 166).ToArgb(), bitmap.GetPixel(center, bounds.Top).ToArgb());
+        foreach (bool screenTip in new[] { false, true })
+        {
+            painter.DrawPopupFrame(context with { IsScreenTip = screenTip });
+            Assert.Equal(Color.FromArgb(117, 117, 117).ToArgb(), bitmap.GetPixel(center, bounds.Top).ToArgb());
+        }
+        painter.DrawBackstageBackground(context, 70);
+        var pageBorder = Color.FromArgb(166, 166, 166).ToArgb();
+        Assert.Equal(pageBorder, bitmap.GetPixel(bounds.Left + 70, 40).ToArgb());
+        Assert.Equal(pageBorder, bitmap.GetPixel(center, bounds.Top).ToArgb());
+        painter.DrawBackstageEntry(context with { Hot = true }, page, selected: false);
+        Assert.Equal(theme.Hover.Start.ToArgb(), bitmap.GetPixel(center, bounds.Top + 1).ToArgb());
+        painter.DrawBackstageEntry(context, page, selected: true);
+        Assert.Equal(Color.FromArgb(138, 138, 138).ToArgb(), bitmap.GetPixel(center, bounds.Top + 1).ToArgb());
+    }
+
+    [Theory]
+    [InlineData(RibbonLayoutMode.Classic)]
+    [InlineData(RibbonLayoutMode.Simplified)]
+    public void Switching_to_flat_preserves_the_header_body_gap_and_joined_quick_access_bounds(RibbonLayoutMode mode) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { Bounds = new(-16000, -16000, 1100, 650), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+        using var ribbon = new RibbonControl { LayoutMode = mode, AnimationLevel = RibbonAnimationLevel.None, QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon };
+        using var command = new RibbonButtonItem { Text = "Open", SimplifiedPlacement = RibbonSimplifiedPlacement.Inline };
+        using var group = new RibbonGroup { Text = "Editing" };
+        using var tab = new RibbonTab { Text = "Home" };
+        group.Items.Add(command);
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+        ribbon.QuickAccessItems.Add(new RibbonQuickAccessReference { Source = command });
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+
+        var standard = ribbon.Snapshot;
+        int standardHeight = ribbon.Height;
+        Assert.False(standard.BodyBounds.IsEmpty);
+        Assert.False(standard.QuickAccessBounds.IsEmpty);
+        ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2024Flat;
+        var flat = ribbon.Snapshot;
+        Assert.Equal(standard.TabViewport, flat.TabViewport);
+        Assert.Equal(standard.BodyBounds, flat.BodyBounds);
+        Assert.Equal(standard.QuickAccessBounds, flat.QuickAccessBounds);
+        Assert.Equal(standardHeight, ribbon.Height);
+
+        foreach (int dpi in new[] { 96, 120, 144, 192 })
+            Assert.Equal(RibbonThemes.Office2024Light.BodyMargin, new RibbonFrameMetrics(ribbon.Theme).LayoutMargin(ribbon.Painter, dpi));
+    });
+}

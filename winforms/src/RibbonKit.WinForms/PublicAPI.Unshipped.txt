@@ -1580,6 +1580,10 @@ RibbonKit.WinForms.RibbonBackstageAppearanceSettings.MarkerColor.get -> System.D
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.MarkerColor.init -> void
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.NavigationBorderColor.get -> System.Drawing.Color
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.NavigationBorderColor.init -> void
+RibbonKit.WinForms.RibbonBackstageAppearanceSettings.NavigationSelectedBorderColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonBackstageAppearanceSettings.NavigationSelectedBorderColor.init -> void
+RibbonKit.WinForms.RibbonBackstageAppearanceSettings.PageBorderColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonBackstageAppearanceSettings.PageBorderColor.init -> void
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackOutlineWidth.get -> double?
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackOutlineWidth.init -> void
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackGlyphScale.get -> double?
@@ -2189,6 +2193,8 @@ override RibbonKit.WinForms.RibbonStateChromeSettings.GetHashCode() -> int
 override RibbonKit.WinForms.RibbonStateChromeSettings.ToString() -> string!
 RibbonKit.WinForms.RibbonCommandAppearanceSettings.StateChrome.get -> RibbonKit.WinForms.RibbonStateChromeSettings?
 RibbonKit.WinForms.RibbonCommandAppearanceSettings.StateChrome.init -> void
+RibbonKit.WinForms.RibbonCommandAppearanceSettings.DropDownHoverBorderColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonCommandAppearanceSettings.DropDownHoverBorderColor.init -> void
 RibbonKit.WinForms.RibbonEditorAppearanceSettings.StateChrome.get -> RibbonKit.WinForms.RibbonStateChromeSettings?
 RibbonKit.WinForms.RibbonEditorAppearanceSettings.StateChrome.init -> void
 RibbonKit.WinForms.RibbonFileButtonAppearanceSettings.StateChrome.get -> RibbonKit.WinForms.RibbonStateChromeSettings?
@@ -2302,6 +2308,8 @@ static RibbonKit.WinForms.RibbonIdentityAccentSettings.operator !=(RibbonKit.Win
 static RibbonKit.WinForms.RibbonIdentityAccentSettings.operator ==(RibbonKit.WinForms.RibbonIdentityAccentSettings? left, RibbonKit.WinForms.RibbonIdentityAccentSettings? right) -> bool
 static RibbonKit.WinForms.RibbonThemes.Office2010Blue.get -> RibbonKit.WinForms.RibbonTheme!
 static RibbonKit.WinForms.RibbonThemes.Office2007Blue.get -> RibbonKit.WinForms.RibbonTheme!
+RibbonKit.WinForms.RibbonBuiltInTheme.Office2024Flat = 5 -> RibbonKit.WinForms.RibbonBuiltInTheme
+static RibbonKit.WinForms.RibbonThemes.Office2024Flat.get -> RibbonKit.WinForms.RibbonTheme!
 override RibbonKit.WinForms.RibbonControl.OnLocationChanged(System.EventArgs! e) -> void
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackButtonVisible.get -> bool?
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackButtonVisible.init -> void

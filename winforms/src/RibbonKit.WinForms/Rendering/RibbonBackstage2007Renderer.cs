@@ -23,7 +23,7 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
         owner.PaintFill(context, theme.BackstageNavigationFill);
         owner.PaintWorkspaceHeaderBackground(context with { Bounds = geometry.Header, BackgroundBounds = geometry.Header });
         if (geometry.Frame.Width <= 0 || geometry.Frame.Height <= 0) return;
-        var border = settings is { BorderColor.IsEmpty: false } ? settings.BorderColor : theme.Border;
+        var border = WorkspaceBorderColor(theme);
         var saved = context.Graphics.Save();
         try
         {
@@ -46,6 +46,9 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
         // perimeter needs its partial outer pixels to round into the gutter.
         owner.PaintWorkspaceRim(context, geometry, border, settings?.InnerBorderColor ?? Color.Empty);
     }
+    internal static Color WorkspaceBorderColor(RibbonTheme theme) =>
+        theme.BackstageAppearance?.Workspace is { BorderColor.IsEmpty: false } workspace ? workspace.BorderColor : theme.Border;
+
     internal static RibbonFill HeaderFill(RibbonTheme theme) => theme.BackstageAppearance?.Workspace?.HeaderBackground
         ?? theme.FileButtonAppearance?.Background ?? theme.IdentityAccent?.AdaptFill(theme.IdentityAccent.FileBackground, theme.Accent, theme.IdentityAccent.FileStrength) ?? new(theme.Accent);
 }

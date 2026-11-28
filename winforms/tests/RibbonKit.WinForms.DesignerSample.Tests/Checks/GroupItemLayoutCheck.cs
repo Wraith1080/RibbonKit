@@ -81,8 +81,16 @@ internal static class GroupItemLayoutCheck
             var groupBounds = painter.Groups[autoTwo]; var bounds = autoTwo.Items.Select(B).ToArray();
             Check(bounds[0].Left == bounds[1].Left && bounds[0].Bottom < bounds[1].Top, "Automatic two-item stack preserved");
             Check(bounds[0].Top > groupBounds.Top + 10 * ribbon.DeviceDpi / 96, "Partial automatic stack centers vertically");
+            foreach (var group in new[] { autoTwo, autoThree })
+            foreach (var item in group.Items)
+            {
+                var frame = painter.Groups[group];
+                var button = B(item);
+                Check(button.Left == frame.Left + S(6) && button.Right == frame.Right - S(6) - 1,
+                    $"Medium button fills its caption-wide group: {density}, {group.Text}, {item.Text}, {frame}, {button}");
+            }
         }
-        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: package-only public APIs at {ribbon.DeviceDpi} DPI; automatic two/three-item stacks, explicit two/three rows, vertical separator, Large vertical split, centered Small Touch icons, proportional matching TextBox/ComboBox widths with unchanged InputWidth, native editor handle/value retention, Compact/Touch captures. Actual VS save/reopen and mixed-monitor review remain separate.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: package-only public APIs at {ribbon.DeviceDpi} DPI; caption-width Medium buttons in automatic two/three-item stacks, explicit two/three rows, vertical separator, Large vertical split, centered Small Touch icons, proportional matching TextBox/ComboBox widths with unchanged InputWidth, native editor handle/value retention, Compact/Touch captures. Actual VS save/reopen and mixed-monitor review remain separate.");
     }
     private static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
     private static IEnumerable<Control> Descendants(Control owner) => owner.Controls.Cast<Control>().SelectMany(child => new[] { child }.Concat(Descendants(child)));
