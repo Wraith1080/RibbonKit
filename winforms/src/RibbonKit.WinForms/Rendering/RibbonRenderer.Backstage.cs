@@ -119,33 +119,65 @@ public partial class RibbonRenderer
                 finally { context.Graphics.Restore(saved); }
             }
             var metrics = presentation.ResolveMetrics(context.Theme, context.Density);
-            int iconInset = Math.Min(S(metrics.IconInset), context.Bounds.Width);
-            int iconSize = Math.Min(S(metrics.IconSize), Math.Min(Math.Max(0, context.Bounds.Width - iconInset), context.Bounds.Height));
-            var icon = new Rectangle(context.Bounds.Left + iconInset, context.Bounds.Top + (context.Bounds.Height - iconSize) / 2, iconSize, iconSize);
-            if (context.Theme.BackstageMonochromeIcons) DrawBackstageSilhouette(context, item, icon, color, enabled);
-            else if (item.Icon is { } vector) vector.Draw(context.Graphics, icon, new(context.DeviceDpi, color, enabled));
-            else if (item.Image is { } image) context.Graphics.DrawImage(image, icon);
-            int textOffset = metrics.TextOffset;
-            int right = Math.Max(context.Bounds.Left, context.Bounds.Right - S(metrics.TrailingPadding));
-            var text = Rectangle.FromLTRB(Math.Min(right, context.Bounds.Left + S(textOffset)), context.Bounds.Top, right, context.Bounds.Bottom);
+            bool tileMode = item.Parent is RibbonBackstage { NavigationItemLayout: RibbonBackstageNavigationItemLayout.IconAboveText };
+            bool stacked = tileMode && !context.BackstageCompactNavigation && RibbonBackstageLayout.HasTileArtwork(item);
+            bool centerLabel = stacked || item is RibbonBackstageOverflow && !context.BackstageCompactNavigation;
+            Rectangle icon, text;
+            if (stacked)
+            {
+                var bounds = context.Bounds;
+                int padding = Math.Min(S(metrics.TrailingPadding), bounds.Width / 2);
+                int textHeight = item.Text.Length == 0 ? 0 : Math.Min(context.Font.Height, bounds.Height);
+                int space = bounds.Height - textHeight;
+                int gap = textHeight == 0 ? 0 : Math.Min(S(metrics.IconTextGap), space / 3);
+                int preferredIconSize = context.Theme.BackstageNavigationIconSize is int authoredSize
+                    ? S(authoredSize)
+                    : Math.Clamp(bounds.Width * 3 / 10, S(32), S(80));
+                int iconSize = Math.Min(preferredIconSize, Math.Min(bounds.Width - 2 * padding, space - gap));
+                int top = bounds.Top + (space - iconSize - gap) / 2;
+                icon = new(bounds.Left + (bounds.Width - iconSize) / 2, top, iconSize, iconSize);
+                text = new(bounds.Left + padding, icon.Bottom + gap, bounds.Width - 2 * padding, textHeight);
+            }
+            else if (centerLabel)
+            {
+                icon = Rectangle.Empty;
+                int padding = Math.Min(S(metrics.TrailingPadding), context.Bounds.Width / 2);
+                text = Rectangle.Inflate(context.Bounds, -padding, 0);
+            }
+            else
+            {
+                int iconInset = Math.Min(S(metrics.IconInset), context.Bounds.Width);
+                int iconSize = Math.Min(S(metrics.IconSize), Math.Min(Math.Max(0, context.Bounds.Width - iconInset), context.Bounds.Height));
+                icon = new(context.Bounds.Left + iconInset, context.Bounds.Top + (context.Bounds.Height - iconSize) / 2, iconSize, iconSize);
+                int right = Math.Max(context.Bounds.Left, context.Bounds.Right - S(metrics.TrailingPadding));
+                text = Rectangle.FromLTRB(Math.Min(right, context.Bounds.Left + S(metrics.TextOffset)), context.Bounds.Top, right, context.Bounds.Bottom);
+            }
+            var image = item.Image ?? (tileMode ? item.LargeImage : null);
+            if (context.Theme.BackstageMonochromeIcons) DrawBackstageSilhouette(context, item.Icon, image, icon, color, enabled);
+            else if (!stacked || icon.Width > 0)
+            {
+                if (item.Icon is { } vector) vector.Draw(context.Graphics, icon, new(context.DeviceDpi, color, enabled));
+                else if (image is not null) context.Graphics.DrawImage(image, icon);
+            }
             DrawText(context with { Bounds = text }, item.Text, color,
-                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding |
+                (centerLabel ? TextFormatFlags.HorizontalCenter : TextFormatFlags.Left));
         }
         if (context.Focused && item is not null) DrawFocus(context.Theme.BackstageNavigationForeground.IsEmpty ? context
             : context with { Theme = context.Theme with { Accent = context.Theme.BackstageNavigationInk } });
         PaintBackstageDividerShadow(context);
     }
 
-    private static void DrawBackstageSilhouette(RibbonPaintContext context, RibbonItem item, Rectangle bounds, Color color, bool enabled)
+    private static void DrawBackstageSilhouette(RibbonPaintContext context, IRibbonIcon? vector, Image? image, Rectangle bounds, Color color, bool enabled)
     {
-        if (bounds.Width <= 0 || bounds.Height <= 0 || item.Icon is null && item.Image is null) return;
+        if (bounds.Width <= 0 || bounds.Height <= 0 || vector is null && image is null) return;
         // Render vectors at this monitor's exact device size before applying the
         // same alpha mask as WPF. Borrowed rich icons/images remain unchanged.
         using var source = new Bitmap(bounds.Width, bounds.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         using (var graphics = Graphics.FromImage(source))
         {
-            if (item.Icon is { } vector) vector.Draw(graphics, new(Point.Empty, bounds.Size), new(context.DeviceDpi, color, enabled));
-            else graphics.DrawImage(item.Image!, new Rectangle(Point.Empty, bounds.Size));
+            if (vector is not null) vector.Draw(graphics, new(Point.Empty, bounds.Size), new(context.DeviceDpi, color, enabled));
+            else graphics.DrawImage(image!, new Rectangle(Point.Empty, bounds.Size));
         }
         using var attributes = new System.Drawing.Imaging.ImageAttributes();
         attributes.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix(new float[][]

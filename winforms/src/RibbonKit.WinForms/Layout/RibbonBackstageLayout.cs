@@ -10,21 +10,68 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
     internal int SeparatorHeight { get; init; }
     internal int NavigationContentHeight { get; init; }
     internal int PagePadding { get; init; }
-    internal int EntryHeight(RibbonItem item) => item is RibbonMenuSeparatorItem ? SeparatorHeight : RowHeight;
+    internal int? TileModeEntryWidth { get; init; }
+    internal bool HasNavigationOverflow { get; init; }
+    internal bool HasSectionDivider { get; init; }
+    internal static bool HasTileArtwork(RibbonItem item) => item is not RibbonMenuSeparatorItem
+        && (item.Icon is not null || item.Image is not null || item.LargeImage is not null);
+    internal int EntryHeight(RibbonItem item) => item is RibbonMenuSeparatorItem ? SeparatorHeight
+        : TileModeEntryWidth is { } width && HasTileArtwork(item) ? Math.Max(1, width) : RowHeight;
     internal IReadOnlyList<RibbonBackstageEntrySlot> Arrange(RibbonBackstage backstage, int scrollOffset = 0, RibbonItem? reveal = null)
+        => ArrangeNavigation(backstage, scrollOffset, reveal).Entries;
+
+    internal RibbonBackstageNavigationArrangement ArrangeNavigation(RibbonBackstage backstage, int scrollOffset = 0, RibbonItem? reveal = null)
     {
-        var rows = new List<RibbonBackstageEntrySlot>(); int y = Navigation.Top - Math.Max(0, scrollOffset), bottom = Footer.Top;
+        var rows = new List<RibbonBackstageEntrySlot>(); int y = Navigation.Top - (HasNavigationOverflow ? 0 : Math.Max(0, scrollOffset)), bottom = Footer.Top;
         void Add(IEnumerable<RibbonItem> items, bool footer)
         {
             foreach (var item in items.Where(item => !item.IsDisposed && (item.Visible || ReferenceEquals(item, reveal))))
             {
                 bool pinned = footer && !FooterInline; var clip = pinned ? Footer : Navigation;
                 int height = EntryHeight(item), top = pinned ? bottom : y;
-                rows.Add(new(item, new(clip.Left + Inset, top, Math.Max(0, clip.Width - 2 * Inset), height), clip, footer));
+                int width = TileModeEntryWidth ?? Math.Max(0, clip.Width - 2 * Inset);
+                rows.Add(new(item, new(clip.Left + Inset, top, width, height), clip, footer));
                 if (pinned) bottom += height; else y += height;
             }
         }
-        Add(backstage.Items, false); Add(backstage.FooterItems, true); return rows;
+        Add(backstage.Items, false);
+        if (HasSectionDivider) Add([backstage.SectionDivider], true);
+        Add(backstage.FooterItems, true);
+        if (!HasNavigationOverflow) return new(rows, [], Rectangle.Empty);
+        if (rows.FindLast(row => row.Item is not RibbonMenuSeparatorItem) is not { } last || last.Bounds.Bottom <= Navigation.Bottom)
+        {
+            rows.RemoveAll(row => row.Bounds.Bottom > Navigation.Bottom);
+            return new(rows, [], Rectangle.Empty);
+        }
+
+        int moreHeight = Math.Min(RowHeight, Navigation.Height);
+        int limit = Navigation.Bottom - moreHeight;
+        int visible = rows.TakeWhile(row => row.Bounds.Bottom <= limit).Count();
+        var promoted = rows.Skip(visible).FirstOrDefault(row =>
+            ReferenceEquals(row.Item, backstage.SelectedPage) && row.Bounds.Height <= limit - Navigation.Top);
+        if (promoted is not null)
+            visible = rows.Take(visible).TakeWhile(row => row.Bounds.Bottom <= limit - promoted.Bounds.Height).Count();
+        while (visible > 0 && rows[visible - 1].Item is RibbonMenuSeparatorItem) visible--;
+        var overflow = new List<RibbonItem>();
+        RibbonMenuSeparatorItem? separator = null;
+        foreach (var row in rows.Skip(visible))
+        {
+            if (ReferenceEquals(row, promoted)) continue;
+            if (row.Item is RibbonMenuSeparatorItem rule) { separator ??= rule; continue; }
+            if (overflow.Count > 0 && separator is not null) overflow.Add(separator);
+            overflow.Add(row.Item);
+            separator = null;
+        }
+        int moreTop = visible > 0 ? rows[visible - 1].Bounds.Bottom : Navigation.Top;
+        int left = Navigation.Left + Inset, width = Math.Max(0, Navigation.Width - 2 * Inset);
+        rows.RemoveRange(visible, rows.Count - visible);
+        if (promoted is not null)
+        {
+            rows.Add(promoted with { Bounds = new(left, moreTop, width, promoted.Bounds.Height) });
+            moreTop += promoted.Bounds.Height;
+        }
+        var more = new Rectangle(left, moreTop, width, moreHeight);
+        return new(rows, overflow, overflow.Count > 0 ? more : Rectangle.Empty);
     }
     internal Rectangle PageContentBounds(int border = 0)
     {
@@ -42,9 +89,11 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
     internal static int PageCornerRadius(RibbonRenderer renderer, RibbonTheme theme, int dpi, Size size) =>
         Math.Clamp(renderer.GetBackstagePageCornerRadius(theme, dpi), 0, Math.Max(0,
             Math.Min(RibbonLayoutEngine.Scale(32, dpi), Math.Min(size.Width, size.Height) / 2)));
-    internal static RibbonBackstageLayout Build(Size size, Font font, int dpi, RibbonBackstage? backstage = null, RibbonItem? reveal = null, int captionHeight = 0, int minimumWorkspaceHeaderHeight = 0)
-        => RibbonBackstageLayoutMeasurement.Build(size, font, dpi, backstage, reveal, captionHeight, minimumWorkspaceHeaderHeight);
+    internal static RibbonBackstageLayout Build(Size size, Font font, int dpi, RibbonBackstage? backstage = null, RibbonItem? reveal = null, int captionHeight = 0, int minimumWorkspaceHeaderHeight = 0, bool allowNavigationOverflow = true)
+        => RibbonBackstageLayoutMeasurement.Build(size, font, dpi, backstage, reveal, captionHeight, minimumWorkspaceHeaderHeight, allowNavigationOverflow);
 }
+
+internal sealed record RibbonBackstageNavigationArrangement(IReadOnlyList<RibbonBackstageEntrySlot> Entries, IReadOnlyList<RibbonItem> Overflow, Rectangle MoreBounds);
 
 internal sealed record RibbonBackstageEntrySlot(RibbonItem Item, Rectangle Bounds, Rectangle Clip, bool Footer)
 {

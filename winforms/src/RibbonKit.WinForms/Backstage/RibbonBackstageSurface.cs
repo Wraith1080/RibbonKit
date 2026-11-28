@@ -1,4 +1,5 @@
 using RibbonKit.WinForms.Layout;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms;
@@ -13,6 +14,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private readonly Panel _pages;
     private readonly Panel _pageContent = new() { TabIndex = 0 };
     private readonly EntryButton _back;
+    private readonly RibbonBackstageOverflow _overflow = new();
+    private readonly EntryButton _more;
+    private SeparatorControl? _sectionDivider;
+    private bool _compactNavigation;
     private readonly Dictionary<RibbonItem, Control> _entries = [];
     private bool _arranging;
     private readonly Dictionary<RibbonBackstagePageItem, PageSlot> _slots = [];
@@ -273,7 +278,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _ribbon = ribbon;
         _pages = new PagePanel(this) { TabIndex = 3 };
         _pages.Controls.Add(_pageContent);
-        _navigation = new NavigationPanel(this) { AutoScroll = true, TabIndex = 1 };
+        _navigation = new NavigationPanel(this) { TabIndex = 1 };
         _footer = new NavigationPanel(this) { TabIndex = 2, Visible = false };
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
         AutoScaleMode = AutoScaleMode.None;
@@ -281,8 +286,11 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         TabStop = false;
         AccessibleName = "Backstage";
         _back = new(this, null) { Text = "Back", AccessibleName = "Back", TabIndex = 0 };
+        _more = new(this, _overflow) { Text = _overflow.Text, AccessibleName = _overflow.Text, TabIndex = int.MaxValue, Visible = false };
+        _navigation.Controls.Add(_more);
         Controls.AddRange([_back, _navigation, _footer, _pages]);
         _back.Click += (_, _) => _ribbon.IsBackstageOpen = false;
+        _more.Click += (_, _) => _ribbon.Popups.Toggle(_overflow, _more, _more.ClientRectangle);
     }
     internal void Synchronize()
     {
@@ -290,6 +298,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _syncing = true;
         try
         {
+            _ribbon.Popups.Close(_overflow, true);
             bool hadFocus = ContainsFocus, hadPageFocus = _pages.ContainsFocus;
             bool interrupted = IsPageAnimating || _ribbon.BackstageOpeningMotion?.IsRunning == true;
             bool changedPage = !ReferenceEquals(_shownPage, _ribbon.Backstage.SelectedPage);
@@ -392,8 +401,11 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     {
         _tips = tips;
         _prefix = "";
-        if (_ribbon.Backstage.SelectedPage is { } selected && _entries.TryGetValue(selected, out var entry) && entry.CanFocus) entry.Focus();
+        var selected = _ribbon.Backstage.SelectedPage;
+        if (selected is not null && _entries.TryGetValue(selected, out var entry) && entry.CanFocus) entry.Focus();
+        else if (selected is not null && _overflow.Entries.Contains(selected) && _more.CanFocus) _more.Focus();
         else if (_entries.Values.FirstOrDefault(b => b.CanFocus) is { } first) first.Focus();
+        else if (_more.CanFocus) _more.Focus();
         else if (_back.CanFocus) _back.Focus();
         else _pages.SelectNextControl(null, true, true, true, true);
         AssignTips();
@@ -417,10 +429,17 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         if (HasFileKeyTip) candidates = new[] { (_ribbon.FileMenu.Text, _ribbon.FileMenu.KeyTip) }.Concat(candidates);
         return KeyTipResolver.Resolve(candidates);
     }
-    private IEnumerable<EntryButton> NavigationButtons() => new[] { _back }.Concat(_ribbon.Backstage.NavigationItems.Where(i => _entries.ContainsKey(i)).Select(i => _entries[i]).OfType<EntryButton>()).Where(b => b.Visible && b.Enabled);
+    private IEnumerable<EntryButton> NavigationButtons() => new[] { _back }
+        .Concat(_ribbon.Backstage.NavigationItems.Where(i => _entries.ContainsKey(i)).Select(i => _entries[i]).OfType<EntryButton>())
+        .Append(_more).Where(b => b.Visible && b.Enabled);
     internal bool ProcessSurfaceKey(Keys keys)
     {
         if (!_ribbon.IsBackstageOpen) return false;
+        if (_ribbon.Popups.Top is { } popup && ReferenceEquals(popup.OwnerElement, _overflow))
+        {
+            if (keys == Keys.Escape) { _ribbon.Popups.Close(_overflow, true); return true; }
+            if (popup.ProcessPopupKey(keys)) return true;
+        }
         if (keys == Keys.F10 && _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007) { ToggleKeyTips(); return true; }
         if (keys == (Keys.Control | Keys.F1)) return true;
         if (keys == Keys.Escape)
@@ -496,7 +515,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     protected override void OnLayout(LayoutEventArgs levent)
     {
         base.OnLayout(levent);
-        if (_back is null || _arranging) return;
+        if (_more is null || _arranging) return;
         _arranging = true;
         try
         {
@@ -505,8 +524,6 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             _headerBounds = layout.Header; _navigationCanvas = layout.NavigationCanvas;
             _back.Bounds = layout.Back;
             _back.Visible = !layout.Back.IsEmpty;
-            _navigation.Bounds = layout.Navigation;
-            _footer.Bounds = layout.Footer;
             _pageFrameBounds = layout.Page;
             int border = RibbonBackstageLayout.PageBorderWidth(_ribbon.Painter, _ribbon.Theme, DeviceDpi, layout.Page.Size);
             int radius = RibbonBackstageLayout.PageCornerRadius(_ribbon.Painter, _ribbon.Theme, DeviceDpi, layout.Page.Size);
@@ -514,25 +531,57 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             _pageContent.Bounds = new(0, Math.Min(CaptionHeight, _pages.Height), _pages.Width, Math.Max(0, _pages.Height - CaptionHeight));
             int padding = layout.PagePadding;
             UpdatePageRegion(Math.Max(0, radius - border - padding));
-            _navigation.SuspendLayout(); _footer.SuspendLayout();
-            try
-            {
-                _navigation.AutoScrollMinSize = new(0, layout.NavigationContentHeight);
-                foreach (var slot in layout.Arrange(_ribbon.Backstage, -_navigation.AutoScrollPosition.Y))
-                {
-                    if (!_entries.TryGetValue(slot.Item, out var entry)) continue;
-                    var parent = slot.Footer && !layout.FooterInline ? _footer : _navigation;
-                    if (!ReferenceEquals(entry.Parent, parent)) parent.Controls.Add(entry);
-                    var bounds = slot.Bounds; bounds.Offset(-parent.Left, -parent.Top);
-                    bounds.Width = Math.Max(1, parent.ClientSize.Width - 2 * layout.Inset); entry.Bounds = bounds;
-                }
-                _footer.Visible = layout.Footer.Height > 0;
-            }
-            finally { _navigation.ResumeLayout(false); _footer.ResumeLayout(false); }
+            ArrangeNavigation(layout);
             foreach (var slot in _slots.Values)
                 if (!IsPageAnimating || !ReferenceEquals(_pageMotion!.Target, slot)) slot.Bounds = new(Point.Empty, _pageContent.ClientSize);
         }
         finally { _arranging = false; }
+    }
+    private void ArrangeNavigation(RibbonBackstageLayout layout)
+    {
+        bool hadNavigationFocus = _navigation.ContainsFocus || _footer.ContainsFocus || _ribbon.Popups.IsExpanded(_overflow);
+        bool tilesChanged = _compactNavigation != (layout.TileModeEntryWidth is null);
+        _compactNavigation = layout.TileModeEntryWidth is null;
+        bool navigationMoved = _navigation.Bounds != layout.Navigation;
+        _navigation.Bounds = layout.Navigation;
+        _footer.Bounds = layout.Footer;
+        _navigation.SuspendLayout(); _footer.SuspendLayout();
+        try
+        {
+            var arrangement = layout.ArrangeNavigation(_ribbon.Backstage);
+            var moreBounds = arrangement.MoreBounds;
+            if (!moreBounds.IsEmpty) moreBounds.Offset(-_navigation.Left, -_navigation.Top);
+            if (navigationMoved || _more.Bounds != moreBounds || !_overflow.Entries.SequenceEqual(arrangement.Overflow))
+                _ribbon.Popups.Close(_overflow, false);
+            _overflow.Entries = arrangement.Overflow;
+
+            var shown = arrangement.Entries.Select(slot => slot.Item).ToHashSet();
+            foreach (var pair in _entries)
+                if (!shown.Contains(pair.Key)) pair.Value.Visible = false;
+            var backstage = _ribbon.Backstage;
+            if (_sectionDivider is not null) _sectionDivider.Visible = shown.Contains(backstage.SectionDivider);
+            foreach (var slot in arrangement.Entries)
+            {
+                if (!_entries.TryGetValue(slot.Item, out var entry))
+                {
+                    if (!backstage.IsSectionDivider(slot.Item)) continue;
+                    entry = _sectionDivider ??= new SeparatorControl(this, backstage.SectionDivider);
+                }
+                var parent = slot.Footer && !layout.FooterInline ? _footer : _navigation;
+                if (!ReferenceEquals(entry.Parent, parent)) parent.Controls.Add(entry);
+                var bounds = slot.Bounds; bounds.Offset(-parent.Left, -parent.Top);
+                entry.Bounds = bounds;
+                entry.Visible = true;
+                if (tilesChanged) entry.Invalidate();
+            }
+            _footer.Visible = layout.Footer.Height > 0;
+            _more.Bounds = moreBounds;
+            _more.Visible = moreBounds.Width > 0 && moreBounds.Height > 0;
+        }
+        finally { _navigation.ResumeLayout(false); _footer.ResumeLayout(false); }
+        if (hadNavigationFocus && !_navigation.ContainsFocus && !_footer.ContainsFocus && !_ribbon.Popups.IsExpanded(_overflow) && Visible)
+            FocusInitial(_tips);
+        else if (_tips) AssignTips();
     }
     private int MinimumWorkspaceHeaderHeight()
     {
@@ -584,7 +633,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (!Visible) { SettlePageMotion(); ReleaseMotionOpacity(); }
+        if (!Visible) { _ribbon.Popups.Close(_overflow, false); SettlePageMotion(); ReleaseMotionOpacity(); }
         else if (MaterialPaint && _motionOpacity is null) PrepareBackdrop();
     }
     protected override void OnHandleDestroyed(EventArgs e) { SettlePageMotion(); ReleaseMotionOpacity(); base.OnHandleDestroyed(e); }
@@ -657,6 +706,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         if (disposing && !_disposing)
         {
             _disposing = true;
+            _ribbon.Popups.Close(_overflow, false);
+            _overflow.Dispose();
             SettlePageMotion();
             ReleaseMotionOpacity();
             _paintBuffer?.Dispose(); _paintBuffer = null; _topFrameBuffer?.Dispose(); _topFrameBuffer = null;
@@ -834,7 +885,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         private void PaintEntry(Graphics graphics, Rectangle bounds)
         {
             var ribbon = _surface._ribbon;
-            var context = new RibbonPaintContext(graphics, bounds, _surface.PaintTheme, Font, DeviceDpi, _hot, _pressed, Focused && ribbon.KeyboardFocusCues) { BackgroundBounds = _surface.GradientBounds(this, bounds), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, bounds), Density = ribbon.Density, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint };
+            bool pressed = _pressed || Item is RibbonBackstageOverflow overflow && ribbon.Popups.IsExpanded(overflow);
+            var context = new RibbonPaintContext(graphics, bounds, _surface.PaintTheme, Font, DeviceDpi, _hot, pressed, Focused && ribbon.KeyboardFocusCues) { BackgroundBounds = _surface.GradientBounds(this, bounds), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, bounds), Density = ribbon.Density, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint, BackstageCompactNavigation = _surface._compactNavigation };
             if (Item is null && ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007)
                 _surface.PaintWorkspaceHeader(graphics, this, bounds, _hot, _pressed, Focused && ribbon.KeyboardFocusCues);
             else ribbon.Painter.DrawBackstageEntry(context, Item, ReferenceEquals(Item, ribbon.Backstage.SelectedPage) && Item is not null);
@@ -847,4 +899,11 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         }
         protected override void Dispose(bool disposing) { if (disposing) _buffer?.Dispose(); base.Dispose(disposing); }
     }
+}
+
+internal sealed class RibbonBackstageOverflow : RibbonButtonItem
+{
+    internal RibbonBackstageOverflow() { Text = "More…"; KeyTip = "M"; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal IReadOnlyList<RibbonItem> Entries { get; set; } = [];
 }

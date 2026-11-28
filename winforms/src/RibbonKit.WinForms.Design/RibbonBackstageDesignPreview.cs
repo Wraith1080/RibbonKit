@@ -29,7 +29,7 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
         }
     }
     internal RibbonBackstagePageItem? Page => _page is { IsDisposed: false } page && ribbon.Backstage.Contains(page) ? page : null;
-    internal RibbonBackstageLayout Layout => RibbonBackstageLayout.Build(Bounds.Size, ribbon.Font, ribbon.DeviceDpi, ribbon.Backstage, Page);
+    internal RibbonBackstageLayout Layout => RibbonBackstageLayout.Build(Bounds.Size, ribbon.Font, ribbon.DeviceDpi, ribbon.Backstage, Page, allowNavigationOverflow: false);
     internal Rectangle BackBounds { get { var back = Layout.Back; if (!back.IsEmpty) back.Offset(Bounds.Location); return back; } }
     internal bool CanOpenFromFile(Point point) => ribbon.FileMenuMode == RibbonFileMenuMode.Backstage
         && ribbon.Snapshot.Targets.Any(target => target.Kind == TargetKind.FileMenu && target.VisibleBounds.Contains(point));
@@ -82,7 +82,7 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
     {
         if (!IsOpen || !Bounds.Contains(point)) return false;
         if (BackBounds.Contains(point)) { Close(); return true; }
-        if (Rows().FirstOrDefault(row => row.VisibleBounds.Contains(point))?.Item is { } item)
+        if (Rows().FirstOrDefault(row => row.VisibleBounds.Contains(point))?.Item is { } item && ribbon.Backstage.Contains(item))
         {
             if (ReferenceEquals(selection?.PrimarySelection, item) && (item is not RibbonBackstagePageItem || ReferenceEquals(item, _page))) return true;
             if (item is RibbonBackstagePageItem page) _page = page;

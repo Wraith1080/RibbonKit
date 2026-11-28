@@ -11,12 +11,24 @@ public enum RibbonFileMenuMode
     Backstage
 }
 
+/// <summary>Chooses the arrangement of Backstage navigation entries.</summary>
+public enum RibbonBackstageNavigationItemLayout
+{
+    /// <summary>Uses a horizontal row with its icon beside the label. Entries that do not fit move to More.</summary>
+    Row,
+    /// <summary>Centers artwork above the label in a square entry. More holds overflow until too few squares fit, then the rail switches to rows.</summary>
+    IconAboveText
+}
+
 /// <summary>Owns main and bottom Backstage navigation models. Explicit page Content remains borrowed; ContentType-created controls are page-owned.</summary>
 public sealed class RibbonBackstage : RibbonElement
 {
     private RibbonBackstagePageItem? _selectedPage;
+    private RibbonMenuSeparatorItem? _sectionDivider;
     private int _fallbackIndex = -1;
     private int? _navigationWidth;
+    private RibbonBackstageNavigationItemLayout _navigationItemLayout;
+    private int _minimumVisibleSquareItems = 2;
     private int _minimumNavigationWidth = 160, _maximumNavigationWidth = 320;
     private float _navigationBackgroundOpacity = 1;
     private string _documentName = "", _documentStatus = "";
@@ -71,11 +83,13 @@ public sealed class RibbonBackstage : RibbonElement
     [Category("Data"), DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
     [Editor("RibbonKit.WinForms.Design.BackstageCollectionEditor, RibbonKit.WinForms.Design", "System.Drawing.Design.UITypeEditor, System.Drawing")]
     public RibbonItemCollection Items { get; }
-    /// <summary>Gets the owned bottom-aligned page, button and decorative separator entries. Empty by default. Main entries scroll above this section; when both sections cannot fit, they share one scrollable navigation list. Order within each collection is preserved.</summary>
+    /// <summary>Gets the owned bottom-aligned page, button and decorative separator entries. Empty by default. When the rail overflows, remaining bottom entries follow main entries in More.</summary>
     [Category("Data"), DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
     [Editor("RibbonKit.WinForms.Design.BackstageCollectionEditor, RibbonKit.WinForms.Design", "System.Drawing.Design.UITypeEditor, System.Drawing")]
     public RibbonItemCollection FooterItems { get; }
     internal IEnumerable<RibbonItem> NavigationItems => Items.Concat(FooterItems);
+    internal RibbonMenuSeparatorItem SectionDivider => _sectionDivider ??= new();
+    internal bool IsSectionDivider(RibbonItem item) => ReferenceEquals(item, _sectionDivider);
     internal bool Contains(RibbonItem item) => Items.Contains(item) || FooterItems.Contains(item);
     /// <summary>Gets or sets the preferred navigation width in 96-DPI logical pixels. Null selects Auto, measured from visible captions, icon space and padding. Available page space and the minimum/maximum limits constrain display without changing this value. Use Reset in the designer to restore Auto.</summary>
     [Category("Layout"), Bindable(true), DefaultValue(null)]
@@ -123,6 +137,41 @@ public sealed class RibbonBackstage : RibbonElement
     public event EventHandler? MinimumNavigationWidthChanged;
     /// <summary>Occurs after MaximumNavigationWidth changes.</summary>
     public event EventHandler? MaximumNavigationWidthChanged;
+    /// <summary>Gets or sets how Backstage lays out navigation entries. In IconAboveText, square entries use the available width after rail padding.</summary>
+    [Category("Layout"), Bindable(true), DefaultValue(RibbonBackstageNavigationItemLayout.Row)]
+    public RibbonBackstageNavigationItemLayout NavigationItemLayout
+    {
+        get => _navigationItemLayout;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            if (_navigationItemLayout == value) return;
+            _navigationItemLayout = value;
+            Changed();
+            NavigationItemLayoutChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after <see cref="NavigationItemLayout"/> changes.</summary>
+    public event EventHandler? NavigationItemLayoutChanged;
+    /// <summary>Gets or sets how many square entries must fit beside More to keep the square layout during overflow. Defaults to 2 and must be at least 1. When fewer entries have artwork, the available number is used.</summary>
+    [Category("Layout"), Bindable(true), DefaultValue(2)]
+    [Description("Minimum square entries visible alongside More before square navigation switches to rows. Enter 1 or more.")]
+    public int MinimumVisibleSquareItems
+    {
+        get => _minimumVisibleSquareItems;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            if (value < 1) throw new ArgumentOutOfRangeException(nameof(value));
+            if (_minimumVisibleSquareItems == value) return;
+            _minimumVisibleSquareItems = value;
+            Changed();
+            MinimumVisibleSquareItemsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after <see cref="MinimumVisibleSquareItems"/> changes.</summary>
+    public event EventHandler? MinimumVisibleSquareItemsChanged;
     /// <summary>Gets or selects an available owned page. Failed native page validation keeps the current selection. Commands never become selected pages.</summary>
     [Bindable(true), Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RibbonBackstagePageItem? SelectedPage
@@ -171,6 +220,12 @@ public sealed class RibbonBackstage : RibbonElement
     internal void OnOpened() => Opened?.Invoke(this, EventArgs.Empty);
     internal void OnClosed() => Closed?.Invoke(this, EventArgs.Empty);
     internal override IEnumerable<RibbonElement> Children => NavigationItems;
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _sectionDivider?.Dispose();
+        base.Dispose(disposing);
+    }
 }
 
 /// <summary>A Backstage page with borrowed native Content or an optional, page-owned UserControl selected through ContentType.</summary>

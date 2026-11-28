@@ -980,6 +980,17 @@ public partial class RibbonControl : Control, ISupportInitialize
         bool closingSelectedTab = false;
         if (IsBackstageOpen)
         {
+            if (opener is RibbonPopupSurface { OwnerElement: RibbonBackstageOverflow overflow } && target.Element is RibbonItem item)
+            {
+                if (target.Enabled && _popups.IsExpanded(overflow) && overflow.Entries.Contains(item))
+                {
+                    _popups.Close(overflow, true);
+                    ActivateBackstage(item);
+                    if (item is RibbonBackstagePageItem page && ReferenceEquals(Backstage.SelectedPage, page))
+                        _backstageSurface?.FocusInitial(false);
+                }
+                return;
+            }
             if (!target.Enabled || !IsExposedBackstageTarget(target)) return;
             if (target.Kind == TargetKind.FileMenu) { CloseBackstage(true); return; }
             if (target.Kind is TargetKind.TabBack or TargetKind.TabNext) { Scroll(true, target.Kind == TargetKind.TabBack ? -120 : 120, animate: true); return; }

@@ -88,11 +88,21 @@ public sealed class ShowcasePersistenceTests : IDisposable
         Assert.Equal(backdrop, restored!.Backdrop); Assert.True(restored.TransparentBackstage);
     }
 
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void Square_backstage_items_survive_file_restart(bool square)
+    {
+        Assert.Null(new ShowcaseSettingsFile(SettingsPath).Save(new ShowcasePreferences { SquareBackstageItems = square }.ToJson()));
+        ShowcasePreferences? restored = null;
+        Assert.Null(new ShowcaseSettingsFile(SettingsPath).Load(json => restored = ShowcasePreferences.FromJson(json)));
+        Assert.Equal(square, restored!.SquareBackstageItems);
+    }
+
     [Fact]
     public void Existing_version_one_preferences_without_backdrop_fields_keep_opaque_solid_defaults()
     {
         var restored = ShowcasePreferences.FromJson("{\"format\":\"RibbonKit.WinForms.Showcase.Preferences\",\"version\":1,\"density\":\"Touch\"}");
         Assert.Equal(RibbonWindowBackdrop.None, restored.Backdrop); Assert.False(restored.TransparentBackstage);
+        Assert.False(restored.SquareBackstageItems);
         Assert.Equal(RibbonDensity.Touch, restored.Density);
         Assert.Null(restored.BuiltInTheme);
         Assert.Equal(RibbonWindowFrameAppearance.Standard, restored.FrameAppearance);

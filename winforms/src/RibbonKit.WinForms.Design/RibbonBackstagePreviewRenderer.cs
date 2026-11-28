@@ -19,10 +19,11 @@ internal static class RibbonBackstagePreviewRenderer
         probe.Theme = theme;
         probe.Backstage.DocumentName = ribbon.Backstage.DocumentName;
         probe.Backstage.DocumentStatus = ribbon.Backstage.DocumentStatus;
-        var initial = RibbonBackstageLayout.Build(new(width, 300), font, dpi, probe.Backstage);
+        var initial = RibbonBackstageLayout.Build(new(width, 300), font, dpi, probe.Backstage, allowNavigationOverflow: false);
         int contentHeight = probe.Backstage.NavigationItems.Where(item => item.Visible).Sum(initial.EntryHeight);
+        if (initial.HasSectionDivider) contentHeight += initial.SeparatorHeight;
         int height = Math.Clamp(Math.Max(draft.PreviewHeight, initial.Navigation.Top + contentHeight + initial.Inset), 180, 4096);
-        var layout = RibbonBackstageLayout.Build(new(width, height), font, dpi, probe.Backstage);
+        var layout = RibbonBackstageLayout.Build(new(width, height), font, dpi, probe.Backstage, allowNavigationOverflow: false);
         using var pixels = new Bitmap(width, height); using var graphics = Graphics.FromImage(pixels);
         var context = new RibbonPaintContext(graphics, new(Point.Empty, pixels.Size), theme, font, dpi)
         {
@@ -42,7 +43,8 @@ internal static class RibbonBackstagePreviewRenderer
         foreach (var slot in layout.Arrange(probe.Backstage))
         {
             var bounds = slot.VisibleBounds; if (bounds.IsEmpty) continue;
-            var node = nodes[slot.Item.Id]; bool selected = node.Key == draft.SelectionKey;
+            var node = nodes.GetValueOrDefault(slot.Item.Id);
+            bool selected = node is not null && node.Key == draft.SelectionKey;
             var state = graphics.Save();
             try
             {
@@ -52,7 +54,7 @@ internal static class RibbonBackstagePreviewRenderer
                     BackgroundBounds = layout.NavigationCanvas.IsEmpty ? context.Bounds : layout.NavigationCanvas, BackstageDividerShadowBounds = new(layout.Page.Left - shadow, layout.Page.Top, shadow, Math.Max(0, height - layout.Page.Top)) }, slot.Item, selected && slot.Item is RibbonBackstagePageItem);
             }
             finally { graphics.Restore(state); }
-            result.Regions.Add(new() { Key = node.Key, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height });
+            if (node is not null) result.Regions.Add(new() { Key = node.Key, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height });
         }
         var pageBounds = Rectangle.Inflate(layout.PageContentBounds(), -RibbonLayoutEngine.Scale(16, dpi), -RibbonLayoutEngine.Scale(16, dpi));
         TextRenderer.DrawText(graphics, RibbonBackstageDesignPreview.PlaceholderText, font, pageBounds, theme.Foreground,

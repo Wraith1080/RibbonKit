@@ -31,16 +31,35 @@ public partial class MainForm
             if (Persistence.ShowcasePreferences.FromJson(File.ReadAllText(path)).FileMenuMode != mode)
                 throw new InvalidOperationException("File surface preference did not save immediately.");
         }
+        var writerToggle = SquareNavigationToggle(writer);
+        writerToggle.PerformClick();
+        if (!Persistence.ShowcasePreferences.FromJson(File.ReadAllText(path)).SquareBackstageItems)
+            throw new InvalidOperationException("Square Backstage toggle did not save immediately.");
         using var reader = new MainForm(settings);
         if (reader.Backdrop != RibbonWindowBackdrop.Mica || reader.ribbon.Backstage.NavigationBackgroundOpacity != 0)
             throw new InvalidOperationException("Actual Showcase startup did not restore backdrop/clear navigation preferences.");
         if (reader.FrameAppearance != RibbonWindowFrameAppearance.Office2010Aero || reader.ribbon.FileMenuMode != RibbonFileMenuMode.Backstage)
             throw new InvalidOperationException("Actual Showcase startup did not restore Aero/File surface preferences.");
+        if (reader.ribbon.Backstage.NavigationItemLayout != RibbonBackstageNavigationItemLayout.IconAboveText || !SquareNavigationToggle(reader).Checked)
+            throw new InvalidOperationException("Actual Showcase startup did not restore square Backstage items and the checked toggle.");
         reader._sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2024Light);
         if (reader.FrameAppearance != RibbonWindowFrameAppearance.Office2010Aero)
             throw new InvalidOperationException("Changing theme discarded the saved Aero preference.");
-        if (writer.Visible || reader.Visible) throw new InvalidOperationException("Preference check unexpectedly showed a window.");
-        File.WriteAllText(Path.Combine(directory, "result.log"), "PASS: automatic Mica/Acrylic/Solid, Aero/Standard and File surface saves and actual Showcase startup restore; retained Aero across theme change; transparent navigation is zero-opacity; no visible windows/input");
+        writerToggle.PerformClick();
+        if (Persistence.ShowcasePreferences.FromJson(File.ReadAllText(path)).SquareBackstageItems)
+            throw new InvalidOperationException("Switching back to rows did not save immediately.");
+        using var rows = new MainForm(settings);
+        if (rows.ribbon.Backstage.NavigationItemLayout != RibbonBackstageNavigationItemLayout.Row || SquareNavigationToggle(rows).Checked)
+            throw new InvalidOperationException("Actual Showcase startup did not restore rows and the unchecked toggle.");
+        if (writer.Visible || reader.Visible || rows.Visible) throw new InvalidOperationException("Preference check unexpectedly showed a window.");
+        File.WriteAllText(Path.Combine(directory, "result.log"), "PASS: automatic backdrop, Aero/Standard, File surface and square/row Backstage saves and startup restore; transparent navigation is zero-opacity; no visible windows/input");
+
+        static RibbonCheckBoxItem SquareNavigationToggle(MainForm form)
+        {
+            var window = form.ribbon.Tabs.Single(tab => tab.Id == "tab.merging").Groups.Single(group => group.Id == "group.window");
+            var backdrop = (RibbonDropDownItem)window.Items.Single(item => item.Id == "demo.window.backdrop");
+            return (RibbonCheckBoxItem)backdrop.Items.Single(item => item.Id == "demo.window.backstage.squareNavigation");
+        }
     }
     // Isolated, real-process acceptance path. Program only enables storage for
     // this diagnostic when an explicit settings directory is supplied.

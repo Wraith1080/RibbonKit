@@ -43,6 +43,8 @@ public partial class MainForm
                 FrameAppearance = preferences.FrameAppearance;
                 ribbon.FileMenuMode = preferences.FileMenuMode;
                 ribbon.Backstage.NavigationBackgroundOpacity = preferences.TransparentBackstage ? 0 : 1;
+                ribbon.Backstage.NavigationItemLayout = preferences.SquareBackstageItems
+                    ? RibbonBackstageNavigationItemLayout.IconAboveText : RibbonBackstageNavigationItemLayout.Row;
                 _startupPlacement = preferences.Window;
                 level = preferences.AnimationLevel;
             }));
@@ -61,6 +63,7 @@ public partial class MainForm
         FrameAppearanceChanged += (_, _) => SavePreferences();
         ribbon.FileMenuModeChanged += (_, _) => SavePreferences();
         ribbon.Backstage.NavigationBackgroundOpacityChanged += (_, _) => SavePreferences();
+        ribbon.Backstage.NavigationItemLayoutChanged += (_, _) => SavePreferences();
         ribbon.QuickAccessPositionChanged += (_, _) => QueueCustomizationSave();
         ribbon.QuickAccessVisibleChanged += (_, _) => QueueCustomizationSave();
         Move += (_, _) => TrackWindowPlacement();
@@ -98,6 +101,7 @@ public partial class MainForm
         ColorTitleBar = _sampleAppearance.ColorTitleBar,
         AnimationLevel = ribbon.AnimationLevel, TabContentAnimation = ribbon.TabContentAnimation, WordWrap = document.WordWrap,
         Backdrop = Backdrop, TransparentBackstage = ribbon.Backstage.NavigationBackgroundOpacity < 1,
+        SquareBackstageItems = ribbon.Backstage.NavigationItemLayout == RibbonBackstageNavigationItemLayout.IconAboveText,
         FrameAppearance = FrameAppearance, FileMenuMode = ribbon.FileMenuMode,
         Window = new(_normalWindowBounds.X, _normalWindowBounds.Y, _normalWindowBounds.Width, _normalWindowBounds.Height,
             _normalWindowDpi, _lastWindowState == FormWindowState.Maximized)

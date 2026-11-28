@@ -31,11 +31,21 @@ public partial class MainForm
         var transparent = new RibbonCheckBoxItem { Id = "demo.window.backdrop.transparentBackstage", Text = "Transparent Backstage",
             ScreenTipDescription = "Use a fully transparent Backstage navigation background. Page content stays opaque." };
         transparent.Click += (_, _) => ribbon.Backstage.NavigationBackgroundOpacity = transparent.Checked ? 0 : 1;
+        var squareNavigation = new RibbonCheckBoxItem { Id = "demo.window.backstage.squareNavigation", Text = "Square Backstage items",
+            ScreenTipDescription = "Show icons above their labels. More lists overflow entries, and the rail uses regular rows when fewer than two squares fit." };
+        squareNavigation.Click += (_, _) =>
+        {
+            var backstage = ribbon.Backstage;
+            bool square = squareNavigation.Checked;
+            backstage.NavigationItemLayout = square ? RibbonBackstageNavigationItemLayout.IconAboveText : RibbonBackstageNavigationItemLayout.Row;
+            status.Text = square ? "Square Backstage items on" : "Backstage rows";
+        };
         void Sync()
         {
             foreach (var (value, item) in choices) item.Checked = Backdrop == value;
             transparent.Enabled = EffectiveBackdrop != RibbonWindowBackdrop.None;
             transparent.Checked = ribbon.Backstage.NavigationBackgroundOpacity < 1;
+            squareNavigation.Checked = ribbon.Backstage.NavigationItemLayout == RibbonBackstageNavigationItemLayout.IconAboveText;
         }
         foreach (var value in Enum.GetValues<RibbonWindowBackdrop>())
         {
@@ -47,9 +57,12 @@ public partial class MainForm
             };
             choices.Add(value, item); menu.Items.Add(item);
         }
-        menu.Items.AddRange(new RibbonMenuSeparatorItem(), transparent);
+        menu.Items.AddRange(new RibbonMenuSeparatorItem(), transparent, squareNavigation);
         BackdropChanged += (_, _) => Sync();
-        menu.DropDownOpening += (_, _) => Sync(); group.Items.Add(menu); ribbon.Tabs.Single(t => t.Id == "tab.merging").Groups.Add(group); Sync();
+        ribbon.Backstage.NavigationItemLayoutChanged += (_, _) => Sync();
+        menu.DropDownOpening += (_, _) => Sync();
+        group.Items.AddRange(menu, CreateBackstageTestMenu());
+        ribbon.Tabs.Single(t => t.Id == "tab.merging").Groups.Add(group); Sync();
         document.AppendText("\r\n\r\nView > Window > Backdrop selects Solid, Mica or Acrylic across the form and ribbon. Native fields and this document stay on opaque surfaces. With material enabled the header stays live while command content animates. Solid retains the full header animation.");
     }
 }

@@ -25,27 +25,64 @@ public sealed class BackstageNavigationTests
 
     [Theory]
     [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
-    public void Footer_is_pinned_above_bottom_padding_while_main_scrolls_and_short_hosts_fall_back(int dpi) => FoundationTests.Sta(() =>
+    public void Footer_is_pinned_when_rows_fit_and_the_selected_page_can_move_above_more(int dpi) => FoundationTests.Sta(() =>
     {
         using var ribbon = new RibbonControl(); var backstage = ribbon.Backstage;
         for (int i = 0; i < 15; i++) backstage.Items.Add(new RibbonButtonItem { Text = "Command " + i });
         var mainRule = new RibbonMenuSeparatorItem(); backstage.Items.Insert(1, mainRule);
         var rule = new RibbonMenuSeparatorItem(); var page = new RibbonBackstagePageItem { Text = "Options" };
         backstage.FooterItems.AddRange(rule, page, new RibbonButtonItem { Visible = false, Text = "Hidden" });
-        var layout = RibbonBackstageLayout.Build(new(1200, 1000), ribbon.Font, dpi, backstage);
+        var layout = RibbonBackstageLayout.Build(new(1200, RibbonLayoutEngine.Scale(1000, dpi)), ribbon.Font, dpi, backstage);
         Assert.False(layout.FooterInline); Assert.Equal(layout.Navigation.Bottom, layout.Footer.Top);
-        var first = layout.Arrange(backstage); var scrolled = layout.Arrange(backstage, 100);
-        Assert.Equal(first.Single(slot => slot.Item == page).Bounds, scrolled.Single(slot => slot.Item == page).Bounds);
-        Assert.Equal(first[0].Bounds.Top - 100, scrolled[0].Bounds.Top);
+        Assert.False(layout.HasNavigationOverflow);
+        var first = layout.Arrange(backstage);
         Assert.Equal(RibbonLayoutEngine.Scale(9, dpi), first.Single(slot => slot.Item == mainRule).Bounds.Height);
         Assert.Equal(layout.Footer.Bottom - layout.Inset, first.Single(slot => slot.Item == page).Bounds.Bottom);
         Assert.DoesNotContain(first, slot => !slot.Item.Visible);
-        var shortLayout = RibbonBackstageLayout.Build(new(1200, layout.Navigation.Top + layout.RowHeight), ribbon.Font, dpi, backstage);
-        Assert.True(shortLayout.FooterInline); Assert.True(shortLayout.Footer.IsEmpty);
-        int maxOffset = shortLayout.NavigationContentHeight - shortLayout.Navigation.Height;
-        var last = shortLayout.Arrange(backstage, maxOffset).Last();
-        Assert.Same(page, last.Item); Assert.Equal(last.Bounds, last.VisibleBounds);
-        Assert.True(shortLayout.Navigation.Contains(last.VisibleBounds));
+        var shortLayout = RibbonBackstageLayout.Build(new(1200, layout.Navigation.Top + 2 * layout.RowHeight), ribbon.Font, dpi, backstage);
+        var arrangement = shortLayout.ArrangeNavigation(backstage);
+        Assert.True(shortLayout.HasNavigationOverflow); Assert.True(shortLayout.Footer.IsEmpty);
+        var promoted = Assert.Single(arrangement.Entries);
+        Assert.Same(page, promoted.Item);
+        Assert.Equal(arrangement.MoreBounds.Top, promoted.Bounds.Bottom);
+        Assert.True(shortLayout.Navigation.Contains(arrangement.MoreBounds));
+        Assert.Equal(15, arrangement.Overflow.Count(item => item is not RibbonMenuSeparatorItem));
+        Assert.DoesNotContain(arrangement.Overflow, item => item == page || !item.Visible);
+    });
+
+    [Fact]
+    public void Main_and_bottom_entries_share_one_section_divider_in_the_rail_and_more() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        var backstage = ribbon.Backstage;
+        var info = new RibbonBackstagePageItem { Text = "Info" };
+        var save = new RibbonButtonItem { Text = "Save" };
+        var options = new RibbonButtonItem { Text = "Options" };
+        backstage.Items.AddRange(info, save);
+        backstage.FooterItems.Add(options);
+
+        RibbonBackstageLayout Build(int height) => RibbonBackstageLayout.Build(new(900, height), ribbon.Font, 96, backstage);
+        var roomy = Build(600);
+        var rail = roomy.ArrangeNavigation(backstage);
+        var divider = Assert.Single(rail.Entries, entry => entry.Item is RibbonMenuSeparatorItem);
+        Assert.True(divider.Footer);
+        Assert.Equal(roomy.Footer.Top, divider.Bounds.Top);
+        Assert.Equal(rail.Entries[^1].Bounds.Top, divider.Bounds.Bottom);
+        Assert.DoesNotContain(divider.Item, backstage.NavigationItems);
+
+        int shortHeight = roomy.Navigation.Top + 2 * roomy.RowHeight;
+        var more = Build(shortHeight).ArrangeNavigation(backstage);
+        Assert.Equal(new[] { save, divider.Item, options }, more.Overflow);
+
+        var authored = new RibbonMenuSeparatorItem();
+        backstage.FooterItems.Insert(0, authored);
+        Assert.Same(authored, Assert.Single(Build(600).Arrange(backstage), entry => entry.Item is RibbonMenuSeparatorItem).Item);
+        Assert.Equal(new RibbonItem[] { save, authored, options }, Build(shortHeight).ArrangeNavigation(backstage).Overflow);
+        save.Visible = false;
+        Assert.Equal(new[] { options }, Build(shortHeight).ArrangeNavigation(backstage).Overflow);
+        options.Visible = false;
+        authored.Visible = false;
+        Assert.Single(Build(600).Arrange(backstage));
     });
 
     [Fact]
@@ -95,10 +132,23 @@ public sealed class BackstageNavigationTests
         surface.ToggleKeyTips(); ribbon.ProcessBackstageKey(Keys.X); Assert.Equal(0, clicks); Assert.Same(main, ribbon.Backstage.SelectedPage);
         ribbon.ProcessBackstageKey(Keys.O); Assert.Same(footer, ribbon.Backstage.SelectedPage);
         var parent = content.Parent; var handle = content.Handle; content.Select(2, 4);
-        form.ClientSize = new(900, 150); Application.DoEvents();
-        Assert.Same(option.Parent, all.Single(control => control is IButtonControl && control.Text == "Info").Parent);
-        option.Focus(); Assert.True(option.Focused); ribbon.ProcessBackstageKey(Keys.Down); Assert.True(exit.Focused);
+        var info = all.Single(control => control is IButtonControl && control.Text == "Info");
+        form.ClientSize = new(900, info.Parent!.Top + 2 * option.Height); Application.DoEvents();
+        var more = all.OfType<Button>().Single(control => control.Text == "More…");
+        Assert.Same(option.Parent, info.Parent);
+        var navigation = Assert.IsAssignableFrom<ScrollableControl>(option.Parent);
+        Assert.False(navigation.VerticalScroll.Visible);
+        Assert.True(option.Visible);
+        Assert.Equal(more.Top, option.Bottom);
+        Assert.False(exit.Visible);
+        more.PerformClick();
+        var popup = Assert.IsType<RibbonPopupSurface>(ribbon.Popups.Top);
+        Assert.True(ribbon.ProcessBackstageKey(Keys.End));
+        Assert.Same(command, popup.FocusedElement);
+        Assert.True(ribbon.ProcessBackstageKey(Keys.Escape));
+        Assert.True(more.Focused);
         form.ClientSize = new(900, 600); Application.DoEvents();
+        Assert.False(more.Visible);
         Assert.Same(parent, content.Parent); Assert.Equal(handle, content.Handle); Assert.Equal("Native notes", content.Text);
         Assert.Equal(2, content.SelectionStart); Assert.Equal(4, content.SelectionLength);
         surface.ToggleKeyTips(); ribbon.ProcessBackstageKey(Keys.E); Assert.Equal(1, clicks); Assert.False(ribbon.IsBackstageOpen);

@@ -2,6 +2,67 @@ namespace RibbonKit.WinForms.Showcase;
 
 public partial class MainForm
 {
+    private RibbonDropDownItem CreateBackstageTestMenu()
+    {
+        const string itemPrefix = "demo.backstage.test.item.";
+        const int pagesPerBatch = 16, commandsPerBatch = 4;
+        int batchCount = 0;
+        var icon = RibbonStockIcons.Create("document");
+        var menu = new RibbonDropDownItem { Id = "demo.window.backstageTest", Text = "Backstage test items", KeyTip = "T",
+            SimplifiedPlacement = RibbonSimplifiedPlacement.Inline };
+        var add = new RibbonButtonItem { Id = "demo.window.backstageTest.add", Text = "Add 20 test items", KeyTip = "A",
+            ScreenTipDescription = "Add 16 numbered pages and four commands to exercise Backstage overflow." };
+        var remove = new RibbonButtonItem { Id = "demo.window.backstageTest.remove", Text = "Remove test items", KeyTip = "R", Enabled = false };
+        add.Click += (_, _) =>
+        {
+            ribbon.BeginUpdate();
+            try
+            {
+                for (int index = 1; index <= pagesPerBatch; index++)
+                {
+                    int number = batchCount * pagesPerBatch + index;
+                    var content = new Label { Text = $"Backstage test page {number}", Padding = new Padding(24), BackColor = Color.Transparent };
+                    var page = new RibbonBackstagePageItem
+                    {
+                        Id = itemPrefix + "page." + number, Text = $"Test page {number}",
+                        Icon = index % 4 == 0 ? null : icon, Content = content
+                    };
+                    page.Disposed += (_, _) => content.Dispose();
+                    ribbon.Backstage.Items.Add(page);
+                }
+                for (int index = 1; index <= commandsPerBatch; index++)
+                {
+                    int number = batchCount * commandsPerBatch + index;
+                    var command = new RibbonButtonItem
+                    {
+                        Id = itemPrefix + "command." + number, Text = $"Test command {number}",
+                        Icon = index % 2 == 0 ? null : icon
+                    };
+                    command.Click += ActionClick;
+                    var section = index <= 2 ? ribbon.Backstage.Items : ribbon.Backstage.FooterItems;
+                    section.Add(command);
+                }
+            }
+            finally { ribbon.EndUpdate(); }
+            batchCount++;
+            remove.Enabled = true;
+            status.Text = $"{batchCount * (pagesPerBatch + commandsPerBatch)} Backstage test items";
+        };
+        remove.Click += (_, _) =>
+        {
+            var items = ribbon.Backstage.Items.Concat(ribbon.Backstage.FooterItems)
+                .Where(item => item.Id.StartsWith(itemPrefix, StringComparison.Ordinal)).ToArray();
+            ribbon.BeginUpdate();
+            try { foreach (var item in items) item.Dispose(); }
+            finally { ribbon.EndUpdate(); }
+            batchCount = 0;
+            remove.Enabled = false;
+            status.Text = "Backstage test items removed";
+        };
+        menu.Items.AddRange(add, remove);
+        return menu;
+    }
+
     private void InitializeBackstage()
     {
         ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;

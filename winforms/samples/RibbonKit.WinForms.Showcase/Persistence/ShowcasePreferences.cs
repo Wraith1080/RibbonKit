@@ -21,6 +21,7 @@ internal sealed record ShowcasePreferences
     public RibbonWindowFrameAppearance FrameAppearance { get; init; }
     public RibbonFileMenuMode FileMenuMode { get; init; }
     public bool TransparentBackstage { get; init; }
+    public bool SquareBackstageItems { get; init; }
     public ShowcaseWindowPlacement? Window { get; init; }
 
     private static readonly JsonSerializerOptions Options = new()

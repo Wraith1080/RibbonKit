@@ -1373,20 +1373,43 @@ selected. Hiding, disabling, removing or disposing the selected page selects the
 next available page, then the previous page, then none. Navigation focus and
 commands do not change selection; commands close Backstage before invoking Click.
 
-`FooterItems` is empty by default. Entries there stay at the bottom while the
-main `Items` list scrolls above them. When the window is too short to retain the
-bottom section and a main row, both sections share one scrollable list, in main
-then bottom order. Separators use the existing theme Border color and nine
+`FooterItems` is empty by default. Its entries stay at the bottom when both
+sections fit. During overflow, the remaining bottom entries follow the main
+entries in **More…**. A divider separates the sections in the rail or where
+they share the menu. An authored separator at the boundary serves as that
+divider. Separators use the existing theme Border color and nine
 logical pixels of row height; they have no activation, focus or KeyTips. A model
 still has one collection owner: remove it before moving it between sections,
 preferably inside a ribbon update batch. Page content ownership and eager
 `ContentType` initialization apply equally in both sections.
 
-Navigation items reserve the same left icon slot with or without an image. Set
+The default navigation rows reserve the same left icon slot with or without an image. Set
 `Image` for an application-owned full-color bitmap/picture, or `Icon` for an
 application-owned vector provider (`Icon` takes precedence when both are set).
 The library scales that slot with DPI and borrows either asset. Showcase Info uses
 a full-color information image; Print and the commands use vector icons.
+
+Set `Backstage.NavigationItemLayout` to `IconAboveText` for square entries with
+the icon centered above the label. Each tile is as tall as its available width
+after rail padding. An entry without artwork keeps its regular row.
+Tile artwork defaults to about 30% of the entry width, with a preferred
+size of 32 to 80 logical pixels. `RibbonTheme.BackstageNavigationIconSize`
+overrides that preferred size.
+Set `NavigationWidth` to a narrower value for smaller tiles. Lower
+`MinimumNavigationWidth` as needed. Showcase exposes **Square Backstage items**
+in the **View** tab's **Window** group under **Backdrop**.
+
+In either layout, **More…** opens the remaining pages and commands when the
+entries exceed the rail height. With `IconAboveText`, square entries remain
+visible as long as `MinimumVisibleSquareItems` of them fit with **More…**.
+The **More…** label is centered under the square entries. When
+fewer can fit, the rail switches to rows and shows **More…** if the rows still
+overflow. A selected overflow page appears directly above **More…** when there
+is room. The **More…** button uses the theme's pressed appearance while its
+menu is open.
+In Showcase, **View → Window → Backstage test items** adds batches of 20 entries
+and can remove them again. Open File with either layout to try **More…** with
+the added pages.
 
 Navigation labels use a 14-logical-pixel font minimum, matching WPF Modern
 Backstage. `RibbonTheme.BackstageNavigationFontSize` adjusts that minimum; larger
@@ -1402,9 +1425,11 @@ then its **Layout** properties:
 | `NavigationWidth` | `Auto` | Enter a positive logical-pixel width, or choose/type Auto. Reset or an empty value also restores Auto. |
 | `MinimumNavigationWidth` | `160` | Preferred lower limit, at least 80 logical pixels. |
 | `MaximumNavigationWidth` | `320` | Preferred upper limit, at least 80 logical pixels. A larger minimum takes precedence, so designer assignments can occur in either order. |
+| `NavigationItemLayout` | `Row` | Choose `IconAboveText` to use square tiles for entries with artwork. |
+| `MinimumVisibleSquareItems` | `2` | Set the minimum number of squares to keep with **More…**. Enter 1 or more. |
 
 These are designer-serializable, bindable component properties with Changed
-events. Numeric values use 96-DPI logical pixels: 200 becomes 250 device pixels
+events. Widths use 96-DPI logical pixels: 200 becomes 250 device pixels
 at 125% scaling. Auto starts at 200 and measures visible captions, the reserved
 icon slot, padding and scrollbar clearance, then applies the limits. A narrow
 Form can temporarily display less than the preferred minimum to preserve page

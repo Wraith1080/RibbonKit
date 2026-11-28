@@ -30,6 +30,24 @@ routing/visibility and navigation width/opacity settings. Existing defaults stay
 unchanged until explicitly edited: opening this editor does not enable File or
 switch CommandMenu to Backstage. The old collection-editor class remains compatible.
 
+In the Backstage root's **Layout** category, `NavigationItemLayout` defaults to
+`Row`. `IconAboveText` uses the available navigation entry width to make square
+tiles for pages and commands with artwork. Text-only entries retain their row
+height. At runtime both layouts show remaining entries in **More…** when they
+exceed the rail height. `MinimumVisibleSquareItems` defaults to two and sets how
+many squares must fit with **More…** before the rail switches to ordinary rows.
+The Backstage property grid and **Edit Backstage** share this setting. If the
+selected page would be hidden, it appears above **More…** when there is room.
+The authoring preview keeps the full list available for component selection and
+editing.
+
+All 449 Backstage-related checks passed, including the two- and three-tile
+thresholds at 96, 120, 144 and 192 DPI. The refreshed Designer Sample's package
+check changes the threshold while Backstage is open. Off-screen Showcase checks
+at 120 DPI cover the authored Auto width, Office 2010 Blue and Office 2024 Flat,
+and square navigation with Solid, Mica and Acrylic. Visual Studio designer and
+on-screen review remain open.
+
 The navigation preview draws detached declarations using the shared runtime
 layout and the current ribbon renderer/theme. It shows Solid navigation, not
 material composition or animation. Selecting an entry selects its draft properties;

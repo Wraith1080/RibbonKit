@@ -436,7 +436,7 @@ internal static class Program
         if (args.Length == 2 && args[0] == "--verify-backstage-navigation")
         {
             Directory.CreateDirectory(args[1]);
-            try { using var example = new DesignerForm(); example.VerifyBackstageNavigation(); File.WriteAllText(Path.Combine(args[1], "result.log"), "PASS: independent package-only public API; bottom commands, decorative separators, keyboard reachability, inline scrolling fallback, native Notes handles/text/selection, events and model identity retained."); }
+            try { using var example = new DesignerForm(); example.VerifyBackstageNavigation(); File.WriteAllText(Path.Combine(args[1], "result.log"), $"PASS: package-only at {example.DeviceDpi} DPI; More and selected page promotion in both layouts, configurable square fallback, bottom commands, and retained native Notes content."); }
             catch (Exception error) { File.WriteAllText(Path.Combine(args[1], "result.log"), "FAIL: " + error); Environment.ExitCode = 1; }
             return;
         }

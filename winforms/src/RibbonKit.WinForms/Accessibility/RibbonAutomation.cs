@@ -94,7 +94,15 @@ internal class RibbonAutomationNode : IRawProvider, IFragmentProvider, IInvokePr
         if (Element is { EffectiveEnabled: false } || !Root.Control.Enabled)
             throw new COMException("Element is disabled.", unchecked((int)0x80040200));
     }
-    public void Invoke() => Root.Run(() => { CheckEnabled(); if (Element is RibbonButtonItem item) { item.PerformClick(); Root.Ribbon.Popups.CloseAll(true); } });
+    public void Invoke() => Root.Run(() =>
+    {
+        CheckEnabled();
+        if (Root.Surface is { OwnerElement: RibbonBackstageOverflow } overflow)
+        {
+            if (Root.Targets.FirstOrDefault(t => ReferenceEquals(t.Element, Element)) is { } target) Root.Ribbon.Activate(target, overflow);
+        }
+        else if (Element is RibbonButtonItem item) { item.PerformClick(); Root.Ribbon.Popups.CloseAll(true); }
+    });
     public void Toggle() => Invoke();
     public int ToggleState => Root.Read(() => Element is RibbonToggleItem { Checked: true } ? 1 : 0);
     public IRawProvider[] GetSelection() => Root.Read(() => Root.Ribbon.SelectedTab is { } tab ? new IRawProvider[] { Root.Node(tab) } : []);

@@ -8,7 +8,8 @@ public partial class DesignerForm
     {
         ribbon.AnimationLevel = RibbonAnimationLevel.None;
         ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; Location = new(-16000, -16000); Show();
-        Require(ribbon.Backstage.Items.Contains(backstageMainSeparator) && ribbon.Backstage.FooterItems.SequenceEqual(new RibbonItem[] { backstageFooterSeparator, backstageOptionsCommand }), "Generated navigation declarations");
+        Require(ribbon.Backstage.Items.Contains(backstageMainSeparator) &&
+            ribbon.Backstage.FooterItems.Take(2).SequenceEqual(new RibbonItem[] { backstageFooterSeparator, backstageOptionsCommand }), "Generated navigation declarations");
         ribbon.IsBackstageOpen = true; Application.DoEvents();
         var options = ChildControls(this).Single(control => control is IButtonControl && control.Text == "Options");
         var info = ChildControls(this).Single(control => control is IButtonControl && control.Text == "Info");
@@ -18,14 +19,48 @@ public partial class DesignerForm
         Require(rules.Length == 2 && rules.All(control => !control.CanSelect && !control.TabStop), "Decorative main and bottom separators");
         var body = (BackstageInfoControl)infoPage.Content!; body.NotesEditor.Text = "Retained during resize"; body.NotesEditor.Select(1, 5);
         var handle = body.NotesEditor.Handle; var parent = body.Parent;
-        ClientSize = new(900, 150); Application.DoEvents();
-        Require(ReferenceEquals(options.Parent, info.Parent) && options.Parent is ScrollableControl { AutoScroll: true }, "Short-host combined scrollable navigation");
-        options.Focus(); Application.DoEvents();
-        Require(options.Focused && options.Bounds.IntersectsWith(options.Parent!.ClientRectangle), "Footer remains keyboard reachable in scrolling fallback");
+        ClientSize = new(900, 270); Application.DoEvents();
+        var more = ChildControls(this).Single(control => control is IButtonControl && control.Text == "More…");
+        var print = ChildControls(this).Single(control => control is IButtonControl && control.Text == printPage.Text);
+        Require(more.Visible && info.Visible && info.Parent is ScrollableControl { AutoScroll: false } rowNavigation &&
+            !rowNavigation.VerticalScroll.Visible && !print.Visible, "Short host exposes More for ordinary rows");
+        ((IButtonControl)more).PerformClick();
+        ribbon.Backstage.SelectedPage = printPage; Application.DoEvents();
+        Require(print.Visible && print.Bottom == more.Top, "The selected Row page appears above More");
+        ribbon.Backstage.SelectedPage = infoPage;
         ClientSize = new(900, 600); Application.DoEvents();
-        Require(!ReferenceEquals(options.Parent, info.Parent), "Restores pinned footer");
+        Require(!more.Visible && !ReferenceEquals(options.Parent, info.Parent), "Restores pinned footer");
         Require(ReferenceEquals(body.Parent, parent) && body.NotesEditor.Handle == handle && body.NotesEditor.Text == "Retained during resize"
             && body.NotesEditor.SelectionStart == 1 && body.NotesEditor.SelectionLength == 5, "Native page identity, handle and selection");
+        var textOnly = new RibbonButtonItem { Text = "Text-only action" };
+        ribbon.Backstage.FooterItems.Insert(1, textOnly);
+        ribbon.Backstage.MinimumNavigationWidth = 80;
+        ribbon.Backstage.NavigationWidth = 112;
+        ribbon.Backstage.NavigationItemLayout = RibbonBackstageNavigationItemLayout.IconAboveText;
+        ClientSize = new(900, 850);
+        Application.DoEvents();
+        var textButton = ChildControls(this).Single(control => control is IButtonControl && control.Text == textOnly.Text);
+        Require(info.Width == info.Height && options.Width == options.Height, "Icon entries are square in main and bottom navigation");
+        Require(textButton.Height < textButton.Width, "An entry without artwork remains a row");
+        var squareRail = info.Parent!;
+        int twoTileHeight = ClientSize.Height - squareRail.Parent!.Height + squareRail.Top + 2 * info.Height + textButton.Height;
+        ribbon.Backstage.MinimumVisibleSquareItems = 2;
+        ClientSize = new(900, twoTileHeight); Application.DoEvents();
+        Require(more.Visible && info.Width == info.Height, "Two squares stay visible when More appears");
+        ribbon.Backstage.MinimumVisibleSquareItems = 3; Application.DoEvents();
+        Require(info.Width > info.Height, "Raising the minimum to three switches the same rail to rows");
+        ribbon.Backstage.MinimumVisibleSquareItems = 2; Application.DoEvents();
+        Require(more.Visible && info.Width == info.Height, "Lowering the minimum to two restores squares and More");
+        ClientSize = new(900, 270); Application.DoEvents();
+        Require(more.Visible && info.Visible && info.Parent is ScrollableControl { AutoScroll: false } navigation &&
+            !navigation.VerticalScroll.Visible && info.Width > info.Height, "Short host condenses tiles and exposes More without a rail scrollbar");
+        Require(ReferenceEquals(body.Parent, parent) && body.NotesEditor.Handle == handle, "Tile layout preserves the native page");
+        Require(!print.Visible, "Print starts in More");
+        ribbon.Backstage.SelectedPage = printPage; Application.DoEvents();
+        Require(print.Visible && print.Bottom == more.Top, "The selected overflow page appears above More");
+        ribbon.Backstage.SelectedPage = infoPage;
+        ClientSize = new(900, 850); Application.DoEvents();
+        Require(!more.Visible && options.Visible && info.Width == info.Height, "Tall host restores square entries and the footer");
         ((IButtonControl)options).PerformClick(); Require(!ribbon.IsBackstageOpen && statusLabel.Text == "Backstage Options", "Footer command closes Backstage before application event");
     }
 }

@@ -242,7 +242,7 @@ public sealed record RibbonTheme
     public bool BackstageMonochromeIcons { get; init; }
     /// <summary>Gets the optional logical navigation icon left inset, 0..1024. Null retains 16. Text placement and Auto width use the same value.</summary>
     public int? BackstageNavigationIconInset { get; init; }
-    /// <summary>Gets the optional logical navigation icon size, 1..1024. Null retains 16. Text placement and Auto width use the same value.</summary>
+    /// <summary>Gets the optional logical navigation icon size, 1..1024. Null uses the theme's row icon size or scales square artwork with the tile width.</summary>
     public int? BackstageNavigationIconSize { get; init; }
     /// <summary>Gets the optional Auto navigation width starting minimum in logical pixels, 1..1024. Null retains 200. Captions, authored width constraints and available page space still apply.</summary>
     public int? BackstageAutoMinimumNavigationWidth { get; init; }
@@ -651,6 +651,7 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     public Rectangle GroupCaptionBounds { get; init; }
     internal bool IsBodyScrollButton { get; init; }
     internal bool IsBackstageNavigationState { get; init; }
+    internal bool BackstageCompactNavigation { get; init; }
     internal bool IsHeaderScrollButton { get; init; }
     internal bool IsCommandState { get; init; }
     internal bool IsApplicationButtonFocus { get; init; }

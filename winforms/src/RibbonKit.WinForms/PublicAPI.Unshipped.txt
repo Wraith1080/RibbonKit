@@ -386,9 +386,18 @@ RibbonKit.WinForms.RibbonBackstage.NavigationWidthChanged -> System.EventHandler
 RibbonKit.WinForms.RibbonBackstage.MinimumNavigationWidth.get -> int
 RibbonKit.WinForms.RibbonBackstage.MinimumNavigationWidth.set -> void
 RibbonKit.WinForms.RibbonBackstage.MinimumNavigationWidthChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonBackstage.MinimumVisibleSquareItems.get -> int
+RibbonKit.WinForms.RibbonBackstage.MinimumVisibleSquareItems.set -> void
+RibbonKit.WinForms.RibbonBackstage.MinimumVisibleSquareItemsChanged -> System.EventHandler?
 RibbonKit.WinForms.RibbonBackstage.MaximumNavigationWidth.get -> int
 RibbonKit.WinForms.RibbonBackstage.MaximumNavigationWidth.set -> void
 RibbonKit.WinForms.RibbonBackstage.MaximumNavigationWidthChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonBackstage.NavigationItemLayout.get -> RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
+RibbonKit.WinForms.RibbonBackstage.NavigationItemLayout.set -> void
+RibbonKit.WinForms.RibbonBackstage.NavigationItemLayoutChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
+RibbonKit.WinForms.RibbonBackstageNavigationItemLayout.Row = 0 -> RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
+RibbonKit.WinForms.RibbonBackstageNavigationItemLayout.IconAboveText = 1 -> RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
 RibbonKit.WinForms.RibbonBackstage.SelectedPage.get -> RibbonKit.WinForms.RibbonBackstagePageItem?
 RibbonKit.WinForms.RibbonBackstage.SelectedPage.set -> void
 RibbonKit.WinForms.RibbonBackstage.SelectedPageChanged -> System.EventHandler?
