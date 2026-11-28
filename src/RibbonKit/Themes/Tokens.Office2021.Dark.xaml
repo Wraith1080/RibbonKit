@@ -1,0 +1,22 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/RibbonKit;component/Themes/Tokens.Office2019.Dark.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Keep the light palette's geometry while replacing its colors. -->
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.Background" Color="#252525" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.BodyBackground" Color="#252525" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.TabStrip.ScrollButtonBackground" Color="#252525" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.Background" Color="#1E1E1E" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverUnderline" Color="#858585" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.SelectedBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.SelectedUnderline" Color="#75B6E8" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.SelectedForeground" Color="#75B6E8" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.HoverBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.HoverUnderline" Color="#858585" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.PressedBackground" Color="#404040" />
+</ResourceDictionary>

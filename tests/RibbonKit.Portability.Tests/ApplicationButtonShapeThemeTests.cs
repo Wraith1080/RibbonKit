@@ -598,7 +598,7 @@ public sealed class ApplicationButtonShapeThemeTests
                     : RibbonApplicationButtonShape.Tab);
                 double radius = theme switch
                 {
-                    RibbonTheme.Office2013 or RibbonTheme.Office2019 => 0,
+                    RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021 => 0,
                     RibbonTheme.CrystalLight or RibbonTheme.Office2024 or RibbonTheme.Office2024Flat => 4,
                     _ => 3,
                 };

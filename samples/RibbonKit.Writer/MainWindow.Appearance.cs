@@ -452,7 +452,7 @@ public partial class MainWindow
         // Writer has Backstage rather than a RibbonApplicationMenu. Register only
         // supported dropdown/split buttons and collapsed groups, never Backstage.
         bool glassFlyouts = _appearancePreferences.GlassSurfaces
-            && _appearancePreferences.Theme is RibbonTheme.Office2013 or RibbonTheme.Office2019
+            && _appearancePreferences.Theme is RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021
                 or RibbonTheme.Office2024 or RibbonTheme.Office2024Flat
             && !SystemParameters.HighContrast;
         var controls = MainRibbon.Tabs.SelectMany(tab => tab.Groups)

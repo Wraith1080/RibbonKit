@@ -1,1 +1,2 @@
 #nullable enable
+RibbonKit.Theming.RibbonTheme.Office2021 = 7 -> RibbonKit.Theming.RibbonTheme

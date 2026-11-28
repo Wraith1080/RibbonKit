@@ -105,6 +105,7 @@ public sealed class ShowcaseViewChoiceTests
     [InlineData(RibbonTheme.CrystalLight, RibbonBackstageDesign.CrystalSidebar, "Crystal Sidebar")]
     [InlineData(RibbonTheme.Office2024, RibbonBackstageDesign.Modern, "2024 Rail")]
     [InlineData(RibbonTheme.Office2024Flat, RibbonBackstageDesign.Modern, "2024 Rail")]
+    [InlineData(RibbonTheme.Office2021, RibbonBackstageDesign.Classic, "2013 Rail")]
     [InlineData(RibbonTheme.Office2019, RibbonBackstageDesign.Classic, "2013 Rail")]
     [InlineData(RibbonTheme.Office2013, RibbonBackstageDesign.Classic, "2013 Rail")]
     [InlineData(RibbonTheme.Office2010, RibbonBackstageDesign.Classic2010, "2010 Glass")]
@@ -307,7 +308,8 @@ public sealed class ShowcaseViewChoiceTests
                 tile.IsSelected = true; Sta.Drain(); host.UpdateLayout(); Sta.Drain();
                 Assert.Equal(Enum.Parse<RibbonTheme>(tile.Tag!.ToString()!), ThemeManager.CurrentTheme);
                 Assert.Same(tile, main.ThemeGallery.SelectedItem);
-                proxy.IsDropDownOpen = false; Sta.Drain(); Assert.Equal(7, main.ThemeGallery.Items.Count);
+                proxy.IsDropDownOpen = false; Sta.Drain();
+                Assert.Equal(Enum.GetValues<RibbonTheme>().Length, main.ThemeGallery.Items.Count);
             }
         }
         finally { host.Close(); main.Close(); RibbonAnimation.GlobalLevel = motion; Sta.ResetApplication(); }
@@ -323,7 +325,7 @@ public sealed class ShowcaseViewChoiceTests
             var window = new MainWindow();
             try
             {
-                Assert.Equal(7, window.ThemeGallery.Items.Count);
+                Assert.Equal(Enum.GetValues<RibbonTheme>().Length, window.ThemeGallery.Items.Count);
                 Assert.Equal("Office2024",
                     ((FrameworkElement)window.ThemeGallery.SelectedItem).Tag);
                 Assert.Equal(7, window.BackstageLayoutSelector.Items.Count);

@@ -28,6 +28,7 @@ internal enum ThemePreview
     Office2007 = 4,
     CrystalLight = 5,
     Office2024Flat = 6,
+    Office2021 = 7,
 }
 
 /// <summary>

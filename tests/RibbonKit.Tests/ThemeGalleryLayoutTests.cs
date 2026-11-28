@@ -54,12 +54,12 @@ public sealed class ThemeGalleryLayoutTests(ITestOutputHelper output)
             Assert.Equal(440, popup.ActualWidth, 2);
             var groups = theme.Items.Groups!.Cast<System.Windows.Data.CollectionViewGroup>().ToArray();
             Assert.Equal(new[] { "Modern", "Office Modern", "Office Legacy" }, groups.Select(group => group.Name));
-            Assert.Equal(new[] { 1, 4, 2 }, groups.Select(group => group.ItemCount));
+            Assert.Equal(new[] { 1, 5, 2 }, groups.Select(group => group.ItemCount));
             foreach (var group in groups)
             {
                 var bounds = group.Items.Cast<RibbonGalleryItem>().Select(tile =>
                     tile.TransformToVisual(popup).TransformBounds(new Rect(tile.RenderSize))).ToArray();
-                // Four modern choices naturally wrap within the existing popup width.
+                // The Office Modern choices wrap within the existing popup width.
                 foreach (var row in bounds.GroupBy(rect => Math.Round(rect.Top, 2)))
                 {
                     var ordered = row.OrderBy(rect => rect.Left).ToArray();

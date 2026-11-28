@@ -406,7 +406,7 @@ public partial class MainWindow : RibbonWindow
         ShowcaseBackstage.Design = theme switch
         {
             RibbonTheme.CrystalLight => RibbonBackstageDesign.CrystalSidebar,
-            RibbonTheme.Office2013 or RibbonTheme.Office2019 => RibbonBackstageDesign.Classic,
+            RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021 => RibbonBackstageDesign.Classic,
             RibbonTheme.Office2010 => RibbonBackstageDesign.Classic2010,
             RibbonTheme.Office2007 => RibbonBackstageDesign.Classic2007,
             _ => RibbonBackstageDesign.Modern, // Office 2024 and Office 2024 Flat.

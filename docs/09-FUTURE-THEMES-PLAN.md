@@ -1,10 +1,10 @@
 # Future theme candidates
 
-The Office 2021, Aurora, Warm Sand and Graphite Copper directions below are
-unimplemented design candidates, not `RibbonTheme` values or release commitments.
+Aurora, Warm Sand and Graphite Copper remain design candidates. The Office 2021
+trial is available as a `RibbonTheme` value for review.
 Crystal Light has begun staged promotion into RibbonKit. Current support is in
 [README](../README.md#theming--rendering).
-The intended order is Office 2021 → Aurora → Warm Sand → Graphite Copper;
+The remaining intended order is Aurora → Warm Sand → Graphite Copper;
 Evergreen, Aubergine and Polar Slate remain exploratory.
 
 ## Architecture and intake
@@ -195,17 +195,16 @@ and popup appearance still need user screenshot review.
 
 Before implementation, establish name/provenance, representative ribbon/title/File/
 menu/control images, palette variants, accent/material policy and geometry differences.
-The Office 2021 direction still needs user approval of collected references against
-current 2019/2024 before implementation; already-given approval need not be repeated.
-
 ## Office 2021 reference direction
 
-The project label means the user's sharp-edged, pre-rounded reference: compact 2019
-geometry and separators, blue integrated title bar/white ribbon, newer centered
-rectangular search/title composition and updated command treatment. Avoid importing
-2024 floating cards, pills, Mica dependence or generous spacing. Compare title/QAT,
-tab selection, popup shadows and Backstage side by side so the result remains distinct
-from both neighbors. Proposed dictionary names and enum value remain provisional.
+The 2026-11-29 trial uses Office 2019 command geometry, 2024-style tab and File
+indicators, and a square, full-width ribbon body with a shadow below it. The
+existing Colored Title Bar option confines the accent to the caption row.
+Showcase starts with Classic Backstage and its light neutral page. Writer retains
+its independently configurable Backstage setting.
+
+Live visual acceptance against the supplied references is pending. See the
+[implementation record](history/library/13-flat-theme-variants.md#3283-office-2021-theme-trial--2026-11-29).
 
 ## Original palettes
 

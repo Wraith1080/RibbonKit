@@ -25,6 +25,7 @@
                         <ComboBoxItem Content="Crystal" Tag="{x:Static theming:RibbonTheme.CrystalLight}" />
                         <ComboBoxItem Content="Office 2024" Tag="{x:Static theming:RibbonTheme.Office2024}" />
                         <ComboBoxItem Content="Office 2024 Flat" Tag="{x:Static theming:RibbonTheme.Office2024Flat}" />
+                        <ComboBoxItem Content="Office 2021" Tag="{x:Static theming:RibbonTheme.Office2021}" />
                         <ComboBoxItem Content="Office 2019" Tag="{x:Static theming:RibbonTheme.Office2019}" />
                         <ComboBoxItem Content="Office 2013" Tag="{x:Static theming:RibbonTheme.Office2013}" />
                         <ComboBoxItem Content="Office 2010" Tag="{x:Static theming:RibbonTheme.Office2010}" />

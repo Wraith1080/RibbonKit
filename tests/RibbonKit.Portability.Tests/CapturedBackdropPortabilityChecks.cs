@@ -270,10 +270,11 @@ internal static class CapturedBackdropPortabilityChecks
                 var tabBand = Assert.IsType<Grid>(tabs.Template.FindName("PART_TabHeaderHost", tabs));
                 var body = Assert.IsType<Border>(tabs.Template.FindName("ContentHost", tabs));
                 Assert.Same(first.FindResource("RibbonKit.Brushes.Ribbon.TabStripBackground"), tabBand.Background);
-                double bandOpacity = theme is RibbonTheme.Office2013 or RibbonTheme.Office2019 ? 0.48 : 0.88;
+                bool classicGlass = theme is RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021;
+                double bandOpacity = classicGlass ? 0.48 : 0.88;
                 Assert.Equal(originalBand.Opacity * bandOpacity, tabBand.Background.Opacity, 5);
                 Assert.Equal(1, originalBand.Opacity);
-                if (theme is RibbonTheme.Office2013 or RibbonTheme.Office2019)
+                if (classicGlass)
                 {
                     var title = (Brush)first.FindResource("RibbonKit.Brushes.TitleBar.Background");
                     Assert.Equal(title.Opacity / originalTitle.Opacity,
@@ -281,7 +282,7 @@ internal static class CapturedBackdropPortabilityChecks
                 }
                 Assert.Equal(0, ribbon.Background.Opacity);
                 Assert.Same(first.FindResource("RibbonKit.Brushes.Ribbon.BodyBackground"), body.Background);
-                double bodyOpacity = theme == RibbonTheme.Office2019 && dark ? 0.64 : 0.44;
+                double bodyOpacity = dark && theme is RibbonTheme.Office2019 or RibbonTheme.Office2021 ? 0.64 : 0.44;
                 Assert.Equal(original.Opacity * bodyOpacity, body.Background.Opacity, 5);
                 if (theme == RibbonTheme.Office2019 && dark)
                     VerifyDarkGlassSeparation(first, tabBand, body);

@@ -574,8 +574,14 @@ without consuming the clicked ribbon command or File button's input.
 
 ### Theming & rendering
 
-Office 2007, 2010, 2013, 2019 and 2024 each have light and dark/black palettes, with
-live theme/accent switching. `RibbonTheme.Office2024Flat` derives from Office 2024
+Office 2007, 2010, 2013, 2019, 2021 and 2024 each have light and dark/black palettes,
+with live theme/accent switching. **Office 2021** uses a square, full-width ribbon
+with a soft lower shadow, 2024-style tab and File indicators, and the Classic
+Backstage rail in Showcase. Its **Colored Title Bar** option colors the caption row.
+Select it in Showcase's View → Theme gallery or apply `RibbonTheme.Office2021` in
+another consumer.
+
+`RibbonTheme.Office2024Flat` derives from Office 2024
 in light and dark modes, using stronger one-DIP borders and a soft shadow behind
 the ribbon body, lower QAT and attached message bars.
 Normal buttons, collapsed groups and launchers have hover borders matching their

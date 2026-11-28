@@ -15,6 +15,7 @@ public class ThemeStartupTests
     [InlineData(RibbonTheme.Office2010)]
     [InlineData(RibbonTheme.Office2013)]
     [InlineData(RibbonTheme.Office2019)]
+    [InlineData(RibbonTheme.Office2021)]
     [InlineData(RibbonTheme.Office2024)]
     [InlineData(RibbonTheme.CrystalLight)]
     public void Showcase_restores_a_tab_row_qat_before_the_first_theme_apply(RibbonTheme theme) => Sta.Run(() =>

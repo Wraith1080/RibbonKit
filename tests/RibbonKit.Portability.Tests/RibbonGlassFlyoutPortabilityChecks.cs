@@ -26,7 +26,8 @@ internal static class RibbonGlassFlyoutPortabilityChecks
             {
                 if (visible && theme is not (RibbonTheme.Office2024 or RibbonTheme.Office2024Flat)) continue;
                 ThemeManager.Apply(app, theme); ThemeManager.SetDarkMode(app, dark);
-                bool supported = theme is RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2024 or RibbonTheme.Office2024Flat;
+                bool supported = theme is RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021
+                    or RibbonTheme.Office2024 or RibbonTheme.Office2024Flat;
                 var ribbon = new Ribbon { QuickAccessPosition = RibbonQuickAccessPosition.TitleBar, QuickAccessMaxWidth = 60,
                     Density = dark ? RibbonDensity.Touch : RibbonDensity.Compact,
                     FlowDirection = theme == RibbonTheme.Office2024Flat ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };

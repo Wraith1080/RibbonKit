@@ -157,7 +157,7 @@ internal static class WriterAppearanceCompatibility
     {
         RibbonTheme.CrystalLight => RibbonBackstageDesign.CrystalSidebar,
         RibbonTheme.Office2024 or RibbonTheme.Office2024Flat => RibbonBackstageDesign.Modern,
-        RibbonTheme.Office2019 or RibbonTheme.Office2013 => RibbonBackstageDesign.Classic,
+        RibbonTheme.Office2021 or RibbonTheme.Office2019 or RibbonTheme.Office2013 => RibbonBackstageDesign.Classic,
         RibbonTheme.Office2010 or RibbonTheme.Office2007 => RibbonBackstageDesign.Classic2010,
         _ => RibbonBackstageDesign.Modern,
     };

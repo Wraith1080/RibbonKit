@@ -93,6 +93,22 @@ public sealed class VisualSnapshotTests
                     }
                 }
 
+                // Use the same disconnected rendering as the theme matrix. The runtime
+                // theme test separately verifies caption paint in a real RibbonWindow.
+                ThemeManager.Apply(application, RibbonTheme.Office2021);
+                ThemeManager.SetDarkMode(application, false);
+                ThemeManager.SetAccentedTitleBar(application, true);
+                AssertSnapshot("office2021-colored-ribbon-100", 1d,
+                    sceneFactory: CreateOffice2021RibbonScene, height: 245);
+                AssertSnapshot("office2021-colored-ribbon-rtl-150", 1.5d, FlowDirection.RightToLeft,
+                    CreateOffice2021RibbonScene, 245);
+                AssertSnapshot("office2021-colored-classic-backstage-100", 1d,
+                    sceneFactory: direction => CreateClassicBackstageShellScene(direction, "Document information", 360), height: 360);
+                ThemeManager.SetAccentedTitleBar(application, false);
+                ThemeManager.SetDarkMode(application, true);
+                AssertSnapshot("office2021-dark-ribbon-100", 1d,
+                    sceneFactory: CreateOffice2021RibbonScene, height: 245);
+
                 // Office 2010 has generation-specific glass states that the neutral matrix scene
                 // cannot expose: its File button is hidden without Backstage/ApplicationMenu, and
                 // an ordinary RibbonButton cannot be forced into the read-only IsMouseOver state
@@ -1033,9 +1049,13 @@ public sealed class VisualSnapshotTests
         return root;
     }
 
-    private static FrameworkElement CreateClassicBackstageShellScene(FlowDirection flowDirection)
+    private static FrameworkElement CreateClassicBackstageShellScene(FlowDirection flowDirection) =>
+        CreateClassicBackstageShellScene(flowDirection, "Dark Gray Backstage", Height);
+
+    private static FrameworkElement CreateClassicBackstageShellScene(FlowDirection flowDirection, string pageHeading, int height)
     {
         var root = (Grid)CreateScene(flowDirection);
+        root.Height = height;
         root.Children.Clear();
 
         var backstage = new Backstage
@@ -1049,7 +1069,7 @@ public sealed class VisualSnapshotTests
             Header = "Info",
             Content = new TextBlock
             {
-                Text = "Dark Gray Backstage",
+                Text = pageHeading,
                 FontSize = 24,
                 FontWeight = FontWeights.Light,
             },
@@ -1101,6 +1121,29 @@ public sealed class VisualSnapshotTests
             return Assert.IsType<Grid>(window.Template.FindName("PhysicalWindowFrameHost", window));
         }
         catch { window.Close(); throw; }
+    }
+
+    private static FrameworkElement CreateOffice2021RibbonScene(FlowDirection flowDirection)
+    {
+        var root = (Grid)CreateScene(flowDirection);
+        root.Height = double.NaN;
+        var ribbon = Assert.IsType<Ribbon>(Assert.Single(root.Children));
+        root.Children.Clear();
+        ribbon.QuickAccessItems.Clear();
+        ribbon.Backstage = new Backstage();
+        var title = new TextBlock
+        {
+            Text = "RibbonKit",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "RibbonKit.Brushes.TitleBar.Foreground");
+        var caption = new Border { Child = title };
+        caption.SetResourceReference(FrameworkElement.HeightProperty, "RibbonKit.Metrics.WindowFrame.CaptionHeight");
+        caption.SetResourceReference(Border.BackgroundProperty, "RibbonKit.Brushes.TitleBar.Background");
+        DockPanel.SetDock(caption, Dock.Top);
+        root.Children.Add(new DockPanel { Children = { caption, ribbon } });
+        return root;
     }
 
     private static FrameworkElement CreateModernBackstageShellScene(FlowDirection flowDirection)
