@@ -117,22 +117,28 @@ public partial class DesignerForm
             using var capture = new Bitmap(ribbon.Width, ribbon.Height);
             ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size)); capture.Save(Path.Combine(directory, captureName + ".png"));
         }
-        office2024ThemeTile.PerformClick(); purpleAccentTile.PerformClick();
-        var activeCaption = TitleBarColor;
-        var existingBackdrop = Backdrop;
-        darkModeToggle.PerformClick();
-        Require(darkModeToggle.Checked && ReferenceEquals(themeGallery.SelectedItem, office2024ThemeTile), "Dark Mode keeps the Office 2024 gallery selection");
-        Require(ribbon.Theme.Surface == RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, true).Surface && TitleBarColor == activeCaption && Backdrop == existingBackdrop,
-            "Dark palette retains the chosen caption accent and material");
-        AssertRetained();
-        using (var capture = new Bitmap(ribbon.Width, ribbon.Height))
+        foreach (var (tile, family, captureName) in new[]
         {
+            (office2024ThemeTile, RibbonBuiltInTheme.Office2024Light, "designer-2024-dark"),
+            (office2024FlatThemeTile, RibbonBuiltInTheme.Office2024Flat, "designer-2024-flat-dark")
+        })
+        {
+            tile.PerformClick(); purpleAccentTile.PerformClick();
+            var activeCaption = TitleBarColor;
+            var existingBackdrop = Backdrop;
+            darkModeToggle.PerformClick();
+            Require(darkModeToggle.Checked && ReferenceEquals(themeGallery.SelectedItem, tile), "Dark Mode keeps the selected 2024 family tile");
+            var dark = RibbonThemes.GetPalette(family, true);
+            Require(ribbon.Theme.Surface == dark.Surface && ribbon.Theme.BodyBorder == dark.BodyBorder && ribbon.Theme.PopupShadowEnabled == dark.PopupShadowEnabled &&
+                TitleBarColor == activeCaption && Backdrop == existingBackdrop, "Dark palette keeps the family chrome, caption accent and material");
+            AssertRetained();
+            using var capture = new Bitmap(ribbon.Width, ribbon.Height);
             ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
-            capture.Save(Path.Combine(directory, "designer-2024-dark.png"));
+            capture.Save(Path.Combine(directory, captureName + ".png"));
+            darkModeToggle.PerformClick();
+            Require(!darkModeToggle.Checked && ribbon.Theme.Surface == RibbonThemes.GetPalette(family).Surface, "Dark Mode off restores the family light palette");
+            log.Add($"PASS: packaged Dark Mode keeps the {tile.Text} tile, chrome, accent, requested material and native content while switching in both directions.");
         }
-        darkModeToggle.PerformClick();
-        Require(!darkModeToggle.Checked && ribbon.Theme.Surface == RibbonThemes.Office2024Light.Surface, "Dark Mode off restores the light palette");
-        log.Add("PASS: packaged Dark Mode toggle keeps the Office 2024 tile, accent, requested material and native content; toggle off restores light.");
         using var contentProbe = new AppearanceProbe();
         using var page = new RibbonBackstagePageItem { Text = "Appearance probe", Content = contentProbe };
         ribbon.Backstage.Items.Add(page);
@@ -176,6 +182,7 @@ public partial class DesignerForm
         {
             (office2024ThemeTile, false, "light"),
             (office2024ThemeTile, true, "dark"),
+            (office2024FlatThemeTile, true, "flat-dark"),
             (office2007ThemeTile, false, "2007-blue"),
             (office2010ThemeTile, false, "2010-blue"),
             (office2024ThemeTile, false, "light-restored")
@@ -190,7 +197,7 @@ public partial class DesignerForm
             Require(paste.Parent is null && select.Parent is null && SameColor(paste.BackColor, select.BackColor) &&
                 SameColor(paste.Heading.ForeColor, theme.Foreground) && SameColor(select.Heading.ForeColor, theme.Foreground),
                 "Both retained bodies apply the new theme while closed.");
-            if (tile == office2024ThemeTile)
+            if (tile == office2024ThemeTile || tile == office2024FlatThemeTile)
                 Require(SameColor(paste.BackColor, theme.PopupBackground.IsEmpty ? theme.Surface : theme.PopupBackground),
                     "Paste options uses the Office 2024 popup background.");
             else

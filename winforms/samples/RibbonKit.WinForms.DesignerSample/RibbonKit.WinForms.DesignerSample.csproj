@@ -14,6 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/SampleAppearance.cs" Link="Appearance/SampleAppearance.cs" />
+    <Compile Include="../Shared/SampleThemedComboBox.cs" Link="Appearance/SampleThemedComboBox.cs" />
     <PackageReference Include="RibbonKit.WinForms" Version="$(RibbonKitDesignerSamplePackageVersion)" />
     <Compile Update="DesignerForm.cs"><SubType>Form</SubType></Compile>
     <Compile Update="DesignerForm.InputMode.cs"><DependentUpon>DesignerForm.cs</DependentUpon></Compile>

@@ -4,12 +4,12 @@ partial class BackstagePrintControl
 {
     private FlowLayoutPanel pageLayout = null!;
     private Label headingLabel = null!, helpLabel = null!;
-    private ComboBox orientationComboBox = null!;
+    private PopupOptionsComboBox orientationComboBox = null!;
     private CheckBox colorCheckBox = null!;
     private void InitializeComponent()
     {
         pageLayout = new FlowLayoutPanel(); headingLabel = new Label(); helpLabel = new Label();
-        orientationComboBox = new ComboBox(); colorCheckBox = new CheckBox();
+        orientationComboBox = new PopupOptionsComboBox(); colorCheckBox = new CheckBox();
         SuspendLayout(); pageLayout.SuspendLayout();
         pageLayout.Name = "pageLayout"; pageLayout.Dock = DockStyle.Fill; pageLayout.FlowDirection = FlowDirection.TopDown;
         pageLayout.WrapContents = false; pageLayout.AutoScroll = true; pageLayout.Padding = new Padding(24);

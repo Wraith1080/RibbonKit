@@ -57,8 +57,8 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
             motion.SetProgress(0);
             return motion;
         }
-        catch (Win32Exception error) { Trace.WriteLine("Backstage page motion skipped: " + error.Message); motion.Dispose(); return null; }
-        catch { motion.Dispose(); throw; }
+        catch (Win32Exception error) { Trace.WriteLine("Backstage page motion skipped: " + error.Message); outgoing.RestorePageOpacity(); motion.Dispose(); return null; }
+        catch { outgoing.RestorePageOpacity(); motion.Dispose(); throw; }
     }
     internal void PublishInitialOpacity() { if (!_disposed) Target.SetPageOpacity(Opacity); }
     internal void Start()
@@ -69,6 +69,7 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
         Target.VisibleChanged += Visibility; Target.Disposed += Unsafe;
         _viewport.SizeChanged += Unsafe;
         _form.Deactivate += Unsafe; _form.LocationChanged += Unsafe; _form.HandleDestroyed += Unsafe;
+        _form.Resize += OwnerResized;
         _subscribed = true;
         try
         {
@@ -109,6 +110,7 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
             && Control.FromChildHandle(message.HWnd)?.FindForm() == _form) Dispose();
     }
     private void Unsafe(object? sender, EventArgs e) => Dispose();
+    private void OwnerResized(object? sender, EventArgs e) { if (_form.WindowState == FormWindowState.Minimized) Dispose(); }
     private void Visibility(object? sender, EventArgs e) { if (!Target.Visible) Dispose(); }
     public void Dispose()
     {
@@ -119,6 +121,7 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
             Target.VisibleChanged -= Visibility; Target.Disposed -= Unsafe;
             _viewport.SizeChanged -= Unsafe;
             _form.Deactivate -= Unsafe; _form.LocationChanged -= Unsafe; _form.HandleDestroyed -= Unsafe;
+            _form.Resize -= OwnerResized;
         }
         try { if (!Target.IsDisposed) { Target.MoveForMotion(_origin); Target.RestorePageOpacity(); } }
         finally { Opacity = 255; _timer.Dispose(); }

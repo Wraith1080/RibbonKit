@@ -1,3 +1,5 @@
+using RibbonKit.WinForms.Samples;
+
 namespace RibbonKit.WinForms.Showcase;
 
 public partial class MainForm
@@ -18,9 +20,9 @@ public partial class MainForm
         print.Controls.Add(new Label { Text = "Copies", AutoSize = true, Location = new(28, 115) });
         var copies = new NumericUpDown { Minimum = 1, Maximum = 99, Value = 1, Location = new(28, 143), Width = 110 };
         print.Controls.Add(new Label { Text = "Paper size", AutoSize = true, Location = new(28, 190) });
-        var paper = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new(28, 218), Width = 240 };
+        var paper = new SampleThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new(28, 218), Width = 240 };
         paper.Items.AddRange(["A4", "Letter", "Legal"]); paper.SelectedIndex = 0;
-        var preview = new Button { Text = "Preview settings", Location = new(28, 275), AutoSize = true };
+        var preview = new Button { Text = "Preview settings", Location = new(28, 275), AutoSize = true, FlatStyle = FlatStyle.Flat };
         var summary = new Label { Text = "No print job has been submitted.", AutoSize = true, Location = new(28, 320) };
         preview.Click += (_, _) => summary.Text = $"Preview: {copies.Value} copies on {paper.Text}.";
         print.Controls.AddRange([copies, paper, preview, summary]);
@@ -50,12 +52,49 @@ public partial class MainForm
         Disposed += (_, _) => { info.Dispose(); print.Dispose(); infoImage.Dispose(); };
         static Panel Page(string title, string description)
         {
-            var panel = new Panel { AutoScroll = true, BackColor = Color.White, Size = new(540, 400) };
+            var panel = new BackstageSamplePage { AutoScroll = true, BackColor = Color.White, Size = new(540, 400) };
             var headingFont = new Font("Segoe UI", 22);
             panel.Disposed += (_, _) => headingFont.Dispose();
             panel.Controls.Add(new Label { Text = title, AutoSize = true, Font = headingFont, Location = new(24, 24) });
             panel.Controls.Add(new Label { Text = description, AutoSize = true, Location = new(28, 78) });
             return panel;
+        }
+    }
+
+    private sealed class BackstageSamplePage : Panel, IRibbonAppearanceAware
+    {
+        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
+        {
+            var theme = appearance.Theme;
+            BackColor = appearance.BackgroundColor;
+            ForeColor = appearance.Foreground;
+            var editorBackground = theme.EditorBackground.IsEmpty ? theme.Surface : theme.EditorBackground;
+            var editorForeground = theme.EditorForeground.IsEmpty ? appearance.Foreground : theme.EditorForeground;
+            var editorBorder = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
+            var options = theme.OptionsAppearance;
+
+            foreach (Control child in Controls)
+            {
+                switch (child)
+                {
+                    case SampleThemedComboBox choice:
+                        choice.BackColor = editorBackground;
+                        choice.ForeColor = editorForeground;
+                        choice.BorderColor = editorBorder;
+                        choice.Invalidate();
+                        break;
+                    case TextBox or NumericUpDown:
+                        child.BackColor = editorBackground;
+                        child.ForeColor = editorForeground;
+                        break;
+                    case Button button:
+                        button.BackColor = options?.ButtonBackground?.Start ?? editorBackground;
+                        button.FlatAppearance.BorderColor = options is { ButtonBorderColor.IsEmpty: false } ? options.ButtonBorderColor : editorBorder;
+                        button.FlatAppearance.MouseOverBackColor = options?.ButtonHoverBackground?.Start ?? Color.Empty;
+                        button.FlatAppearance.MouseDownBackColor = options?.ButtonPressedBackground?.Start ?? Color.Empty;
+                        break;
+                }
+            }
         }
     }
 }

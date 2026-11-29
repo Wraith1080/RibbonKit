@@ -3,7 +3,7 @@ namespace RibbonKit.WinForms;
 public static partial class RibbonThemes
 {
     /// <summary>Gets whether this built-in ribbon theme supports the dark palette.</summary>
-    public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme == RibbonBuiltInTheme.Office2024Light;
+    public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme is RibbonBuiltInTheme.Office2024Light or RibbonBuiltInTheme.Office2024Flat;
 
     /// <summary>Gets the effective palette for a built-in theme. An optional opaque application accent is adapted for use on dark surfaces. Themes without a dark palette retain their regular palette.</summary>
     public static RibbonTheme GetPalette(RibbonBuiltInTheme theme, bool darkMode = false, Color? accent = null)
@@ -16,7 +16,7 @@ public static partial class RibbonThemes
             RibbonBuiltInTheme.Office2013Light => Office2013Light,
             RibbonBuiltInTheme.Office2010Blue => Office2010Blue,
             RibbonBuiltInTheme.Office2007Blue => Office2007Blue,
-            RibbonBuiltInTheme.Office2024Flat => Office2024Flat,
+            RibbonBuiltInTheme.Office2024Flat => darkMode ? Office2024FlatDarkPalette : Office2024Flat,
             RibbonBuiltInTheme.Office2021Light => Office2021Light,
             _ => throw new ArgumentOutOfRangeException(nameof(theme))
         };

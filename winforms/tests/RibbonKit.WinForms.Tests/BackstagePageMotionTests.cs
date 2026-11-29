@@ -9,7 +9,7 @@ public sealed class BackstagePageMotionTests
         internal readonly RibbonForm Host;
         internal readonly RibbonControl Ribbon = new() { FileMenuMode = RibbonFileMenuMode.Backstage };
         internal readonly ProbePage First = new(), Second = new();
-        internal readonly TextBox Field = new() { Text = "Retain native text", Bounds = new(12, 12, 200, 28) };
+        internal readonly PaintTextBox Field = new() { Text = "Retain native text", Bounds = new(12, 12, 200, 28) };
         internal readonly RibbonBackstagePageItem A, B;
         internal RibbonBackstageSurface Surface => Ribbon.BackstageSurface!;
         internal Fixture(RibbonWindowBackdrop backdrop = RibbonWindowBackdrop.None)
@@ -32,6 +32,15 @@ public sealed class BackstagePageMotionTests
         {
             if (message.Msg is 0x317 or 0x318 && Environment.StackTrace.Contains("Capture", StringComparison.Ordinal)
                 && Environment.StackTrace.Contains("RibbonKit.WinForms.", StringComparison.Ordinal)) Captures++;
+            base.WndProc(ref message);
+        }
+    }
+    private sealed class PaintTextBox : TextBox
+    {
+        internal int Paints;
+        protected override void WndProc(ref Message message)
+        {
+            if (message.Msg == 0xF) Paints++; // WM_PAINT
             base.WndProc(ref message);
         }
     }
@@ -121,5 +130,57 @@ public sealed class BackstagePageMotionTests
         f.Ribbon.Backstage.SelectedPage = f.B; var motion = f.Surface.PageMotion!;
         Assert.True(motion.IsRunning); f.Ribbon.Dispose(); Assert.False(motion.IsRunning);
         Assert.Null(f.Second.Parent); Assert.False(f.Second.IsDisposed); Assert.False(f.Ribbon.IsAnimating);
+    });
+
+    [Theory]
+    [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.None, false)]
+    [InlineData(RibbonTabContentAnimation.SlideDown, RibbonWindowBackdrop.None, false)]
+    [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.Mica, false)]
+    [InlineData(RibbonTabContentAnimation.SlideDown, RibbonWindowBackdrop.Mica, true)]
+    public void Finished_or_minimized_page_switch_releases_native_redirection(RibbonTabContentAnimation style, RibbonWindowBackdrop material, bool minimizeDuringSwitch) => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture(material);
+        f.Ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+        f.Ribbon.TabContentAnimation = style;
+        var slot = Assert.IsType<RibbonBackstageSurface.PageSlot>(f.First.Parent);
+        nint handle = f.Field.Handle;
+        f.Ribbon.Backstage.SelectedPage = f.B;
+        f.Ribbon.SettleMotion();
+        f.Ribbon.Backstage.SelectedPage = f.A;
+        Assert.True(f.Ribbon.IsAnimating);
+        Assert.True(RibbonDrawingHold.HasOpacity(slot.Handle));
+        if (!minimizeDuringSwitch)
+        {
+            f.Ribbon.SettleMotion();
+            Assert.False(RibbonDrawingHold.HasOpacity(slot.Handle));
+            ChangeEditor("Before restore", Color.LightBlue);
+        }
+
+        f.Host.WindowState = FormWindowState.Minimized;
+        Application.DoEvents();
+        Assert.False(f.Ribbon.IsAnimating);
+        Assert.False(RibbonDrawingHold.HasOpacity(slot.Handle));
+        f.Host.WindowState = FormWindowState.Normal;
+        Application.DoEvents();
+        Assert.True(f.Ribbon.IsBackstageOpen);
+        Assert.Same(f.A, f.Ribbon.Backstage.SelectedPage);
+        Assert.True(f.First.Visible);
+        Assert.Same(slot, f.First.Parent);
+        Assert.Equal(handle, f.Field.Handle);
+        Assert.False(RibbonDrawingHold.HasOpacity(slot.Handle));
+        ChangeEditor("After restore", Color.Honeydew);
+
+        void ChangeEditor(string text, Color background)
+        {
+            var paints = f.Field.Paints;
+            f.Field.Text = text;
+            f.Field.BackColor = background;
+            f.Field.ForeColor = Color.MidnightBlue;
+            Application.DoEvents();
+            Assert.True(f.Field.Paints > paints, "The retained native editor should paint after its value and colors change.");
+            using var image = new Bitmap(f.Field.Width, f.Field.Height);
+            f.Field.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+            Assert.Equal(background.ToArgb(), image.GetPixel(image.Width - 12, image.Height / 2).ToArgb());
+        }
     });
 }

@@ -123,9 +123,10 @@ public sealed class DesignerThemeTests
     });
 
     [Theory]
-    [InlineData(false, false)] [InlineData(true, false)]
-    [InlineData(false, true)] [InlineData(true, true)]
-    public void Both_previews_use_the_draft_palette_without_commands_or_native_page_paint(bool builtIn, bool dark) => FoundationTests.Sta(() =>
+    [InlineData(null, false)] [InlineData(RibbonBuiltInTheme.Office2024Light, false)]
+    [InlineData(null, true)] [InlineData(RibbonBuiltInTheme.Office2024Light, true)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat, true)]
+    public void Both_previews_use_the_draft_palette_without_commands_or_native_page_paint(RibbonBuiltInTheme? builtIn, bool dark) => FoundationTests.Sta(() =>
     {
         using var host = new DesignerAuthoringTests.Host(); using var ribbon = DesignerAuthoringTests.MakeRibbon(host);
         using var body = new PaintCounter(); var page = new RibbonBackstagePageItem { Text = "Info", Content = body };
@@ -135,17 +136,18 @@ public sealed class DesignerThemeTests
             TipAppearance = new() { ScreenTipTitleBold = false, KeyTipInset = 2, KeyTipBorderWidth = 3, BackstageKeyTipRightClearance = 20 } };
         var renderer = new PaletteRecorder(); ribbon.Renderer = renderer;
         ribbon.DarkMode = dark;
-        var expected = builtIn ? RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, dark) : ribbon.Theme;
+        var expected = builtIn is { } family ? RibbonThemes.GetPalette(family, dark) : ribbon.Theme;
         int clicks = 0, selections = 0; ((RibbonButtonItem)ribbon.Tabs[0].Groups[0].Items[0]).Click += (_, _) => clicks++;
         ribbon.SelectedTabChanged += (_, _) => selections++;
         var draft = RibbonDesignCommitter.Read(ribbon, host); var before = draft.Revision;
-        draft.BuiltInTheme = builtIn ? "Office2024Light" : "";
+        draft.BuiltInTheme = builtIn?.ToString() ?? "";
         var result = RibbonThemePreviewRenderer.Render(ribbon, host, draft);
         if (Environment.GetEnvironmentVariable("RIBBONKIT_THEME_CAPTURE") is { Length: > 0 } directory)
         {
             Directory.CreateDirectory(directory);
-            File.WriteAllBytes(Path.Combine(directory, builtIn ? "built-in-ribbon.png" : "application-ribbon.png"), Convert.FromBase64String(result.RibbonPng));
-            File.WriteAllBytes(Path.Combine(directory, builtIn ? "built-in-backstage.png" : "application-backstage.png"), Convert.FromBase64String(result.BackstagePng));
+            string scope = builtIn == RibbonBuiltInTheme.Office2024Flat ? "flat-dark" : builtIn is null ? "application" : "built-in";
+            File.WriteAllBytes(Path.Combine(directory, scope + "-ribbon.png"), Convert.FromBase64String(result.RibbonPng));
+            File.WriteAllBytes(Path.Combine(directory, scope + "-backstage.png"), Convert.FromBase64String(result.BackstagePng));
         }
         Assert.Same(expected, renderer.RibbonTheme); Assert.Same(expected, renderer.BackstageTheme);
         foreach (string png in new[] { result.RibbonPng, result.BackstagePng })
@@ -229,17 +231,19 @@ public sealed class DesignerThemeTests
     private static void Layout(Control control)
     { control.PerformLayout(); foreach (Control child in control.Controls) Layout(child); control.PerformLayout(); }
 
-    [Fact]
-    public void CodeDom_writes_dark_mode_as_a_boolean_and_keeps_the_builtin_identity() => FoundationTests.Sta(() =>
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    public void CodeDom_writes_dark_mode_as_a_boolean_and_keeps_the_builtin_identity(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
-        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2024Light };
+        using var ribbon = new RibbonControl { BuiltInTheme = family };
         Assert.Empty(Serialize(ribbon, nameof(RibbonControl.DarkMode)).OfType<CodeAssignStatement>());
         ribbon.DarkMode = true;
         var setting = Assert.Single(Serialize(ribbon, nameof(RibbonControl.DarkMode)).OfType<CodeAssignStatement>());
         Assert.Equal(nameof(RibbonControl.DarkMode), Assert.IsType<CodePropertyReferenceExpression>(setting.Left).PropertyName);
         Assert.Equal(true, Assert.IsType<CodePrimitiveExpression>(setting.Right).Value);
         var theme = Assert.Single(Serialize(ribbon).OfType<CodeAssignStatement>());
-        Assert.Equal(nameof(RibbonBuiltInTheme.Office2024Light), Assert.IsType<CodeFieldReferenceExpression>(theme.Right).FieldName);
+        Assert.Equal(family.ToString(), Assert.IsType<CodeFieldReferenceExpression>(theme.Right).FieldName);
     });
 
     private static CodeStatement[] Serialize(RibbonControl ribbon, string property = nameof(RibbonControl.BuiltInTheme))

@@ -13,7 +13,7 @@ public enum RibbonBuiltInTheme
     Office2010Blue = 3,
     /// <summary>The opaque Office 2007 Blue ribbon palette with creased gold feedback, framed groups and an Orb.</summary>
     Office2007Blue = 4,
-    /// <summary>The Office 2024 light palette with stronger outlines and lighter body shadows.</summary>
+    /// <summary>The Office 2024 Flat theme family with stronger outlines and lighter body shadows.</summary>
     Office2024Flat = 5,
     /// <summary>The Office 2021 inspired light palette with square chrome and underlined tabs.</summary>
     Office2021Light = 6
@@ -568,6 +568,7 @@ public static partial class RibbonThemes
     private static readonly RibbonTheme Office2024DarkPalette = CreateOffice2024Dark(Office2024Light);
     /// <summary>Gets Office 2024 Flat Light with stronger state and surface outlines, softer body shadows and shadowless floating popups.</summary>
     public static RibbonTheme Office2024Flat { get; } = CreateOffice2024Flat(Office2024Light);
+    private static readonly RibbonTheme Office2024FlatDarkPalette = CreateOffice2024Flat(Office2024DarkPalette);
     /// <summary>Gets the flat Office 2019 light theme with filled headers, square chrome, full-width body and bordered, shadowed popups.</summary>
     public static RibbonTheme Office2019Light { get; } = new()
     {

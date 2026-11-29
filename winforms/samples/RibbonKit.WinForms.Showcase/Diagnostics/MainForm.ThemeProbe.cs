@@ -98,27 +98,71 @@ public partial class MainForm
             using var capture = new Bitmap(writer.ribbon.Width, writer.ribbon.Height);
             writer.ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size)); capture.Save(Path.Combine(output, name + ".png"));
         }
-        var familyTile = menu.SelectedItem;
-        var caption = writer.TitleBarColor;
-        var requestedBackdrop = writer.Backdrop;
         int themeCount = menu.Items.Count;
-        writer._darkModeToggle.PerformClick();
-        using (var reader = new MainForm(settings))
+        foreach (var (family, captureName) in new[]
         {
-            if (!reader._darkModeToggle.Checked || !reader._sampleAppearance.IsDarkPalette || reader.ribbon.Theme.Surface != writer.ribbon.Theme.Surface
-                || reader._sampleAppearance.SelectedTheme != RibbonBuiltInTheme.Office2024Light || reader.TitleBarColor != caption
+            (RibbonBuiltInTheme.Office2024Light, "showcase-2024-dark"),
+            (RibbonBuiltInTheme.Office2024Flat, "showcase-2024-flat-dark")
+        })
+        {
+            menu.Items.Single(i => i.Id == "demo.theme." + family).PerformClick();
+            writer._accentGallery.Items.Single(i => i.Id == "demo.accent.purple").PerformClick();
+            var familyTile = menu.SelectedItem;
+            var caption = writer.TitleBarColor;
+            var requestedBackdrop = writer.Backdrop;
+            writer._darkModeToggle.PerformClick();
+            using var reader = new MainForm(settings);
+            if (!reader._darkModeToggle.Checked || !reader._sampleAppearance.IsDarkPalette || reader.ribbon.Theme != writer.ribbon.Theme
+                || reader._sampleAppearance.SelectedTheme != family || reader.TitleBarColor != caption
                 || reader.Backdrop != requestedBackdrop || reader.ribbon.QuickAccessIconAppearance != writer.ribbon.QuickAccessIconAppearance
                 || !ReferenceEquals(familyTile, menu.SelectedItem) || menu.Items.Count != themeCount)
-                throw new InvalidOperationException("Dark Mode did not retain the Office 2024 selection or restore the same appearance on startup.");
-        }
-        using (var capture = new Bitmap(writer.ribbon.Width, writer.ribbon.Height))
-        {
+                throw new InvalidOperationException("Dark Mode did not retain the selected family or restore the same appearance on startup.");
+
+            using var capture = new Bitmap(writer.ribbon.Width, writer.ribbon.Height);
             writer.ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
-            capture.Save(Path.Combine(output, "showcase-2024-dark.png"));
+            capture.Save(Path.Combine(output, captureName + ".png"));
+            if (family == RibbonBuiltInTheme.Office2024Flat) writer.CheckBackstagePages(output);
+            writer._darkModeToggle.PerformClick();
         }
-        writer._darkModeToggle.PerformClick();
         writer.Hide();
         if (writer.Visible) throw new InvalidOperationException("Hidden theme check showed a window.");
-        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} themes, six accents, colored title, Dark Mode through the same Office 2024 tile, Reset, native field values and persisted startup restore; offscreen only.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} themes, six accents, colored title, Dark Mode for both 2024 families, Reset, Info and Print appearance callbacks, retained native fields and persisted startup restore. Offscreen only.");
+    }
+
+    private void CheckBackstagePages(string output)
+    {
+        ribbon.AnimationLevel = RibbonAnimationLevel.None;
+        var pages = ribbon.Backstage.Items.OfType<RibbonBackstagePageItem>().ToArray();
+        var controls = pages.Select(page => page.Content!).ToArray();
+        var theme = ribbon.Theme;
+        var fields = controls.SelectMany(control => control.Controls.Cast<Control>())
+            .Where(control => control is TextBox or ComboBox or NumericUpDown).ToArray();
+        if (controls.Length != 2 || fields.Length != 4 ||
+            controls.Any(page => page is not IRibbonAppearanceAware || page.BackColor != theme.Surface || page.ForeColor != theme.Foreground) ||
+            fields.Any(field => field.BackColor != theme.EditorBackground || field.ForeColor != theme.Foreground))
+            throw new InvalidOperationException("Both hidden Backstage pages and their native editors must receive the Dark Mode palette.");
+
+        ribbon.IsBackstageOpen = true;
+        foreach (var page in pages)
+        {
+            ribbon.Backstage.SelectedPage = page;
+            var content = page.Content!;
+            using var image = new Bitmap(content.Width, content.Height);
+            content.DrawToBitmap(image, content.ClientRectangle);
+            image.Save(Path.Combine(output, $"{page.Id}-flat-dark.png"));
+        }
+        var handles = fields.Select(field => field.Handle).ToArray();
+        var paper = fields.OfType<ComboBox>().Single();
+        paper.SelectedIndex = 1;
+        var notes = fields.OfType<TextBox>().Single(field => field.Multiline);
+        notes.Text = "Retain these notes through the theme change.";
+        notes.Select(2, 5);
+        ribbon.IsBackstageOpen = false;
+        _darkModeToggle.PerformClick();
+        if (!handles.SequenceEqual(fields.Select(field => field.Handle)) || paper.SelectedIndex != 1 ||
+            notes.Text != "Retain these notes through the theme change." || notes.SelectionStart != 2 || notes.SelectionLength != 5 ||
+            fields.Any(field => field.BackColor != ribbon.Theme.Surface))
+            throw new InvalidOperationException("Backstage light restore must preserve both pages' editor handles, draft and selection.");
+        _darkModeToggle.PerformClick();
     }
 }

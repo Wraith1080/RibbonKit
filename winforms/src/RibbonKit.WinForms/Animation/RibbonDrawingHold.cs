@@ -29,7 +29,18 @@ internal sealed class RibbonDrawingHold(nint window, long addedStyle = 0x80000) 
     // covering motion drawing is removed. Never include non-client frame paint.
     internal static void Repaint(nint window) => RedrawWindow(window, 0, 0, 0x185); // INVALIDATE | ERASE | ALLCHILDREN | UPDATENOW
     internal static void UpdatePending(nint window) => RedrawWindow(window, 0, 0, 0x180); // ALLCHILDREN | UPDATENOW; do not erase unchanged native editors.
-    public void Dispose() { if (_disposed) return; _disposed = true; if (IsWindow(window)) { SetLayeredWindowAttributes(window, 0, 255, 2); SetStyle(window, GetStyle(window) & ~addedStyle); Repaint(window); } }
+    public void Dispose() => Release(erase: true);
+    internal void ReleaseWithoutErase() => Release(erase: false);
+    private void Release(bool erase)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (!IsWindow(window)) return;
+        SetLayeredWindowAttributes(window, 0, 255, 2);
+        SetStyle(window, GetStyle(window) & ~addedStyle);
+        if (erase) Repaint(window);
+        else RedrawWindow(window, 0, 0, 0x181); // INVALIDATE | ALLCHILDREN | UPDATENOW
+    }
     private static long GetStyle(nint window) => (IntPtr.Size == 8 ? GetWindowLongPtr(window, -20) : GetWindowLong(window, -20)).ToInt64();
     private static void SetStyle(nint window, long style) { if (IntPtr.Size == 8) SetWindowLongPtr(window, -20, (nint)style); else SetWindowLong(window, -20, (nint)style); }
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern nint GetWindowLongPtr(nint window, int index);

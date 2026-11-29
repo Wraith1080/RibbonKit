@@ -31,6 +31,10 @@ public sealed class DarkModeTests
         first.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
         Assert.True(first.DarkMode);
         Assert.Same(RibbonThemes.Office2021Light, first.Theme);
+        first.BuiltInTheme = RibbonBuiltInTheme.Office2024Flat;
+        Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, true), first.Theme);
+        Assert.True(first.Theme.IsDarkPalette);
+        Assert.False(first.Theme.PopupShadowEnabled);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
         Assert.Same(dark, first.Theme);
         property.ResetValue(first);
@@ -41,8 +45,10 @@ public sealed class DarkModeTests
         Assert.Equal(2, changes);
     });
 
-    [Fact]
-    public void Sample_toggle_keeps_explicit_accent_caption_material_and_qat_preferences() => FoundationTests.Sta(() =>
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    public void Sample_toggle_keeps_explicit_accent_caption_material_and_qat_preferences(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { Backdrop = RibbonWindowBackdrop.Mica };
         using var ribbon = new RibbonControl { QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.AdaptiveColor };
@@ -50,17 +56,17 @@ public sealed class DarkModeTests
         form.Ribbon = ribbon;
         var appearance = new SampleAppearance(ribbon, form);
         Assert.True(appearance.CanSetDarkMode);
-        appearance.SelectTheme(RibbonBuiltInTheme.Office2024Light);
+        appearance.SelectTheme(family);
         appearance.SelectAccent(Color.Purple);
         appearance.SetColorTitleBar(true);
         appearance.SetDarkMode(true);
         Assert.True(appearance.IsDarkPalette);
-        Assert.Equal(RibbonBuiltInTheme.Office2024Light, appearance.SelectedTheme);
+        Assert.Equal(family, appearance.SelectedTheme);
         Assert.Equal(Color.Purple, appearance.AccentOverride);
         Assert.Equal(Color.Purple, form.TitleBarColor);
         Assert.Equal(RibbonWindowBackdrop.Mica, form.Backdrop);
         Assert.Equal(RibbonQuickAccessIconAppearance.AdaptiveColor, ribbon.QuickAccessIconAppearance);
-        Assert.Equal(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, true, Color.Purple).Accent, ribbon.Theme.Accent);
+        Assert.Equal(RibbonThemes.GetPalette(family, true, Color.Purple).Accent, ribbon.Theme.Accent);
         appearance.SetDarkMode(false);
         Assert.Equal(Color.Purple, ribbon.Theme.Accent);
         Assert.Equal(Color.Purple, form.TitleBarColor);
@@ -103,13 +109,16 @@ public sealed class DarkModeTests
     }
 
     [Theory]
-    [InlineData(RibbonWindowBackdrop.None)]
-    [InlineData(RibbonWindowBackdrop.Mica)]
-    [InlineData(RibbonWindowBackdrop.Acrylic)]
-    public void Native_editors_keep_handles_selection_and_disabled_background_through_palette_switch(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2024Flat)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2024Flat)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2024Flat)]
+    public void Native_editors_keep_handles_selection_and_disabled_background_through_palette_switch(RibbonWindowBackdrop backdrop, RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 850, 500), ShowInTaskbar = false, Backdrop = backdrop };
-        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2024Light };
+        using var ribbon = new RibbonControl { BuiltInTheme = family };
         var tab = new RibbonTab { Text = "Home" };
         var group = new RibbonGroup { Text = "Fields", CanResize = false };
         var text = new RibbonTextBoxItem { Text = "Name", Value = "Retained text", ReadOnly = true };
@@ -146,7 +155,7 @@ public sealed class DarkModeTests
         if (effectiveBackdrop != RibbonWindowBackdrop.None)
             Assert.Equal(ribbon.Theme.BackdropHeaderTint, ribbon.WindowPaintTheme.Background);
         ribbon.DarkMode = false;
-        Assert.Equal(RibbonThemes.Office2024Light.Surface.ToArgb(), choice.BackColor.ToArgb());
+        Assert.Equal(RibbonThemes.GetPalette(family).Surface.ToArgb(), choice.BackColor.ToArgb());
         Assert.Equal(textHandle, editor.Handle);
     });
 }

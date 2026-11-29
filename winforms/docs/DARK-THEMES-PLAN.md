@@ -10,10 +10,10 @@ dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
   geometry, popups and animation policy. Add shared appearance roles where the
   first preset exposes a missing role. [WPF dark palette decisions](../../docs/history/library/05-application-menu-localization-and-snapshots.md#349-darkblack-variants-for-every-generation--2026-08-0102)
 - `RibbonControl.DarkMode` is a per-ribbon preference independent of the
-  `BuiltInTheme` value. The existing `Office2024Light` identity selects either
-  palette. Other families retain the preference for when a dark palette is
-  available. The default application palette supports the toggle. A custom
-  application palette retains its authored colors. Applications composing their
+  `BuiltInTheme` value. The existing `Office2024Light` and `Office2024Flat`
+  identities select either palette. Other families retain the preference for
+  when a dark palette is available. The default application palette supports
+  the toggle. A custom application palette retains its authored colors. Applications composing their
   own accent can use `RibbonThemes.GetPalette`. Windows Forms serializes the
   mode as a separate boolean property.
 - Give each sample a Dark Mode toggle beside its existing theme and caption
@@ -30,6 +30,25 @@ dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
   and custom pages in the shared Customize dialog can opt into appearance
   updates and use the effective background for their particular host.
   [Hosted control contract](../README.md#theme-notifications-for-hosted-controls)
+
+### Planned theming helper for hosted WinForms controls
+
+- Offer an opt-in helper that a custom page or popup can call from
+  `OnRibbonAppearanceChanged`. Walk descendants through nested containers,
+  including table and flow layouts. Let the caller exclude a control or
+  subtree to preserve authored colors and artwork.
+- Start with background and foreground roles for labels, TextBoxes,
+  ComboBoxes, buttons, checkboxes, radio buttons and group boxes. Keep
+  layout containers responsible for their existing layout and leave
+  scrollbar painting to Windows.
+- Make custom border and other chrome painting opt-in. A native TextBox
+  can use an inset, borderless editor with a separate painted frame.
+  A fully themed ComboBox needs paint for its arrow and choice rows.
+  [TextBox frame example](DROPDOWN-CONTENT-PLAN.md#themed-textbox-borders-in-custom-popups)
+- Verify nested and excluded controls, Light/Dark and tinted-palette changes,
+  hidden pages, popup animation handoff, native control identity, selection,
+  and keyboard input. Exercise the helper in the Info, Print and Paste
+  options samples. This helper is a separate follow-up to the palette work.
 
 ## Implementation order
 
@@ -98,6 +117,26 @@ customization context-menu test reproduced its combined-run failure on
 controls, legacy gradient fills, and live dialog changes that retain the
 selection and pending edits. The packaged Designer Sample verified the initial
 palette and both Dark Mode transitions for custom Backstage and Options pages.
+
+## Office 2024 Flat Dark
+
+The Office 2024 Flat tile uses the existing **View > Colors > Dark Mode**
+toggle. The Flat palette reuses Office 2024 Dark's fills and text colors.
+It applies stronger outer and active-state outlines, a softer body shadow,
+and shadowless popups. Modern Backstage keeps Flat's page frame and selected
+row outline. Both Showcase pages, Info and Print, apply the hosted appearance
+to their own controls. Their native scrollbar and spinner chrome retain
+Windows styling.
+
+The normal Debug builds and 120 focused cases passed, including outline and
+surface paint at 96, 120, 144 and 192 DPI, native editor retention, designer
+preview, serialization and theme Undo/Redo. The package-only Designer Sample checked the
+Flat tile, light restore, retained native content and the Paste options palette.
+The offscreen Showcase check restored the Flat Dark preference with its accent
+and caption settings and verified that both Backstage pages received the palette
+and retained their editor handles, notes and print selection. Captures and logs
+are under `artifacts/office2024-flat-dark/20261129T134841817Z/`.
+Live desktop, Visual Studio and mixed-monitor review remain open.
 
 ## Verification for each slice
 

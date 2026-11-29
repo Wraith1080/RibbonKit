@@ -58,7 +58,7 @@ public partial class MainForm
             SimplifiedPlacement = RibbonSimplifiedPlacement.Inline, ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame." };
         _darkModeToggle = new RibbonToggleItem { Id = "demo.darkMode", Text = "Dark Mode", KeyTip = "DM",
             SimplifiedPlacement = RibbonSimplifiedPlacement.Inline,
-            ScreenTipDescription = "Use the dark palette for Office 2024." };
+            ScreenTipDescription = "Use the dark palette for Office 2024 or Office 2024 Flat." };
         colorGroup.Items.AddRange(_accentGallery, _titleColorToggle, _darkModeToggle);
         var view = ribbon.Tabs.Single(t => t.Id == "tab.merging"); view.Groups.Insert(0, themeGroup); view.Groups.Insert(1, colorGroup);
         void Sync()

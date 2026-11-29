@@ -4,9 +4,12 @@ public static partial class RibbonThemes
 {
     private static RibbonTheme CreateOffice2024Flat(RibbonTheme office2024)
     {
-        var surfaceBorder = Color.FromArgb(166, 166, 166);
-        var popupBorder = Color.FromArgb(117, 117, 117);
-        var activeBorder = Color.FromArgb(138, 138, 138);
+        bool dark = office2024.IsDarkPalette;
+        var surfaceBorder = Gray(dark ? 0x92 : 0xA6);
+        var popupBorder = Gray(dark ? 0x92 : 0x75);
+        var activeBorder = Gray(dark ? 0xB0 : 0x8A);
+        var innerMenuBorder = dark ? Gray(0x70) : surfaceBorder;
+        var pageBorder = dark ? Gray(0x55) : surfaceBorder;
         var stateChrome = new RibbonStateChromeSettings
         {
             HoverBorderColor = Color.Transparent,
@@ -19,34 +22,36 @@ public static partial class RibbonThemes
             BodyShadowColor = Color.FromArgb(16, Color.Black),
             PopupBorder = popupBorder,
             PopupShadowEnabled = false,
-            TipAppearance = new() { ScreenTipBorderColor = popupBorder },
-            MessageAppearance = new()
+            TipAppearance = (office2024.TipAppearance ?? new()) with { ScreenTipBorderColor = popupBorder },
+            MessageAppearance = (office2024.MessageAppearance ?? new()) with
             {
                 DefaultActionStateChrome = new() { IdleBorderColor = surfaceBorder, HoverBorderColor = surfaceBorder, PressedBorderColor = activeBorder }
             },
             HeaderAppearance = (office2024.HeaderAppearance ?? new()) with { UtilityStateChrome = stateChrome },
-            CommandAppearance = new()
+            CommandAppearance = (office2024.CommandAppearance ?? new()) with
             {
                 StateChrome = stateChrome,
                 DropDownHoverBorderColor = surfaceBorder,
                 SplitCompanionBackground = new(Color.Transparent),
                 SplitSeparatorColor = surfaceBorder
             },
-            ApplicationMenuAppearance = new()
+            ApplicationMenuAppearance = (office2024.ApplicationMenuAppearance ?? new()) with
             {
-                InnerFrameBorderColor = surfaceBorder,
-                NavigationDividerColor = surfaceBorder,
-                HeaderRuleColor = surfaceBorder,
+                InnerFrameBorderColor = innerMenuBorder,
+                NavigationDividerColor = innerMenuBorder,
+                HeaderRuleColor = innerMenuBorder,
                 RowCornerRadius = 0,
                 RowStateChrome = stateChrome with { HoverBorderColor = surfaceBorder },
-                SplitDividerColor = surfaceBorder
+                SplitDividerColor = innerMenuBorder
             },
             BackstagePageCornerRadius = 4,
-            BackstageAppearance = new()
+            BackstageAppearance = (office2024.BackstageAppearance ?? new()) with
             {
                 NavigationSelectedBorderColor = activeBorder,
-                PageBorderColor = surfaceBorder
+                PageBorderColor = pageBorder
             }
         };
+
+        static Color Gray(int value) => Color.FromArgb(value, value, value);
     }
 }

@@ -779,7 +779,7 @@ partial class DesignerForm
         darkModeToggle.Text = "Dark Mode";
         darkModeToggle.KeyTip = "DM";
         darkModeToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        darkModeToggle.ScreenTipDescription = "Use the dark palette for Office 2024.";
+        darkModeToggle.ScreenTipDescription = "Use the dark palette for Office 2024 or Office 2024 Flat.";
         darkModeToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         darkModeToggle.Click += DarkModeToggle_Click;
         //

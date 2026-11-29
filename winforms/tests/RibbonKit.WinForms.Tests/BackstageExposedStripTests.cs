@@ -26,15 +26,26 @@ public sealed class BackstageExposedStripTests
         motion.SetProgress(.5);
         if (settleEarly) ribbon.SettleMotion();
         else motion.SetProgress(1);
-        Assert.Contains(second.Painted, clip => clip.Top == 0 && clip.Bottom > 0);
-        Assert.Contains(second.Painted, clip => clip.Bottom > travel); // The rounded edge exposes pixels below the rectangular top strip.
-        Assert.All(second.Painted, clip => Assert.InRange(clip.Bottom, 1, second.Height / 10));
+        var animated = second.Painted.Where(paint => paint.Layered).Select(paint => paint.Clip).ToArray();
+        Assert.Contains(animated, clip => clip.Bottom > travel); // The rounded edge exposes pixels below the rectangular top strip.
+        Assert.All(animated, clip => Assert.InRange(clip.Bottom, 1, second.Height / 10));
+        if (settleEarly)
+            Assert.Equal(second.ClientRectangle, Assert.Single(second.Painted, paint => !paint.Layered).Clip);
+        else
+        {
+            Assert.Contains(animated, clip => clip.Top == 0 && clip.Bottom > 0);
+            Assert.All(second.Painted, paint => Assert.True(paint.Layered));
+        }
         ribbon.SettleMotion(); Assert.Equal(Point.Empty, second.Parent!.Location);
     });
     private sealed class PaintPage : Panel
     {
-        internal readonly List<Rectangle> Painted = [];
+        internal readonly List<(Rectangle Clip, bool Layered)> Painted = [];
         internal PaintPage() => BackColor = Color.White;
-        protected override void OnPaint(PaintEventArgs e) { Painted.Add(e.ClipRectangle); base.OnPaint(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Painted.Add((e.ClipRectangle, Parent is { IsHandleCreated: true } slot && RibbonDrawingHold.HasOpacity(slot.Handle)));
+            base.OnPaint(e);
+        }
     }
 }

@@ -14,6 +14,7 @@
     <PackageReference Include="RibbonKit.WinForms" Version="$(RibbonKitDesignerSamplePackageVersion)" />
     <Compile Include="../../samples/RibbonKit.WinForms.DesignerSample/*.cs" Exclude="../../samples/RibbonKit.WinForms.DesignerSample/Program.cs" Link="Authored/%(Filename)%(Extension)" />
     <Compile Include="../../samples/Shared/SampleAppearance.cs" Link="Authored/SampleAppearance.cs" />
+    <Compile Include="../../samples/Shared/SampleThemedComboBox.cs" Link="Authored/SampleThemedComboBox.cs" />
     <Compile Include="../RibbonKit.WinForms.Consumer/Office2013CompositionChecks.cs" Link="Checks/Office2013CompositionChecks.cs" />
     <Compile Include="../RibbonKit.WinForms.Consumer/Office2010ShellChecks.cs" Link="Checks/Office2010ShellChecks.cs" />
     <Compile Include="../RibbonKit.WinForms.Consumer/Office2007ShellChecks.cs" Link="Checks/Office2007ShellChecks.cs" />

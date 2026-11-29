@@ -40,7 +40,7 @@ geometry consolidation.
 | Delivered Office 2007 Blue | Normal opaque ribbon, Orb, Application Menu, Backstage, and a distinct palette on the shared Aero frame. | [Contract and implementation](OFFICE2007-BLUE-PLAN.md). G7 and G8 live review are recorded in the ledger below. |
 | Delivered Office 2024 Flat | Office 2024 Light layout with stronger borders and lighter body shadows. | [Native Flat plan](OFFICE2024-FLAT-PLAN.md) and live review in the ledger below. |
 | Office 2021 Light | Square, full-width ribbon, Office 2024 underlines and Classic Backstage. | [Native Office 2021 implementation](OFFICE2021-LIGHT-PLAN.md) and live review in the ledger below. |
-| Dark/Black variants | Generation-specific palettes, native window materials, editor readability and built-in dialogs. | **Office 2024 toggle implemented 2026-11-29.** [Dark palette plan](DARK-THEMES-PLAN.md) records verification and the remaining families. |
+| Dark/Black variants | Generation-specific palettes, native window materials, editor readability and built-in dialogs. | **Office 2024 and Office 2024 Flat support the Dark Mode toggle.** [Dark palette plan](DARK-THEMES-PLAN.md) records verification and the remaining families. |
 | Localization and RTL | Built-in localization, mirrored layout and navigation, and independent editor text direction. | Final phase, after the selected light and dark themes are available. See [M4H](M4-STATUS.md#remaining-slices). |
 | Crystal Light | Separate material and presentation work. | Deferred on 2026-11-28 because of the current flicker with transparency. |
 

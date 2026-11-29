@@ -782,10 +782,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         internal void SetPageOpacity(byte alpha) { _pageOpacity?.SetOpacity(alpha); PageOpacity = _pageOpacity is null ? (byte)255 : alpha; }
         internal void RestorePageOpacity()
         {
-            SetPageOpacity(255);
-            // Keep the visible page's redirection stable after fading. Removing
-            // WS_EX_LAYERED and forcing an erase here flashes native editors.
-            if (IsHandleCreated) RibbonDrawingHold.UpdatePending(Handle);
+            // Return the finished slot to ordinary child painting. Keeping a
+            // layered child under the Backstage drawing can leave its editors'
+            // pixels stale and lose the page when the owner is minimized.
+            var opacity = _pageOpacity;
+            _pageOpacity = null;
+            PageOpacity = 255;
+            opacity?.ReleaseWithoutErase();
         }
         private void ReleasePageOpacity() { _pageOpacity?.Dispose(); _pageOpacity = null; PageOpacity = 255; }
         protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) ReleasePageOpacity(); }

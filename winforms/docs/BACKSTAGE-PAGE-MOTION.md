@@ -115,6 +115,8 @@ a visible erase. Both Fade and opaque SlideDown retain the slot's native drawing
 completion restores full opacity while keeping redirection stable. Native layering
 is released once the slot is hidden/disposed. Live Content is not captured or
 reparented, and no redraw freeze, animation delay or changed easing is introduced.
+The [native editor handoff correction](#live-editors-after-a-page-switch)
+updates the lifetime of the page layer at the end of the animation.
 
 Windows' native descendant composition and redraw behavior are documented in
 [extended window styles](https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles)
@@ -475,3 +477,24 @@ Time through animation completion fell from 509.89 to 452.91 ms. The Office
 built cleanly and 219 of 220 focused tests passed. The caption-gradient opacity
 assertion also failed against the baseline. Local evidence is under
 `artifacts/backstage-first-open/raster-optimization/`.
+
+## Live editors after a page switch
+
+**2026-11-29.** A settled page used to keep the animation's layered HWND. That
+could leave the native editor's drawing stale after a value change and leave
+the page black after minimizing and restoring the owner. The Backstage slot
+now releases that layer at the handoff and repaints its children once without
+requesting a background erase. Minimizing the owner also settles active page
+motion. The composed slot, native editor handles and page ownership are retained.
+
+The Designer Sample's Info and Print pages apply the editor background and
+foreground directly to the controls inside their layout panels through
+`IRibbonAppearanceAware`. The Print page uses the sample's themed native
+ComboBox so the closed field and choice rows follow the palette.
+
+All 88 focused WinForms cases passed. The four new native cases failed on the
+previous runtime because the page still held its drawing layer. The corrected
+cases confirm that the editor receives `WM_PAINT` after a value/color change,
+including after minimize/restore, and that the original handle and selected
+page are retained. The refreshed package passed the Info/Print content and
+real-timer Fade/SlideDown checks. Desktop compositor review remains open.
