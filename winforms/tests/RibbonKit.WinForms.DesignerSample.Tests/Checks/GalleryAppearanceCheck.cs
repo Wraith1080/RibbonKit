@@ -50,7 +50,70 @@ internal static class GalleryAppearanceCheck
             Require(ribbon.Theme.GalleryAppearance is null && made.Count == 1 && view.Editor.Handle == handle, "Group reset changed presenter ownership.");
             evidence.Add($"PASS {scope}: effective={form.EffectiveBackdrop}, dpi={ribbon.DeviceDpi}; {states} mode/density states, actual tile/heading/chrome/text callbacks and authored outline/fill/weight, unchanged popup/inline geometry and source selection, retained custom presenter/editor HWND/parent/value/selection, {activeChecks} active presenter preview/cancel/commit sequences, member/group reset."); form.Close();
         }
+        VerifyDesignerPopup(output);
+        evidence.Add("PASS Designer Sample Document styles popup: host background and card colors follow Office 2024 Light/Dark, Office 2007 Blue and the return to light, including cards first shown after scrolling.");
         evidence.Add("Synchronous offscreen public-package paint/state checks before queued foreground-loss dismissal. External UIA, actual VS, physical input/IME, visible frame pacing and mixed-monitor acceptance remain separate."); File.WriteAllLines(Path.Combine(output, "result.log"), evidence);
+    }
+
+    private static void VerifyDesignerPopup(string output)
+    {
+        using var form = new DesignerForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 1300, 700), ShowInTaskbar = false };
+        var ribbon = form.Controls.OfType<RibbonControl>().Single();
+        var (tab, gallery) = form.GalleryPresenterExample;
+        var selected = gallery.SelectedItem;
+        ribbon.AnimationLevel = RibbonAnimationLevel.None;
+        ribbon.SelectedTab = tab;
+        form.Show();
+        Application.DoEvents();
+
+        foreach (var (family, dark, capture) in new[]
+        {
+            (RibbonBuiltInTheme.Office2024Light, false, "light"),
+            (RibbonBuiltInTheme.Office2024Light, true, "dark"),
+            (RibbonBuiltInTheme.Office2007Blue, false, "2007-blue"),
+            (RibbonBuiltInTheme.Office2024Light, false, "light-restored")
+        })
+        {
+            ribbon.BuiltInTheme = family;
+            ribbon.DarkMode = dark;
+            gallery.ShowDropDown();
+            Require(gallery.IsDropDownOpen, "Designer Sample Document styles popup did not open.");
+            var view = Descendants(Surface()).OfType<GalleryStylesControl>().Single();
+            var theme = ribbon.Theme;
+            Require(view.ForeColor.ToArgb() == theme.Foreground.ToArgb() && ReferenceEquals(selected, gallery.SelectedItem),
+                "The presenter must apply the theme foreground and retain source selection.");
+            if (family == RibbonBuiltInTheme.Office2007Blue)
+                Require(view.BackColor.ToArgb() != theme.Surface.ToArgb(), "The legacy popup uses its tinted host fill.");
+            else
+                Require(view.BackColor.ToArgb() == (theme.PopupBackground.IsEmpty ? theme.Surface : theme.PopupBackground).ToArgb(),
+                    "The presenter background follows the popup palette.");
+
+            var firstCards = view.Controls.OfType<GalleryStyleTileControl>().Where(card => card.Tag is not null).ToHashSet();
+            VerifyCard(firstCards.First(card => card.Visible));
+            using (var image = Print(view))
+            {
+                Require(image.GetPixel(1, 1).ToArgb() == view.BackColor.ToArgb(), "The presenter paints its host background.");
+                image.Save(Path.Combine(output, $"designer-document-styles-{capture}.png"));
+            }
+
+            view.ScrollView(RibbonGalleryScroll.PageForward);
+            var laterCard = view.Controls.OfType<GalleryStyleTileControl>().First(card => card.Visible && !firstCards.Contains(card));
+            VerifyCard(laterCard);
+            gallery.CloseDropDown();
+
+            void VerifyCard(GalleryStyleTileControl card)
+            {
+                var paper = card.Controls["paperPanel"]!;
+                Require(card.BackColor.ToArgb() == view.BackColor.ToArgb() && card.Controls["titleLabel"]!.ForeColor.ToArgb() == theme.Foreground.ToArgb(),
+                    "The card and caption use the host palette.");
+                Require(paper.BackColor.ToArgb() == (dark ? theme.Background : Color.White).ToArgb() &&
+                    paper.Controls["previewLabel"]!.ForeColor.ToArgb() == theme.SecondaryText.ToArgb() &&
+                    paper.Controls["accentBar"]!.BackColor.ToArgb() == theme.Accent.ToArgb(),
+                    "The card preview adapts its paper, text and accent.");
+            }
+        }
+
+        static IEnumerable<Control> Descendants(Control parent) => new[] { parent }.Concat(parent.Controls.Cast<Control>().SelectMany(Descendants));
     }
     private static RibbonGalleryItem Make(string name, bool inline)
     {

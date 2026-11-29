@@ -5,9 +5,10 @@ partial class PopupOptionsControl
     private System.ComponentModel.IContainer components = null!;
     private Label heading = null!;
     private Label valueLabel = null!;
+    private Panel valueEditorFrame = null!;
     private TextBox valueEditor = null!;
     private Label modeLabel = null!;
-    private ComboBox modeEditor = null!;
+    private PopupOptionsComboBox modeEditor = null!;
     private CheckBox rememberCheck = null!;
     private Label validationLabel = null!;
     private Button applyButton = null!;
@@ -20,15 +21,19 @@ partial class PopupOptionsControl
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        heading = new Label(); valueLabel = new Label(); valueEditor = new TextBox();
-        modeLabel = new Label(); modeEditor = new ComboBox(); rememberCheck = new CheckBox();
+        heading = new Label(); valueLabel = new Label(); valueEditorFrame = new Panel(); valueEditor = new TextBox();
+        modeLabel = new Label(); modeEditor = new PopupOptionsComboBox(); rememberCheck = new CheckBox();
         validationLabel = new Label(); applyButton = new Button(); cancelButton = new Button();
         SuspendLayout();
         heading.AutoSize = true;
         heading.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
         heading.Location = new Point(16, 12); heading.Text = "Popup options";
         valueLabel.AutoSize = true; valueLabel.Location = new Point(16, 49); valueLabel.Text = "Value";
-        valueEditor.Location = new Point(16, 70); valueEditor.Size = new Size(288, 23); valueEditor.Text = "Document"; valueEditor.TabIndex = 0;
+        valueEditorFrame.Location = new Point(16, 70); valueEditorFrame.Size = new Size(288, 23); valueEditorFrame.TabIndex = 0;
+        valueEditorFrame.Controls.Add(valueEditor);
+        valueEditor.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        valueEditor.BorderStyle = BorderStyle.None;
+        valueEditor.Location = new Point(3, 3); valueEditor.Size = new Size(282, 17); valueEditor.Text = "Document"; valueEditor.TabIndex = 0;
         valueEditor.Validating += ValueValidating;
         modeLabel.AutoSize = true; modeLabel.Location = new Point(16, 106); modeLabel.Text = "Mode";
         modeEditor.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -42,7 +47,7 @@ partial class PopupOptionsControl
         cancelButton.CausesValidation = false; cancelButton.Click += CancelClicked;
         AutoScaleDimensions = new SizeF(96F, 96F); AutoScaleMode = AutoScaleMode.Dpi;
         BackColor = SystemColors.Window; Font = new Font("Segoe UI", 9F);
-        Controls.AddRange(new Control[] { heading, valueLabel, valueEditor, modeLabel, modeEditor, rememberCheck, validationLabel, applyButton, cancelButton });
+        Controls.AddRange(new Control[] { heading, valueLabel, valueEditorFrame, modeLabel, modeEditor, rememberCheck, validationLabel, applyButton, cancelButton });
         Name = "PopupOptionsControl"; Size = new Size(320, 268);
         ResumeLayout(false); PerformLayout();
     }

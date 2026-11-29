@@ -13,6 +13,7 @@ internal sealed record ShowcasePreferences
     public RibbonBuiltInTheme? BuiltInTheme { get; init; }
     public int? AccentArgb { get; init; }
     public bool ColorTitleBar { get; init; }
+    public bool DarkMode { get; init; }
     public RibbonQuickAccessIconAppearance QuickAccessIconAppearance { get; init; }
     public bool IsMinimized { get; init; }
     public RibbonAnimationLevel AnimationLevel { get; init; } = RibbonAnimationLevel.Subtle;

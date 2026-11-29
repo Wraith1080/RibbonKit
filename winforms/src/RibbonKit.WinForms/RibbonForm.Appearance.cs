@@ -61,8 +61,9 @@ public partial class RibbonForm
     {
         if (CaptionFill(theme, composited) is { } fill) return RibbonFillColors.At(fill, .5);
         var color = TitleBarColor.IsEmpty ? theme.TitleBarBackground : TitleBarColor;
-        return color.IsEmpty ? composited ? Color.Transparent : theme.Background
-            : composited ? Color.FromArgb((int)Math.Round(255 * CaptionTintOpacity(theme)), color) : color;
+        if (color.IsEmpty)
+            return composited ? theme.BackdropHeaderTint.IsEmpty ? Color.Transparent : theme.BackdropHeaderTint : theme.Background;
+        return composited ? Color.FromArgb((int)Math.Round(255 * CaptionTintOpacity(theme)), color) : color;
     }
     internal RibbonTheme CaptionTheme(RibbonTheme theme, bool composited)
     {
@@ -140,7 +141,7 @@ public partial class RibbonForm
     {
         double Ratio(Color color)
         {
-            double a = CaptionLuminance(color), b = CaptionLuminance(background);
+            double a = RibbonFillColors.RelativeLuminance(color), b = RibbonFillColors.RelativeLuminance(background);
             return (Math.Max(a, b) + .05) / (Math.Min(a, b) + .05);
         }
         // Retain authored/family ink if readable; use the existing alternate ink
@@ -152,10 +153,5 @@ public partial class RibbonForm
         (int)Math.Round(foreground.G * coverage + background.G * (1 - coverage)),
         (int)Math.Round(foreground.B * coverage + background.B * (1 - coverage)));
     private static Color Contrast(Color background)
-        => CaptionLuminance(background) > .179 ? Color.Black : Color.White;
-    private static double CaptionLuminance(Color background)
-    {
-        static double Linear(byte value) { double channel = value / 255d; return channel <= .04045 ? channel / 12.92 : Math.Pow((channel + .055) / 1.055, 2.4); }
-        return .2126 * Linear(background.R) + .7152 * Linear(background.G) + .0722 * Linear(background.B);
-    }
+        => RibbonFillColors.RelativeLuminance(background) > .179 ? Color.Black : Color.White;
 }

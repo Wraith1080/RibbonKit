@@ -10,6 +10,8 @@ public sealed record RibbonOptionsAppearanceSettings
     public RibbonFill? BackgroundFill { get; init; }
     /// <summary>Gets optional opaque Options navigation rail background. Empty follows BackstageNavigationBackground without changing Backstage.</summary>
     public Color NavigationBackgroundColor { get; init; } = Color.Empty;
+    /// <summary>Gets the opaque system caption color of library-owned Options dialogs on supported Windows versions. Empty follows the operating system. High-contrast settings take precedence.</summary>
+    public Color CaptionBackgroundColor { get; init; } = Color.Empty;
     /// <summary>Gets optional opaque library command-list/tree/icon-picker well background. Empty follows Surface. Native fields and scrollbars remain independent.</summary>
     public Color ListBackgroundColor { get => _listBackgroundColor; init { _listBackgroundColor = value; ListBackgroundFill = null; } }
     /// <summary>Gets an optional opaque command-list/tree/icon-picker fill. Null follows ListBackgroundColor/Surface. Assigning ListBackgroundColor clears it. Rows and empty space sample the complete native client viewport, independently of scrolling; native text editor wells remain solid.</summary>
@@ -164,7 +166,7 @@ public sealed record RibbonOptionsAppearanceSettings
         if (a is null) return;
         foreach (var fill in new[] { a.BackgroundFill, a.ListBackgroundFill })
             if (fill is { } value && !RibbonFillColors.IsOpaque(value)) throw new ArgumentException("Every Options background fill stop must be opaque.", nameof(a));
-        foreach (var color in new[] { a.BackgroundColor, a.NavigationBackgroundColor, a.ListBackgroundColor })
+        foreach (var color in new[] { a.BackgroundColor, a.NavigationBackgroundColor, a.ListBackgroundColor, a.CaptionBackgroundColor })
             if (!color.IsEmpty && color.A != 255) throw new ArgumentException("Native Options background colors must be opaque or Empty.", nameof(a));
         foreach (var chrome in new[] { a.StateChrome, a.ButtonIdleStateChrome, a.AccentButtonStateChrome, a.NavigationStateChrome, a.RowStateChrome, a.TreeStateChrome }) RibbonStateChromeSettings.Validate(chrome);
         if (a.NavigationBorderWidth is < 0 or > 32 || a.RowBorderWidth is < 0 or > 32 || a.TreeBorderWidth is < 0 or > 32

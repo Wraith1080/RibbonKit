@@ -19,10 +19,13 @@ public class RibbonOptionsDialog : Form
     private readonly List<Font> _headingFonts = [];
     private bool _accepted, _refreshingPages, _presented;
     private bool _waitingForFirstPaint;
+    private bool _loaded, _customCaptionColors;
+    private RibbonTheme _appearanceTheme;
     private Cursor? _previousCursor;
     private nint _cloakedStartupWindow;
     private RibbonOptionsPage? _displayedPage;
     private readonly PageCollection _pages;
+    internal event Action? ShellPaletteChanged;
 
     /// <summary>Creates a shell borrowing the ribbon's palette, font and density. Applications add pages containing ordinary native controls.</summary>
     public RibbonOptionsDialog(RibbonControl ribbon)
@@ -31,8 +34,8 @@ public class RibbonOptionsDialog : Form
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96); Font = ribbon.Font;
         Text = "Options"; Name = "RibbonOptionsDialog"; ShowInTaskbar = false; ShowIcon = false;
         MinimizeBox = false; MaximizeBox = false; StartPosition = FormStartPosition.CenterParent;
-        BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
-        _rail.BackColor = _navigation.BackColor = RibbonOptionsRenderer.NavigationBackground(ribbon.Theme);
+        _appearanceTheme = ribbon.Theme;
+        ApplyShellColors(_appearanceTheme);
         _navigation.SelectedIndexChanged += (_, _) => ShowSelectedPage(); _navigation.DrawItem += DrawNavigation;
         _rail.Controls.Add(_navigation);
         _rail.Paint += (_, e) => RibbonOptionsRenderer.DrawDivider(e.Graphics, _rail.ClientRectangle, ribbon.Theme, DeviceDpi, vertical: true);
@@ -47,6 +50,7 @@ public class RibbonOptionsDialog : Form
         Controls.Add(middle); Controls.Add(_footer);
         RibbonOptionsBackground.Bind(_body, ribbon);
         _viewport.Resize += (_, _) => LayoutPage(); _viewport.Layout += (_, _) => LayoutPage(); UpdateMetrics(false);
+        _ribbon.RefreshOptionsAppearance += RefreshAppearance;
     }
     /// <summary>Gets the owned pages. Removing a page detaches it without disposal. A page can belong to only one dialog.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
@@ -70,6 +74,46 @@ public class RibbonOptionsDialog : Form
         button.Click += (_, _) => action(); return button;
     }
     private int ScaleLogical(int value) => (int)Math.Ceiling(value * DeviceDpi / 96d);
+    private void ApplyShellColors(RibbonTheme theme)
+    {
+        BackColor = RibbonOptionsRenderer.Background(theme);
+        ForeColor = theme.Foreground;
+        _rail.BackColor = _navigation.BackColor = RibbonOptionsRenderer.NavigationBackground(theme);
+    }
+    private void RefreshAppearance()
+    {
+        if (Disposing || IsDisposed) return;
+        var theme = _ribbon.Theme;
+        if (!ReferenceEquals(_appearanceTheme, theme))
+        {
+            _appearanceTheme = theme;
+            ApplyShellColors(theme);
+            RibbonOptionsBackground.Bind(_body, _ribbon);
+            if (IsHandleCreated) _customCaptionColors = ApplyCaptionColors(this, theme, _customCaptionColors);
+            UpdateMetrics(false);
+            ShellPaletteChanged?.Invoke();
+            Invalidate(true);
+        }
+        if (_loaded) _ribbon.NotifyContentAppearance(this, RibbonContentSurface.OptionsDialog);
+        foreach (var page in _pages.ToArray())
+            if (ReferenceEquals(page.Parent, _viewport)) _ribbon.NotifyContentAppearance(page, RibbonContentSurface.OptionsPage);
+    }
+    internal static void BindCaptionColors(Form dialog, RibbonControl ribbon)
+    {
+        dialog.HandleCreated += (_, _) => ApplyCaptionColors(dialog, ribbon.Theme);
+    }
+    private static bool ApplyCaptionColors(Form dialog, RibbonTheme theme, bool resetPrevious = false)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return false;
+        var background = theme.OptionsAppearance?.CaptionBackgroundColor ?? Color.Empty;
+        bool custom = !background.IsEmpty && !SystemInformation.HighContrast;
+        if (!custom && !resetPrevious) return false;
+        int caption = custom ? ColorTranslator.ToWin32(background) : -1; // DWMWA_COLOR_DEFAULT
+        int text = custom ? ColorTranslator.ToWin32(theme.Foreground) : -1;
+        if (DwmSetWindowAttribute(dialog.Handle, 35, ref caption, sizeof(int)) < 0) return false; // DWMWA_CAPTION_COLOR
+        DwmSetWindowAttribute(dialog.Handle, 36, ref text, sizeof(int)); // DWMWA_TEXT_COLOR
+        return custom;
+    }
     private void RefreshPages(RibbonOptionsPage? preferred = null)
     {
         var selected = preferred ?? SelectedPage; _refreshingPages = true;
@@ -159,6 +203,7 @@ public class RibbonOptionsDialog : Form
     {
         if (_waitingForFirstPaint) CloakStartupWindow();
         base.OnHandleCreated(e);
+        _customCaptionColors = ApplyCaptionColors(this, _ribbon.Theme);
     }
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
@@ -184,6 +229,8 @@ public class RibbonOptionsDialog : Form
     {
         try
         {
+            _loaded = true;
+            RefreshAppearance();
             base.OnLoad(e);
             UpdateMetrics(true);
             RefreshPages();
@@ -269,8 +316,14 @@ public class RibbonOptionsDialog : Form
     {
         if (disposing)
         {
+            _ribbon.RefreshOptionsAppearance -= RefreshAppearance;
+            _ribbon.ForgetContentAppearance(this);
             RestoreStartupCursor();
-            foreach (var page in _pages) page.TextChanged -= PageTextChanged;
+            foreach (var page in _pages)
+            {
+                page.TextChanged -= PageTextChanged;
+                _ribbon.ForgetContentAppearance(page);
+            }
         }
         base.Dispose(disposing);
         if (disposing) { foreach (var font in _headingFonts) font.Dispose(); _headingFonts.Clear(); _headingFont = null; _rounded.Dispose(); }
@@ -304,10 +357,12 @@ public class RibbonOptionsDialog : Form
             if (item.IsDisposed || item.Parent is not null || Contains(item)) throw new InvalidOperationException("Options pages must be live, unattached controls.");
             var selected = owner.SelectedPage; base.InsertItem(index, item);
             item.Visible = false; owner._viewport.Controls.Add(item); item.TextChanged += owner.PageTextChanged; owner.RefreshPages(selected);
+            owner._ribbon.NotifyContentAppearance(item, RibbonContentSurface.OptionsPage);
         }
         protected override void RemoveItem(int index)
         {
-            var item = this[index]; item.TextChanged -= owner.PageTextChanged; owner._viewport.Controls.Remove(item); base.RemoveItem(index); owner.RefreshPages();
+            var item = this[index]; item.TextChanged -= owner.PageTextChanged; owner._viewport.Controls.Remove(item);
+            base.RemoveItem(index); owner._ribbon.ForgetContentAppearance(item); owner.RefreshPages();
         }
         protected override void ClearItems() { while (Count > 0) RemoveAt(Count - 1); }
         protected override void SetItem(int index, RibbonOptionsPage item)

@@ -9,7 +9,7 @@ public partial class MainForm
         ribbon.CustomizationApplied += (_, _) => { status.Text = "Customization changes applied."; SaveCustomization(); };
         ribbon.OptionsDialogOpening += (_, e) =>
         {
-            var page = new RibbonOptionsPage { Text = "Editor", Name = "ApplicationEditorOptions" };
+            var page = new EditorOptionsPage { Text = "Editor", Name = "ApplicationEditorOptions" };
             var wrap = new CheckBox { Text = "Wrap document text", Checked = document.WordWrap, AutoSize = true, Location = new(8, 12) };
             page.Controls.Add(wrap);
             page.Applied += (_, _) => { document.WordWrap = wrap.Checked; status.Text = "Application editor preferences applied."; SavePreferences(); };
@@ -58,5 +58,14 @@ public partial class MainForm
         ribbon.CommandCatalog.Commands.Add(redo);
         ribbon.CommandCatalog.CaptureDefaults();
         document.AppendText("\r\n\r\nRight-click the ribbon to open Customize Ribbon or Customize Quick Access Toolbar. Both pages share the Options dialog. Customize Ribbon can hide, rename and reorder ordinary tabs, add custom tabs/groups and populate custom groups from the command catalog. Built-in commands keep their original ownership and bindings. Each page applies independently; Cancel keeps the latest Apply. Import/Export use application-owned JSON file dialogs.");
+    }
+
+    private sealed class EditorOptionsPage : RibbonOptionsPage, IRibbonAppearanceAware
+    {
+        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
+        {
+            BackColor = Color.Transparent;
+            ForeColor = appearance.Foreground;
+        }
     }
 }

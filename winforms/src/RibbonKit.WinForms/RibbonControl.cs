@@ -22,6 +22,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     private RibbonTheme _theme = RibbonThemes.Office2024Light;
     private RibbonTheme _applicationTheme = RibbonThemes.Office2024Light;
     private RibbonBuiltInTheme? _builtInTheme;
+    private bool _darkMode;
     private RibbonRenderer? _renderer;
     private RibbonElement? _focused, _hot, _pressed;
     private bool _focusedDropDown, _hotDropDown, _pressedDropDown;
@@ -129,6 +130,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             RibbonFrameMetrics.Validate(value);
             if ((!value.PopupBackground.IsEmpty && value.PopupBackground.A != 255) ||
                 (!value.EditorBackground.IsEmpty && value.EditorBackground.A != 255) ||
+                (!value.DisabledEditorBackground.IsEmpty && value.DisabledEditorBackground.A != 255) ||
                 (!value.TitleBarBackground.IsEmpty && value.TitleBarBackground.A != 255))
                 throw new ArgumentException("Popup, native editor and title-bar colors must be opaque or Empty.", nameof(value));
             foreach (var fill in new[] { value.BodyBackground, value.BackgroundFill, value.PopupBackgroundFill, value.QuickAccessBackgroundFill, value.TitleBarBackgroundFill, value.BackstageNavigationBackgroundFill })
@@ -147,13 +149,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 throw new ArgumentOutOfRangeException(nameof(value));
             _applicationTheme = value;
             _builtInTheme = null;
-            if (Equals(_theme, value))
-                return;
-            CancelApplicationButtonPress(); _theme = value;
-            WindowHost?.RefreshWindowCornerPreference();
-            WindowHost?.RefreshAeroBorder();
-            ModelChanged();
-            WindowHost?.RefreshAeroFrameLayout();
+            RefreshEffectiveTheme();
         }
     }
     /// <summary>Gets or selects an optional built-in override. Null (the default and Reset value) uses the last application-assigned Theme, initially Office2024Light. Assigning Theme clears this override. Application page controls retain their own styling.</summary>
@@ -164,27 +160,40 @@ public partial class RibbonControl : Control, ISupportInitialize
         set
         {
             VerifyAccess();
-            var next = value switch
-            {
-                null => _applicationTheme,
-                RibbonBuiltInTheme.Office2024Light => RibbonThemes.Office2024Light,
-                RibbonBuiltInTheme.Office2019Light => RibbonThemes.Office2019Light,
-                RibbonBuiltInTheme.Office2013Light => RibbonThemes.Office2013Light,
-                RibbonBuiltInTheme.Office2010Blue => RibbonThemes.Office2010Blue,
-                RibbonBuiltInTheme.Office2007Blue => RibbonThemes.Office2007Blue,
-                RibbonBuiltInTheme.Office2024Flat => RibbonThemes.Office2024Flat,
-                RibbonBuiltInTheme.Office2021Light => RibbonThemes.Office2021Light,
-                _ => throw new ArgumentOutOfRangeException(nameof(value))
-            };
+            if (value is { } theme && !Enum.IsDefined(theme)) throw new ArgumentOutOfRangeException(nameof(value));
             if (_builtInTheme == value) return;
             _builtInTheme = value;
-            if (Equals(_theme, next)) return;
-            CancelApplicationButtonPress(); _theme = next;
-            WindowHost?.RefreshWindowCornerPreference();
-            WindowHost?.RefreshAeroBorder();
-            ModelChanged();
-            WindowHost?.RefreshAeroFrameLayout();
+            RefreshEffectiveTheme();
         }
+    }
+    /// <summary>Gets or sets the retained dark palette preference. Supported built-in themes and the default palette follow it. Application-assigned custom palettes and unsupported built-ins retain their own colors.</summary>
+    [Category("Appearance"), DefaultValue(false)]
+    public bool DarkMode
+    {
+        get => _darkMode;
+        set
+        {
+            VerifyAccess();
+            if (_darkMode == value) return;
+            _darkMode = value;
+            RefreshEffectiveTheme();
+            DarkModeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after the dark palette preference changes.</summary>
+    public event EventHandler? DarkModeChanged;
+
+    private void RefreshEffectiveTheme()
+    {
+        var next = _builtInTheme is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode)
+            : _darkMode && ReferenceEquals(_applicationTheme, RibbonThemes.Office2024Light)
+                ? RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, darkMode: true) : _applicationTheme;
+        if (Equals(_theme, next)) return;
+        CancelApplicationButtonPress(); _theme = next;
+        WindowHost?.RefreshWindowCornerPreference();
+        WindowHost?.RefreshAeroBorder();
+        ModelChanged();
+        WindowHost?.RefreshAeroFrameLayout();
     }
     internal RibbonTheme ApplicationTheme => _applicationTheme;
     /// <summary>Gets or sets a borrowed renderer; null selects RibbonOffice2024Renderer. Reassignment refreshes measurement after a renderer's layout policy changes.</summary>
@@ -354,6 +363,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         foreach (var gallery in AllElements.OfType<RibbonGalleryItem>().ToArray()) gallery.Reconcile();
         RefreshBackstage();
         if (_popupContentInitialized) InitializePopupContent();
+        RefreshHostedContentAppearance();
         if (layout)
         {
             _engine.Clear();
@@ -412,6 +422,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         EndUpdate();
         InitializeBackstageContent();
         InitializePopupContent();
+        RefreshHostedContentAppearance();
     }
     private void UpdateHeight()
     {
@@ -550,6 +561,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         // even when they do not use the designer's ISupportInitialize batch.
         InitializeBackstageContent();
         InitializePopupContent();
+        RefreshHostedContentAppearance();
     }
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)

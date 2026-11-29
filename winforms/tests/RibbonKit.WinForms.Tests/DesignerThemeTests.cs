@@ -123,8 +123,9 @@ public sealed class DesignerThemeTests
     });
 
     [Theory]
-    [InlineData(false)] [InlineData(true)]
-    public void Both_previews_use_the_draft_palette_without_commands_or_native_page_paint(bool builtIn) => FoundationTests.Sta(() =>
+    [InlineData(false, false)] [InlineData(true, false)]
+    [InlineData(false, true)] [InlineData(true, true)]
+    public void Both_previews_use_the_draft_palette_without_commands_or_native_page_paint(bool builtIn, bool dark) => FoundationTests.Sta(() =>
     {
         using var host = new DesignerAuthoringTests.Host(); using var ribbon = DesignerAuthoringTests.MakeRibbon(host);
         using var body = new PaintCounter(); var page = new RibbonBackstagePageItem { Text = "Info", Content = body };
@@ -133,7 +134,8 @@ public sealed class DesignerThemeTests
         ribbon.Theme = ribbon.Theme with { Background = Color.Beige, BackstageNavigationBackground = Color.Pink,
             TipAppearance = new() { ScreenTipTitleBold = false, KeyTipInset = 2, KeyTipBorderWidth = 3, BackstageKeyTipRightClearance = 20 } };
         var renderer = new PaletteRecorder(); ribbon.Renderer = renderer;
-        var expected = builtIn ? RibbonThemes.Office2024Light : ribbon.Theme;
+        ribbon.DarkMode = dark;
+        var expected = builtIn ? RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, dark) : ribbon.Theme;
         int clicks = 0, selections = 0; ((RibbonButtonItem)ribbon.Tabs[0].Groups[0].Items[0]).Click += (_, _) => clicks++;
         ribbon.SelectedTabChanged += (_, _) => selections++;
         var draft = RibbonDesignCommitter.Read(ribbon, host); var before = draft.Revision;
@@ -227,12 +229,25 @@ public sealed class DesignerThemeTests
     private static void Layout(Control control)
     { control.PerformLayout(); foreach (Control child in control.Controls) Layout(child); control.PerformLayout(); }
 
-    private static CodeStatement[] Serialize(RibbonControl ribbon)
+    [Fact]
+    public void CodeDom_writes_dark_mode_as_a_boolean_and_keeps_the_builtin_identity() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2024Light };
+        Assert.Empty(Serialize(ribbon, nameof(RibbonControl.DarkMode)).OfType<CodeAssignStatement>());
+        ribbon.DarkMode = true;
+        var setting = Assert.Single(Serialize(ribbon, nameof(RibbonControl.DarkMode)).OfType<CodeAssignStatement>());
+        Assert.Equal(nameof(RibbonControl.DarkMode), Assert.IsType<CodePropertyReferenceExpression>(setting.Left).PropertyName);
+        Assert.Equal(true, Assert.IsType<CodePrimitiveExpression>(setting.Right).Value);
+        var theme = Assert.Single(Serialize(ribbon).OfType<CodeAssignStatement>());
+        Assert.Equal(nameof(RibbonBuiltInTheme.Office2024Light), Assert.IsType<CodeFieldReferenceExpression>(theme.Right).FieldName);
+    });
+
+    private static CodeStatement[] Serialize(RibbonControl ribbon, string property = nameof(RibbonControl.BuiltInTheme))
     {
         var serialization = new DesignerSerializationManager(); using var session = serialization.CreateSession();
         var manager = (IDesignerSerializationManager)serialization; manager.SetName(ribbon, "ribbon");
         var serializer = (CodeDomSerializer)manager.GetSerializer(typeof(RibbonControl), typeof(CodeDomSerializer))!;
-        var statements = serializer.SerializeMember(manager, ribbon, TypeDescriptor.GetProperties(ribbon)[nameof(ribbon.BuiltInTheme)]!);
+        var statements = serializer.SerializeMember(manager, ribbon, TypeDescriptor.GetProperties(ribbon)[property]!);
         Assert.Empty(serialization.Errors.Cast<object>()); return statements.Cast<CodeStatement>().ToArray();
     }
     private sealed class UndoRecorder(IServiceProvider services) : UndoEngine(services)

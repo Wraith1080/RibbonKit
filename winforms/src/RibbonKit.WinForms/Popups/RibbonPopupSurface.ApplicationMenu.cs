@@ -115,6 +115,10 @@ internal sealed partial class RibbonPopupSurface
     {
         if (_applicationPane?.Content is not { } body || _ribbon.IsInDesignMode) return;
         if (body.IsDisposed || body.Parent is not null) throw new InvalidOperationException("Application Menu content must remain live and unparented while hidden.");
+        _ribbon.NotifyContentAppearance(body, RibbonContentSurface.ApplicationMenuPane,
+            isDefaultPane: ReferenceEquals(_applicationPane, _ribbon.ApplicationMenu.DefaultPane));
+        if (body.IsDisposed || !ReferenceEquals(_applicationPane.Content, body))
+            throw new InvalidOperationException("Application Menu content changed during its appearance callback.");
         _savedContentDock = body.Dock; _savedContentAnchor = body.Anchor; _savedContentLocation = body.Location;
         _savedContentVisible = body.Visible;
         _customContent = body;

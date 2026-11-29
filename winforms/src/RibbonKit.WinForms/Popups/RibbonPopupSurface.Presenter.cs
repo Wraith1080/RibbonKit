@@ -30,8 +30,11 @@ internal sealed partial class RibbonPopupSurface : IRibbonGalleryPresenterHost
             int S(int n) => RibbonLayoutEngine.Scale(n, _ribbon.DeviceDpi);
             int footer = S(24), inset = HostedContentPadding, padding = 2 * inset;
             var limit = new Size(Math.Max(1, maximum.Width - S(24) - padding), Math.Max(1, maximum.Height - S(32) - footer - padding - RibbonRenderer.PopupContentBorderWidth(_ribbon.Theme, _ribbon.DeviceDpi)));
+            control.Font = Font;
+            if (control is not IRibbonAppearanceAware) control.BackColor = _ribbon.Theme.PopupColor;
+            _ribbon.NotifyContentAppearance(control, RibbonContentSurface.Popup);
+            if (control.IsDisposed) throw new InvalidOperationException("Gallery presenter was disposed during its appearance callback.");
             _galleryContext = new(this, gallery, _ribbon, isQuickAccess: IsQuickAccess) { Viewport = limit };
-            control.Font = Font; control.BackColor = _ribbon.Theme.PopupColor;
             presenter.Synchronize(_galleryContext);
             var preferred = control.GetPreferredSize(limit);
             var viewport = new Size(Math.Clamp(preferred.Width, 1, limit.Width), Math.Clamp(preferred.Height, 1, limit.Height));

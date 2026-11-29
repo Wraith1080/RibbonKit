@@ -64,7 +64,8 @@ public partial class RibbonRenderer : IDisposable
         var backing = context.Graphics.Save();
         try
         {
-            if (context.CompositedText && context.Theme.BackgroundFill is not null) context.Graphics.CompositingMode = CompositingMode.SourceCopy;
+            if (context.CompositedText && (context.Theme.BackgroundFill is not null || !context.Theme.BackdropHeaderTint.IsEmpty))
+                context.Graphics.CompositingMode = CompositingMode.SourceCopy;
             PaintFill(context, context.Theme.SurroundFill);
         }
         finally { context.Graphics.Restore(backing); }
@@ -84,7 +85,9 @@ public partial class RibbonRenderer : IDisposable
     {
         // The caption already owns the full-band fill, including its gradient origin.
         if (position == RibbonQuickAccessPosition.TitleBar) return;
-        PaintFill(context, position == RibbonQuickAccessPosition.BelowRibbon ? context.Theme.QuickAccessBackgroundFill ?? context.Theme.SurroundFill : context.Theme.SurroundFill);
+        // The material tint already covers the tab band beneath the toolbar.
+        if (!(position == RibbonQuickAccessPosition.TabRow && context.CompositedText && !context.Theme.BackdropHeaderTint.IsEmpty && context.Theme.BackgroundFill is null))
+            PaintFill(context, position == RibbonQuickAccessPosition.BelowRibbon ? context.Theme.QuickAccessBackgroundFill ?? context.Theme.SurroundFill : context.Theme.SurroundFill);
         using var border = new SolidBrush(context.Theme.Border);
         if (position == RibbonQuickAccessPosition.TabRow)
             context.Graphics.FillRectangle(border, context.Bounds.Right - 1, context.Bounds.Top + 6, 1, Math.Max(0, context.Bounds.Height - 12));

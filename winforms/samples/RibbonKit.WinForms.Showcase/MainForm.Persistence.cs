@@ -36,6 +36,7 @@ public partial class MainForm
                 _sampleAppearance.SelectTheme(preferences.BuiltInTheme);
                 _sampleAppearance.SelectAccent(preferences.AccentArgb is { } argb ? Color.FromArgb(argb) : null);
                 _sampleAppearance.SetColorTitleBar(preferences.ColorTitleBar);
+                _sampleAppearance.SetDarkMode(preferences.DarkMode);
                 ribbon.QuickAccessIconAppearance = preferences.QuickAccessIconAppearance;
                 ribbon.IsMinimized = preferences.IsMinimized;
                 ribbon.TabContentAnimation = preferences.TabContentAnimation;
@@ -101,6 +102,7 @@ public partial class MainForm
         BuiltInTheme = _sampleAppearance.SelectedTheme,
         AccentArgb = _sampleAppearance.AccentOverride?.ToArgb(),
         ColorTitleBar = _sampleAppearance.ColorTitleBar,
+        DarkMode = _sampleAppearance.DarkMode,
         QuickAccessIconAppearance = ribbon.QuickAccessIconAppearance,
         AnimationLevel = ribbon.AnimationLevel, TabContentAnimation = ribbon.TabContentAnimation, WordWrap = document.WordWrap,
         Backdrop = Backdrop, TransparentBackstage = ribbon.Backstage.NavigationBackgroundOpacity < 1,

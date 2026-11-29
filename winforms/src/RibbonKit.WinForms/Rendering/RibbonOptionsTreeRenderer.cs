@@ -24,7 +24,7 @@ internal static class RibbonOptionsTreeRenderer
             if (!bounds.IsEmpty) owner.DrawCheckBoxIndicator(c with { Bounds = bounds }, check);
         }
         else if (!slots.Icon.IsEmpty) icon?.Invoke(c.Graphics, slots.Icon);
-        if (slots.Text.Width > 0 && slots.Text.Height > 0) TextRenderer.DrawText(c.Graphics, text, c.Font, slots.Text, enabled ? c.Theme.Foreground : SystemColors.GrayText,
+        if (slots.Text.Width > 0 && slots.Text.Height > 0) TextRenderer.DrawText(c.Graphics, text, c.Font, slots.Text, enabled ? c.Theme.Foreground : c.Theme.DisabledColor,
             TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
         if (c.Focused && showFocus) ControlPaint.DrawFocusRectangle(c.Graphics, metrics.FocusBounds(c.Bounds), c.Theme.Foreground, c.Theme.Checked.Start);
     }

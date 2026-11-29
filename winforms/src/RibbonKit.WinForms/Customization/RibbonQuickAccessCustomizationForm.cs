@@ -22,6 +22,7 @@ public sealed class RibbonQuickAccessCustomizationForm : RibbonOptionsDialog
         var page = new QuickAccessPage(Editor) { Text = "Quick Access Toolbar", Name = "QuickAccessOptionsPage" };
         Pages.Add(page); SelectedPage = page;
         ribbon.LayoutModeChanged += ModeChanged;
+        ShellPaletteChanged += RefreshEditorsAppearance;
     }
     /// <summary>Gets the owned reusable editor and its draft session.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -32,6 +33,12 @@ public sealed class RibbonQuickAccessCustomizationForm : RibbonOptionsDialog
     /// <summary>Gets the owned Simplified editor. Its page is offered only in Simplified mode; pending edits survive mode switches.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RibbonSimplifiedCustomizationEditor SimplifiedEditor { get; }
+    private void RefreshEditorsAppearance()
+    {
+        Editor.RefreshAppearance();
+        RibbonEditor.RefreshAppearance();
+        SimplifiedEditor.RefreshAppearance();
+    }
     private void ModeChanged(object? sender, EventArgs e)
     {
         var old = Pages.Contains(_classicPage) ? _classicPage : _simplifiedPage; var next = ActiveRibbonPage; if (ReferenceEquals(old, next)) return;

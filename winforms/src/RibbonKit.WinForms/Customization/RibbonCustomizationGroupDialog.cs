@@ -15,6 +15,7 @@ internal sealed class RibbonCustomizationGroupDialog : Form
         Font = owner.Font; AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(owner.DeviceDpi, owner.DeviceDpi);
         StartPosition = FormStartPosition.CenterParent; FormBorderStyle = FormBorderStyle.FixedDialog; MinimizeBox = MaximizeBox = false;
         BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
+        RibbonOptionsDialog.BindCaptionColors(this, ribbon);
         int S(int value) => (int)Math.Ceiling(value * owner.DeviceDpi / 96d);
         int gap = S(8), height = RibbonQuickAccessEditorMetrics.ButtonHeight(owner.DeviceDpi, Font.Height, ribbon.Density);
         ClientSize = new(S(ribbon.Density == RibbonDensity.Touch ? 540 : 460), S(ribbon.Density == RibbonDensity.Touch ? 440 : 370));

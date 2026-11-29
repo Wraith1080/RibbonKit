@@ -63,7 +63,7 @@ internal readonly record struct RibbonOptionsShellMetrics(RibbonTheme Theme, int
             return new(Mix(.48), Mix(.25)) { IntermediateStops = new(new[] { new RibbonGradientStop(.5, Mix(-.18)) }) };
         }
     }
-    internal Color ButtonForeground(bool accent, bool enabled, bool hot, bool pressed) => !enabled ? accent ? SystemColors.GrayText : Theme.DisabledColor
+    internal Color ButtonForeground(bool accent, bool enabled, bool hot, bool pressed) => !enabled ? Theme.DisabledColor
         : accent && A is { AccentButtonForeground.IsEmpty: false } ? A.AccentButtonForeground
         : accent && (Theme.OptionsButtonAccentStates is not null || !hot && !pressed) ? Theme.Surface : Theme.Foreground;
     private static RibbonFill Darken(RibbonFill fill, double amount)

@@ -9,13 +9,21 @@ namespace RibbonKit.WinForms;
 internal static class RibbonOptionsBackground
 {
     private static readonly ConditionalWeakTable<Control, RibbonControl> Roots = new();
+    internal static void ApplyEditorColors(Control editor, Control headings, RibbonControl ribbon)
+    {
+        editor.BackColor = RibbonOptionsRenderer.Background(ribbon.Theme);
+        editor.ForeColor = ribbon.Theme.Foreground;
+        foreach (var label in headings.Controls.OfType<Label>())
+            label.ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme);
+        Bind(editor, ribbon);
+    }
     internal static void Bind(Control root, RibbonControl ribbon)
     {
-        if (ribbon.Theme.OptionsAppearance?.BackgroundFill is null) return;
-        Roots.GetValue(root, _ => ribbon);
+        if (ribbon.Theme.OptionsAppearance?.BackgroundFill is null || Roots.TryGetValue(root, out _)) return;
+        Roots.Add(root, ribbon);
         void Prepare(Control control)
         {
-            if (control is RibbonOptionsFrame or RibbonOptionsFooter) return;
+            if (control is RibbonOptionsFrame or RibbonOptionsFooter or RibbonOptionsPage) return;
             if (control is Panel or UserControl or Form)
             {
                 if (control is not Form) control.BackColor = Color.Transparent;

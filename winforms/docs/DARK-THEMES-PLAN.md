@@ -1,7 +1,7 @@
 # WinForms dark themes
 
-Planning opened on 2026-11-29. The proposed first implementation slice is
-Office 2024 Dark. [Native theme sequence and review ledger](THEMES-PLAN.md)
+Planning opened on 2026-11-29. Office 2024 is the first theme with a supported
+dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
 
 ## Palette and selection
 
@@ -9,21 +9,27 @@ Office 2024 Dark. [Native theme sequence and review ledger](THEMES-PLAN.md)
   WPF dark dictionary for color and state references. Keep native layout,
   geometry, popups and animation policy. Add shared appearance roles where the
   first preset exposes a missing role. [WPF dark palette decisions](../../docs/history/library/05-application-menu-localization-and-snapshots.md#349-darkblack-variants-for-every-generation--2026-08-0102)
-- Append `RibbonBuiltInTheme` values and immutable `RibbonThemes` presets as
-  each variant lands. Keep the existing `Theme` / `BuiltInTheme` precedence,
-  direct assignment, application Reset and designer serialization. Color choice
-  stays per ribbon. Verify two forms can display different palettes in one process.
+- `RibbonControl.DarkMode` is a per-ribbon preference independent of the
+  `BuiltInTheme` value. The existing `Office2024Light` identity selects either
+  palette. Other families retain the preference for when a dark palette is
+  available. The default application palette supports the toggle. A custom
+  application palette retains its authored colors. Applications composing their
+  own accent can use `RibbonThemes.GetPalette`. Windows Forms serializes the
+  mode as a separate boolean property.
 - Give each sample a Dark Mode toggle beside its existing theme and caption
   choices. Keep the selected family, explicit accent, caption coloring, QAT
   recolor mode and requested material when toggling the palette. Enable the
-  toggle for built-ins with a dark counterpart. Application theme uses its own
-  palette. Save the preference through each sample's existing persistence path
-  where available. Older settings default to light.
+  toggle for families with a dark counterpart. Showcase saves the mode with
+  its existing preferences. Older settings default to light.
 - Keep Backstage pages and documents under host control. The samples can
   coordinate their own window surroundings and status bars with the palette.
   Use the shared theme for library-owned Backstage, Options, popups and KeyTips.
   Use the generation's neutral Backstage rail in dark mode and retain accent on
   intended markers and state feedback.
+- Custom Backstage pages, dropdown bodies, gallery presenters, Options dialogs
+  and custom pages in the shared Customize dialog can opt into appearance
+  updates and use the effective background for their particular host.
+  [Hosted control contract](../README.md#theme-notifications-for-hosted-controls)
 
 ## Implementation order
 
@@ -58,6 +64,40 @@ Office 2024 Dark. [Native theme sequence and review ledger](THEMES-PLAN.md)
 4. Connect both permanent samples and the designer after the preset works in
    an independent consumer. Verify designer preview and generated code use the
    new palette. Check switching, Reset and startup restore against authored state.
+
+### Office 2024 implementation and evidence
+
+Dark Mode is available in **View > Colors** in both native samples. The theme
+gallery uses a single Office 2024 tile, and Showcase restores the toggle with
+its saved appearance. The library adds dark roles for command surfaces, menus,
+Backstage, Options, native EDIT backing, messages and keyboard badges. A
+translucent header tint keeps ink readable over the requested material. The
+library-owned Options dialogs use the native caption and text color attributes
+on Windows 11. [DWM caption and text color attributes](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute)
+
+Normal Debug builds passed. The focused in-process xUnit selection passed
+239 of 242 cases. The three integrated caption-button alpha failures also
+reproduced on `3fdb5e2` before the toggle changes. The Office 2021 Backstage
+caption regressions passed. New coverage includes independent ribbon instances,
+96/120/144/192 DPI paint, existing editor handles and selection across palette
+switches, and native designer boolean serialization and preview.
+
+The offscreen Showcase check restored the dark toggle, accent and caption
+preference on startup. The package-only Designer Sample passed the dark toggle,
+light restore, and native content retention checks at 120 DPI. The permanent
+sample was refreshed in place with `0.1.0-designer.local20261129T083343907Z`.
+The two sample captures and result logs are under
+`artifacts/office2024-dark/20261129-153537-491/`.
+
+Live review remains open for desktop material composition, native editor input,
+high contrast, actual Visual Studio and mixed-monitor DPI.
+
+The focused hosted-content and Options run passed 261 of 262 cases. The
+customization context-menu test reproduced its combined-run failure on
+`3fdb5e2` and passed in isolation on both builds. New tests cover hidden
+controls, legacy gradient fills, and live dialog changes that retain the
+selection and pending edits. The packaged Designer Sample verified the initial
+palette and both Dark Mode transitions for custom Backstage and Options pages.
 
 ## Verification for each slice
 

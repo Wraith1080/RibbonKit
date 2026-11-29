@@ -181,6 +181,11 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
             return new(Math.Max(MinimumSize.Width, measured.Width), Math.Max(MinimumSize.Height, measured.Height));
         }
     }
+    internal void RefreshAppearance()
+    {
+        RibbonOptionsBackground.ApplyEditorColors(this, _panes, _ribbon);
+        UpdateMetrics();
+    }
     private void UpdateMetrics()
     {
         if (_ribbon is null || _add is null || _currentFrame is null) return;

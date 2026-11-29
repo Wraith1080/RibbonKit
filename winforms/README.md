@@ -1244,6 +1244,8 @@ Ordinary dropdown/split UserControl bodies use the separate
 
 The Designer Sample's designer-declared **Gallery â†’ Document styles** demonstrates the
 public API with [GalleryStylesControl](samples/RibbonKit.WinForms.DesignerSample/GalleryStylesControl.cs).
+Its dropdown implements [`IRibbonAppearanceAware`](#theme-notifications-for-hosted-controls)
+and applies the host's palette to the presenter and the cards it creates as you scroll.
 Its tab, group, gallery, tiles, initial selection, event hookups and presenter-class
 assignment are in `DesignerForm.Designer.cs`, visible through Edit Ribbon. The
 UserControl body stays in its ordinary UserControl designer.
@@ -1335,6 +1337,38 @@ Ribbon draft entry is deferred to the authoring slice. No extra QAT presenter
 class is needed. The Designer Sample declares this opt-in and a **Document styles**
 QAT entry with KeyTip **3**, reusing GalleryStylesControl.
 See [QAT evidence and review steps](docs/GALLERY-PRESENTER-PLAN.md#qat-gallery-popup-increment--2026-11-02).
+
+### Theme notifications for hosted controls
+
+Implement `IRibbonAppearanceAware` on the root control of a Backstage page,
+custom dropdown or split-button body, Application Menu pane, or gallery
+presenter. RibbonKit supplies the initial appearance and sends updates whenever
+the effective palette or host surface changes, including while retained controls
+are hidden. The callback runs on the ribbon's UI thread and can arrive before
+the control has a parent or HWND.
+
+Use the same interface on custom `RibbonOptionsDialog` and `RibbonOptionsPage`
+subclasses. A custom dialog receives its initial palette when it loads. Custom
+pages added through `OptionsDialogOpening` receive the palette when attached
+to the shared Customize Ribbon or Customize Quick Access Toolbar dialog.
+
+```csharp
+public partial class PrintPage : UserControl, IRibbonAppearanceAware
+{
+    public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
+    {
+        BackColor = appearance.BackgroundColor;
+        ForeColor = appearance.Foreground;
+    }
+}
+```
+
+Use `Background` for the surface's full fill recipe, including Office 2007 and
+2010 gradients. `BackgroundColor` gives native fields an opaque midpoint color.
+`IsDarkPalette` describes the applied built-in variant, and `IsDarkBackground`
+describes the local surface. Use `Theme` for accent, disabled ink and other
+palette roles. Your control owns child colors, artwork and layout. Theme changes
+inside a ribbon update batch are delivered with the final palette.
 
 ### Native Backstage
 
@@ -2231,7 +2265,11 @@ using their separate presenter properties.
 
 The permanent Designer Sample's **Home â†’ Select** and **Paste arrow** demonstrate
 this with `PopupOptionsControl`. Edit that body using its normal UserControl
-designer. [Contract, evidence and remaining review](docs/DROPDOWN-CONTENT-PLAN.md).
+designer. It implements [`IRibbonAppearanceAware`](#theme-notifications-for-hosted-controls)
+and applies the host palette to its background, native editors and buttons.
+See [Themed TextBox borders](docs/DROPDOWN-CONTENT-PLAN.md#themed-textbox-borders-in-custom-popups)
+for how to keep the outline consistent through the popup's opening animation.
+[Contract, evidence and remaining review](docs/DROPDOWN-CONTENT-PLAN.md).
 
 In **Edit Ribbon**, select a dropdown/split button or menu child and choose
 **Preview popupâ€¦**. Click rows to select their Properties, use arrows to preview
@@ -3754,6 +3792,13 @@ The native catalog offers **Office 2024 Light**, **Office 2024 Flat**,
 **Office 2021 Light**, **Office 2019 Light**, **Office 2013 Light**,
 **Office 2010 Blue**, and **Office 2007 Blue**. **Application theme** restores
 the application value.
+The **Dark Mode** toggle under **View > Colors** switches Office 2024 between
+its light and dark palettes. In an application, set `ribbon.DarkMode` to switch
+the supported built-in palette while keeping the same `BuiltInTheme` value.
+Use `RibbonThemes.GetPalette` when composing a palette with a custom accent.
+See the [native dark palette plan](docs/DARK-THEMES-PLAN.md) for coverage and
+the other theme families.
+
 Select **Office 2021 Light** under **View > Themes** or assign
 `RibbonBuiltInTheme.Office2021Light`. It combines a square, full-width ribbon
 and a lower shadow with underlined tabs and Classic Backstage. The optional

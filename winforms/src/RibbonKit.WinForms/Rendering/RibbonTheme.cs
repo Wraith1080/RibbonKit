@@ -304,6 +304,8 @@ public sealed record RibbonTheme
     public Color PopupBackground { get => _popupBackground; init { _popupBackground = value; PopupBackgroundFill = null; } }
     /// <summary>Gets the opaque native editor field background. Empty uses Surface; explicit values must be opaque.</summary>
     public Color EditorBackground { get; init; } = Color.Empty;
+    /// <summary>Gets the opaque background of disabled native editor fields. Empty uses EditorBackground or Surface. Windows retains control of disabled EDIT text.</summary>
+    public Color DisabledEditorBackground { get; init; } = Color.Empty;
     /// <summary>Gets enabled native editor text, label and arrow color. Empty uses Foreground.</summary>
     public Color EditorForeground { get; init; } = Color.Empty;
     /// <summary>Gets the idle native editor frame color. Empty uses Border; active fields retain Accent.</summary>
@@ -478,6 +480,7 @@ public sealed record RibbonTheme
     internal Color BodyBorderColor => BodyBorder.IsEmpty ? Border : BodyBorder;
     internal Color PopupColor => PopupBackground.IsEmpty ? Surface : PopupBackground;
     internal Color EditorColor => EditorBackground.IsEmpty ? Surface : EditorBackground;
+    internal Color EditorBackgroundFor(bool enabled) => enabled || DisabledEditorBackground.IsEmpty ? EditorColor : DisabledEditorBackground;
     internal Color EditorTextColor => EditorForeground.IsEmpty ? Foreground : EditorForeground;
     internal Color EditorBorderColor => EditorBorder.IsEmpty ? Border : EditorBorder;
     /// <summary>Gets the separator and outline color.</summary>
@@ -505,6 +508,7 @@ public sealed record RibbonTheme
     /// <summary>Gets the color for library-painted disabled text, glyphs and vector command icons. Empty uses SystemColors.GrayText. Does not recolor raster artwork, Windows-drawn text in TextBox/editable ComboBox controls, or application-owned content.</summary>
     public Color DisabledForeground { get; init; } = Color.Empty;
     internal Color DisabledColor => DisabledForeground.IsEmpty ? SystemColors.GrayText : DisabledForeground;
+    internal bool IsDarkPalette { get; init; }
     /// <summary>Gets the group caption color.</summary>
     public Color SecondaryText { get; init; } = Color.FromArgb(97, 97, 97);
     /// <summary>Gets the selected-tab and focus color.</summary>
@@ -539,6 +543,8 @@ public sealed record RibbonTheme
     public float QuickAccessBackdropOpacity { get; init; } = .6f;
     /// <summary>Gets an optional hover/selected-navigation fill over a window backdrop. Null uses Foreground at alpha 24. Applies to header Quick Access/utilities, minimize/maximize caption buttons and Backstage entries; Solid mode and opaque command panels retain Hover.</summary>
     public RibbonFill? BackdropHover { get; init; }
+    /// <summary>Gets optional tint over the native material behind the neutral caption and ribbon. Empty leaves material clear. Alpha controls how much of the material shows through.</summary>
+    public Color BackdropHeaderTint { get; init; } = Color.Empty;
     /// <summary>Gets an optional pressed/open fill over a window backdrop, including minimize/maximize caption buttons. Null uses Foreground at alpha 40. Checked Quick Access entries use Accent at alpha 40 unless this fill is supplied. Solid mode and opaque command panels retain their authored state fills.</summary>
     public RibbonFill? BackdropPressed { get; init; }
     /// <summary>Gets unselected tab/File hover-indicator coverage over a window backdrop, from 0 to 1. Default is .45. Solid mode and selected-tab accents retain their authored coverage.</summary>
@@ -559,6 +565,7 @@ public static partial class RibbonThemes
 {
     /// <summary>Gets the initial Office 2024 inspired light palette.</summary>
     public static RibbonTheme Office2024Light { get; } = new() { OpaqueColoredCaptionByDefault = true };
+    private static readonly RibbonTheme Office2024DarkPalette = CreateOffice2024Dark(Office2024Light);
     /// <summary>Gets Office 2024 Flat Light with stronger state and surface outlines, softer body shadows and shadowless floating popups.</summary>
     public static RibbonTheme Office2024Flat { get; } = CreateOffice2024Flat(Office2024Light);
     /// <summary>Gets the flat Office 2019 light theme with filled headers, square chrome, full-width body and bordered, shadowed popups.</summary>

@@ -47,6 +47,11 @@ public partial class DesignerForm
         {
             accentGallery.SelectedItem = appearance.AccentOverride is { } accent ? AccentChoices.FirstOrDefault(c => c.Color.ToArgb() == accent.ToArgb()).Tile : defaultAccentTile;
             colorTitleBarToggle.Checked = appearance.ColorTitleBar;
+            darkModeToggle.Enabled = appearance.CanSetDarkMode;
+            darkModeToggle.Checked = appearance.IsDarkPalette;
+            backdropContent.BackColor = BackColor = appearance.IsDarkPalette ? ribbon.Theme.Background : Color.White;
+            statusStrip.BackColor = appearance.IsDarkPalette ? ribbon.Theme.Background : Color.Empty;
+            statusStrip.ForeColor = appearance.IsDarkPalette ? ribbon.Theme.Foreground : Color.Empty;
         }
         aeroFrameToggle.Enabled = ribbon.Theme.AeroFrameAppearance is not null;
         aeroFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
@@ -69,6 +74,12 @@ public partial class DesignerForm
     private void ColorTitleBarToggle_Click(object? sender, EventArgs e)
     {
         _sampleAppearance?.SetColorTitleBar(colorTitleBarToggle.Checked);
+        SynchronizeThemeGallery();
+    }
+
+    private void DarkModeToggle_Click(object? sender, EventArgs e)
+    {
+        _sampleAppearance?.SetDarkMode(darkModeToggle.Checked);
         SynchronizeThemeGallery();
     }
 

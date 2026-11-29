@@ -14,7 +14,7 @@ internal static class RibbonOptionsFieldRenderer
         using var background = new SolidBrush(c.Theme.Surface); c.Graphics.FillRectangle(background, c.Bounds);
         owner.DrawComboBox(c, model, c.Bounds);
         var bounds = new RibbonOptionsFieldMetrics(c.Theme, c.DeviceDpi).ChoiceTextBounds(c.Bounds, c.Density);
-        if (bounds.Width > 0 && bounds.Height > 0) owner.DrawText(c with { Bounds = bounds }, text, enabled ? c.Theme.EditorTextColor : SystemColors.GrayText,
+        if (bounds.Width > 0 && bounds.Height > 0) owner.DrawText(c with { Bounds = bounds }, text, enabled ? c.Theme.EditorTextColor : c.Theme.DisabledColor,
             TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
     }
 }

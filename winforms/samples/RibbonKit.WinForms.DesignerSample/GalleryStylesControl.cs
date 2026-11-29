@@ -4,12 +4,13 @@ namespace RibbonKitDesignerConsumer;
 
 // Edit a card's appearance in GalleryStyleTileControl's normal UserControl designer.
 // This control connects those cards to the source gallery and arranges them.
-public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
+public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter, IRibbonAppearanceAware
 {
     private const int ColumnCount = 2;
     private readonly Dictionary<RibbonGalleryTile, GalleryStyleTileControl> _views = [];
     private readonly Dictionary<RibbonGalleryTile, int> _indices = [];
     private RibbonGalleryPresenterContext? _context;
+    private RibbonContentAppearance? _appearance;
     private RibbonGalleryTile[] _items = [];
     private RibbonGalleryTile? _hotItem;
     private RibbonGalleryTile? _pressedItem;
@@ -36,6 +37,16 @@ public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
 
     public override Size GetPreferredSize(Size proposedSize) => new(Scale(360), Scale(234));
 
+    public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
+    {
+        // This can run before Synchronize. Remember the host colors for cards
+        // that will be created later as the user scrolls.
+        _appearance = appearance;
+        BackColor = appearance.BackgroundColor;
+        ForeColor = appearance.Foreground;
+        RefreshCardStates();
+    }
+
     public void Synchronize(RibbonGalleryPresenterContext context)
     {
         _context = context;
@@ -43,7 +54,6 @@ public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
         _indices.Clear();
         for (int i = 0; i < _items.Length; i++) _indices.Add(_items[i], i);
         if (_hotItem is { Enabled: false }) _hotItem = null;
-        BackColor = context.Theme.Surface;
 
         _updating = true;
         SuspendLayout();
@@ -101,7 +111,7 @@ public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
                     _views.Add(item, card);
                     if (card.Parent is null) Controls.Add(card);
                 }
-                card.ShowItem(item, Context, ReferenceEquals(_hotItem, item), ReferenceEquals(_pressedItem, item));
+                UpdateCard(item, card);
                 // Complete first-show native autoscaling before applying bounds
                 // measured in the context's physical pixels.
                 card.Visible = true;
@@ -114,8 +124,11 @@ public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
     private void RefreshCardStates()
     {
         foreach (var pair in _views)
-            if (pair.Value.Visible) pair.Value.ShowItem(pair.Key, Context, ReferenceEquals(_hotItem, pair.Key), ReferenceEquals(_pressedItem, pair.Key));
+            if (pair.Value.Visible) UpdateCard(pair.Key, pair.Value);
     }
+
+    private void UpdateCard(RibbonGalleryTile item, GalleryStyleTileControl card) =>
+        card.ShowItem(item, Context, ReferenceEquals(_hotItem, item), ReferenceEquals(_pressedItem, item), _appearance);
 
     public Rectangle GetItemBounds(RibbonGalleryTile item)
     {

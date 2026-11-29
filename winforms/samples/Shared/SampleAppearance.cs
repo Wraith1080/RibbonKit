@@ -6,15 +6,27 @@ namespace RibbonKit.WinForms.Samples;
 // stay in RibbonKit's existing public APIs. No controls/models are owned here.
 internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
 {
-    private RibbonTheme _applicationTheme = ribbon.BuiltInTheme is null ? ribbon.Theme : RibbonThemes.Office2024Light;
+    private RibbonTheme _applicationTheme = ribbon.BuiltInTheme is null ? ReadBasePalette(ribbon) : RibbonThemes.Office2024Light;
     private RibbonTheme _appliedTheme = ribbon.Theme;
     private RibbonBuiltInTheme? _appliedBuiltIn = ribbon.BuiltInTheme;
     private Color _uncoloredTitle = form.TitleBarColor;
-    internal RibbonTheme BaseTheme { get; private set; } = ribbon.Theme;
+    internal RibbonTheme BaseTheme { get; private set; } = ReadBasePalette(ribbon);
     internal RibbonBuiltInTheme? SelectedTheme { get; private set; } = ribbon.BuiltInTheme;
     internal Color? AccentOverride { get; private set; }
     internal bool ColorTitleBar { get; private set; }
+    internal bool DarkMode { get; private set; } = ribbon.DarkMode;
+    private RibbonBuiltInTheme? PaletteTheme => SelectedTheme ?? (ReferenceEquals(BaseTheme, RibbonThemes.Office2024Light) ? RibbonBuiltInTheme.Office2024Light : null);
+    internal bool CanSetDarkMode => PaletteTheme is { } theme && RibbonThemes.SupportsDarkMode(theme);
+    internal bool IsDarkPalette => DarkMode && CanSetDarkMode;
     internal Color EffectiveAccent => AccentOverride ?? BaseTheme.Accent;
+
+    private static RibbonTheme ReadBasePalette(RibbonControl ribbon)
+    {
+        if (ribbon.BuiltInTheme is { } selected) return RibbonThemes.GetPalette(selected);
+        var palette = ribbon.Theme;
+        return ribbon.DarkMode && ReferenceEquals(palette, RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, true))
+            ? RibbonThemes.Office2024Light : palette;
+    }
 
     internal static void ConfigureQuickAccessIconSelector(RibbonControl ribbon, RibbonDropDownItem selector)
     {
@@ -41,11 +53,12 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
     {
         if (!ColorTitleBar) _uncoloredTitle = form.TitleBarColor;
         if (ReferenceEquals(ribbon.Theme, _appliedTheme) && ribbon.BuiltInTheme == _appliedBuiltIn) return;
-        var incoming = ribbon.Theme;
+        var incoming = ReadBasePalette(ribbon);
         if (ColorTitleBar && incoming.TitleBarForeground == Color.White) incoming = incoming with { TitleBarForeground = BaseTheme.TitleBarForeground };
         if (AccentOverride is { } accent && incoming.Accent == accent) incoming = incoming with { Accent = BaseTheme.Accent };
         else AccentOverride = null;
         BaseTheme = incoming; SelectedTheme = ribbon.BuiltInTheme;
+        if (CanSetDarkMode) DarkMode = ribbon.DarkMode;
         if (SelectedTheme is null) _applicationTheme = incoming;
         _appliedTheme = ribbon.Theme; _appliedBuiltIn = ribbon.BuiltInTheme;
     }
@@ -53,18 +66,7 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
     internal void SelectTheme(RibbonBuiltInTheme? selected)
     {
         Synchronize();
-        BaseTheme = selected switch
-        {
-            RibbonBuiltInTheme.Office2013Light => RibbonThemes.Office2013Light,
-            RibbonBuiltInTheme.Office2010Blue => RibbonThemes.Office2010Blue,
-            RibbonBuiltInTheme.Office2007Blue => RibbonThemes.Office2007Blue,
-            RibbonBuiltInTheme.Office2019Light => RibbonThemes.Office2019Light,
-            RibbonBuiltInTheme.Office2024Light => RibbonThemes.Office2024Light,
-            RibbonBuiltInTheme.Office2024Flat => RibbonThemes.Office2024Flat,
-            RibbonBuiltInTheme.Office2021Light => RibbonThemes.Office2021Light,
-            null => _applicationTheme,
-            _ => throw new ArgumentOutOfRangeException(nameof(selected))
-        };
+        BaseTheme = selected is { } theme ? RibbonThemes.GetPalette(theme) : _applicationTheme;
         SelectedTheme = selected; AccentOverride = null; Apply();
     }
 
@@ -81,6 +83,14 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
         ColorTitleBar = enabled; Apply();
     }
 
+    internal void SetDarkMode(bool enabled)
+    {
+        Synchronize();
+        if (DarkMode == enabled) return;
+        DarkMode = enabled;
+        Apply();
+    }
+
     internal void SetAeroFrame(bool enabled)
     {
         Synchronize();
@@ -95,14 +105,16 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
         ribbon.BeginUpdate();
         try
         {
-            if (AccentOverride is null && !ColorTitleBar && SelectedTheme is { } selected)
+            ribbon.DarkMode = DarkMode && PaletteTheme is not null;
+            if (AccentOverride is null && !ColorTitleBar)
             {
                 ribbon.Theme = _applicationTheme;
-                ribbon.BuiltInTheme = selected;
+                ribbon.BuiltInTheme = SelectedTheme;
             }
             else
             {
-                var next = AccentOverride is { } accent ? BaseTheme with { Accent = accent } : BaseTheme;
+                var next = PaletteTheme is { } theme ? RibbonThemes.GetPalette(theme, DarkMode, AccentOverride)
+                    : AccentOverride is { } accent ? BaseTheme with { Accent = accent } : BaseTheme;
                 if (ColorTitleBar)
                 {
                     next = next with { TitleBarForeground = Color.White };

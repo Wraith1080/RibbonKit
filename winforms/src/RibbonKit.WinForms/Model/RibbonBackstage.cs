@@ -309,6 +309,7 @@ public sealed class RibbonBackstagePageItem : RibbonItem
         if (_content is not { } old) return;
         old.Disposed -= ContentDisposed;
         Ribbon?.DetachBackstageContent(old);
+        Ribbon?.ForgetContentAppearance(old);
         RibbonContentOwnership.Release(old);
         _content = null;
         bool owned = _ownsContent; _ownsContent = false;

@@ -98,8 +98,27 @@ public partial class MainForm
             using var capture = new Bitmap(writer.ribbon.Width, writer.ribbon.Height);
             writer.ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size)); capture.Save(Path.Combine(output, name + ".png"));
         }
+        var familyTile = menu.SelectedItem;
+        var caption = writer.TitleBarColor;
+        var requestedBackdrop = writer.Backdrop;
+        int themeCount = menu.Items.Count;
+        writer._darkModeToggle.PerformClick();
+        using (var reader = new MainForm(settings))
+        {
+            if (!reader._darkModeToggle.Checked || !reader._sampleAppearance.IsDarkPalette || reader.ribbon.Theme.Surface != writer.ribbon.Theme.Surface
+                || reader._sampleAppearance.SelectedTheme != RibbonBuiltInTheme.Office2024Light || reader.TitleBarColor != caption
+                || reader.Backdrop != requestedBackdrop || reader.ribbon.QuickAccessIconAppearance != writer.ribbon.QuickAccessIconAppearance
+                || !ReferenceEquals(familyTile, menu.SelectedItem) || menu.Items.Count != themeCount)
+                throw new InvalidOperationException("Dark Mode did not retain the Office 2024 selection or restore the same appearance on startup.");
+        }
+        using (var capture = new Bitmap(writer.ribbon.Width, writer.ribbon.Height))
+        {
+            writer.ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
+            capture.Save(Path.Combine(output, "showcase-2024-dark.png"));
+        }
+        writer._darkModeToggle.PerformClick();
         writer.Hide();
         if (writer.Visible) throw new InvalidOperationException("Hidden theme check showed a window.");
-        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: actual Showcase theme and accent galleries, {families.Length} themes including Office 2021 Light, six accents, colored title with white ink, independent Reset/off, persisted theme/accent/title startup restore and native field values; offscreen direct-paint only, actual VS/input not run.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} themes, six accents, colored title, Dark Mode through the same Office 2024 tile, Reset, native field values and persisted startup restore; offscreen only.");
     }
 }

@@ -7,7 +7,7 @@ public partial class MainForm
     private Action? _syncThemeChoices;
     private SampleAppearance _sampleAppearance = null!;
     private RibbonGalleryItem _themeGallery = null!, _accentGallery = null!;
-    private RibbonToggleItem _titleColorToggle = null!;
+    private RibbonToggleItem _titleColorToggle = null!, _darkModeToggle = null!;
     private static readonly (string Key, string Name, Color? Color)[] AccentChoices =
     [
         ("default", "Default", null), ("blue", "Blue", Color.FromArgb(15, 108, 189)),
@@ -39,7 +39,7 @@ public partial class MainForm
         AddTheme(RibbonBuiltInTheme.Office2013Light, "Office 2013 Light", "Office2013Light");
         AddTheme(RibbonBuiltInTheme.Office2019Light, "Office 2019 Light", "Office2019Light");
         AddTheme(RibbonBuiltInTheme.Office2021Light, "Office 2021 Light", "Office2021Light");
-        AddTheme(RibbonBuiltInTheme.Office2024Light, "Office 2024 Light", "Office2024Light");
+        AddTheme(RibbonBuiltInTheme.Office2024Light, "Office 2024", "Office2024Light");
         AddTheme(RibbonBuiltInTheme.Office2024Flat, "Office 2024 Flat", "Office2024Flat");
         var aeroFrame = new RibbonToggleItem { Id = "demo.frame.aero", Text = "Aero frame", KeyTip = "F", Icon = RibbonStockIcons.Create("desktop-edit"),
             SimplifiedPlacement = RibbonSimplifiedPlacement.Inline, ScreenTipDescription = "Use the selected theme's Aero frame. Choose Solid, Mica or Acrylic separately under Window." };
@@ -56,7 +56,10 @@ public partial class MainForm
         }
         _titleColorToggle = new RibbonToggleItem { Id = "demo.colorTitleBar", Text = "Color title bar", KeyTip = "C", Icon = RibbonStockIcons.Create("desktop-edit"),
             SimplifiedPlacement = RibbonSimplifiedPlacement.Inline, ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame." };
-        colorGroup.Items.AddRange(_accentGallery, _titleColorToggle);
+        _darkModeToggle = new RibbonToggleItem { Id = "demo.darkMode", Text = "Dark Mode", KeyTip = "DM",
+            SimplifiedPlacement = RibbonSimplifiedPlacement.Inline,
+            ScreenTipDescription = "Use the dark palette for Office 2024." };
+        colorGroup.Items.AddRange(_accentGallery, _titleColorToggle, _darkModeToggle);
         var view = ribbon.Tabs.Single(t => t.Id == "tab.merging"); view.Groups.Insert(0, themeGroup); view.Groups.Insert(1, colorGroup);
         void Sync()
         {
@@ -66,10 +69,13 @@ public partial class MainForm
             var key = AccentChoices.FirstOrDefault(c => c.Color?.ToArgb() == accent?.ToArgb()).Key;
             _accentGallery.SelectedItem = _accentGallery.Items.OfType<RibbonGalleryTile>().FirstOrDefault(t => t.Id == "demo.accent." + key);
             _titleColorToggle.Checked = _sampleAppearance.ColorTitleBar;
+            _darkModeToggle.Enabled = _sampleAppearance.CanSetDarkMode;
+            _darkModeToggle.Checked = _sampleAppearance.IsDarkPalette;
             aeroFrame.Enabled = ribbon.Theme.AeroFrameAppearance is not null;
             aeroFrame.Checked = FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
             _syncBackdropFramePadding?.Invoke();
             BackColor = ribbon.Theme.Background;
+            _syncBackdropPalette?.Invoke();
         }
         _themeGallery.SelectionCommitted += (_, _) =>
         {
@@ -82,6 +88,7 @@ public partial class MainForm
             Sync(); SavePreferences(); status.Text = "Accent: " + _accentGallery.SelectedItem?.Text;
         };
         _titleColorToggle.Click += (_, _) => { _sampleAppearance.SetColorTitleBar(_titleColorToggle.Checked); Sync(); SavePreferences(); };
+        _darkModeToggle.Click += (_, _) => { _sampleAppearance.SetDarkMode(_darkModeToggle.Checked); Sync(); SavePreferences(); };
         aeroFrame.Click += (_, _) => { _sampleAppearance.SetAeroFrame(aeroFrame.Checked); Sync(); };
         FrameAppearanceChanged += (_, _) => Sync();
         _themeGallery.DropDownOpening += (_, _) => Sync(); _accentGallery.DropDownOpening += (_, _) => Sync();

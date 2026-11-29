@@ -196,6 +196,11 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
         RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, row.Header ? _headerFont ?? Font : Font, DeviceDpi) { Hot = list is RibbonOptionsListBox state && state.HotIndex == e.Index, BackgroundBounds = list is RibbonOptionsListBox paintList ? paintList.FullBackgroundBounds(e) : default }, row.Source, row.Caption, e.State.HasFlag(DrawItemState.Selected), simplified: true, heading: row.Header); e.DrawFocusRectangle();
     }
     internal Size PageMinimum => new(Math.Max(MinimumSize.Width, RibbonQuickAccessEditorMetrics.Minimum(DeviceDpi, Font.Height, _ribbon.Density).Width), RibbonQuickAccessEditorMetrics.Minimum(DeviceDpi, Font.Height, _ribbon.Density).Height + S(40));
+    internal void RefreshAppearance()
+    {
+        RibbonOptionsBackground.ApplyEditorColors(this, _panes, _ribbon);
+        UpdateMetrics();
+    }
     private void UpdateMetrics()
     {
         if (_ribbon is null || _edit is null) return; SuspendLayout(); int gap = S(8), height = RibbonQuickAccessEditorMetrics.ButtonHeight(DeviceDpi, Font.Height, _ribbon.Density);

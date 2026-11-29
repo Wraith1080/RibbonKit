@@ -117,6 +117,41 @@ public partial class DesignerForm
             using var capture = new Bitmap(ribbon.Width, ribbon.Height);
             ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size)); capture.Save(Path.Combine(directory, captureName + ".png"));
         }
+        office2024ThemeTile.PerformClick(); purpleAccentTile.PerformClick();
+        var activeCaption = TitleBarColor;
+        var existingBackdrop = Backdrop;
+        darkModeToggle.PerformClick();
+        Require(darkModeToggle.Checked && ReferenceEquals(themeGallery.SelectedItem, office2024ThemeTile), "Dark Mode keeps the Office 2024 gallery selection");
+        Require(ribbon.Theme.Surface == RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, true).Surface && TitleBarColor == activeCaption && Backdrop == existingBackdrop,
+            "Dark palette retains the chosen caption accent and material");
+        AssertRetained();
+        using (var capture = new Bitmap(ribbon.Width, ribbon.Height))
+        {
+            ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
+            capture.Save(Path.Combine(directory, "designer-2024-dark.png"));
+        }
+        darkModeToggle.PerformClick();
+        Require(!darkModeToggle.Checked && ribbon.Theme.Surface == RibbonThemes.Office2024Light.Surface, "Dark Mode off restores the light palette");
+        log.Add("PASS: packaged Dark Mode toggle keeps the Office 2024 tile, accent, requested material and native content; toggle off restores light.");
+        using var contentProbe = new AppearanceProbe();
+        using var page = new RibbonBackstagePageItem { Text = "Appearance probe", Content = contentProbe };
+        ribbon.Backstage.Items.Add(page);
+        using var options = new RibbonQuickAccessCustomizationForm(ribbon, "ribbonkit.designersample.appearance");
+        var optionsProbe = new OptionsAppearanceProbe { Text = "Appearance probe" };
+        options.Pages.Add(optionsProbe);
+        Require(contentProbe.Appearance is { Surface: RibbonContentSurface.BackstagePage, IsDarkPalette: false }, "A package-only Backstage control receives its initial palette");
+        Require(optionsProbe.Appearance is { Surface: RibbonContentSurface.OptionsPage, IsDarkPalette: false }, "A package-only Options page receives its initial palette");
+        darkModeToggle.PerformClick();
+        Require(contentProbe.Appearance is { IsDarkPalette: true, IsDarkBackground: true } && contentProbe.BackColor == contentProbe.Appearance.BackgroundColor,
+            "A package-only Backstage control can apply its host's dark palette while hidden");
+        Require(optionsProbe.Appearance is { IsDarkPalette: true, IsDarkBackground: true } && optionsProbe.BackColor == options.BackColor,
+            "A package-only Options page follows its dialog's dark palette while hidden");
+        darkModeToggle.PerformClick();
+        Require(contentProbe.Appearance is { IsDarkPalette: false } && optionsProbe.Appearance is { IsDarkPalette: false },
+            "Package-only Backstage and Options pages return to their light palettes");
+        log.Add("PASS: package-only Backstage and Options pages receive the initial palette and both Dark Mode transitions.");
+        VerifyPopupOptionsAppearance(directory, log);
+        log.Add("PASS: retained Paste options and Select options follow Dark Mode and the Office 2007/2010 popup palettes. Paste keeps both editor handles and its draft.");
         File.WriteAllLines(Path.Combine(directory, "result.log"), log);
 
         void AssertRetained()
@@ -125,6 +160,116 @@ public partial class DesignerForm
             Require(qat.SequenceEqual(ribbon.QuickAccessItems) && pages.SequenceEqual(ribbon.Backstage.Items) && ribbon.FileMenuMode == fileMode, "QAT/pages/File routing");
             Require(notes.Handle == notesHandle && ReferenceEquals(notes.Parent, pageParent) && notes.Text == "Theme selection retains native content" && notes.SelectionStart == 3 && notes.SelectionLength == 6, "Native page handle/parent/text/selection");
             Require(nameField.Value == name && fontField.SelectedIndex == choice && ReferenceEquals(documentStylesGallery.SelectedItem, stylesSelection), "Native fields and existing gallery selection");
+        }
+    }
+
+    private void VerifyPopupOptionsAppearance(string directory, List<string> log)
+    {
+        ribbon.SelectedTab = homeTab;
+        var paste = (PopupOptionsControl)pasteSplitButton.Content!;
+        var select = (PopupOptionsControl)selectDropdown.Content!;
+        paste.ValueEditor.Text = "Retained paste value";
+        paste.ModeEditor.SelectedIndex = 1;
+        nint valueHandle = 0, modeHandle = 0;
+
+        foreach (var (tile, dark, state) in new[]
+        {
+            (office2024ThemeTile, false, "light"),
+            (office2024ThemeTile, true, "dark"),
+            (office2007ThemeTile, false, "2007-blue"),
+            (office2010ThemeTile, false, "2010-blue"),
+            (office2024ThemeTile, false, "light-restored")
+        })
+        {
+            tile.PerformClick();
+            if (darkModeToggle.Checked != dark) darkModeToggle.PerformClick();
+            var theme = ribbon.Theme;
+            var fieldBackground = theme.EditorBackground.IsEmpty ? theme.Surface : theme.EditorBackground;
+            var fieldForeground = theme.EditorForeground.IsEmpty ? theme.Foreground : theme.EditorForeground;
+            var fieldBorder = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
+            Require(paste.Parent is null && select.Parent is null && SameColor(paste.BackColor, select.BackColor) &&
+                SameColor(paste.Heading.ForeColor, theme.Foreground) && SameColor(select.Heading.ForeColor, theme.Foreground),
+                "Both retained bodies apply the new theme while closed.");
+            if (tile == office2024ThemeTile)
+                Require(SameColor(paste.BackColor, theme.PopupBackground.IsEmpty ? theme.Surface : theme.PopupBackground),
+                    "Paste options uses the Office 2024 popup background.");
+            else
+                Require(!SameColor(paste.BackColor, theme.Surface), "Paste options picks up the legacy popup tint.");
+
+            bool verifyOpening = tile == office2007ThemeTile;
+            if (verifyOpening) ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+            pasteSplitButton.ShowDropDown();
+            Require(pasteSplitButton.IsDropDownOpen && paste.Parent is not null, "Paste options opens with the themed body.");
+            if (verifyOpening)
+            {
+                if (ribbon.IsAnimating)
+                {
+                    using var opening = new Bitmap(paste.Width, paste.Height);
+                    paste.DrawToBitmap(opening, paste.ClientRectangle);
+                    VerifyValueBorder(paste, opening, fieldBorder);
+                    opening.Save(Path.Combine(directory, "designer-paste-options-2007-blue-opening.png"));
+                    log.Add("PASS: the Office 2007 Value border uses the editor palette during active popup opening.");
+                }
+                else log.Add("LIMIT: Office 2007 popup animation was inactive in this run.");
+                ribbon.AnimationLevel = RibbonAnimationLevel.None;
+                Require(!ribbon.IsAnimating && pasteSplitButton.IsDropDownOpen, "Finishing the opening motion keeps the native popup open.");
+            }
+            if (valueHandle == 0)
+            {
+                valueHandle = paste.ValueEditor.Handle;
+                modeHandle = paste.ModeEditor.Handle;
+                paste.ValueEditor.Select(2, 4);
+            }
+            Require(valueHandle == paste.ValueEditor.Handle && modeHandle == paste.ModeEditor.Handle &&
+                paste.ValueEditor.Text == "Retained paste value" && paste.ModeEditor.SelectedIndex == 1 &&
+                paste.ValueEditor.SelectionStart == 2 && paste.ValueEditor.SelectionLength == 4,
+                "Changing the theme preserves both editor handles and the native draft.");
+            Require(SameColor(paste.ValueEditor.BackColor, fieldBackground) && SameColor(paste.ModeEditor.BackColor, fieldBackground) &&
+                SameColor(paste.ValueEditor.ForeColor, fieldForeground) && SameColor(paste.ModeEditor.ForeColor, fieldForeground) &&
+                SameColor(paste.ApplyButton.BackColor, theme.OptionsAppearance?.ButtonBackground?.Start ?? fieldBackground),
+                "Paste options applies the editor and button palette.");
+
+            using var capture = new Bitmap(paste.Width, paste.Height);
+            paste.DrawToBitmap(capture, paste.ClientRectangle);
+            Require(SameColor(capture.GetPixel(4, 4), paste.BackColor), "The popup body paints its themed background.");
+            VerifyValueBorder(paste, capture, fieldBorder);
+            var mode = paste.ModeEditor.Bounds;
+            Require(SameColor(capture.GetPixel(mode.Right - 4, mode.Top + mode.Height / 2), fieldBackground),
+                "The Mode dropdown arrow area paints the editor background.");
+            capture.Save(Path.Combine(directory, $"designer-paste-options-{state}.png"));
+            pasteSplitButton.CloseDropDown();
+        }
+
+        static void VerifyValueBorder(PopupOptionsControl paste, Bitmap capture, Color expected)
+        {
+            var frame = paste.ValueEditor.Parent!.Bounds;
+            int middle = frame.Left + frame.Width / 2;
+            Require(paste.ValueEditor.BorderStyle == BorderStyle.None &&
+                SameColor(capture.GetPixel(middle, frame.Top), expected) &&
+                SameColor(capture.GetPixel(middle, frame.Bottom - 1), expected),
+                "The Value frame paints the editor palette on both edges.");
+        }
+
+        static bool SameColor(Color a, Color b) => a.ToArgb() == b.ToArgb();
+    }
+
+    private sealed class AppearanceProbe : UserControl, IRibbonAppearanceAware
+    {
+        internal RibbonContentAppearance? Appearance { get; private set; }
+        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
+        {
+            Appearance = appearance;
+            BackColor = appearance.BackgroundColor;
+        }
+    }
+
+    private sealed class OptionsAppearanceProbe : RibbonOptionsPage, IRibbonAppearanceAware
+    {
+        internal RibbonContentAppearance? Appearance { get; private set; }
+        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
+        {
+            Appearance = appearance;
+            BackColor = appearance.BackgroundColor;
         }
     }
 }

@@ -408,7 +408,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 // Disabled EDIT text remains Windows-owned. The theme's disabled
                 // role applies to our label/frame glyphs and owner-drawn selection.
                 _editor.ForeColor = _item.EffectiveEnabled ? _ribbon.Theme.EditorTextColor : SystemColors.GrayText;
-                _editor.BackColor = _ribbon.Theme.EditorColor;
+                _editor.BackColor = _ribbon.Theme.EditorBackgroundFor(_item.EffectiveEnabled);
                 Enabled = _item.EffectiveEnabled;
             }
             finally { _applying = false; }

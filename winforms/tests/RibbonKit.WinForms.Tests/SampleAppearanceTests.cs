@@ -29,11 +29,11 @@ public sealed class SampleAppearanceTests
     [Fact]
     public void Appearance_preferences_roundtrip_and_old_preferences_keep_default_choices()
     {
-        var preferences = new ShowcasePreferences { BuiltInTheme = RibbonBuiltInTheme.Office2013Light, AccentArgb = Color.Teal.ToArgb(), ColorTitleBar = true };
+        var preferences = new ShowcasePreferences { BuiltInTheme = RibbonBuiltInTheme.Office2013Light, AccentArgb = Color.Teal.ToArgb(), ColorTitleBar = true, DarkMode = true };
         var read = ShowcasePreferences.FromJson(preferences.ToJson());
-        Assert.Equal(preferences.BuiltInTheme, read.BuiltInTheme); Assert.Equal(preferences.AccentArgb, read.AccentArgb); Assert.True(read.ColorTitleBar);
+        Assert.Equal(preferences.BuiltInTheme, read.BuiltInTheme); Assert.Equal(preferences.AccentArgb, read.AccentArgb); Assert.True(read.ColorTitleBar); Assert.True(read.DarkMode);
         var old = ShowcasePreferences.FromJson("{\"format\":\"RibbonKit.WinForms.Showcase.Preferences\",\"version\":1}");
-        Assert.Null(old.AccentArgb); Assert.False(old.ColorTitleBar);
+        Assert.Null(old.AccentArgb); Assert.False(old.ColorTitleBar); Assert.False(old.DarkMode);
         Assert.ThrowsAny<Exception>(() => ShowcasePreferences.FromJson("{\"format\":\"RibbonKit.WinForms.Showcase.Preferences\",\"version\":1,\"accentArgb\":0}"));
     }
 }

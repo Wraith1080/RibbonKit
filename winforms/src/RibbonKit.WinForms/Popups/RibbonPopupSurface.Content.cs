@@ -13,6 +13,15 @@ internal sealed partial class RibbonPopupSurface
     private bool _savedContentVisible;
     internal bool HasCustomContent => _customContent is not null;
     private int HostedContentPadding => Math.Max(_contentPadding, RibbonRenderer.PopupContentBorderWidth(_ribbon.Theme, _ribbon.DeviceDpi));
+    internal Control? NotifyHostedContentAppearance()
+    {
+        if (_galleryPresenterControl is { } gallery) _ribbon.NotifyContentAppearance(gallery, RibbonContentSurface.Popup);
+        if (_customContent is not { } body) return null;
+        if (IsApplicationMenu) _ribbon.NotifyContentAppearance(body, RibbonContentSurface.ApplicationMenuPane,
+            isDefaultPane: ReferenceEquals(_applicationPane, _ribbon.ApplicationMenu.DefaultPane));
+        else _ribbon.NotifyContentAppearance(body, RibbonContentSurface.Popup);
+        return body;
+    }
     private Rectangle GradientBounds(Control child, Rectangle bounds)
     {
         var origin = child.PointToClient(PointToScreen(Point.Empty)); origin.Offset(bounds.Location); return new(origin, ClientSize);
@@ -36,6 +45,9 @@ internal sealed partial class RibbonPopupSurface
         AutoScroll = false;
         try
         {
+            _ribbon.NotifyContentAppearance(content, RibbonContentSurface.Popup);
+            if (content.IsDisposed || !ReferenceEquals(MenuSource?.Content, content))
+                throw new InvalidOperationException("Popup content changed during its appearance callback.");
             // Create/autoscale the body without forcing this surface's HWND.
             // The surface must first acquire its native parent from the popup
             // host, otherwise Windows rejects its opening drawing hold.

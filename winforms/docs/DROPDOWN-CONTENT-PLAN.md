@@ -68,6 +68,28 @@ TextBox, ComboBox, CheckBox and Apply/Cancel buttons. Form code handles applicat
 events. Original menu rows and the user's form/backdrop edits are preserved.
 The source can be added to QAT through the existing customization flow.
 
+### Themed TextBox borders in custom popups
+
+A standard WinForms `TextBox` uses its own native border. Setting its
+`BackColor` and `ForeColor` updates the editing area while the border keeps
+its Windows colors. The animation snapshot and the live control can render
+that native border differently.
+
+The Designer Sample's
+[`PopupOptionsControl`](../samples/RibbonKit.WinForms.DesignerSample/PopupOptionsControl.cs)
+puts the Value TextBox inside a panel and uses `BorderStyle.None` on the editor.
+Leave an inset so the panel can paint an outline around the native edit area.
+In `OnRibbonAppearanceChanged`, apply the editor background to both controls
+and the editor foreground to the TextBox. Use `Theme.EditorBorder` for the
+panel's outline and fall back to `Theme.Border` when it is empty. Invalidate the
+panel when the palette changes.
+
+Draw the outline from the panel's `Paint` handler. Both the opening snapshot and
+the live popup use that handler, and the TextBox still handles editing, focus,
+selection and validation. At 120 DPI, the package-only Office 2007 Blue captures
+during active opening and after the handoff matched pixel for pixel. Office
+2010 Blue and Office 2024 Light/Dark also passed the border and editor-state checks.
+
 ## Verification, 2026-11-02
 
 - Normal Debug runtime and designer builds passed with zero warnings/errors.

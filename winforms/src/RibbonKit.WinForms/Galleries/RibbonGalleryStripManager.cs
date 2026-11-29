@@ -11,6 +11,10 @@ internal sealed class RibbonGalleryStripManager(RibbonControl ribbon) : IDisposa
     private readonly Dictionary<(RibbonGalleryItem Source, RibbonPopupSurface Host), RibbonGalleryInlineSurface> _temporary = [];
     private bool _syncing, _disposed;
     private IEnumerable<RibbonGalleryInlineSurface> CustomViews => _temporary.Values.Concat(_inline.Values);
+    internal void NotifyAppearance()
+    {
+        foreach (var view in CustomViews.ToArray()) view.NotifyAppearance();
+    }
     internal RibbonGalleryStripSurface? SurfaceFor(RibbonGalleryItem source) => _strips.GetValueOrDefault(source);
     internal RibbonGalleryInlineSurface? InlineSurfaceFor(RibbonGalleryItem source) => _inline.GetValueOrDefault(source);
     internal RibbonGalleryInlineSurface? InlineSurfaceFor(RibbonGalleryItem source, RibbonPopupSurface host) => _temporary.GetValueOrDefault((source, host));

@@ -15,7 +15,7 @@ internal static class RibbonEditorRenderer
         bool active = combo ? c.Hot || c.Focused || c.Pressed || open : c.Focused && enabled;
         var border = active ? metrics.ActiveBorder : c.Theme.EditorBorderColor;
         var field = c with { Bounds = bounds };
-        owner.PaintEditorChrome(field, new(c.Theme.EditorColor), border);
+        owner.PaintEditorChrome(field, new(c.Theme.EditorBackgroundFor(enabled)), border);
         if (!combo) return;
         var button = RibbonEditorLayout.ComboButton(bounds, c.DeviceDpi, c.Density, c.Theme);
         if (c.Hot || c.Pressed || open)

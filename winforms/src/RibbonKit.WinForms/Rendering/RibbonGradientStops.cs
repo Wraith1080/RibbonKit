@@ -50,6 +50,11 @@ public sealed class RibbonGradientStops : IReadOnlyList<RibbonGradientStop>, IEq
 
 internal static class RibbonFillColors
 {
+    internal static double RelativeLuminance(Color color)
+    {
+        static double Linear(byte value) { double channel = value / 255d; return channel <= .04045 ? channel / 12.92 : Math.Pow((channel + .055) / 1.055, 2.4); }
+        return .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
+    }
     internal static bool IsOpaque(RibbonFill fill) => fill.Start.A == 255 && fill.End.A == 255 && (fill.IntermediateStops is null || fill.IntermediateStops.All(s => s.Color.A == 255));
     internal static bool IsSolid(RibbonFill fill) => fill.Start.ToArgb() == fill.End.ToArgb() && (fill.IntermediateStops is null || fill.IntermediateStops.All(s => s.Color.ToArgb() == fill.Start.ToArgb()));
     internal static RibbonFill Map(RibbonFill fill, Func<Color, Color> map) => fill with

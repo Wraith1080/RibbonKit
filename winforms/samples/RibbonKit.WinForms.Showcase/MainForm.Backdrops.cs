@@ -3,6 +3,7 @@ namespace RibbonKit.WinForms.Showcase;
 public partial class MainForm
 {
     private Action? _syncBackdropFramePadding;
+    private Action? _syncBackdropPalette;
 
     private void InitializeBackdrops()
     {
@@ -22,6 +23,12 @@ public partial class MainForm
         void SyncPadding() => content.Padding = Backdrop == RibbonWindowBackdrop.None || EffectiveFrameAppearance == RibbonWindowFrameAppearance.Office2010Aero
             ? Padding.Empty : new Padding(12);
         _syncBackdropFramePadding = SyncPadding;
+        _syncBackdropPalette = () =>
+        {
+            bool dark = _sampleAppearance.IsDarkPalette;
+            opaque.BackColor = statusStrip.BackColor = dark ? ribbon.Theme.Background : SystemColors.Control;
+            statusStrip.ForeColor = dark ? ribbon.Theme.Foreground : Color.Empty;
+        };
         BackdropChanged += (_, _) => SyncPadding();
         FrameAppearanceChanged += (_, _) => SyncPadding();
         var group = new RibbonGroup { Id = "group.window", Text = "Window" };

@@ -30,6 +30,12 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
         && !Source.IsDisposed && ReferenceEquals(Source.Ribbon, _ribbon) && !_ribbon.IsBackstageOpen
         && (_host is null ? !_ribbon.Popups.HasOpen : ReferenceEquals(_ribbon.Popups.Top, _host));
 
+    internal void NotifyAppearance()
+    {
+        if (!IsDisposed && !Source.IsDisposed && MatchesSelectors && ReferenceEquals(Source.Ribbon, _ribbon))
+            _ribbon.NotifyContentAppearance(_control, RibbonContentSurface.InlineGallery);
+    }
+
     internal RibbonGalleryInlineSurface(RibbonControl ribbon, RibbonGalleryItem source, RibbonPopupSurface? host = null)
     {
         _ribbon = ribbon; _host = host; Source = source; _type = source.InRibbonPresenterType; _factory = source.InRibbonPresenterFactory;
@@ -62,7 +68,10 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
             if (_clip != clip) { _clip = clip; var old = Region; Region = new Region(clip); old?.Dispose(); }
             _layout = RibbonGalleryStripLayout.Build(Source, ClientSize, _ribbon.DeviceDpi, 0);
             _viewport.Bounds = _layout.Viewport; _viewport.BackColor = _ribbon.Theme.Surface;
-            _control.Font = Font; _control.BackColor = BackColor;
+            _control.Font = Font;
+            if (_control is not IRibbonAppearanceAware) _control.BackColor = BackColor;
+            NotifyAppearance();
+            if (IsDisposed || Source.IsDisposed || !MatchesSelectors) return;
             Visible = true;
             bool interactive = Interactive;
             if (_context is null || _inputEnabled != interactive || !ReferenceEquals(_context.Theme, _ribbon.Theme)

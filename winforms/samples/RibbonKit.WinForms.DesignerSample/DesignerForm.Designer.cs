@@ -81,6 +81,7 @@ partial class DesignerForm
         accentGroup = new RibbonKit.WinForms.RibbonGroup();
         accentGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         colorTitleBarToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        darkModeToggle = new RibbonKit.WinForms.RibbonToggleItem();
         qatIconSelector = new RibbonKit.WinForms.RibbonDropDownItem();
         aeroFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
         acrylicBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
@@ -727,7 +728,7 @@ partial class DesignerForm
         office2024ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2024 Light</title><rect x='1' y='1' width='158' height='62' rx='5' fill='#f3f3f3' stroke='#8a8886'/><path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/><path d='M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M34 28h24' stroke='#2b579a' stroke-width='3'/><rect x='5' y='33' width='150' height='25' rx='5' fill='#ffffff' stroke='#dddddd'/><path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/><path d='M51 38v14m49-14v14' stroke='#e6e6e6'/></svg>", false);
         office2024ThemeTile.Id = "view.theme.office2024";
         office2024ThemeTile.ScreenTipDescription = "Light ribbon with underlined tabs and system-default native window corners.";
-        office2024ThemeTile.Text = "Office 2024 Light";
+        office2024ThemeTile.Text = "Office 2024";
         //
         // office2024FlatThemeTile
         //
@@ -741,7 +742,7 @@ partial class DesignerForm
         accentGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         accentGroup.Id = "view.accent";
         accentGroup.Text = "Colors";
-        accentGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { accentGallery, colorTitleBarToggle, qatIconSelector });
+        accentGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { accentGallery, colorTitleBarToggle, darkModeToggle, qatIconSelector });
         //
         // accentGallery
         //
@@ -771,6 +772,16 @@ partial class DesignerForm
         colorTitleBarToggle.ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame.";
         colorTitleBarToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         colorTitleBarToggle.Click += ColorTitleBarToggle_Click;
+        //
+        // darkModeToggle
+        //
+        darkModeToggle.Id = "view.darkMode";
+        darkModeToggle.Text = "Dark Mode";
+        darkModeToggle.KeyTip = "DM";
+        darkModeToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        darkModeToggle.ScreenTipDescription = "Use the dark palette for Office 2024.";
+        darkModeToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        darkModeToggle.Click += DarkModeToggle_Click;
         //
         // qatIconSelector
         //
@@ -1157,6 +1168,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonGroup accentGroup = null!;
     private RibbonKit.WinForms.RibbonGalleryItem accentGallery = null!;
     private RibbonKit.WinForms.RibbonToggleItem colorTitleBarToggle = null!;
+    private RibbonKit.WinForms.RibbonToggleItem darkModeToggle = null!;
     private RibbonKit.WinForms.RibbonDropDownItem qatIconSelector = null!;
     private RibbonKit.WinForms.RibbonToggleItem aeroFrameToggle = null!;
     private RibbonKit.WinForms.RibbonToggleItem acrylicBackdropToggle = null!;

@@ -127,7 +127,12 @@ public partial class RibbonControl
             if (!ReferenceEquals(Theme, _backdropThemeSource))
             {
                 _backdropThemeSource = Theme;
-                _backdropTheme = Theme with { Background = Color.Transparent, BackgroundFill = Theme.BackgroundFill, QuickAccessBackgroundFill = Theme.QuickAccessBackgroundFill };
+                _backdropTheme = Theme with
+                {
+                    Background = Theme.BackdropHeaderTint.IsEmpty ? Color.Transparent : Theme.BackdropHeaderTint,
+                    BackgroundFill = Theme.BackgroundFill,
+                    QuickAccessBackgroundFill = Theme.QuickAccessBackgroundFill
+                };
             }
             return _backdropTheme!;
         }

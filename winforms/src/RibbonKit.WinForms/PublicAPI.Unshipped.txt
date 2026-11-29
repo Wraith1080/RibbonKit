@@ -2319,6 +2319,34 @@ static RibbonKit.WinForms.RibbonThemes.Office2010Blue.get -> RibbonKit.WinForms.
 static RibbonKit.WinForms.RibbonThemes.Office2007Blue.get -> RibbonKit.WinForms.RibbonTheme!
 RibbonKit.WinForms.RibbonBuiltInTheme.Office2024Flat = 5 -> RibbonKit.WinForms.RibbonBuiltInTheme
 static RibbonKit.WinForms.RibbonThemes.Office2024Flat.get -> RibbonKit.WinForms.RibbonTheme!
+static RibbonKit.WinForms.RibbonThemes.SupportsDarkMode(RibbonKit.WinForms.RibbonBuiltInTheme theme) -> bool
+static RibbonKit.WinForms.RibbonThemes.GetPalette(RibbonKit.WinForms.RibbonBuiltInTheme theme, bool darkMode = false, System.Drawing.Color? accent = null) -> RibbonKit.WinForms.RibbonTheme!
+RibbonKit.WinForms.RibbonControl.DarkMode.get -> bool
+RibbonKit.WinForms.RibbonControl.DarkMode.set -> void
+RibbonKit.WinForms.RibbonControl.DarkModeChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonTheme.DisabledEditorBackground.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonTheme.DisabledEditorBackground.init -> void
+RibbonKit.WinForms.RibbonTheme.BackdropHeaderTint.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonTheme.BackdropHeaderTint.init -> void
+RibbonKit.WinForms.RibbonOptionsAppearanceSettings.CaptionBackgroundColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonOptionsAppearanceSettings.CaptionBackgroundColor.init -> void
+RibbonKit.WinForms.IRibbonAppearanceAware
+RibbonKit.WinForms.IRibbonAppearanceAware.OnRibbonAppearanceChanged(RibbonKit.WinForms.RibbonContentAppearance! appearance) -> void
+RibbonKit.WinForms.RibbonContentAppearance
+RibbonKit.WinForms.RibbonContentAppearance.Background.get -> RibbonKit.WinForms.RibbonFill
+RibbonKit.WinForms.RibbonContentAppearance.BackgroundColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonContentAppearance.Foreground.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonContentAppearance.IsDarkBackground.get -> bool
+RibbonKit.WinForms.RibbonContentAppearance.IsDarkPalette.get -> bool
+RibbonKit.WinForms.RibbonContentAppearance.Surface.get -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentAppearance.Theme.get -> RibbonKit.WinForms.RibbonTheme!
+RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentSurface.ApplicationMenuPane = 3 -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentSurface.BackstagePage = 0 -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentSurface.InlineGallery = 1 -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentSurface.OptionsDialog = 4 -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentSurface.OptionsPage = 5 -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonContentSurface.Popup = 2 -> RibbonKit.WinForms.RibbonContentSurface
 RibbonKit.WinForms.RibbonBuiltInTheme.Office2021Light = 6 -> RibbonKit.WinForms.RibbonBuiltInTheme
 static RibbonKit.WinForms.RibbonThemes.Office2021Light.get -> RibbonKit.WinForms.RibbonTheme!
 RibbonKit.WinForms.RibbonBodyAppearanceSettings.ShadowBelowRibbonOnly.get -> bool

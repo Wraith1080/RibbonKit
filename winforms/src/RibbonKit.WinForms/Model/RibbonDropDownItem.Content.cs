@@ -108,6 +108,7 @@ public partial class RibbonDropDownItem
         {
             old.Disposed -= ContentDisposed;
             _content = null;
+            Ribbon?.ForgetContentAppearance(old);
             bool owned = _ownsContent; _ownsContent = false;
             try { Ribbon?.Popups.CloseMenu(this, false); }
             finally

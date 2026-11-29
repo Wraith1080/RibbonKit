@@ -215,6 +215,7 @@ public sealed class RibbonCustomizationEditor : UserControl
         }
         string label = selected.Data switch { RibbonCustomizationTab t => Label(t.Id, t.Label), RibbonCustomizationGroup g => Label(g.Id, g.Label), RibbonCustomizationCommand c => Label(c.CommandId, c.Label), _ => "" };
         using var dialog = new Form { Text = "Edit ribbon item", Font = Font, AutoScaleMode = AutoScaleMode.Dpi, AutoScaleDimensions = new(DeviceDpi, DeviceDpi), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false, StartPosition = FormStartPosition.CenterParent, BackColor = RibbonOptionsRenderer.Background(_ribbon.Theme), ForeColor = _ribbon.Theme.Foreground };
+        RibbonOptionsDialog.BindCaptionColors(dialog, _ribbon);
         var name = new TextBox { Name = "RibbonItemName", AccessibleName = "Display name", Text = label, Dock = DockStyle.Fill, MaxLength = 512 };
         using var size = new RibbonOptionsComboBox(_ribbon) { Name = "RibbonItemSize", AccessibleName = "Command size", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
         var layout = selected.Group?.Layout ?? RibbonCustomizationGroupLayout.Stacked;
@@ -255,6 +256,11 @@ public sealed class RibbonCustomizationEditor : UserControl
     }
     private int ScaleLogical(int value) => (int)Math.Ceiling(value * DeviceDpi / 96d);
     internal Size PageMinimum { get { var minimum = RibbonQuickAccessEditorMetrics.Minimum(DeviceDpi, Font.Height, _ribbon.Density); return new(Math.Max(MinimumSize.Width, minimum.Width), minimum.Height); } }
+    internal void RefreshAppearance()
+    {
+        RibbonOptionsBackground.ApplyEditorColors(this, _panes, _ribbon);
+        UpdateMetrics();
+    }
     private void UpdateMetrics()
     {
         if (_ribbon is null || _edit is null) return;
