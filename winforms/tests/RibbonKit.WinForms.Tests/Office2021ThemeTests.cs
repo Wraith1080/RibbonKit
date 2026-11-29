@@ -104,7 +104,51 @@ public class Office2021ThemeTests
         Assert.Equal(theme.HeaderIndicatorHoverColor.ToArgb(), image.GetPixel(60, mark.Top).ToArgb());
         painter.DrawBackstageBackground(context with { Bounds = new Rectangle(0, 0, image.Width, image.Height) }, 70);
         Assert.Equal(theme.Accent.ToArgb(), image.GetPixel(10, 50).ToArgb());
-        Assert.Equal(Color.FromArgb(240, 240, 240).ToArgb(), image.GetPixel(150, 50).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), image.GetPixel(150, 50).ToArgb());
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Backstage_caption_continues_the_white_page(bool accentedTitle) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm
+        {
+            StartPosition = FormStartPosition.Manual,
+            Bounds = new(-16000, -16000, 920, 640),
+            ShowInTaskbar = false,
+            TitleBarColor = accentedTitle ? Color.DarkGreen : Color.Empty
+        };
+        using var ribbon = new RibbonControl
+        {
+            BuiltInTheme = RibbonBuiltInTheme.Office2021Light,
+            FileMenuMode = RibbonFileMenuMode.Backstage,
+            AnimationLevel = RibbonAnimationLevel.None
+        };
+        using var page = new Panel { BackColor = Color.White };
+        ribbon.FileMenu.Visible = true;
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+
+        ribbon.IsBackstageOpen = true;
+        Application.DoEvents();
+        var surface = Assert.IsType<RibbonBackstageSurface>(ribbon.BackstageSurface);
+        Assert.True(surface.PageArea.Top < form.CaptionHeight);
+        using var image = new Bitmap(surface.Width, surface.Height);
+        surface.DrawToBitmap(image, surface.ClientRectangle);
+        int x = surface.PageArea.Left + surface.PageArea.Width / 2;
+        int captionY = form.CaptionHeight / 2;
+        Assert.Equal(page.BackColor.ToArgb(), image.GetPixel(x, captionY).ToArgb());
+        Assert.Equal(page.BackColor.ToArgb(), image.GetPixel(x, form.CaptionHeight + 8).ToArgb());
+        Assert.Equal(ribbon.Theme.BackstageNavigationColor.ToArgb(), image.GetPixel(1, captionY).ToArgb());
+
+        ribbon.IsBackstageOpen = false;
+        var expected = accentedTitle ? Color.DarkGreen : Color.FromArgb(237, 237, 237);
+        Assert.Equal(expected.ToArgb(), ribbon.CaptionBackground(false).ToArgb());
     });
 
     private static Bitmap Capture(RibbonControl ribbon)

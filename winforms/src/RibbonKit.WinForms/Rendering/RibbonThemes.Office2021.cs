@@ -27,8 +27,7 @@ public static partial class RibbonThemes
                 ShowStandaloneQuickAccessSeparator = true,
                 MessageBorderWidth = 1
             },
-            MessageAppearance = new() { ShowConnectedTopBorder = true },
-            BackstageAppearance = new() { PageBackgroundColor = Color.FromArgb(240, 240, 240) }
+            MessageAppearance = new() { ShowConnectedTopBorder = true }
         };
     }
 }

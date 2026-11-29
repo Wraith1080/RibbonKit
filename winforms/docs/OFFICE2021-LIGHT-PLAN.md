@@ -9,7 +9,8 @@ Office 2019's compact square controls and selects the Office 2024 underline tab
 and File renderer. The neutral caption uses `#EDEDED`. The tab strip, ribbon body
 and below-ribbon Quick Access use `#F4F4F4`. Colored Title Bar accents the caption
 and its Quick Access commands. Classic Backstage follows the accent in its rail
-and uses `#F0F0F0` for the library-owned page backdrop.
+and inherits the white page backdrop from Office 2019. That backdrop continues
+through the page side of the caption and matches the white native Showcase page.
 
 The ribbon draws a single clipped shadow below its visible lower edge using
 the native Office 2024 profile. Expanded and minimized layouts reserve its
