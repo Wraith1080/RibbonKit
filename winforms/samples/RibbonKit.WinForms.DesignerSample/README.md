@@ -40,8 +40,10 @@ From the repository root:
 ```
 
 The refresh preserves authored forms, UserControls, project files and resources.
-Reopen the solution in Visual Studio afterward. Normal builds, launch and refresh
-do not run checks. Keep the ordinary Debug/Release output folders.
+It rebuilds the selected configuration and verifies that its launch output uses
+the freshly packed RibbonKit runtime. Close any previously launched sample and
+reopen the solution in Visual Studio afterward. Use the ordinary Debug/Release
+output folders. The separate test host runs the feature checks below.
 
 ## Verification lives under tests
 

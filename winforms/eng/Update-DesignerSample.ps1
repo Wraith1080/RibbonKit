@@ -36,8 +36,24 @@ $props.Project.PropertyGroup.RibbonKitDesignerSamplePackageVersion = $packageVer
 $props.Save((Join-Path $stateRoot 'DesignerPackage.props'))
 dotnet restore $project --configfile (Join-Path $sampleRoot 'NuGet.Config')
 if ($LASTEXITCODE) { throw 'Designer Sample package restore failed.' }
-dotnet build $project -c $Configuration --no-restore
+dotnet build $project -c $Configuration --no-restore --no-incremental
 if ($LASTEXITCODE) { throw 'Designer Sample build failed; authored files have not been replaced.' }
+
+# Check the launch output before reporting a successful refresh. The restore
+# assets and package pin can be current while bin still uses an earlier package.
+$sampleAssembly = & dotnet msbuild $project -nologo -getProperty:TargetPath -property:Configuration=$Configuration
+if ($LASTEXITCODE) { throw 'Could not resolve the Designer Sample build output.' }
+$depsPath = [IO.Path]::ChangeExtension($sampleAssembly, '.deps.json')
+$dependencies = (Get-Content -LiteralPath $depsPath -Raw | ConvertFrom-Json).libraries
+if ($dependencies.PSObject.Properties.Name -notcontains "RibbonKit.WinForms/$packageVersion") {
+    throw "The Designer Sample launch output still references an earlier RibbonKit.WinForms package. Close the running sample and any Visual Studio build, then refresh again."
+}
+$runtimeAssembly = & dotnet msbuild $runtime -nologo -getProperty:TargetPath -property:Configuration=$Configuration
+if ($LASTEXITCODE) { throw 'Could not resolve the RibbonKit.WinForms build output.' }
+$sampleRuntime = Join-Path (Split-Path $sampleAssembly -Parent) 'RibbonKit.WinForms.dll'
+if ((Get-FileHash -LiteralPath $sampleRuntime).Hash -ne (Get-FileHash -LiteralPath $runtimeAssembly).Hash) {
+    throw 'The Designer Sample launch directory contains a different RibbonKit.WinForms.dll from the freshly packed runtime.'
+}
 
 @{ Project = $project; Configuration = $Configuration; PackageVersion = $packageVersion;
    PackageFeed = $feed; PackageCache = (Join-Path $nativeRoot 'artifacts/designer-sample/packages') } |
