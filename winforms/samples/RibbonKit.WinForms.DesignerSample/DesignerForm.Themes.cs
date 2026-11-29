@@ -7,7 +7,7 @@ public partial class DesignerForm
     private RibbonKit.WinForms.Samples.SampleAppearance? _sampleAppearance;
     private IEnumerable<(RibbonGalleryTile Tile, Color Color)> AccentChoices => new[]
     {
-        (blueAccentTile, Color.FromArgb(43, 87, 154)), (tealAccentTile, Color.FromArgb(0, 112, 112)),
+        (blueAccentTile, Color.FromArgb(15, 108, 189)), (tealAccentTile, Color.FromArgb(0, 112, 112)),
         (greenAccentTile, Color.FromArgb(33, 115, 70)), (purpleAccentTile, Color.FromArgb(128, 57, 123)),
         (redAccentTile, Color.FromArgb(180, 40, 64)), (orangeAccentTile, Color.FromArgb(168, 75, 0))
     };

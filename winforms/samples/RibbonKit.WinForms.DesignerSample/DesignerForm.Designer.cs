@@ -801,7 +801,7 @@ partial class DesignerForm
         //
         blueAccentTile.Id = "view.accent.blue";
         blueAccentTile.Text = "Blue";
-        blueAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Blue accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#2B579A'/></svg>", false);
+        blueAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Blue accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#0F6CBD'/></svg>", false);
         //
         // tealAccentTile
         //

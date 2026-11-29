@@ -10,7 +10,7 @@ public partial class MainForm
     private RibbonToggleItem _titleColorToggle = null!;
     private static readonly (string Key, string Name, Color? Color)[] AccentChoices =
     [
-        ("default", "Default", null), ("blue", "Blue", Color.FromArgb(43, 87, 154)),
+        ("default", "Default", null), ("blue", "Blue", Color.FromArgb(15, 108, 189)),
         ("teal", "Teal", Color.FromArgb(0, 112, 112)), ("green", "Green", Color.FromArgb(33, 115, 70)),
         ("purple", "Purple", Color.FromArgb(128, 57, 123)), ("red", "Red", Color.FromArgb(180, 40, 64)),
         ("orange", "Orange", Color.FromArgb(168, 75, 0))
