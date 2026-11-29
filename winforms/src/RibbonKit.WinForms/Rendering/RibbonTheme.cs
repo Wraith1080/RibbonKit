@@ -14,7 +14,9 @@ public enum RibbonBuiltInTheme
     /// <summary>The opaque Office 2007 Blue ribbon palette with creased gold feedback, framed groups and an Orb.</summary>
     Office2007Blue = 4,
     /// <summary>The Office 2024 light palette with stronger outlines and lighter body shadows.</summary>
-    Office2024Flat = 5
+    Office2024Flat = 5,
+    /// <summary>The Office 2021 inspired light palette with square chrome and underlined tabs.</summary>
+    Office2021Light = 6
 }
 
 /// <summary>Identifies the default Office renderer's tab and File presentation.</summary>
@@ -254,6 +256,7 @@ public sealed record RibbonTheme
     public int? BackstagePageBorderWidth { get; init; }
     internal RibbonFill BackstageNavigationFill => BackstageNavigationBackgroundFill ?? new(BackstageNavigationUsesAccent ? Accent : BackstageNavigationBackground);
     internal Color BackstageNavigationColor => BackstageNavigationBackgroundFill is { } fill ? RibbonFillColors.At(fill, .5) : BackstageNavigationUsesAccent ? Accent : BackstageNavigationBackground;
+    internal Color BackstagePageColor => BackstageAppearance is { PageBackgroundColor.IsEmpty: false } appearance ? appearance.PageBackgroundColor : Surface;
     internal Color BackstageNavigationInk => BackstageNavigationForeground.IsEmpty ? Foreground : BackstageNavigationForeground;
     internal RibbonTheme BackstageCaptionTheme => BackstageNavigationForeground.IsEmpty ? this : this with
     {
@@ -590,6 +593,8 @@ public static partial class RibbonThemes
         BodyMargin = Padding.Empty, BodyShadowColor = Color.Transparent,
         GalleryHeadingBackground = new(Color.FromArgb(243, 242, 241)), GalleryHeadingForeground = Color.FromArgb(32, 31, 30)
     };
+    /// <summary>Gets the Office 2021 light theme with a full-width ribbon, lower-edge shadow and Classic Backstage.</summary>
+    public static RibbonTheme Office2021Light { get; } = CreateOffice2021Light(Office2019Light);
     /// <summary>Gets the Office 2013 light accent palette, filled File states and Classic Backstage. Connected tab/body outline refinement is separate.</summary>
     public static RibbonTheme Office2013Light { get; } = Office2019Light with
     {

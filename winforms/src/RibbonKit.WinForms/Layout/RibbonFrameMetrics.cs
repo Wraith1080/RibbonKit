@@ -4,7 +4,7 @@ internal readonly record struct RibbonFrameMetrics(RibbonTheme Theme)
 {
     internal int BodyBlur => Theme.BodyShadowBlur ?? 6;
     internal int BodyOffset => Theme.BodyShadowVerticalOffset ?? 2;
-    internal bool HasBodyShadowOverride => Theme.BodyShadowBlur is not null || Theme.BodyShadowVerticalOffset is not null;
+    internal bool HasBodyShadowOverride => Theme.BodyShadowBlur is not null || Theme.BodyShadowVerticalOffset is not null || Theme.BodyAppearance?.ShadowBelowRibbonOnly == true;
     internal static int Radius(int? logical, int legacyDevicePixels, int dpi) => logical is { } value ? RibbonLayoutEngine.Scale(value, dpi) : legacyDevicePixels;
     internal static int PopupPadding(RibbonRenderer renderer, RibbonTheme theme, int dpi) =>
         Math.Clamp(renderer.GetPopupShadowPadding(theme, dpi), 0, RibbonLayoutEngine.Scale(128, dpi));

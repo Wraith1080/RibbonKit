@@ -96,6 +96,7 @@ partial class DesignerForm
         applicationThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2013ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2019ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2021ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2024ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2024FlatThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         galleryGroup = new RibbonKit.WinForms.RibbonGroup();
@@ -666,7 +667,7 @@ partial class DesignerForm
         themeGallery.Id = "view.themeGallery";
         themeGallery.InRibbonColumnCount = 4;
         themeGallery.IsInRibbon = true;
-        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
+        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
         themeGallery.KeyTip = "T";
         themeGallery.MaxVisibleRows = 1;
         themeGallery.ScreenTipDescription = "Choose the ribbon theme. Application theme restores the application's settings.";
@@ -712,6 +713,13 @@ partial class DesignerForm
         office2019ThemeTile.Id = "view.theme.office2019";
         office2019ThemeTile.ScreenTipDescription = "Flat light ribbon with filled tabs and square native window preference.";
         office2019ThemeTile.Text = "Office 2019 Light";
+        //
+        // office2021ThemeTile
+        //
+        office2021ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2021 Light</title><rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#8a8886'/><path d='M2 2h156v14H2z' fill='#ededed'/><path d='M2 16h156v42H2z' fill='#f4f4f4'/><path d='M2 58h156' stroke='#d6d6d6'/><path d='M8 10h35m94 0h14M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M34 28h24' stroke='#2b579a' stroke-width='3'/><path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/></svg>", false);
+        office2021ThemeTile.Id = "view.theme.office2021";
+        office2021ThemeTile.ScreenTipDescription = "Square ribbon, underlined tabs and Classic Backstage.";
+        office2021ThemeTile.Text = "Office 2021 Light";
         //
         // office2024ThemeTile
         //
@@ -1154,6 +1162,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonGalleryTile applicationThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2013ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2019ThemeTile = null!;
+    private RibbonKit.WinForms.RibbonGalleryTile office2021ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2024ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2024FlatThemeTile = null!;
     private RibbonKit.WinForms.RibbonGroup galleryGroup = null!;

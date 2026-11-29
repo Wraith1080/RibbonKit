@@ -1,0 +1,116 @@
+using RibbonKit.WinForms.Layout;
+using Xunit;
+
+namespace RibbonKit.WinForms.Tests;
+
+public class Office2021ThemeTests
+{
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void Shadow_is_clipped_to_the_lower_edge_and_uses_the_native_2024_profile(int dpi)
+    {
+        var theme = RibbonThemes.Office2021Light;
+        using var painter = new RibbonOffice2024Renderer();
+        using var bitmap = new Bitmap(150, 90);
+        using var graphics = Graphics.FromImage(bitmap);
+        var bounds = new Rectangle(15, 14, 120, 40);
+        var context = new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi);
+        var regular = painter.GetBodyShadowPadding(RibbonThemes.Office2024Light, dpi);
+        Assert.Equal(new Padding(0, 0, 0, regular.Bottom), painter.GetBodyShadowPadding(theme, dpi));
+        Assert.Equal(RibbonThemes.Office2024Light.BodyShadowColor, theme.BodyShadowColor);
+
+        graphics.Clear(Color.White);
+        Assert.True(painter.PaintRibbonEdgeShadow(context, bounds.Bottom));
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(75, bounds.Bottom - 1).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(bounds.Left - 1, bounds.Bottom).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(bounds.Right, bounds.Bottom).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(75, bounds.Bottom + regular.Bottom).ToArgb());
+        Assert.True(bitmap.GetPixel(75, bounds.Bottom).R < 255);
+    }
+
+    [Theory]
+    [InlineData(RibbonLayoutMode.Classic, false)]
+    [InlineData(RibbonLayoutMode.Classic, true)]
+    [InlineData(RibbonLayoutMode.Simplified, false)]
+    [InlineData(RibbonLayoutMode.Simplified, true)]
+    public void Full_width_ribbon_and_joined_edges_paint_in_both_layouts(RibbonLayoutMode layout, bool minimized) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { Width = 600, BuiltInTheme = RibbonBuiltInTheme.Office2021Light, LayoutMode = layout };
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.SelectedTab = ribbon.Tabs[0];
+        ribbon.QuickAccessItems.Add(new RibbonButtonItem { Text = "Save" });
+        ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
+        ribbon.QuickAccessVisible = true;
+        ribbon.IsMinimized = minimized;
+        var theme = ribbon.Theme;
+        var qat = ribbon.Snapshot.QuickAccessBounds;
+        Assert.Equal(ribbon.ClientSize.Width, qat.Width);
+        Assert.Equal(ribbon.BackdropHeaderHeight, minimized ? qat.Top : ribbon.Snapshot.BodyBounds.Top);
+        if (!minimized) Assert.Equal(ribbon.ClientSize.Width, ribbon.Snapshot.BodyBounds.Width);
+        Assert.True(ribbon.Height > qat.Bottom);
+
+        int x = qat.Right - 24;
+        using (var image = Capture(ribbon))
+        {
+            Assert.Equal(theme.Border.ToArgb(), image.GetPixel(x, qat.Top).ToArgb());
+            Assert.Equal(theme.Background.ToArgb(), image.GetPixel(x, qat.Bottom - 1).ToArgb());
+            Assert.True(image.GetPixel(x, qat.Bottom).R < theme.Background.R);
+        }
+
+        var message = new RibbonMessage { Title = "Notice", Text = "Review the document." };
+        ribbon.MessageBar.Items.Add(message);
+        var panel = ribbon.Snapshot.MessageBounds;
+        Assert.Equal(qat.Bottom, panel.Top);
+        using (var image = Capture(ribbon))
+        {
+            Assert.Equal(theme.MessageBorder.ToArgb(), image.GetPixel(x, panel.Top).ToArgb());
+            Assert.Equal(theme.MessageBorder.ToArgb(), image.GetPixel(x, panel.Bottom - 1).ToArgb());
+        }
+        message.IsOpen = false;
+        Assert.Empty(ribbon.Snapshot.Messages);
+        using var dismissed = Capture(ribbon);
+        Assert.NotEqual(theme.MessageBorder.ToArgb(), dismissed.GetPixel(x, qat.Bottom).ToArgb());
+
+        ribbon.QuickAccessVisible = false;
+        if (minimized)
+        {
+            Assert.True(ribbon.Height > ribbon.BackdropHeaderHeight);
+            using var headerOnly = Capture(ribbon);
+            Assert.True(headerOnly.GetPixel(x, ribbon.BackdropHeaderHeight).R < theme.Background.R);
+        }
+    });
+
+    [Fact]
+    public void Underlined_headers_and_classic_backstage_follow_the_accent() => FoundationTests.Sta(() =>
+    {
+        var theme = RibbonThemes.Office2021Light with { Accent = Color.DarkGreen };
+        Assert.Equal(RibbonHeaderPresentation.Underline, theme.HeaderPresentation);
+        Assert.Equal(RibbonBackstageStyle.Classic, theme.BackstageStyle);
+        Assert.False(theme.ExtendTitleBarColorToHeader);
+        using var painter = new RibbonOffice2024Renderer();
+        using var tab = new RibbonTab { Text = "Home" };
+        using var file = new RibbonDropDownItem { Text = "File" };
+        using var image = new Bitmap(200, 80);
+        using var graphics = Graphics.FromImage(image);
+        var context = new RibbonPaintContext(graphics, new Rectangle(0, 0, 120, 34), theme, Control.DefaultFont, 96);
+        var mark = painter.GetTabIndicatorBounds(context, tab);
+        painter.DrawTab(context, tab, selected: true);
+        Assert.Equal(theme.Accent.ToArgb(), image.GetPixel(mark.Left + mark.Width / 2, mark.Top).ToArgb());
+        graphics.Clear(theme.Background);
+        painter.DrawFileButton(context with { Hot = true }, file);
+        Assert.Equal(theme.HeaderIndicatorHoverColor.ToArgb(), image.GetPixel(60, mark.Top).ToArgb());
+        painter.DrawBackstageBackground(context with { Bounds = new Rectangle(0, 0, image.Width, image.Height) }, 70);
+        Assert.Equal(theme.Accent.ToArgb(), image.GetPixel(10, 50).ToArgb());
+        Assert.Equal(Color.FromArgb(240, 240, 240).ToArgb(), image.GetPixel(150, 50).ToArgb());
+    });
+
+    private static Bitmap Capture(RibbonControl ribbon)
+    {
+        var bitmap = new Bitmap(ribbon.Width, ribbon.Height);
+        ribbon.DrawToBitmap(bitmap, ribbon.ClientRectangle);
+        return bitmap;
+    }
+}

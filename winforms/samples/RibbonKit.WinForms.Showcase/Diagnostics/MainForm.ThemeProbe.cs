@@ -55,7 +55,7 @@ public partial class MainForm
         using var writer = new MainForm(settings);
         _ = writer.Handle; writer.OnLoad(EventArgs.Empty);
         var menu = writer._themeGallery;
-        RibbonBuiltInTheme[] families = [RibbonBuiltInTheme.Office2013Light, RibbonBuiltInTheme.Office2019Light, RibbonBuiltInTheme.Office2024Light, RibbonBuiltInTheme.Office2024Flat];
+        RibbonBuiltInTheme[] families = [RibbonBuiltInTheme.Office2013Light, RibbonBuiltInTheme.Office2019Light, RibbonBuiltInTheme.Office2021Light, RibbonBuiltInTheme.Office2024Light, RibbonBuiltInTheme.Office2024Flat];
         foreach (var theme in families.Select(theme => (RibbonBuiltInTheme?)theme).Append(null))
         {
             string id = "demo.theme." + (theme?.ToString() ?? "application");
@@ -91,7 +91,7 @@ public partial class MainForm
         writer.ribbon.SelectedTab = writer.ribbon.Tabs.Single(t => t.Id == "tab.merging");
         writer.StartPosition = FormStartPosition.Manual; writer.Location = new(-16000, -16000); writer.ShowInTaskbar = false;
         writer.Show(); Application.DoEvents();
-        foreach (var (family, name) in new[] { (RibbonBuiltInTheme.Office2013Light, "showcase-accent-title"), (RibbonBuiltInTheme.Office2019Light, "showcase-2019-accent-title"), (RibbonBuiltInTheme.Office2024Light, "showcase-2024-accent-title") })
+        foreach (var (family, name) in new[] { (RibbonBuiltInTheme.Office2013Light, "showcase-accent-title"), (RibbonBuiltInTheme.Office2019Light, "showcase-2019-accent-title"), (RibbonBuiltInTheme.Office2021Light, "showcase-2021-accent-title"), (RibbonBuiltInTheme.Office2024Light, "showcase-2024-accent-title") })
         {
             menu.Items.Single(i => i.Id == "demo.theme." + family).PerformClick();
             writer._accentGallery.Items.Single(i => i.Id == "demo.accent.purple").PerformClick();
@@ -100,6 +100,6 @@ public partial class MainForm
         }
         writer.Hide();
         if (writer.Visible) throw new InvalidOperationException("Hidden theme check showed a window.");
-        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: actual Showcase theme and accent galleries, {families.Length} themes including Office 2024 Flat, six accents, colored title with white ink, independent Reset/off, persisted theme/accent/title startup restore and native field values; offscreen direct-paint only, actual VS/input not run.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: actual Showcase theme and accent galleries, {families.Length} themes including Office 2021 Light, six accents, colored title with white ink, independent Reset/off, persisted theme/accent/title startup restore and native field values; offscreen direct-paint only, actual VS/input not run.");
     }
 }

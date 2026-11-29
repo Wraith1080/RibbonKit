@@ -51,6 +51,8 @@ public sealed record RibbonBackstageAppearanceSettings
     public Color NavigationSelectedBorderColor { get; init; } = Color.Empty;
     /// <summary>Gets optional top and leading page-frame ink for the shared Backstage page frame. Empty follows Theme.Border. Width and native page bounds are independent.</summary>
     public Color PageBorderColor { get; init; } = Color.Empty;
+    /// <summary>Gets the opaque backdrop color of the Backstage page and its owned viewport. Empty follows Theme.Surface. Application-owned page controls retain their own styling.</summary>
+    public Color PageBackgroundColor { get; init; } = Color.Empty;
     /// <summary>Gets optional neutral separate-caption tint eligibility. Null retains the family default (Modern true, Classic/Office2010 false). False disables tint. Full-height panes and authored Form/theme caption colors retain precedence.</summary>
     public bool? CaptionTintEnabled { get; init; }
     /// <summary>Gets optional separate-caption tint color, including alpha. Empty follows navigation color with its existing coverage; Transparent hides tint. Full-height pane paint is unaffected. TitleBarForeground can author caption ink.</summary>
@@ -64,6 +66,8 @@ public sealed record RibbonBackstageAppearanceSettings
     internal static void Validate(RibbonBackstageAppearanceSettings? settings)
     {
         if (settings is null) return;
+        if (!settings.PageBackgroundColor.IsEmpty && settings.PageBackgroundColor.A != 255)
+            throw new ArgumentOutOfRangeException(nameof(settings), "Backstage page background must be opaque or empty.");
         RibbonBackstageWorkspaceSettings.Validate(settings.Workspace);
         int?[] spacing = [settings.MarkerLeftInset, settings.MarkerWidth, settings.MarkerTopInset, settings.MarkerBottomInset, settings.BackVisualInset];
         if (spacing.Any(value => value is < 0 or > 1024) || settings.NavigationCornerRadius is < 0 or > 64 || settings.NavigationBorderWidth is < 0 or > 32

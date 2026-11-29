@@ -7,6 +7,8 @@ public sealed record RibbonMessageAppearanceSettings
     public RibbonMessageAppearanceSettings() { }
     /// <summary>Gets whether MessageBackground restarts across each measured row. Null/false retains the full-stack fill. Exact stops, direction and alpha are preserved.</summary>
     public bool? BackgroundPerRow { get; init; }
+    /// <summary>Gets whether a message stack attached to the ribbon or below-ribbon Quick Access keeps its own top border in MessageBorder ink.</summary>
+    public bool ShowConnectedTopBorder { get; init; }
     /// <summary>Gets the independent message-frame radius in logical pixels, 0..64. Null follows the active renderer's body radius. Connected top/bottom edges remain square.</summary>
     public int? CornerRadius { get; init; }
     /// <summary>Gets whether message titles use bold measurement and paint. Null/true retains bold; false uses the ribbon font unchanged.</summary>

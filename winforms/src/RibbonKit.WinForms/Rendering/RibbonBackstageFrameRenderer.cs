@@ -65,7 +65,7 @@ public partial class RibbonRenderer
         int radius = RibbonBackstageLayout.PageCornerRadius(this, context.Theme, context.DeviceDpi, page.Size);
         int stroke = RibbonBackstageLayout.PageBorderWidth(this, context.Theme, context.DeviceDpi, page.Size);
         var borderColor = BackstagePageBorder(context.Theme);
-        using var fill = new SolidBrush(context.Theme.Surface); using var border = new SolidBrush(borderColor);
+        using var fill = new SolidBrush(context.Theme.BackstagePageColor); using var border = new SolidBrush(borderColor);
         context.Graphics.FillRectangle(fill, page.Left + radius, page.Top, page.Width - radius, page.Height);
         context.Graphics.FillRectangle(fill, page.Left, page.Top + radius, radius, page.Height - radius);
         if (radius > 0)
@@ -74,7 +74,7 @@ public partial class RibbonRenderer
             try
             {
                 context.Graphics.SetClip(new Rectangle(page.Location, new Size(radius, radius)), CombineMode.Intersect);
-                PaintRounded(context with { Bounds = new(page.Location, new Size(2 * radius, 2 * radius)) }, radius, new(context.Theme.Surface), borderColor, stroke);
+                PaintRounded(context with { Bounds = new(page.Location, new Size(2 * radius, 2 * radius)) }, radius, new(context.Theme.BackstagePageColor), borderColor, stroke);
             }
             finally { context.Graphics.Restore(state); }
         }

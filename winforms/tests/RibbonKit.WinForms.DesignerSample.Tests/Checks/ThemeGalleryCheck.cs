@@ -12,7 +12,7 @@ public partial class DesignerForm
         var pages = ribbon.Backstage.Items.ToArray(); var fileMode = ribbon.FileMenuMode;
         Require(tabs.Select(t => t.Text).SequenceEqual(new[] { "Home", "Edit", "Gallery", "View" }), "Authored startup tabs");
         Require(viewTab.Groups.SequenceEqual(new[] { themesGroup, accentGroup }) && themesGroup.Items.SequenceEqual(new RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle }), "Authored View theme and accent groups");
-        Require(themeGallery.Items.SequenceEqual(new[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2024ThemeTile, office2024FlatThemeTile }), "Available themes plus Application Reset");
+        Require(themeGallery.Items.SequenceEqual(new[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile }), "Available themes plus Application Reset");
         Require(ReferenceEquals(themeGallery.SelectedItem, office2024ThemeTile) && ribbon.BuiltInTheme == RibbonBuiltInTheme.Office2024Light, "Startup theme selection");
         Require(TitleBarColor.IsEmpty, "Authored sample follows the theme's caption/header colors");
         var nodes = Descendants(ribbon.Tabs).ToArray();
@@ -38,6 +38,7 @@ public partial class DesignerForm
             {
                 (office2013ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2013Light, RibbonThemes.Office2013Light, RibbonWindowCornerPreference.Square),
                 (office2019ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2019Light, RibbonThemes.Office2019Light, RibbonWindowCornerPreference.Square),
+                (office2021ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2021Light, RibbonThemes.Office2021Light, RibbonWindowCornerPreference.Square),
                 (office2024ThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2024Light, RibbonThemes.Office2024Light, RibbonWindowCornerPreference.SystemDefault),
                 (office2024FlatThemeTile, (RibbonBuiltInTheme?)RibbonBuiltInTheme.Office2024Flat, RibbonThemes.Office2024Flat, RibbonWindowCornerPreference.SystemDefault),
                 (applicationThemeTile, (RibbonBuiltInTheme?)null, application, RibbonWindowCornerPreference.SmallRounded)
@@ -51,14 +52,15 @@ public partial class DesignerForm
                 AssertRetained();
                 using var image = new Bitmap(ribbon.Width, ribbon.Height);
                 ribbon.DrawToBitmap(image, new(Point.Empty, image.Size));
-                if (selected is { } builtIn)
+                if (selected is not null)
                 {
-                    var band = builtIn == RibbonBuiltInTheme.Office2019Light ? Color.FromArgb(230, 230, 230) : Color.White;
+                    var caption = theme.TitleBarBackground.IsEmpty ? theme.Background : theme.TitleBarBackground;
+                    var body = theme.BodyBackground?.Start ?? theme.Surface;
                     int headerY = (int)Math.Round(48 * DeviceDpi / 96d);
-                    Require(image.GetPixel(image.Width / 2, 2).ToArgb() == band.ToArgb(), "Default caption uses the selected theme background");
-                    Require(image.GetPixel(image.Width / 2, headerY).ToArgb() == band.ToArgb(), "Default tab band uses the selected theme background");
+                    Require(image.GetPixel(image.Width / 2, 2).ToArgb() == caption.ToArgb(), "Default caption uses the selected theme background");
+                    Require(image.GetPixel(image.Width / 2, headerY).ToArgb() == theme.Background.ToArgb(), "Default tab band uses the selected theme background");
                     if (mode == RibbonLayoutMode.Classic)
-                        Require(image.GetPixel(image.Width - 30, (int)Math.Round(100 * DeviceDpi / 96d)).ToArgb() == Color.White.ToArgb(), "Ribbon body stays white below the neutral header");
+                        Require(image.GetPixel(image.Width - 30, (int)Math.Round(100 * DeviceDpi / 96d)).ToArgb() == body.ToArgb(), "Ribbon body follows the selected theme fill");
                 }
                 image.Save(Path.Combine(directory, $"{mode}-{tile.Id}.png"));
                 log.Add($"PASS: {mode}/{tile.Text}; selected tile, theme/application Reset, corner policy and authored/native state retained");
@@ -82,14 +84,14 @@ public partial class DesignerForm
         themeGallery.DropDownClosed += (_, _) => closed = true;
         themeGallery.PerformClick();
         Require(themeGallery.IsDropDownOpen, $"Built-in gallery expands (opening={opening}, closed={closed})");
-        office2024FlatThemeTile.PerformClick(); themeGallery.CloseDropDown();
-        Require(ReferenceEquals(RibbonThemes.Office2024Flat, ribbon.Theme), "Expanded gallery source selects Office 2024 Flat");
+        office2021ThemeTile.PerformClick(); themeGallery.CloseDropDown();
+        Require(ReferenceEquals(RibbonThemes.Office2021Light, ribbon.Theme), "Expanded gallery source selects Office 2021 Light");
         applicationThemeTile.PerformClick();
         Require(ReferenceEquals(application, ribbon.Theme), "Gallery restores the authored application theme");
         AssertRetained();
         log.Add($"PASS: built-in expanded gallery; explicit Form override/Reset; actual DPI={DeviceDpi}; offscreen direct paint only, actual VS and physical input not run");
         foreach (var mode in Enum.GetValues<RibbonLayoutMode>())
-        foreach (var themeTile in new[] { office2013ThemeTile, office2019ThemeTile, office2024ThemeTile, office2024FlatThemeTile })
+        foreach (var themeTile in new[] { office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile })
         {
             ribbon.LayoutMode = mode; themeTile.PerformClick();
             var selectedTheme = _sampleAppearance!.SelectedTheme; var baseAccent = ribbon.Theme.Accent;
@@ -108,7 +110,7 @@ public partial class DesignerForm
             log.Add($"PASS: {mode}/{themeTile.Text}; all six accent actions, selected family retained, title toggle/white ink, independent default/off and native/model retention");
         }
         ribbon.LayoutMode = RibbonLayoutMode.Classic;
-        foreach (var (tile, captureName) in new[] { (office2013ThemeTile, "designer-accent-title"), (office2019ThemeTile, "designer-2019-accent-title"), (office2024ThemeTile, "designer-2024-accent-title"), (office2024FlatThemeTile, "designer-2024-flat-accent-title") })
+        foreach (var (tile, captureName) in new[] { (office2013ThemeTile, "designer-accent-title"), (office2019ThemeTile, "designer-2019-accent-title"), (office2021ThemeTile, "designer-2021-accent-title"), (office2024ThemeTile, "designer-2024-accent-title"), (office2024FlatThemeTile, "designer-2024-flat-accent-title") })
         {
             tile.PerformClick(); purpleAccentTile.PerformClick();
             if (!colorTitleBarToggle.Checked) colorTitleBarToggle.PerformClick();

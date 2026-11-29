@@ -17,7 +17,7 @@ internal static class RibbonBodyRenderer
         if (!metrics.BorderFallback && context.Theme.BodyBackground is null && context.Theme.BodyBorder.IsEmpty)
         { using var surface = new SolidBrush(context.Theme.Surface); context.Graphics.FillRectangle(surface, context.Bounds); return; }
         int radius = metrics.PaintShadow ? owner.GetBodyCornerRadius(context.Theme, context.DeviceDpi) : metrics.Radius;
-        if (metrics.PaintShadow) owner.PaintShadow(context, radius);
+        if (metrics.PaintShadow && context.Theme.BodyAppearance?.ShadowBelowRibbonOnly != true) owner.PaintShadow(context, radius);
         var border = metrics.BorderFallback ? context.Theme.BodyBorderColor : context.Theme.BodyBorder.IsEmpty ? Color.Transparent : context.Theme.BodyBorder;
         if (metrics.BottomBorderOnly)
         {
@@ -32,32 +32,38 @@ internal static class RibbonBodyRenderer
     }
     internal static void DrawMessageBar(RibbonRenderer owner, RibbonPaintContext context)
     {
-        int radius = owner.GetBodyCornerRadius(context.Theme, context.DeviceDpi); owner.PaintShadow(context, radius);
+        int radius = owner.GetBodyCornerRadius(context.Theme, context.DeviceDpi);
+        if (context.Theme.BodyAppearance?.ShadowBelowRibbonOnly != true) owner.PaintShadow(context, radius);
         var saved = context.Graphics.Save();
         try
         {
             context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
             var bounds = context.Bounds;
-            // The preceding body/QAT owns the shared horizontal edge.
-            if (context.IsTopEdgeConnected) { int width = RibbonBodyFrameMetrics.MessageBorderWidth(context); bounds.Y -= width; bounds.Height += width; }
+            // Unless the stack keeps its own border, the preceding body/QAT owns the shared edge.
+            if (context.IsTopEdgeConnected && context.Theme.MessageAppearance?.ShowConnectedTopBorder != true)
+            {
+                int width = RibbonBodyFrameMetrics.MessageBorderWidth(context);
+                bounds.Y -= width;
+                bounds.Height += width;
+            }
             owner.PaintMessageFrame(context with { Bounds = bounds }, radius);
         }
         finally { context.Graphics.Restore(saved); }
     }
     internal static void DrawJoinedQuickAccess(RibbonRenderer owner, RibbonPaintContext context)
     {
+        var appearance = context.Theme.BodyAppearance;
         if (!context.IsQuickAccessToolbarJoined)
         {
             owner.DrawBody(context.Theme.QuickAccessBackgroundFill is { } standalone ? context with { Theme = context.Theme with { BodyBackground = standalone } } : context);
-            return;
+            if (appearance?.ShowStandaloneQuickAccessSeparator != true) return;
         }
-        if (context.Bounds.Width <= 2) return;
-        if (context.Theme.QuickAccessBackgroundFill is { } fill)
+        else if (context.Bounds.Width > 2 && context.Theme.QuickAccessBackgroundFill is { } fill)
         {
-            int frame = context.Theme.BodyBottomBorderOnly ? 0 : RibbonBodyFrameMetrics.Width(context.Theme.BodyAppearance?.BorderWidth, context.DeviceDpi);
+            int frame = context.Theme.BodyBottomBorderOnly ? 0 : RibbonBodyFrameMetrics.Width(appearance?.BorderWidth, context.DeviceDpi);
             owner.PaintFill(context with { Bounds = Rectangle.Inflate(context.Bounds, -frame, -frame), BackgroundBounds = context.Bounds }, fill);
         }
-        var appearance = context.Theme.BodyAppearance;
+        if (context.Bounds.Width <= 2) return;
         int inset = appearance?.QuickAccessSeparatorInset is { } logical ? Math.Min(RibbonLayoutEngine.Scale(logical, context.DeviceDpi), context.Bounds.Width / 2) : context.Theme.BodyBottomBorderOnly ? 0 : 1;
         int width = Math.Min(context.Bounds.Height, RibbonBodyFrameMetrics.Width(appearance?.QuickAccessSeparatorWidth, context.DeviceDpi));
         var color = appearance is null || appearance.QuickAccessSeparatorColor.IsEmpty ? context.Theme.BodyBorderColor : appearance.QuickAccessSeparatorColor;

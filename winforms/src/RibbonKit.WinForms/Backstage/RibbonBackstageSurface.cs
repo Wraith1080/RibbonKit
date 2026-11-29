@@ -310,8 +310,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             BackColor = _ribbon.Theme.BackstageNavigationColor;
             _navigation.BackColor = _ribbon.Theme.BackstageNavigationColor;
             _footer.BackColor = _navigation.BackColor;
-            _pages.BackColor = _ribbon.Theme.Surface;
-            _pageContent.BackColor = _ribbon.Theme.Surface;
+            _pages.BackColor = _ribbon.Theme.BackstagePageColor;
+            _pageContent.BackColor = _ribbon.Theme.BackstagePageColor;
             var returnText = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? _ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? "Back to document" : "Back";
             _back.Text = returnText;
             _back.AccessibleName = string.IsNullOrEmpty(returnText) ? "Back" : returnText;

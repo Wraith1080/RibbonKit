@@ -9,6 +9,8 @@ public sealed record RibbonBodyAppearanceSettings
     public RibbonGroupPanelAppearanceSettings? GroupPanel { get; init; }
     /// <summary>Gets optional body-frame border thickness in logical pixels, 0..32. Null retains one device pixel; zero hides it. Existing BodyBorder/BodyBottomBorderOnly supply ink and edge policy.</summary>
     public int? BorderWidth { get; init; }
+    /// <summary>Gets whether the body shadow follows the lower ribbon edge, including the minimized tab strip or below-ribbon Quick Access row. False retains the surrounding frame shadow.</summary>
+    public bool ShadowBelowRibbonOnly { get; init; }
     /// <summary>Gets optional message outer-frame thickness in logical pixels, 0..32. Null retains one device pixel; zero hides it. MessageSideBordersVisible and connected-edge ownership remain authoritative.</summary>
     public int? MessageBorderWidth { get; init; }
     /// <summary>Gets optional Classic/Simplified group-divider thickness in logical pixels, 0..32. Null retains one device pixel; zero hides it without changing reduction, gaps or hit targets.</summary>
@@ -21,6 +23,8 @@ public sealed record RibbonBodyAppearanceSettings
     public int? QuickAccessSeparatorInset { get; init; }
     /// <summary>Gets joined Quick Access separator ink, including alpha. Empty follows the resolved body border; Transparent hides it.</summary>
     public Color QuickAccessSeparatorColor { get; init; } = Color.Empty;
+    /// <summary>Gets whether the below-ribbon Quick Access row draws its top separator even when it stands alone, such as when the ribbon is minimized.</summary>
+    public bool ShowStandaloneQuickAccessSeparator { get; init; }
     /// <summary>Gets optional below-ribbon Quick Access join preference. Null/true uses the active renderer's join capability; false separates it through the existing layout. A renderer override that disables joining remains authoritative.</summary>
     public bool? JoinBelowRibbonQuickAccess { get; init; }
     /// <summary>Gets optional message-to-body join preference. Null/true uses the active renderer's capability; false separates the stack. Existing Quick Access placement/join constraints remain authoritative.</summary>

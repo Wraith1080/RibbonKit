@@ -40,6 +40,7 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
             RibbonBuiltInTheme.Office2019Light => RibbonThemes.Office2019Light,
             RibbonBuiltInTheme.Office2024Light => RibbonThemes.Office2024Light,
             RibbonBuiltInTheme.Office2024Flat => RibbonThemes.Office2024Flat,
+            RibbonBuiltInTheme.Office2021Light => RibbonThemes.Office2021Light,
             null => _applicationTheme,
             _ => throw new ArgumentOutOfRangeException(nameof(selected))
         };

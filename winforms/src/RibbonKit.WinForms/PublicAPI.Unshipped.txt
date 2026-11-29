@@ -2319,6 +2319,16 @@ static RibbonKit.WinForms.RibbonThemes.Office2010Blue.get -> RibbonKit.WinForms.
 static RibbonKit.WinForms.RibbonThemes.Office2007Blue.get -> RibbonKit.WinForms.RibbonTheme!
 RibbonKit.WinForms.RibbonBuiltInTheme.Office2024Flat = 5 -> RibbonKit.WinForms.RibbonBuiltInTheme
 static RibbonKit.WinForms.RibbonThemes.Office2024Flat.get -> RibbonKit.WinForms.RibbonTheme!
+RibbonKit.WinForms.RibbonBuiltInTheme.Office2021Light = 6 -> RibbonKit.WinForms.RibbonBuiltInTheme
+static RibbonKit.WinForms.RibbonThemes.Office2021Light.get -> RibbonKit.WinForms.RibbonTheme!
+RibbonKit.WinForms.RibbonBodyAppearanceSettings.ShadowBelowRibbonOnly.get -> bool
+RibbonKit.WinForms.RibbonBodyAppearanceSettings.ShadowBelowRibbonOnly.init -> void
+RibbonKit.WinForms.RibbonBodyAppearanceSettings.ShowStandaloneQuickAccessSeparator.get -> bool
+RibbonKit.WinForms.RibbonBodyAppearanceSettings.ShowStandaloneQuickAccessSeparator.init -> void
+RibbonKit.WinForms.RibbonMessageAppearanceSettings.ShowConnectedTopBorder.get -> bool
+RibbonKit.WinForms.RibbonMessageAppearanceSettings.ShowConnectedTopBorder.init -> void
+RibbonKit.WinForms.RibbonBackstageAppearanceSettings.PageBackgroundColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonBackstageAppearanceSettings.PageBackgroundColor.init -> void
 override RibbonKit.WinForms.RibbonControl.OnLocationChanged(System.EventArgs! e) -> void
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackButtonVisible.get -> bool?
 RibbonKit.WinForms.RibbonBackstageAppearanceSettings.BackButtonVisible.init -> void

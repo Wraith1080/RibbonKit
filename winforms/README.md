@@ -3754,8 +3754,13 @@ Small presentation opens a compact chooser using the same command/validation
 owner. See [designer rearrangement](docs/DESIGNER-REARRANGEMENT.md) for authoring
 and focused evidence.
 The native catalog offers **Office 2024 Light**, **Office 2024 Flat**,
-**Office 2019 Light**, **Office 2013 Light**, **Office 2010 Blue**, and
-**Office 2007 Blue**. **Application theme** restores the application value.
+**Office 2021 Light**, **Office 2019 Light**, **Office 2013 Light**,
+**Office 2010 Blue**, and **Office 2007 Blue**. **Application theme** restores
+the application value.
+Select **Office 2021 Light** under **View > Themes** or assign
+`RibbonBuiltInTheme.Office2021Light`. It combines a square, full-width ribbon
+and a lower shadow with underlined tabs and Classic Backstage. The optional
+colored title bar accents the caption and its Quick Access commands.
 Select **Office 2024 Flat** in either sample under **View > Themes**, or assign
 `RibbonBuiltInTheme.Office2024Flat` in your application. The preset keeps the
 Office 2024 layout with stronger outlines and lighter body shadows.

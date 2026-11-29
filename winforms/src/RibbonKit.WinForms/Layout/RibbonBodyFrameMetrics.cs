@@ -14,6 +14,7 @@ internal readonly record struct RibbonBodyFrameMetrics
         var frame = new RibbonFrameMetrics(theme);
         int blur = RibbonLayoutEngine.Scale(frame.BodyBlur, dpi), offset = RibbonLayoutEngine.Scale(frame.BodyOffset, dpi);
         ShadowPadding = !PaintShadow || frame.BodyBlur == 0 || theme.BodyShadowColor.A == 0 ? Padding.Empty
+            : theme.BodyAppearance?.ShadowBelowRibbonOnly == true ? new(0, 0, 0, Math.Max(0, blur + offset))
             : new(blur, Math.Max(0, blur - offset), blur, Math.Max(0, blur + offset));
     }
     internal int Radius { get; }

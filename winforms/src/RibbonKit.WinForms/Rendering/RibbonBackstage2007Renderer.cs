@@ -33,7 +33,7 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
             owner.PaintFill(context with { Bounds = geometry.Frame, BackgroundBounds = geometry.Interior }, theme.BackstageNavigationFill);
             int pageLeft = Math.Clamp(context.Bounds.Left + navigationWidth, geometry.Interior.Left, geometry.Interior.Right);
             var page = Rectangle.FromLTRB(pageLeft, geometry.Interior.Top, geometry.Interior.Right, geometry.Interior.Bottom);
-            owner.PaintFill(context with { Bounds = page, BackgroundBounds = page }, new(theme.Surface));
+            owner.PaintFill(context with { Bounds = page, BackgroundBounds = page }, new(theme.BackstagePageColor));
             if (geometry.Border > 0 && pageLeft > geometry.Interior.Left)
             {
                 using var ink = new SolidBrush(border);

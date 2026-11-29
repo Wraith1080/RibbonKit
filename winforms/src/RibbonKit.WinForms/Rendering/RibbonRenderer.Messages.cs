@@ -19,7 +19,8 @@ public partial class RibbonRenderer
         PaintRounded(context, radius, fill, Color.Transparent, 0);
         using var border = new SolidBrush(context.Theme.MessageBorder);
         stroke = Math.Min(stroke, Math.Max(0, context.Bounds.Height));
-        if (!context.IsTopEdgeConnected && stroke > 0) context.Graphics.FillRectangle(border, context.Bounds.Left, context.Bounds.Top, context.Bounds.Width, stroke);
+        if ((!context.IsTopEdgeConnected || context.Theme.MessageAppearance?.ShowConnectedTopBorder == true) && stroke > 0)
+            context.Graphics.FillRectangle(border, context.Bounds.Left, context.Bounds.Top, context.Bounds.Width, stroke);
         if (!context.IsBottomEdgeConnected && stroke > 0) context.Graphics.FillRectangle(border, context.Bounds.Left, context.Bounds.Bottom - stroke, context.Bounds.Width, stroke);
     }
     private static int MessageCornerRadius(RibbonPaintContext c, int fallback) => c.Theme.MessageAppearance?.CornerRadius is { } n ? RibbonLayoutEngine.Scale(n, c.DeviceDpi) : fallback;
@@ -29,10 +30,11 @@ public partial class RibbonRenderer
         int stroke = RibbonBodyFrameMetrics.MessageBorderWidth(context);
         context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
         var frame = context.BackgroundBounds.IsEmpty ? context.Bounds : context.BackgroundBounds;
-        if (JoinMessageBarToBody && context.IsTopEdgeConnected) { frame.Y -= stroke; frame.Height += stroke; }
+        bool topConnected = context.IsTopEdgeConnected && context.Theme.MessageAppearance?.ShowConnectedTopBorder != true;
+        if (JoinMessageBarToBody && topConnected) { frame.Y -= stroke; frame.Height += stroke; }
         int radius = MessageCornerRadius(context, GetBodyCornerRadius(context.Theme, context.DeviceDpi));
         if (!context.Theme.MessageSideBordersVisible)
-            context.Graphics.SetClip(Rectangle.FromLTRB(frame.Left, frame.Top + (!context.IsTopEdgeConnected ? stroke : 0), frame.Right, Math.Max(frame.Top, frame.Bottom - stroke)), CombineMode.Intersect);
+            context.Graphics.SetClip(Rectangle.FromLTRB(frame.Left, frame.Top + (!topConnected ? stroke : 0), frame.Right, Math.Max(frame.Top, frame.Bottom - stroke)), CombineMode.Intersect);
         // The stack owns the rim. Sample the full row even if a moving
         // clip currently reveals only its top portion.
         _rounded.Draw(context.Graphics, frame, radius, context.Theme.MessageBackground, Color.Transparent,

@@ -173,6 +173,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 RibbonBuiltInTheme.Office2010Blue => RibbonThemes.Office2010Blue,
                 RibbonBuiltInTheme.Office2007Blue => RibbonThemes.Office2007Blue,
                 RibbonBuiltInTheme.Office2024Flat => RibbonThemes.Office2024Flat,
+                RibbonBuiltInTheme.Office2021Light => RibbonThemes.Office2021Light,
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             };
             if (_builtInTheme == value) return;
@@ -417,9 +418,10 @@ public partial class RibbonControl : Control, ISupportInitialize
         if (_theme is null || _disposing)
             return;
         var layout = LayoutTheme;
+        bool reserveMinimizedMargins = layout.BodyAppearance?.ShadowBelowRibbonOnly == true || JoinBelowRibbonQuickAccess || MessageBar.HasOpenMessages && JoinMessageBar;
         Height = WindowCaptionHeight + RibbonLayoutEngine.Scale(layout.TabHeight, DeviceDpi) + (IsMinimized ? 0 : RibbonLayoutEngine.Scale(layout.BodyHeight, DeviceDpi)
             + RibbonLayoutEngine.Scale(layout.BodyMargin.Top, DeviceDpi) + RibbonLayoutEngine.Scale(layout.BodyMargin.Bottom, DeviceDpi)) + QuickAccessHeight
-            + (IsMinimized && (JoinBelowRibbonQuickAccess || MessageBar.HasOpenMessages && JoinMessageBar) ? RibbonLayoutEngine.Scale(layout.BodyMargin.Top, DeviceDpi) + RibbonLayoutEngine.Scale(layout.BodyMargin.Bottom, DeviceDpi) : 0)
+            + (IsMinimized && reserveMinimizedMargins ? RibbonLayoutEngine.Scale(layout.BodyMargin.Top, DeviceDpi) + RibbonLayoutEngine.Scale(layout.BodyMargin.Bottom, DeviceDpi) : 0)
             + MessageHeight;
     }
     private void EnsureLayout()
@@ -629,7 +631,10 @@ public partial class RibbonControl : Control, ISupportInitialize
             }
             finally { e.Graphics.Restore(headerState); }
         }
-        if (MessageTopConnected && !_snapshot.MessageBounds.IsEmpty)
+        int qatBottom = EffectiveQuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? _snapshot.QuickAccessBounds.Bottom : 0;
+        int ribbonBottom = Math.Max(headerBackgroundBounds.Bottom, Math.Max(_snapshot.BodyFrameBounds.Bottom, qatBottom));
+        if (Painter.PaintRibbonEdgeShadow(context, ribbonBottom)) context = context with { SuppressShadow = true };
+        else if (MessageTopConnected && !_snapshot.MessageBounds.IsEmpty)
         {
             var upper = !_snapshot.BodyFrameBounds.IsEmpty ? _snapshot.BodyFrameBounds : _snapshot.QuickAccessBounds;
             if (Painter.PaintConnectedMessageShadow(context, upper, _snapshot.MessageBounds)) context = context with { SuppressShadow = true };
