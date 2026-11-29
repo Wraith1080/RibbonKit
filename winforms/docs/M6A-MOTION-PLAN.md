@@ -756,6 +756,17 @@ Use native `--message-motion` / `--message-motion-flat`, or independent consumer
 evidence directory. Showcase's existing View → Messages Add/Reopen/Clear menu and
 message Close buttons use this behavior through the public model.
 
+The 2026-11-29 scroll-button correction retains the measured button slots
+where they extend outside the animated body crop. The initial cover and the
+moving frames both retain the captured button borders. The new native frame
+check reproduced the missing borders in six themes on the preceding build.
+Office 2007 already passed with its tighter group-rim clip. All seven presets
+now pass the add and Close check, sampling all four edges of both buttons
+before, during, and after motion. The Debug build and 93 focused tests pass.
+On 2026-11-29, the user confirmed in live testing that the scroll-button
+borders stayed visible when adding and closing message panels in Office 2010
+through Office 2024 Flat.
+
 ## Group collapse and restore — 2026-10-29
 
 Implemented for review, following the user's requested leftward collapse and

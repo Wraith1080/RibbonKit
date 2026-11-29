@@ -222,25 +222,19 @@ public sealed class MessageMotionTests
         {
             Assert.True(ribbon.Motion.Changing);
             Assert.False(ribbon.Motion.IsRunning);
-            VerifyCover();
+            VerifyCover(ribbon, VerifyBorders);
             departures++;
         };
         var row = Row("Notice", Color.Lime);
         ribbon.MessageBar.Items.Add(row);
-        FinishTransition();
+        VerifyTransition(ribbon, VerifyBorders);
         ribbon.Activate(ribbon.Snapshot.Targets.Single(t => t.Kind == TargetKind.MessageClose));
-        FinishTransition();
+        VerifyTransition(ribbon, VerifyBorders);
         Assert.Equal(2, departures);
         Assert.False(row.IsOpen);
         Assert.Equal(handle, editor.Handle);
         Assert.Equal("Native draft", field.Value);
 
-        void VerifyCover()
-        {
-            using var image = ribbon.Motion.CaptureFrame();
-            Assert.NotNull(image);
-            VerifyBorders(image);
-        }
         void VerifyBorders(Bitmap image)
         {
             foreach (var (point, expected) in borders)
@@ -249,23 +243,93 @@ public sealed class MessageMotionTests
                 Assert.Equal(expected.ToArgb(), actual.ToArgb());
             }
         }
-        void FinishTransition()
+    });
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    public void Message_motion_retains_all_four_body_scroller_edges(RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { Location = new(-16000, -16000), ClientSize = new(500, 400), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+        using var ribbon = new RibbonControl { BuiltInTheme = theme };
+        var tab = new RibbonTab { Text = "Home" };
+        for (int i = 0; i < 12; i++)
         {
-            Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
-            VerifyCover();
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            while (ribbon.Motion.IsRunning && clock.ElapsedMilliseconds < 1500)
-            {
-                Application.DoEvents();
-                if (ribbon.Motion.IsRunning) VerifyCover();
-                Thread.Sleep(1);
-            }
+            var group = new RibbonGroup { Text = $"Group {i}", CanResize = false };
+            group.Items.Add(new RibbonButtonItem { Text = $"An overflowing command {i}" });
+            tab.Groups.Add(group);
+        }
+        ribbon.Tabs.Add(tab);
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+
+        var points = ribbon.Snapshot.Targets.Where(t => t.Kind is TargetKind.BodyBack or TargetKind.BodyNext).SelectMany(t =>
+        {
+            var rim = Rectangle.Inflate(t.Bounds, -1, -1);
+            int x = rim.Left + rim.Width / 2, y = rim.Top + rim.Height / 2;
+            return new[] { new Point(x, rim.Top), new Point(x, rim.Bottom - 1), new Point(rim.Left, y), new Point(rim.Right - 1, y) };
+        }).ToArray();
+        Assert.Equal(8, points.Length);
+        using var baseline = new RibbonMotionScene(ribbon);
+        int border = ribbon.Theme.PopupBorder.ToArgb();
+        VerifyBorders(baseline.Image);
+
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+        int departures = 0;
+        ribbon.MessageBar.HasOpenMessagesChanged += (_, _) =>
+        {
+            Assert.True(ribbon.Motion.Changing);
             Assert.False(ribbon.Motion.IsRunning);
-            Assert.Null(ribbon.Motion.CaptureFrame());
-            using var current = new RibbonMotionScene(ribbon);
-            VerifyBorders(current.Image);
+            VerifyCover(ribbon, VerifyBorders);
+            departures++;
+        };
+        var row = Row("Notice", Color.Lime);
+        ribbon.MessageBar.Items.Add(row);
+        VerifyTransition(ribbon, VerifyBorders);
+        ribbon.Activate(ribbon.Snapshot.Targets.Single(t => t.Kind == TargetKind.MessageClose));
+        VerifyTransition(ribbon, VerifyBorders);
+        Assert.Equal(2, departures);
+        Assert.False(row.IsOpen);
+
+        void VerifyBorders(Bitmap image)
+        {
+            foreach (var point in points)
+                Assert.True(border == image.GetPixel(point.X, point.Y).ToArgb(), $"The {theme} scroller border differs at {point}.");
         }
     });
+
+    private static void VerifyCover(RibbonControl ribbon, Action<Bitmap> verify)
+    {
+        using var image = ribbon.Motion.CaptureFrame();
+        Assert.NotNull(image);
+        verify(image);
+    }
+
+    private static void VerifyTransition(RibbonControl ribbon, Action<Bitmap> verify)
+    {
+        Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
+        VerifyCover(ribbon, verify);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (ribbon.Motion.IsRunning && clock.ElapsedMilliseconds < 1500)
+        {
+            Application.DoEvents();
+            if (ribbon.Motion.IsRunning) VerifyCover(ribbon, verify);
+            Thread.Sleep(1);
+        }
+        Assert.False(ribbon.Motion.IsRunning);
+        Assert.NotEmpty(ribbon.Motion.FrameIntervals);
+        Assert.Null(ribbon.Motion.CaptureFrame());
+        using var endpoint = new RibbonMotionScene(ribbon);
+        verify(endpoint.Image);
+    }
 
     private static Rectangle Ink(Bitmap image, Func<Color, bool> predicate)
     {

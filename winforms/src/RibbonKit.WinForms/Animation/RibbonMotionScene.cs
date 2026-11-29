@@ -26,6 +26,7 @@ internal sealed class RibbonMotionScene : IDisposable
     private MessageTrack[] _messageTracks = [];
     private RibbonMotionScene? _headerDeparture;
     private HeaderTrack[] _headerTracks = [];
+    private readonly Rectangle[] _bodyScrollButtons;
     internal readonly record struct HeaderTrack(Rectangle Bounds, bool Arriving);
     internal RibbonMotionScene(RibbonControl ribbon, bool separateToolbar = false)
     {
@@ -33,6 +34,8 @@ internal sealed class RibbonMotionScene : IDisposable
         ContentMotion = RibbonContentMotionPolicy.Resolve(ribbon.Theme);
         Header = new(0, ribbon.WindowCaptionHeight, ribbon.Width, RibbonLayoutEngine.Scale(ribbon.LayoutTheme.TabHeight, Dpi));
         Body = snapshot.BodyBounds; Frame = snapshot.BodyFrameBounds; Qat = snapshot.QuickAccessBounds; Messages = snapshot.MessageBounds;
+        _bodyScrollButtons = snapshot.Targets.Where(t => t.Kind is TargetKind.BodyBack or TargetKind.BodyNext)
+            .Select(t => t.VisibleBounds).Where(bounds => !bounds.IsEmpty).ToArray();
         MessageRows = snapshot.Messages.ToDictionary(row => row.Message, row =>
         {
             var content = Rectangle.Empty;
@@ -182,9 +185,9 @@ internal sealed class RibbonMotionScene : IDisposable
         var messageTracks = to.MessageTracksFrom(from); bool messages = messageTracks.Length > 0;
         bool minimize = from.Minimized != to.Minimized;
         // The first cover renders the departure against itself, before any
-        // message tracks exist. Use the same body clip as the moving frames.
-        bool keepGroupRims = from.Body == to.Body && (messages || ReferenceEquals(from, to)) &&
-            ribbon.Theme.BodyAppearance?.GroupPanel is { HasOverrides: true };
+        // message tracks exist. Preserve the same stationary details on both.
+        bool stationaryBody = from.Body == to.Body && (messages || ReferenceEquals(from, to));
+        bool keepGroupRims = stationaryBody && ribbon.Theme.BodyAppearance?.GroupPanel is { HasOverrides: true };
         // A connected selected header is a committed selection marker. Keep
         // ordinary selection changes immediate while retaining content motion
         // and the separate animation policy for newly arriving headers.
@@ -399,7 +402,19 @@ internal sealed class RibbonMotionScene : IDisposable
                     ? RibbonBodyFrameMetrics.Width(context.Theme.BodyAppearance?.BorderWidth, scene.Dpi)
                     : RibbonLayoutEngine.Scale(4, scene.Dpi);
                 var crop = Rectangle.Inflate(scene.Body, -inset, -inset);
-                var position = Interpolate(from.Body, to.Body); position.Inflate(-inset, -inset); Segment(crop, position, position);
+                var bodyBounds = Interpolate(from.Body, to.Body);
+                var interior = Rectangle.Inflate(bodyBounds, -inset, -inset);
+                Segment(crop, interior, interior);
+                if (stationaryBody)
+                    foreach (var button in scene._bodyScrollButtons)
+                    {
+                        // The button chrome can extend past the body-content
+                        // crop. Copy the missing pixels from the same endpoint.
+                        var destination = button;
+                        destination.Offset(bodyBounds.X - scene.Body.X, bodyBounds.Y - scene.Body.Y);
+                        if (!interior.Contains(destination))
+                            Segment(button, destination, exclude: interior);
+                    }
             }
             if (!messages && !scene.Messages.IsEmpty && !other.Messages.IsEmpty) Segment(scene.Messages, Interpolate(from.Messages, to.Messages));
             if (scene.Toolbar is null && (!ribbon.HasWindowBackdrop || scene.Placement == RibbonQuickAccessPosition.BelowRibbon) && !scene.Strip.IsEmpty && !other.Strip.IsEmpty) { var strip = Interpolate(from.Strip, to.Strip); Segment(scene.Strip, strip, strip); }
