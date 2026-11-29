@@ -616,6 +616,7 @@ public static partial class RibbonThemes
         HeaderHover = null, HeaderPressed = null, HeaderSelectedUsesAccent = true,
         FileButtonAppearance = new() { DisabledForeground = Color.FromArgb(190, 210, 235) }
     };
+    private static readonly RibbonTheme Office2013DarkPalette = CreateOffice2013Dark(Office2013Light);
 }
 
 /// <summary>Draws a borrowed application icon into device-pixel bounds.</summary>

@@ -6,24 +6,25 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class Office2013OutlineTests
 {
-    [Fact]
-    public void Built_in_body_has_the_reference_outline() => FoundationTests.Sta(() =>
+    [Theory] [InlineData(false, 145)] [InlineData(true, 115)]
+    public void Built_in_body_has_the_reference_outline(bool dark, int gray) => FoundationTests.Sta(() =>
     {
         using var renderer = new RibbonOffice2024Renderer(); using var image = new Bitmap(260, 100); using var g = Graphics.FromImage(image);
         g.Clear(Color.White); var bounds = new Rectangle(5, 5, 250, 90);
-        renderer.DrawBody(new(g, bounds, RibbonThemes.Office2013Light, Control.DefaultFont, 96));
-        Assert.Equal(Color.FromArgb(145, 145, 145).ToArgb(), image.GetPixel(bounds.Left + 30, bounds.Top).ToArgb());
+        renderer.DrawBody(new(g, bounds, RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2013Light, dark), Control.DefaultFont, 96));
+        Assert.Equal(Color.FromArgb(gray, gray, gray).ToArgb(), image.GetPixel(bounds.Left + 30, bounds.Top).ToArgb());
     });
 
     [Theory] [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
     public void Selected_tab_and_body_share_one_open_seam_in_both_public_renderers(int dpi) => FoundationTests.Sta(() =>
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);
+        foreach (var basis in new[] { RibbonThemes.Office2013Light, RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2013Light, true) })
         foreach (bool office in new[] { false, true })
         foreach (bool clipped in new[] { false, true })
         foreach (int? width in new int?[] { null, 3 })
         {
-            var theme = RibbonThemes.Office2013Light with { BodyAppearance = new() { BorderWidth = width } };
+            var theme = basis with { BodyAppearance = new() { BorderWidth = width } };
             using RibbonRenderer renderer = office ? new RibbonOffice2024Renderer() : new RibbonRenderer();
             using var image = new Bitmap(S(340), S(170)); using var g = Graphics.FromImage(image); g.Clear(Color.White);
             var body = new Rectangle(S(5), S(52), S(330), S(110)); var tabBounds = new Rectangle(S(50), S(12), S(120), S(40));
@@ -38,7 +39,7 @@ public sealed class Office2013OutlineTests
             Assert.Equal(theme.BodyBorder.ToArgb(), image.GetPixel(body.Right - 1, body.Top + S(20)).ToArgb());
             Assert.Equal(theme.BodyBorder.ToArgb(), image.GetPixel(body.Left + S(10), body.Bottom - 1).ToArgb());
             int middle = gap.Left + gap.Width / 2;
-            for (int y = tabBounds.Bottom - edge; y < body.Top + edge; y++) Assert.Equal(Color.White.ToArgb(), image.GetPixel(middle, y).ToArgb());
+            for (int y = tabBounds.Bottom - edge; y < body.Top + edge; y++) Assert.Equal(theme.Surface.ToArgb(), image.GetPixel(middle, y).ToArgb());
             Assert.Equal(theme.BodyBorder.ToArgb(), image.GetPixel(middle, tabBounds.Top).ToArgb());
             if (!clipped)
             {
@@ -48,7 +49,7 @@ public sealed class Office2013OutlineTests
             else
             {
                 Assert.Equal(Color.White.ToArgb(), image.GetPixel(tabBounds.Left, tabBounds.Top + S(10)).ToArgb());
-                Assert.Equal(Color.White.ToArgb(), image.GetPixel(clip.Left, body.Top).ToArgb());
+                Assert.Equal(theme.Surface.ToArgb(), image.GetPixel(clip.Left, body.Top).ToArgb());
             }
             // Without an adjacent body, the tab closes its own bottom edge.
             g.Clear(Color.White); renderer.DrawTab(c with { Bounds = tabBounds, HeaderBodyConnectionBounds = Rectangle.Empty }, tab, true);

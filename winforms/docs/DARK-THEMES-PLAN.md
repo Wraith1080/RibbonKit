@@ -159,6 +159,26 @@ Sample verified toolbar toggles and hosted Backstage colors and values at
 
 Live desktop, Visual Studio and mixed-monitor review remain open.
 
+## Office 2013 Dark Gray
+
+The existing Office 2013 tile uses **View > Colors > Dark Mode**. The gray
+selected tab connects to the square ribbon frame. File stays accent-filled and
+chooses readable ink for its active fills. Classic Backstage uses a neutral
+gray rail and page with the default or a custom accent.
+
+All 194 focused xUnit cases passed. Coverage includes the tab-to-body opening
+at 96/120/144/192 DPI, File states and contrast, retained native editor
+handles and selection, and designer previews and serialization. The offscreen
+Showcase check verified startup restore. The package-only Designer Sample
+verified the Backstage rail and hosted editor colors and values at 120 DPI.
+The permanent Designer Sample was refreshed with
+`0.1.0-designer.local20261129T144242897Z`, and both Debug and Release launch
+outputs passed the toggle check. NuGet could not retrieve audit data during
+the Designer Sample restore. Captures and logs are under
+`artifacts/office2013-dark/20261129T144118511Z/`.
+
+Live desktop, Visual Studio and mixed-monitor review remain open.
+
 ## Verification for each slice
 
 - Run focused palette, state paint and layout checks at 96, 120, 144 and 192 DPI.

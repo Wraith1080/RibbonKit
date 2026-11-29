@@ -28,9 +28,11 @@ public sealed class DarkModeTests
         Assert.Same(custom, first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
         Assert.Same(dark, first.Theme);
-        first.BuiltInTheme = RibbonBuiltInTheme.Office2013Light;
+        first.BuiltInTheme = RibbonBuiltInTheme.Office2010Blue;
         Assert.True(first.DarkMode);
-        Assert.Same(RibbonThemes.Office2013Light, first.Theme);
+        Assert.Same(RibbonThemes.Office2010Blue, first.Theme);
+        first.BuiltInTheme = RibbonBuiltInTheme.Office2013Light;
+        Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2013Light, true), first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
         Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2021Light, true), first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2024Flat;
@@ -52,6 +54,7 @@ public sealed class DarkModeTests
     [InlineData(RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(RibbonBuiltInTheme.Office2019Light)]
     [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.Office2013Light)]
     public void Sample_toggle_keeps_explicit_accent_caption_material_and_qat_preferences(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { Backdrop = RibbonWindowBackdrop.Mica };
@@ -125,6 +128,9 @@ public sealed class DarkModeTests
     [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2021Light)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2021Light)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2013Light)]
     public void Native_editors_keep_handles_selection_and_disabled_background_through_palette_switch(RibbonWindowBackdrop backdrop, RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 850, 500), ShowInTaskbar = false, Backdrop = backdrop };

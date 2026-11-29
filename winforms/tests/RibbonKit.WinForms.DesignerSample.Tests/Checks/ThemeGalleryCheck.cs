@@ -119,6 +119,7 @@ public partial class DesignerForm
         }
         foreach (var (tile, family, captureName) in new[]
         {
+            (office2013ThemeTile, RibbonBuiltInTheme.Office2013Light, "designer-2013-dark"),
             (office2019ThemeTile, RibbonBuiltInTheme.Office2019Light, "designer-2019-dark"),
             (office2021ThemeTile, RibbonBuiltInTheme.Office2021Light, "designer-2021-dark"),
             (office2024ThemeTile, RibbonBuiltInTheme.Office2024Light, "designer-2024-dark"),
@@ -137,7 +138,7 @@ public partial class DesignerForm
             using var capture = new Bitmap(ribbon.Width, ribbon.Height);
             ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
             capture.Save(Path.Combine(directory, captureName + ".png"));
-            if (family is RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light)
+            if (dark.BackstageStyle == RibbonBackstageStyle.Classic)
             {
                 ribbon.IsBackstageOpen = true;
                 Require(ribbon.IsBackstageOpen && ReferenceEquals(ribbon.Backstage.SelectedPage, infoPage), "Classic Backstage opens on the authored Info page");

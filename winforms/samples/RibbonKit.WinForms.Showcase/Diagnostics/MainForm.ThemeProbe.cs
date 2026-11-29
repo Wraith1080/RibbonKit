@@ -101,6 +101,7 @@ public partial class MainForm
         int themeCount = menu.Items.Count;
         foreach (var (family, captureName) in new[]
         {
+            (RibbonBuiltInTheme.Office2013Light, "showcase-2013-dark"),
             (RibbonBuiltInTheme.Office2019Light, "showcase-2019-dark"),
             (RibbonBuiltInTheme.Office2021Light, "showcase-2021-dark"),
             (RibbonBuiltInTheme.Office2024Light, "showcase-2024-dark"),
@@ -128,7 +129,7 @@ public partial class MainForm
         }
         writer.Hide();
         if (writer.Visible) throw new InvalidOperationException("Hidden theme check showed a window.");
-        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} themes, six accents, colored title, Dark Mode for Office 2019/2021/2024/2024 Flat, Reset, Info and Print appearance callbacks, retained native fields and persisted startup restore. Offscreen only.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} themes, six accents, colored title, Dark Mode for all five theme choices, Reset, Info and Print appearance callbacks, retained native fields and persisted startup restore. Offscreen only.");
     }
 
     private void CheckBackstagePages(string output)

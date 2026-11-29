@@ -133,6 +133,42 @@ public sealed class Office2013ThemeTests
     });
 
     [Fact]
+    public void Dark_gray_keeps_accented_file_states_readable_and_classic_backstage_neutral()
+    {
+        var dark = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2013Light, true);
+        Assert.True(dark.IsDarkPalette);
+        Assert.Equal(RibbonBackstageStyle.Classic, dark.BackstageStyle);
+        Assert.True(dark.BackstageExtendsIntoTitleBar);
+        Assert.Equal(Color.FromArgb(41, 41, 41), dark.TitleBarBackground);
+        Assert.Equal(Color.FromArgb(59, 59, 59), dark.Surface);
+        Assert.Equal(Color.FromArgb(68, 68, 68), dark.EditorBackground);
+        using var painter = new InkProbe();
+        using var file = new RibbonDropDownItem();
+        using var image = new Bitmap(300, 150);
+        using var graphics = Graphics.FromImage(image);
+        foreach (var accent in new[] { Color.Lavender, Color.MidnightBlue, Color.DarkOrange })
+        {
+            var theme = dark with { Accent = accent };
+            var context = new RibbonPaintContext(graphics, new(0, 0, 76, 32), theme, Control.DefaultFont, 96);
+            foreach (var (hot, pressed, open, darkening) in new[]
+            {
+                (false, false, false, 0d), (true, false, false, .10), (true, true, false, .20), (false, false, true, .20)
+            })
+            {
+                painter.DrawFileButton(context with { Hot = hot, Pressed = pressed, FileMenuPreviewOpen = open }, file);
+                var background = image.GetPixel(8, 8);
+                Assert.Equal(RibbonFileButtonAppearanceSettings.Darken(accent, darkening).Start.ToArgb(), background.ToArgb());
+                var luminance = RibbonFillColors.RelativeLuminance(background);
+                Assert.True((painter.Ink == Color.Black ? (luminance + .05) / .05 : 1.05 / (luminance + .05)) >= 4.5);
+            }
+
+            painter.DrawBackstageBackground(context with { Bounds = new(Point.Empty, image.Size) }, 110);
+            Assert.Equal(Color.FromArgb(51, 51, 51).ToArgb(), image.GetPixel(10, 70).ToArgb());
+            Assert.Equal(theme.Surface.ToArgb(), image.GetPixel(160, 70).ToArgb());
+        }
+    }
+
+    [Fact]
     public void Builtin_identity_roundtrips_designer_protocol_generated_enum_and_preferences() => FoundationTests.Sta(() =>
     {
         using var host = new DesignerAuthoringTests.Host(); using var ribbon = DesignerAuthoringTests.MakeRibbon(host);

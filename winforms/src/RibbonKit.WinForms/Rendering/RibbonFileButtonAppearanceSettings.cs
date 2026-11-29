@@ -37,6 +37,7 @@ public sealed record RibbonFileButtonAppearanceSettings
     public double PressedDarkening { get; init; } = .20;
     /// <summary>Gets solid-accent fallback open darkening, a finite fraction 0..1. Defaults to 0.20.</summary>
     public double OpenDarkening { get; init; } = .20;
+    internal bool UseContrastingForeground { get; init; }
     internal static RibbonFill Darken(Color accent, double amount) => new(Color.FromArgb(accent.A,
         (int)Math.Round(accent.R * (1 - amount)), (int)Math.Round(accent.G * (1 - amount)), (int)Math.Round(accent.B * (1 - amount))));
     internal static void Validate(RibbonFileButtonAppearanceSettings? settings)

@@ -4,7 +4,8 @@ public static partial class RibbonThemes
 {
     /// <summary>Gets whether this built-in ribbon theme supports the dark palette.</summary>
     public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme is RibbonBuiltInTheme.Office2024Light
-        or RibbonBuiltInTheme.Office2024Flat or RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light;
+        or RibbonBuiltInTheme.Office2024Flat or RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light
+        or RibbonBuiltInTheme.Office2013Light;
 
     /// <summary>Gets the effective palette for a built-in theme. An optional opaque application accent is adapted for use on dark surfaces. Themes without a dark palette retain their regular palette.</summary>
     public static RibbonTheme GetPalette(RibbonBuiltInTheme theme, bool darkMode = false, Color? accent = null)
@@ -14,7 +15,7 @@ public static partial class RibbonThemes
         {
             RibbonBuiltInTheme.Office2024Light => darkMode ? Office2024DarkPalette : Office2024Light,
             RibbonBuiltInTheme.Office2019Light => darkMode ? Office2019DarkPalette : Office2019Light,
-            RibbonBuiltInTheme.Office2013Light => Office2013Light,
+            RibbonBuiltInTheme.Office2013Light => darkMode ? Office2013DarkPalette : Office2013Light,
             RibbonBuiltInTheme.Office2010Blue => Office2010Blue,
             RibbonBuiltInTheme.Office2007Blue => Office2007Blue,
             RibbonBuiltInTheme.Office2024Flat => darkMode ? Office2024FlatDarkPalette : Office2024Flat,
@@ -54,6 +55,57 @@ public static partial class RibbonThemes
             BackstageDisabledForeground = palette.DisabledForeground,
             BackstageNavigationSelected = new(DarkColor(0x3A3A3A)),
             BackstageAppearance = (palette.BackstageAppearance ?? new()) with { NavigationSelectedBorderColor = DarkColor(0x686868) }
+        };
+    }
+
+    private static RibbonTheme CreateOffice2013Dark(RibbonTheme light)
+    {
+        var caption = DarkColor(0x292929);
+        var header = DarkColor(0x333333);
+        var surface = DarkColor(0x3B3B3B);
+        var control = DarkColor(0x444444);
+        var border = DarkColor(0x737373);
+        var popupBorder = DarkColor(0x777777);
+        var separator = DarkColor(0x666666);
+        var hover = new RibbonFill(DarkColor(0x4A4A4A));
+        var headerHover = new RibbonFill(DarkColor(0x484848));
+        var headerPressed = new RibbonFill(DarkColor(0x575757));
+        var palette = ApplyOfficeDarkColors(light, header, surface, border, popupBorder, header);
+        return palette with
+        {
+            TitleBarBackground = caption,
+            BodyBorder = border,
+            BodyAppearance = palette.BodyAppearance! with { GroupSeparatorColor = separator, QuickAccessSeparatorColor = border },
+            SecondaryText = DarkColor(0xCCCCCC),
+            AccentStates = palette.AccentStates! with { HoverBackground = hover, PressedBackground = new(DarkColor(0x555555)) },
+            HeaderHover = headerHover,
+            HeaderPressed = headerPressed,
+            HeaderSelectedUsesAccent = false,
+            HeaderScrollButtonBackground = new(surface),
+            HeaderAppearance = light.HeaderAppearance! with { UtilityHoverBackground = headerHover, UtilityPressedBackground = headerPressed },
+            FileButtonAppearance = light.FileButtonAppearance! with
+            {
+                Foreground = Color.Empty, UseContrastingForeground = true,
+                DisabledBackground = new(control), DisabledForeground = palette.DisabledForeground
+            },
+            EditorBackground = control,
+            CommandAppearance = palette.CommandAppearance! with { SplitCompanionBackground = new(DarkColor(0x464646)) },
+            BackstageNavigationUsesAccent = false,
+            BackstageNavigationForeground = palette.Foreground,
+            BackstageDisabledForeground = palette.DisabledForeground,
+            BackstageNavigationHover = headerHover,
+            BackstageNavigationSelected = new(DarkColor(0x525252)),
+            BackstageAppearance = (palette.BackstageAppearance ?? new()) with { NavigationSelectedBorderColor = popupBorder },
+            GalleryHeadingBackground = new(control),
+            KeyTipBackground = hover, KeyTipBorder = DarkColor(0x858585), KeyTipForeground = Color.White,
+            TipAppearance = palette.TipAppearance! with { ScreenTipBackground = new(control) },
+            MessageAppearance = palette.MessageAppearance! with { ActionBackground = new(control) },
+            OptionsAppearance = palette.OptionsAppearance! with
+            {
+                CaptionBackgroundColor = caption, NavigationBackgroundColor = header,
+                NavigationHoverBackground = hover, ButtonBackground = new(control), ButtonBorderColor = popupBorder,
+                ButtonHoverBackground = hover, ButtonPressedBackground = headerPressed
+            }
         };
     }
 

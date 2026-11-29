@@ -21,7 +21,13 @@ internal static class RibbonFileButtonRenderer
             : context.Hot ? a.HoverBackground ?? (recipe is null ? RibbonFileButtonAppearanceSettings.Darken(context.Theme.Accent, a.HoverDarkening) : Identity(recipe.FileHoverBackground)) : idle;
         var ink = !enabled ? a.DisabledForeground.IsEmpty ? context.Theme.DisabledColor : a.DisabledForeground
             : open ? a.OpenForeground : context.Pressed ? a.PressedForeground : context.Hot ? a.HoverForeground : a.Foreground;
-        if (ink.IsEmpty) ink = a.Foreground.IsEmpty ? context.Theme.HeaderTextColor : a.Foreground;
+        if (ink.IsEmpty) ink = a.Foreground;
+        if (ink.IsEmpty && a.UseContrastingForeground)
+        {
+            var background = RibbonFillColors.At(fill, .5);
+            if (background.A == 255) ink = RibbonFillColors.RelativeLuminance(background) > .179 ? Color.Black : Color.White;
+        }
+        if (ink.IsEmpty) ink = context.Theme.HeaderTextColor;
         var border = !a.BorderColor.IsEmpty || recipe is null ? a.BorderColor : Identity(new(recipe.FileBorderColor)).Start;
         owner.PaintFilledHeaderState(context with { StatePressed = open || context.Pressed, IsBottomEdgeConnected = a.SquareBottomCorners }, RibbonLayoutEngine.Scale(context.Theme.HeaderFilledCornerRadius ?? 0, context.DeviceDpi), fill, enabled ? a.StateChrome : null, border);
         owner.DrawText(context, menu.Text, ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |

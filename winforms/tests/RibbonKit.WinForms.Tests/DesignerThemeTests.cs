@@ -128,6 +128,7 @@ public sealed class DesignerThemeTests
     [InlineData(RibbonBuiltInTheme.Office2024Flat, true)]
     [InlineData(RibbonBuiltInTheme.Office2019Light, true)]
     [InlineData(RibbonBuiltInTheme.Office2021Light, true)]
+    [InlineData(RibbonBuiltInTheme.Office2013Light, true)]
     public void Both_previews_use_the_draft_palette_without_commands_or_native_page_paint(RibbonBuiltInTheme? builtIn, bool dark) => FoundationTests.Sta(() =>
     {
         using var host = new DesignerAuthoringTests.Host(); using var ribbon = DesignerAuthoringTests.MakeRibbon(host);
@@ -245,6 +246,7 @@ public sealed class DesignerThemeTests
     [InlineData(RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(RibbonBuiltInTheme.Office2019Light)]
     [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.Office2013Light)]
     public void CodeDom_writes_dark_mode_as_a_boolean_and_keeps_the_builtin_identity(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var ribbon = new RibbonControl { BuiltInTheme = family };
