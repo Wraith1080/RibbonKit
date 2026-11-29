@@ -126,6 +126,8 @@ public sealed class DesignerThemeTests
     [InlineData(null, false)] [InlineData(RibbonBuiltInTheme.Office2024Light, false)]
     [InlineData(null, true)] [InlineData(RibbonBuiltInTheme.Office2024Light, true)]
     [InlineData(RibbonBuiltInTheme.Office2024Flat, true)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light, true)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light, true)]
     public void Both_previews_use_the_draft_palette_without_commands_or_native_page_paint(RibbonBuiltInTheme? builtIn, bool dark) => FoundationTests.Sta(() =>
     {
         using var host = new DesignerAuthoringTests.Host(); using var ribbon = DesignerAuthoringTests.MakeRibbon(host);
@@ -145,7 +147,14 @@ public sealed class DesignerThemeTests
         if (Environment.GetEnvironmentVariable("RIBBONKIT_THEME_CAPTURE") is { Length: > 0 } directory)
         {
             Directory.CreateDirectory(directory);
-            string scope = builtIn == RibbonBuiltInTheme.Office2024Flat ? "flat-dark" : builtIn is null ? "application" : "built-in";
+            string scope = builtIn switch
+            {
+                RibbonBuiltInTheme.Office2019Light => "2019-dark",
+                RibbonBuiltInTheme.Office2021Light => "2021-dark",
+                RibbonBuiltInTheme.Office2024Flat => "flat-dark",
+                null => "application",
+                _ => "built-in"
+            };
             File.WriteAllBytes(Path.Combine(directory, scope + "-ribbon.png"), Convert.FromBase64String(result.RibbonPng));
             File.WriteAllBytes(Path.Combine(directory, scope + "-backstage.png"), Convert.FromBase64String(result.BackstagePng));
         }
@@ -234,6 +243,8 @@ public sealed class DesignerThemeTests
     [Theory]
     [InlineData(RibbonBuiltInTheme.Office2024Light)]
     [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light)]
     public void CodeDom_writes_dark_mode_as_a_boolean_and_keeps_the_builtin_identity(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var ribbon = new RibbonControl { BuiltInTheme = family };

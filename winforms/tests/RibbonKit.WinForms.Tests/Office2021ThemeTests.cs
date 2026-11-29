@@ -6,13 +6,13 @@ namespace RibbonKit.WinForms.Tests;
 public class Office2021ThemeTests
 {
     [Theory]
-    [InlineData(96)]
-    [InlineData(120)]
-    [InlineData(144)]
-    [InlineData(192)]
-    public void Shadow_is_clipped_to_the_lower_edge_and_uses_the_native_2024_profile(int dpi)
+    [InlineData(96, false)] [InlineData(96, true)]
+    [InlineData(120, false)] [InlineData(120, true)]
+    [InlineData(144, false)] [InlineData(144, true)]
+    [InlineData(192, false)] [InlineData(192, true)]
+    public void Shadow_is_clipped_to_the_lower_edge_and_uses_the_native_2024_profile(int dpi, bool dark)
     {
-        var theme = RibbonThemes.Office2021Light;
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2021Light, dark);
         using var painter = new RibbonOffice2024Renderer();
         using var bitmap = new Bitmap(150, 90);
         using var graphics = Graphics.FromImage(bitmap);
@@ -32,13 +32,17 @@ public class Office2021ThemeTests
     }
 
     [Theory]
-    [InlineData(RibbonLayoutMode.Classic, false)]
-    [InlineData(RibbonLayoutMode.Classic, true)]
-    [InlineData(RibbonLayoutMode.Simplified, false)]
-    [InlineData(RibbonLayoutMode.Simplified, true)]
-    public void Full_width_ribbon_and_joined_edges_paint_in_both_layouts(RibbonLayoutMode layout, bool minimized) => FoundationTests.Sta(() =>
+    [InlineData(RibbonLayoutMode.Classic, false, false)]
+    [InlineData(RibbonLayoutMode.Classic, true, false)]
+    [InlineData(RibbonLayoutMode.Simplified, false, false)]
+    [InlineData(RibbonLayoutMode.Simplified, true, false)]
+    [InlineData(RibbonLayoutMode.Classic, false, true)]
+    [InlineData(RibbonLayoutMode.Classic, true, true)]
+    [InlineData(RibbonLayoutMode.Simplified, false, true)]
+    [InlineData(RibbonLayoutMode.Simplified, true, true)]
+    public void Full_width_ribbon_and_joined_edges_paint_in_both_layouts(RibbonLayoutMode layout, bool minimized, bool dark) => FoundationTests.Sta(() =>
     {
-        using var ribbon = new RibbonControl { Width = 600, BuiltInTheme = RibbonBuiltInTheme.Office2021Light, LayoutMode = layout };
+        using var ribbon = new RibbonControl { Width = 600, BuiltInTheme = RibbonBuiltInTheme.Office2021Light, LayoutMode = layout, DarkMode = dark };
         ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
         ribbon.SelectedTab = ribbon.Tabs[0];
         ribbon.QuickAccessItems.Add(new RibbonButtonItem { Text = "Save" });
@@ -83,10 +87,10 @@ public class Office2021ThemeTests
         }
     });
 
-    [Fact]
-    public void Underlined_headers_and_classic_backstage_follow_the_accent() => FoundationTests.Sta(() =>
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void Underlined_headers_follow_the_accent_and_classic_backstage_uses_its_palette(bool dark) => FoundationTests.Sta(() =>
     {
-        var theme = RibbonThemes.Office2021Light with { Accent = Color.DarkGreen };
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2021Light, dark, Color.DarkGreen);
         Assert.Equal(RibbonHeaderPresentation.Underline, theme.HeaderPresentation);
         Assert.Equal(RibbonBackstageStyle.Classic, theme.BackstageStyle);
         Assert.False(theme.ExtendTitleBarColorToHeader);
@@ -103,14 +107,14 @@ public class Office2021ThemeTests
         painter.DrawFileButton(context with { Hot = true }, file);
         Assert.Equal(theme.HeaderIndicatorHoverColor.ToArgb(), image.GetPixel(60, mark.Top).ToArgb());
         painter.DrawBackstageBackground(context with { Bounds = new Rectangle(0, 0, image.Width, image.Height) }, 70);
-        Assert.Equal(theme.Accent.ToArgb(), image.GetPixel(10, 50).ToArgb());
-        Assert.Equal(Color.White.ToArgb(), image.GetPixel(150, 50).ToArgb());
+        Assert.Equal((dark ? Color.FromArgb(37, 37, 37) : theme.Accent).ToArgb(), image.GetPixel(10, 50).ToArgb());
+        Assert.Equal((dark ? Color.FromArgb(30, 30, 30) : Color.White).ToArgb(), image.GetPixel(150, 50).ToArgb());
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Backstage_caption_continues_the_white_page(bool accentedTitle) => FoundationTests.Sta(() =>
+    [InlineData(false, false)] [InlineData(true, false)]
+    [InlineData(false, true)] [InlineData(true, true)]
+    public void Backstage_caption_continues_the_page_in_both_palettes(bool accentedTitle, bool dark) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm
         {
@@ -123,9 +127,10 @@ public class Office2021ThemeTests
         {
             BuiltInTheme = RibbonBuiltInTheme.Office2021Light,
             FileMenuMode = RibbonFileMenuMode.Backstage,
-            AnimationLevel = RibbonAnimationLevel.None
+            AnimationLevel = RibbonAnimationLevel.None,
+            DarkMode = dark
         };
-        using var page = new Panel { BackColor = Color.White };
+        using var page = new Panel { BackColor = dark ? Color.FromArgb(30, 30, 30) : Color.White };
         ribbon.FileMenu.Visible = true;
         ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
         ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
@@ -147,7 +152,7 @@ public class Office2021ThemeTests
         Assert.Equal(ribbon.Theme.BackstageNavigationColor.ToArgb(), image.GetPixel(1, captionY).ToArgb());
 
         ribbon.IsBackstageOpen = false;
-        var expected = accentedTitle ? Color.DarkGreen : Color.FromArgb(237, 237, 237);
+        var expected = accentedTitle ? Color.DarkGreen : dark ? Color.FromArgb(30, 30, 30) : Color.FromArgb(237, 237, 237);
         Assert.Equal(expected.ToArgb(), ribbon.CaptionBackground(false).ToArgb());
     });
 

@@ -28,9 +28,11 @@ public sealed class DarkModeTests
         Assert.Same(custom, first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
         Assert.Same(dark, first.Theme);
-        first.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
+        first.BuiltInTheme = RibbonBuiltInTheme.Office2013Light;
         Assert.True(first.DarkMode);
-        Assert.Same(RibbonThemes.Office2021Light, first.Theme);
+        Assert.Same(RibbonThemes.Office2013Light, first.Theme);
+        first.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
+        Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2021Light, true), first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2024Flat;
         Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, true), first.Theme);
         Assert.True(first.Theme.IsDarkPalette);
@@ -48,6 +50,8 @@ public sealed class DarkModeTests
     [Theory]
     [InlineData(RibbonBuiltInTheme.Office2024Light)]
     [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light)]
     public void Sample_toggle_keeps_explicit_accent_caption_material_and_qat_preferences(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { Backdrop = RibbonWindowBackdrop.Mica };
@@ -115,6 +119,12 @@ public sealed class DarkModeTests
     [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2024Flat)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2021Light)]
     public void Native_editors_keep_handles_selection_and_disabled_background_through_palette_switch(RibbonWindowBackdrop backdrop, RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 850, 500), ShowInTaskbar = false, Backdrop = backdrop };
@@ -151,7 +161,9 @@ public sealed class DarkModeTests
         Assert.Equal(ribbon.Theme.DisabledEditorBackground.ToArgb(), choice.BackColor.ToArgb());
         Assert.Equal(SystemColors.GrayText, choice.ForeColor);
         Assert.False(choice.Enabled);
-        Assert.Equal(ribbon.Theme.BackdropHeaderTint, form.CaptionColor(ribbon.Theme, composited: true));
+        var expectedCaption = ribbon.Theme.TitleBarBackground.IsEmpty ? ribbon.Theme.BackdropHeaderTint : ribbon.Theme.TitleBarBackground;
+        var actualCaption = form.CaptionColor(ribbon.Theme, composited: true);
+        Assert.Equal(expectedCaption.ToArgb() & 0xFFFFFF, actualCaption.ToArgb() & 0xFFFFFF);
         if (effectiveBackdrop != RibbonWindowBackdrop.None)
             Assert.Equal(ribbon.Theme.BackdropHeaderTint, ribbon.WindowPaintTheme.Background);
         ribbon.DarkMode = false;

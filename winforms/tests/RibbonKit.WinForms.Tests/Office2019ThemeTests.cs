@@ -21,20 +21,26 @@ public sealed class Office2019ThemeTests
         Assert.Equal(Padding.Empty, ribbon.LayoutTheme.BodyMargin); Assert.Same(RibbonThemes.Office2024Light, other.Theme);
     });
 
-    [Theory] [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
-    public void Filled_headers_have_square_white_selection_and_honor_the_viewport_clip(int dpi) => FoundationTests.Sta(() =>
+    [Theory]
+    [InlineData(96, false)] [InlineData(96, true)]
+    [InlineData(120, false)] [InlineData(120, true)]
+    [InlineData(144, false)] [InlineData(144, true)]
+    [InlineData(192, false)] [InlineData(192, true)]
+    public void Filled_headers_have_square_selection_and_honor_the_viewport_clip(int dpi, bool dark) => FoundationTests.Sta(() =>
     {
         using var painter = new RibbonOffice2024Renderer(); var tab = new RibbonTab { Text = "A long scrolled header" };
-        foreach (var background in new[] { Color.FromArgb(230, 230, 230), Color.FromArgb(43, 87, 154) })
+        var palette = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2019Light, dark);
+        var selectedFill = dark ? Color.FromArgb(30, 30, 30) : Color.White;
+        foreach (var background in new[] { palette.Background, Color.FromArgb(43, 87, 154) })
         {
-            var theme = RibbonThemes.Office2019Light with { Background = background, HeaderForeground = Color.White };
+            var theme = palette with { Background = background, HeaderForeground = Color.White };
             var bounds = new Rectangle(10, 10, 260, 54); var clip = new Rectangle(100, 10, 120, 54);
             using var image = new Bitmap(300, 80); using var g = Graphics.FromImage(image); g.Clear(Color.Magenta); g.SetClip(clip);
             var context = new RibbonPaintContext(g, bounds, theme, Control.DefaultFont, dpi);
             painter.DrawTab(context, tab, true);
             Assert.True(painter.GetTabIndicatorBounds(context, tab).IsEmpty);
-            Assert.Equal(Color.White.ToArgb(), image.GetPixel(100, 10).ToArgb());
-            Assert.Equal(Color.White.ToArgb(), image.GetPixel(219, 63).ToArgb());
+            Assert.Equal(selectedFill.ToArgb(), image.GetPixel(100, 10).ToArgb());
+            Assert.Equal(selectedFill.ToArgb(), image.GetPixel(219, 63).ToArgb());
             for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++)
                 if (!clip.Contains(x, y)) Assert.Equal(Color.Magenta.ToArgb(), image.GetPixel(x, y).ToArgb());
             g.ResetClip(); g.Clear(background); painter.DrawTab(context with { Bounds = new(10, 10, 260, 54), Hot = true }, tab, false);
@@ -44,15 +50,21 @@ public sealed class Office2019ThemeTests
         }
     });
 
-    [Theory] [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
-    public void Body_is_borderless_on_three_edges_but_popup_keeps_square_border_and_shadow(int dpi) => FoundationTests.Sta(() =>
+    [Theory]
+    [InlineData(96, false)] [InlineData(96, true)]
+    [InlineData(120, false)] [InlineData(120, true)]
+    [InlineData(144, false)] [InlineData(144, true)]
+    [InlineData(192, false)] [InlineData(192, true)]
+    public void Body_and_popup_retain_square_outline_and_shadow_policies(int dpi, bool dark) => FoundationTests.Sta(() =>
     {
-        using var painter = new RibbonOffice2024Renderer(); var theme = RibbonThemes.Office2019Light;
+        using var painter = new RibbonOffice2024Renderer();
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2019Light, dark);
+        var surface = dark ? Color.FromArgb(30, 30, 30) : Color.White;
         var bounds = new Rectangle(30, 30, 180, 80); using var image = new Bitmap(250, 150); using var g = Graphics.FromImage(image);
         var context = new RibbonPaintContext(g, bounds, theme, Control.DefaultFont, dpi);
         g.Clear(Color.Magenta); painter.DrawBody(context);
-        Assert.Equal(Color.White.ToArgb(), image.GetPixel(bounds.Left, bounds.Top).ToArgb());
-        Assert.Equal(Color.White.ToArgb(), image.GetPixel(bounds.Right - 1, bounds.Top + 4).ToArgb());
+        Assert.Equal(surface.ToArgb(), image.GetPixel(bounds.Left, bounds.Top).ToArgb());
+        Assert.Equal(surface.ToArgb(), image.GetPixel(bounds.Right - 1, bounds.Top + 4).ToArgb());
         Assert.Equal(theme.Border.ToArgb(), image.GetPixel(bounds.Left, bounds.Bottom - 1).ToArgb());
         Assert.Equal(Color.Magenta.ToArgb(), image.GetPixel(bounds.Left - 1, bounds.Top + 4).ToArgb());
         Assert.Equal(Padding.Empty, painter.GetBodyShadowPadding(theme, dpi));
@@ -60,7 +72,7 @@ public sealed class Office2019ThemeTests
         Assert.Equal(0, painter.GetPopupCornerRadius(theme, dpi));
         foreach (var point in new[] { bounds.Location, new Point(bounds.Right - 1, bounds.Top), new Point(bounds.Left, bounds.Bottom - 1), new Point(bounds.Right - 1, bounds.Bottom - 1) })
             Assert.Equal(theme.PopupBorder.ToArgb(), image.GetPixel(point.X, point.Y).ToArgb());
-        Assert.Equal(Color.White.ToArgb(), image.GetPixel(bounds.Left + 10, bounds.Top + 10).ToArgb());
+        Assert.Equal(surface.ToArgb(), image.GetPixel(bounds.Left + 10, bounds.Top + 10).ToArgb());
         Assert.True(image.GetPixel(bounds.Right + 1, bounds.Top + 30).A > 0);
         Assert.True(painter.GetPopupShadowPadding(theme, dpi) > 0);
     });

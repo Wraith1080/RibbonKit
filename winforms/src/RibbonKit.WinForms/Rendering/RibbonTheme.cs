@@ -601,8 +601,10 @@ public static partial class RibbonThemes
         BodyMargin = Padding.Empty, BodyShadowColor = Color.Transparent,
         GalleryHeadingBackground = new(Color.FromArgb(243, 242, 241)), GalleryHeadingForeground = Color.FromArgb(32, 31, 30)
     };
+    private static readonly RibbonTheme Office2019DarkPalette = CreateClassicOfficeDark(Office2019Light);
     /// <summary>Gets the Office 2021 light theme with a full-width ribbon, lower-edge shadow and Classic Backstage.</summary>
     public static RibbonTheme Office2021Light { get; } = CreateOffice2021Light(Office2019Light);
+    private static readonly RibbonTheme Office2021DarkPalette = CreateClassicOfficeDark(Office2021Light);
     /// <summary>Gets the Office 2013 light accent palette, filled File states and Classic Backstage. Connected tab/body outline refinement is separate.</summary>
     public static RibbonTheme Office2013Light { get; } = Office2019Light with
     {

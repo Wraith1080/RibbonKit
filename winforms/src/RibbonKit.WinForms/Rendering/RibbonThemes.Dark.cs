@@ -3,7 +3,8 @@ namespace RibbonKit.WinForms;
 public static partial class RibbonThemes
 {
     /// <summary>Gets whether this built-in ribbon theme supports the dark palette.</summary>
-    public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme is RibbonBuiltInTheme.Office2024Light or RibbonBuiltInTheme.Office2024Flat;
+    public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme is RibbonBuiltInTheme.Office2024Light
+        or RibbonBuiltInTheme.Office2024Flat or RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light;
 
     /// <summary>Gets the effective palette for a built-in theme. An optional opaque application accent is adapted for use on dark surfaces. Themes without a dark palette retain their regular palette.</summary>
     public static RibbonTheme GetPalette(RibbonBuiltInTheme theme, bool darkMode = false, Color? accent = null)
@@ -12,12 +13,12 @@ public static partial class RibbonThemes
         var palette = theme switch
         {
             RibbonBuiltInTheme.Office2024Light => darkMode ? Office2024DarkPalette : Office2024Light,
-            RibbonBuiltInTheme.Office2019Light => Office2019Light,
+            RibbonBuiltInTheme.Office2019Light => darkMode ? Office2019DarkPalette : Office2019Light,
             RibbonBuiltInTheme.Office2013Light => Office2013Light,
             RibbonBuiltInTheme.Office2010Blue => Office2010Blue,
             RibbonBuiltInTheme.Office2007Blue => Office2007Blue,
             RibbonBuiltInTheme.Office2024Flat => darkMode ? Office2024FlatDarkPalette : Office2024Flat,
-            RibbonBuiltInTheme.Office2021Light => Office2021Light,
+            RibbonBuiltInTheme.Office2021Light => darkMode ? Office2021DarkPalette : Office2021Light,
             _ => throw new ArgumentOutOfRangeException(nameof(theme))
         };
         if (accent is not { } color) return palette;
@@ -26,17 +27,42 @@ public static partial class RibbonThemes
         return palette with { Accent = color };
     }
 
-    private static RibbonTheme CreateOffice2024Dark(RibbonTheme light)
+    private static Color DarkColor(int rgb) => Color.FromArgb(unchecked((int)0xFF000000) | rgb);
+
+    private static RibbonTheme CreateOffice2024Dark(RibbonTheme light) =>
+        ApplyOfficeDarkColors(light, DarkColor(0x181818), DarkColor(0x202020), DarkColor(0x3A3A3A), DarkColor(0x555555), DarkColor(0x262626));
+
+    private static RibbonTheme CreateClassicOfficeDark(RibbonTheme light)
     {
-        static Color C(int rgb) => Color.FromArgb(unchecked((int)0xFF000000) | rgb);
-        var surround = C(0x181818);
-        var surface = C(0x202020);
-        var rail = C(0x262626);
+        var header = DarkColor(0x252525);
+        var surface = DarkColor(0x1E1E1E);
+        var border = DarkColor(0x454545);
+        var palette = ApplyOfficeDarkColors(light, header, surface, border, DarkColor(0x585858), header);
+        bool underlined = light.HeaderPresentation == RibbonHeaderPresentation.Underline;
+        var body = underlined ? header : surface;
+        return palette with
+        {
+            TitleBarBackground = underlined ? surface : light.TitleBarBackground,
+            HeaderHover = new(DarkColor(0x343434)),
+            HeaderPressed = new(DarkColor(0x424242)),
+            HeaderScrollButtonBackground = new(body),
+            BodyBackground = new(body),
+            QuickAccessBackgroundFill = new(body),
+            BodyAppearance = palette.BodyAppearance! with { GroupSeparatorColor = border, QuickAccessSeparatorColor = border },
+            BackstageNavigationUsesAccent = false,
+            BackstageNavigationForeground = palette.Foreground,
+            BackstageDisabledForeground = palette.DisabledForeground,
+            BackstageNavigationSelected = new(DarkColor(0x3A3A3A)),
+            BackstageAppearance = (palette.BackstageAppearance ?? new()) with { NavigationSelectedBorderColor = DarkColor(0x686868) }
+        };
+    }
+
+    private static RibbonTheme ApplyOfficeDarkColors(RibbonTheme light, Color surround, Color surface, Color border, Color popupBorder, Color rail)
+    {
+        static Color C(int rgb) => DarkColor(rgb);
         var elevated = C(0x2B2B2B);
         var foreground = C(0xF2F2F2);
         var secondary = C(0xB8B8B8);
-        var border = C(0x3A3A3A);
-        var popupBorder = C(0x555555);
         var hover = new RibbonFill(C(0x333333));
         var pressed = new RibbonFill(C(0x404040));
         var accent = C(0x75B6E8);
@@ -51,21 +77,21 @@ public static partial class RibbonThemes
             HeaderIndicatorHoverColor = C(0x858585),
             BackdropHeaderTint = Color.FromArgb(220, surround),
             BackdropHover = new(Color.FromArgb(24, Color.White)), BackdropPressed = new(Color.FromArgb(40, Color.White)),
-            BodyAppearance = new() { GroupSeparatorColor = C(0x404040) },
-            CommandAppearance = new() { SplitCompanionBackground = new(C(0x2A2A2A)) },
+            BodyAppearance = (light.BodyAppearance ?? new()) with { GroupSeparatorColor = C(0x404040) },
+            CommandAppearance = (light.CommandAppearance ?? new()) with { SplitCompanionBackground = new(C(0x2A2A2A)) },
             EditorBackground = surface, EditorBorder = popupBorder, DisabledEditorBackground = C(0x141414),
             BackstageNavigationBackground = rail, BackstageNavigationHover = hover,
             BackstageNavigationSelected = new(border), BackstageSelectedForeground = foreground,
             GalleryHeadingBackground = new(elevated), GalleryHeadingForeground = foreground,
             MenuHeadingBackground = new(C(0x303030)), MenuHeadingForeground = accent,
             KeyTipBackground = new(C(0x383838)), KeyTipForeground = foreground, KeyTipBorder = C(0x707070),
-            TipAppearance = new() { ScreenTipBackground = new(elevated) },
+            TipAppearance = (light.TipAppearance ?? new()) with { ScreenTipBackground = new(elevated) },
             MessageBackground = new(C(0x433A19)), MessageBorder = C(0x7A681F),
             MessageForeground = C(0xF5F5F5), MessageIconForeground = C(0x75BFFF),
-            MessageAppearance = new() { ActionBackground = new(elevated) },
-            OptionsAppearance = new()
+            MessageAppearance = (light.MessageAppearance ?? new()) with { ActionBackground = new(elevated) },
+            OptionsAppearance = (light.OptionsAppearance ?? new()) with
             {
-                CaptionBackgroundColor = surround, NavigationBackgroundColor = rail, NavigationHoverBackground = hover,
+                CaptionBackgroundColor = surround, NavigationBackgroundColor = C(0x262626), NavigationHoverBackground = hover,
                 ButtonBackground = new(elevated), ButtonBorderColor = C(0x666666),
                 ButtonHoverBackground = hover, ButtonPressedBackground = pressed,
                 AccentButtonForeground = surround, AccentButtonHoverDarkening = .05, AccentButtonPressedDarkening = .10

@@ -10,12 +10,12 @@ dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
   geometry, popups and animation policy. Add shared appearance roles where the
   first preset exposes a missing role. [WPF dark palette decisions](../../docs/history/library/05-application-menu-localization-and-snapshots.md#349-darkblack-variants-for-every-generation--2026-08-0102)
 - `RibbonControl.DarkMode` is a per-ribbon preference independent of the
-  `BuiltInTheme` value. The existing `Office2024Light` and `Office2024Flat`
-  identities select either palette. Other families retain the preference for
-  when a dark palette is available. The default application palette supports
-  the toggle. A custom application palette retains its authored colors. Applications composing their
-  own accent can use `RibbonThemes.GetPalette`. Windows Forms serializes the
-  mode as a separate boolean property.
+  `BuiltInTheme` value. Supported families select either palette through the
+  same theme identity. Other families retain the preference for when a dark
+  palette is available. The default application palette supports the toggle.
+  A custom application palette retains its authored colors. Applications
+  composing their own accent can use `RibbonThemes.GetPalette`. Windows Forms
+  serializes the mode as a separate boolean property.
 - Give each sample a Dark Mode toggle beside its existing theme and caption
   choices. Keep the selected family, explicit accent, caption coloring, QAT
   recolor mode and requested material when toggling the palette. Enable the
@@ -136,6 +136,27 @@ The offscreen Showcase check restored the Flat Dark preference with its accent
 and caption settings and verified that both Backstage pages received the palette
 and retained their editor handles, notes and print selection. Captures and logs
 are under `artifacts/office2024-flat-dark/20261129T134841817Z/`.
+The Designer Sample Dark Mode toggle passed live review after refreshing its
+local package and launch output.
+Live desktop, Visual Studio and mixed-monitor review remain open.
+
+## Office 2019 Dark and Office 2021 Dark
+
+Both themes use the existing **View > Colors > Dark Mode** toggle. Office 2019
+keeps its filled selected tab and square frame. Office 2021 keeps its selected
+tab underline, lower-edge shadow, and the seams of the below-ribbon Quick
+Access Toolbar and attached message panel. Both Classic Backstage presets use
+a neutral dark navigation rail and page, including with an explicit accent.
+
+Normal Debug builds and all 170 focused cases passed. The cases include
+96/120/144/192 DPI paint, Classic and Simplified ribbon layouts, native editor
+handles and selection, and WinForms designer preview and serialization. The
+offscreen Showcase check verified saved appearance. The packaged Designer
+Sample verified toolbar toggles and hosted Backstage colors and values at
+120 DPI. Both its Debug and Release launch outputs passed toggle checks with
+`0.1.0-designer.local20261129T142523190Z`. Captures and logs are under
+`artifacts/classic-office-dark/20261129T142553441Z/`.
+
 Live desktop, Visual Studio and mixed-monitor review remain open.
 
 ## Verification for each slice

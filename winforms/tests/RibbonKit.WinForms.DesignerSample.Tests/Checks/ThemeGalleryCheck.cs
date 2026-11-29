@@ -119,6 +119,8 @@ public partial class DesignerForm
         }
         foreach (var (tile, family, captureName) in new[]
         {
+            (office2019ThemeTile, RibbonBuiltInTheme.Office2019Light, "designer-2019-dark"),
+            (office2021ThemeTile, RibbonBuiltInTheme.Office2021Light, "designer-2021-dark"),
             (office2024ThemeTile, RibbonBuiltInTheme.Office2024Light, "designer-2024-dark"),
             (office2024FlatThemeTile, RibbonBuiltInTheme.Office2024Flat, "designer-2024-flat-dark")
         })
@@ -127,7 +129,7 @@ public partial class DesignerForm
             var activeCaption = TitleBarColor;
             var existingBackdrop = Backdrop;
             darkModeToggle.PerformClick();
-            Require(darkModeToggle.Checked && ReferenceEquals(themeGallery.SelectedItem, tile), "Dark Mode keeps the selected 2024 family tile");
+            Require(darkModeToggle.Enabled && darkModeToggle.Checked && ReferenceEquals(themeGallery.SelectedItem, tile), "Dark Mode keeps the selected family tile");
             var dark = RibbonThemes.GetPalette(family, true);
             Require(ribbon.Theme.Surface == dark.Surface && ribbon.Theme.BodyBorder == dark.BodyBorder && ribbon.Theme.PopupShadowEnabled == dark.PopupShadowEnabled &&
                 TitleBarColor == activeCaption && Backdrop == existingBackdrop, "Dark palette keeps the family chrome, caption accent and material");
@@ -135,6 +137,21 @@ public partial class DesignerForm
             using var capture = new Bitmap(ribbon.Width, ribbon.Height);
             ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
             capture.Save(Path.Combine(directory, captureName + ".png"));
+            if (family is RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light)
+            {
+                ribbon.IsBackstageOpen = true;
+                Require(ribbon.IsBackstageOpen && ReferenceEquals(ribbon.Backstage.SelectedPage, infoPage), "Classic Backstage opens on the authored Info page");
+                Require(notes.BackColor == dark.EditorBackground && notes.ForeColor == dark.Foreground,
+                    "The hosted Info editor adopts the effective dark palette");
+                var surface = Controls.Cast<Control>().Single(control => control.Visible && control.AccessibleName == "Backstage");
+                using var backstage = new Bitmap(surface.Width, surface.Height);
+                surface.DrawToBitmap(backstage, surface.ClientRectangle);
+                Require(backstage.GetPixel(8, backstage.Height / 2).ToArgb() == dark.BackstageNavigationBackground.ToArgb(),
+                    "Classic Backstage uses the neutral dark rail with an application accent");
+                backstage.Save(Path.Combine(directory, captureName + "-backstage.png"));
+                ribbon.IsBackstageOpen = false;
+                AssertRetained();
+            }
             darkModeToggle.PerformClick();
             Require(!darkModeToggle.Checked && ribbon.Theme.Surface == RibbonThemes.GetPalette(family).Surface, "Dark Mode off restores the family light palette");
             log.Add($"PASS: packaged Dark Mode keeps the {tile.Text} tile, chrome, accent, requested material and native content while switching in both directions.");
