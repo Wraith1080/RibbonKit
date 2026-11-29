@@ -594,6 +594,8 @@
          top edge — otherwise the tab strip and the app's content butt together with no boundary.
          0 in the themes that don't want one; the divider then takes no layout height either. -->
     <system:Double x:Key="RibbonKit.Metrics.MinimizedDividerHeight">1</system:Double>
+    <x:Null x:Key="RibbonKit.Effects.RibbonEdgeShadow" />
+    <Thickness x:Key="RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness">0</Thickness>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadius">3</CornerRadius>
     <!-- Used INSTEAD of ContentCornerRadius when the QAT sits below the ribbon: the body rounds
          only its top corners and the QAT strip below completes the shape with the bottom pair. -->

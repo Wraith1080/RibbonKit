@@ -198,8 +198,10 @@ menu/control images, palette variants, accent/material policy and geometry diffe
 ## Office 2021 reference direction
 
 The 2026-11-29 trial uses Office 2019 command geometry, 2024-style tab and File
-indicators, and a square, full-width ribbon body with a shadow below it. The
-existing Colored Title Bar option confines the accent to the caption row.
+indicators, and a square, full-width ribbon body. The Office 2024 shadow profile
+follows the lower ribbon edge in expanded and minimized layouts. The message
+panel uses its bottom-border brush for the line across its top edge. The existing
+Colored Title Bar option confines the accent to the caption row.
 Showcase starts with Classic Backstage and its light neutral page. Writer retains
 its independently configurable Backstage setting.
 

@@ -10,6 +10,7 @@
     <!-- The tab strip and command area read as one surface under the separate caption. -->
     <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.Background" Color="#F4F4F4" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.BodyBackground" Color="#F4F4F4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.QatExtender.Background" Color="#F4F4F4" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.TabStrip.ScrollButtonBackground" Color="#F4F4F4" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.Background" Color="#EDEDED" />
 
@@ -17,8 +18,15 @@
     <Thickness x:Key="RibbonKit.Metrics.ContentBorderThickness">0</Thickness>
     <Thickness x:Key="RibbonKit.Metrics.GroupsRowMargin">0</Thickness>
     <Thickness x:Key="RibbonKit.Metrics.SimplifiedGroupsRowMargin">0</Thickness>
+    <!-- The inherited QAT border brush matches the group separator. The ribbon shadow defines the lower edge. -->
+    <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThickness">0,1,0,0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThicknessMinimized">0,1,0,0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness">0,1,0,0</Thickness>
     <DropShadowEffect x:Key="RibbonKit.Effects.ContentShadow"
                       Color="Black" Direction="270" BlurRadius="3" ShadowDepth="3" Opacity="0.22" />
+    <DropShadowEffect x:Key="RibbonKit.Effects.RibbonEdgeShadow"
+                      BlurRadius="12" ShadowDepth="2" Direction="270"
+                      Opacity="0.16" Color="#000000" RenderingBias="Performance" />
 
     <!-- Share the 2024 tab and File hover indicators over the compact 2019 geometry. -->
     <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverBackground" Color="Transparent" />

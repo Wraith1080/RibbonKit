@@ -133,6 +133,7 @@
                 <ControlTemplate TargetType="{x:Type controls:Ribbon}">
                     <ControlTemplate.Resources>
                         <controls:QatShadowGeometryConverter x:Key="QatShadowGeometry" />
+                        <controls:RibbonEdgeShadowClipConverter x:Key="RibbonEdgeShadowClip" />
                     </ControlTemplate.Resources>
                     <!-- The backstage overlay is hosted in the window's adorner layer
                          by the Ribbon class itself (see BackstageAdorner), not here. -->
@@ -150,6 +151,19 @@
                             <Border x:Name="RibbonBackgroundLayer" Grid.RowSpan="4"
                                     Background="{TemplateBinding Background}"
                                     IsHitTestVisible="False" />
+                            <!-- Cast past the bottom of the tabs, body and any lower QAT.
+                                 Clipping the caster leaves only its shadow on the document. -->
+                            <Grid x:Name="RibbonEdgeShadowLayer" Grid.RowSpan="2" IsHitTestVisible="False">
+                                <Grid.Clip>
+                                    <MultiBinding Converter="{StaticResource RibbonEdgeShadowClip}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+                                        <Binding Path="Effect" ElementName="RibbonEdgeShadowCaster" />
+                                    </MultiBinding>
+                                </Grid.Clip>
+                                <Border x:Name="RibbonEdgeShadowCaster" Background="Black"
+                                        Effect="{DynamicResource RibbonKit.Effects.RibbonEdgeShadow}" />
+                            </Grid>
                             <controls:RibbonTabControl
                                 x:Name="TabControlHost"
                                 Grid.Row="0"
@@ -266,6 +280,9 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Effect, ElementName=RibbonEdgeShadowCaster}" Value="{x:Null}">
+                            <Setter TargetName="RibbonEdgeShadowLayer" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
                         <!-- Use IsMinimized immediately; body collapse can finish after
                              its render-only transition without delaying this boundary. -->
                         <Trigger Property="IsMinimized" Value="True">
@@ -903,7 +920,8 @@
                              around) over the light ribbon band. Flat themes (2019/2013)
                              zero the margin and radius and use a top/bottom-only border,
                              collapsing it back to a full-width strip — all via tokens. -->
-                        <Grid x:Name="ContentPresentationHost" Grid.Row="1">
+                        <Grid x:Name="ContentPresentationHost" Grid.Row="1"
+                              Tag="{DynamicResource RibbonKit.Effects.RibbonEdgeShadow}">
                             <Border x:Name="ContentHost"
                                     KeyboardNavigation.TabNavigation="Local"
                                     KeyboardNavigation.TabIndex="1"
@@ -912,7 +930,6 @@
                                     BorderThickness="{DynamicResource RibbonKit.Metrics.ContentBorderThickness}"
                                     CornerRadius="{DynamicResource RibbonKit.Metrics.ContentCornerRadius}"
                                     Margin="{DynamicResource RibbonKit.Metrics.ContentMargin}"
-                                    Effect="{DynamicResource RibbonKit.Effects.ContentShadow}"
                                     IsHitTestVisible="False"
                                     Visibility="{Binding Visibility, ElementName=ContentPresentationHost}"
                                     SnapsToDevicePixels="True" />
@@ -988,6 +1005,10 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, ElementName=ContentPresentationHost}" Value="{x:Null}">
+                            <Setter TargetName="ContentHost" Property="Effect"
+                                    Value="{DynamicResource RibbonKit.Effects.ContentShadow}" />
+                        </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding QuickAccessPosition, RelativeSource={RelativeSource AncestorType={x:Type controls:Ribbon}}}" Value="TabRow" />

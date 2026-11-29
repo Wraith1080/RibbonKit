@@ -99,15 +99,25 @@ public sealed class VisualSnapshotTests
                 ThemeManager.SetDarkMode(application, false);
                 ThemeManager.SetAccentedTitleBar(application, true);
                 AssertSnapshot("office2021-colored-ribbon-100", 1d,
-                    sceneFactory: CreateOffice2021RibbonScene, height: 245);
+                    sceneFactory: direction => CreateOffice2021RibbonScene(direction), height: 245);
                 AssertSnapshot("office2021-colored-ribbon-rtl-150", 1.5d, FlowDirection.RightToLeft,
-                    CreateOffice2021RibbonScene, 245);
+                    direction => CreateOffice2021RibbonScene(direction), 245);
+                AssertSnapshot("office2021-colored-minimized-100", 1d,
+                    sceneFactory: direction => CreateOffice2021RibbonScene(direction, minimized: true));
+                AssertSnapshot("office2021-colored-message-100", 1d,
+                    sceneFactory: direction => CreateOffice2021RibbonScene(direction, withMessage: true), height: 245);
+                AssertSnapshot("office2021-colored-qat-below-100", 1d,
+                    sceneFactory: direction => CreateOffice2021RibbonScene(direction, withLowerQat: true), height: 245);
                 AssertSnapshot("office2021-colored-classic-backstage-100", 1d,
                     sceneFactory: direction => CreateClassicBackstageShellScene(direction, "Document information", 360), height: 360);
                 ThemeManager.SetAccentedTitleBar(application, false);
                 ThemeManager.SetDarkMode(application, true);
                 AssertSnapshot("office2021-dark-ribbon-100", 1d,
-                    sceneFactory: CreateOffice2021RibbonScene, height: 245);
+                    sceneFactory: direction => CreateOffice2021RibbonScene(direction), height: 245);
+                AssertSnapshot("office2021-dark-minimized-rtl-150", 1.5d, FlowDirection.RightToLeft,
+                    direction => CreateOffice2021RibbonScene(direction, minimized: true));
+                AssertSnapshot("office2021-dark-qat-below-minimized-rtl-150", 1.5d, FlowDirection.RightToLeft,
+                    direction => CreateOffice2021RibbonScene(direction, minimized: true, withLowerQat: true));
 
                 // Office 2010 has generation-specific glass states that the neutral matrix scene
                 // cannot expose: its File button is hidden without Backstage/ApplicationMenu, and
@@ -1123,14 +1133,23 @@ public sealed class VisualSnapshotTests
         catch { window.Close(); throw; }
     }
 
-    private static FrameworkElement CreateOffice2021RibbonScene(FlowDirection flowDirection)
+    private static FrameworkElement CreateOffice2021RibbonScene(FlowDirection flowDirection,
+        bool minimized = false, bool withMessage = false, bool withLowerQat = false)
     {
         var root = (Grid)CreateScene(flowDirection);
         root.Height = double.NaN;
         var ribbon = Assert.IsType<Ribbon>(Assert.Single(root.Children));
         root.Children.Clear();
-        ribbon.QuickAccessItems.Clear();
+        if (withLowerQat)
+            ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
+        else
+            ribbon.QuickAccessItems.Clear();
         ribbon.Backstage = new Backstage();
+        if (withMessage)
+            ribbon.MessageBar = new RibbonMessageBar
+            {
+                Items = { new RibbonMessage { Title = "Protected View", Message = "Review before editing." } },
+            };
         var title = new TextBlock
         {
             Text = "RibbonKit",
@@ -1143,6 +1162,15 @@ public sealed class VisualSnapshotTests
         caption.SetResourceReference(Border.BackgroundProperty, "RibbonKit.Brushes.TitleBar.Background");
         DockPanel.SetDock(caption, Dock.Top);
         root.Children.Add(new DockPanel { Children = { caption, ribbon } });
+        if (minimized)
+        {
+            // Realize the body before setting the state so the runtime can collapse it.
+            root.Measure(new Size(Width, Height));
+            ribbon.IsMinimized = true;
+            var tabs = Assert.IsType<RibbonTabControl>(ribbon.Template.FindName("TabControlHost", ribbon));
+            Assert.Equal(Visibility.Collapsed,
+                Assert.IsType<Border>(tabs.Template.FindName("ContentHost", tabs)).Visibility);
+        }
         return root;
     }
 

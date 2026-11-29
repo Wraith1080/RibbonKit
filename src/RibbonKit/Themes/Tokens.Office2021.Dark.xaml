@@ -9,6 +9,7 @@
     <!-- Keep the light palette's geometry while replacing its colors. -->
     <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.Background" Color="#252525" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.BodyBackground" Color="#252525" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.QatExtender.Background" Color="#252525" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.TabStrip.ScrollButtonBackground" Color="#252525" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.Background" Color="#1E1E1E" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverBackground" Color="Transparent" />
