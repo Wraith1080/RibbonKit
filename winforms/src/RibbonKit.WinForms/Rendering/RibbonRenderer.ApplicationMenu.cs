@@ -11,16 +11,21 @@ public partial class RibbonRenderer
         Math.Max(1, bounds.Width - 2 * (navigation.Left - 1)), navigation.Height + 2);
     private void DrawApplicationMenuHeader(RibbonPaintContext context, string text)
         => RibbonApplicationMenuSurfaceRenderer.DrawHeader(this, context, text);
-    private void DrawApplicationMenuItem(RibbonPaintContext context, RibbonItem item, bool arrow = true, bool paintChrome = true)
+    private void DrawApplicationMenuItem(RibbonPaintContext context, RibbonItem item)
     {
         bool enabled = item.EffectiveEnabled; context = EnabledContext(context, enabled);
         var bounds = context.Bounds; bool footer = context.ApplicationMenuPart == RibbonApplicationMenuPart.Footer;
         if (item is RibbonMenuSeparatorItem separator) { DrawMenuSeparator(context, separator); return; }
         bool check = item is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true } or RibbonSplitButtonItem { Checked: true };
         bool open = enabled && item is RibbonDropDownItem { IsDropDownOpen: true };
-        if (paintChrome) RibbonApplicationMenuChromeRenderer.DrawItemState(this, context, footer, check, open);
-        RibbonApplicationMenuContentRenderer.Draw(this, context, item, arrow);
+        RibbonApplicationMenuChromeRenderer.DrawItemState(this, context, footer, check, open);
+        var ink = ApplicationMenuContentTheme(context.Theme, context.Hot || context.Pressed || check || open);
+        RibbonApplicationMenuContentRenderer.Draw(this, context with { Theme = ink }, item, arrow: true);
     }
+    private static RibbonTheme ApplicationMenuContentTheme(RibbonTheme theme, bool highlighted) =>
+        !highlighted && theme.ApplicationMenuAppearance is { Foreground.IsEmpty: false } appearance
+            ? theme with { Foreground = appearance.Foreground, SecondaryText = appearance.SecondaryForeground, DisabledForeground = appearance.DisabledForeground }
+            : theme;
     internal void PaintApplicationMenuImage(RibbonPaintContext context, RibbonItem item, RibbonItemSize size) => DrawItemImage(context, item, size);
     private void DrawApplicationMenuSplit(RibbonPaintContext primary, RibbonPaintContext dropDown, RibbonSplitButtonItem item)
     {
@@ -29,8 +34,11 @@ public partial class RibbonRenderer
         bool footer = primary.ApplicationMenuPart == RibbonApplicationMenuPart.Footer;
         bool open = item.EffectiveEnabled && item.IsDropDownOpen;
         RibbonApplicationMenuChromeRenderer.DrawSplitState(this, primary, dropDown, item.Checked, open, footer);
-        DrawApplicationMenuItem(whole, item, false, paintChrome: false);
-        DrawSubmenuArrow(dropDown, item.EffectiveEnabled ? primary.Theme.SecondaryText : primary.Theme.DisabledColor);
+        bool rowHot = primary.Hot || dropDown.Hot;
+        var primaryInk = ApplicationMenuContentTheme(whole.Theme, primary.Pressed || rowHot || open || item.Checked);
+        RibbonApplicationMenuContentRenderer.Draw(this, whole with { Theme = primaryInk }, item, arrow: false);
+        var arrowInk = ApplicationMenuContentTheme(dropDown.Theme, dropDown.Pressed || rowHot || open);
+        DrawSubmenuArrow(dropDown, item.EffectiveEnabled ? arrowInk.SecondaryText : arrowInk.DisabledColor);
         if (primary.Focused) DrawFocus(primary); if (dropDown.Focused) DrawFocus(dropDown);
     }
     internal bool DrawApplicationFileButton(RibbonPaintContext context, RibbonDropDownItem menu)

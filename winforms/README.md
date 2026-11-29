@@ -3792,14 +3792,16 @@ The native catalog offers **Office 2024 Light**, **Office 2024 Flat**,
 **Office 2021 Light**, **Office 2019 Light**, **Office 2013 Light**,
 **Office 2010 Blue**, and **Office 2007 Blue**. **Application theme** restores
 the application value.
-The **Dark Mode** toggle under **View > Colors** switches Office 2013, Office
-2019, Office 2021, Office 2024 and Office 2024 Flat between their light and dark
-palettes.
+The **Dark Mode** toggle under **View > Colors** switches all seven built-in
+themes. Select **Office 2007 Blue** or **Office 2010 Blue** and turn on Dark Mode
+for the corresponding Black palette. These two use dark chrome and a dark File
+Application Menu with silver ribbon commands and light Backstage pages.
 In an application, set `ribbon.DarkMode` to switch the supported palette while
 keeping the same `BuiltInTheme` value.
 Use `RibbonThemes.GetPalette` when composing a palette with a custom accent.
-See the [native dark palette plan](docs/DARK-THEMES-PLAN.md) for coverage and
-the other theme families.
+Hosted controls can use `RibbonContentAppearance.IsDarkBackground` and
+`Foreground` to style their actual surface. See the
+[native dark palette plan](docs/DARK-THEMES-PLAN.md) for review coverage.
 
 Select **Office 2021 Light** under **View > Themes** or assign
 `RibbonBuiltInTheme.Office2021Light`. It combines a square, full-width ribbon

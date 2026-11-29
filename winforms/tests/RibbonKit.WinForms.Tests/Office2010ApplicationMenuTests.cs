@@ -87,6 +87,49 @@ public sealed class Office2010ApplicationMenuTests
         ribbon.Theme = original with { ApplicationMenuAppearance = null }; Assert.Null(ribbon.Theme.ApplicationMenuAppearance);
     });
 
+    [Theory] [InlineData(RibbonBuiltInTheme.Office2010Blue)] [InlineData(RibbonBuiltInTheme.Office2007Blue)]
+    public void Black_file_menu_uses_light_ink_on_dark_wells_and_dark_ink_on_amber_rows(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
+    {
+        using var painter = new InkOnly();
+        using var bitmap = new Bitmap(510, 350);
+        using var graphics = Graphics.FromImage(bitmap);
+        using var item = new RibbonButtonItem { Text = "Save" };
+        using var split = new RibbonSplitButtonItem { Text = "Save as", Checked = true };
+        var theme = RibbonThemes.GetPalette(family, true);
+        var menu = theme.ApplicationMenuAppearance!;
+        var nav = new Rectangle(9, 29, 148, 280);
+        var pane = new Rectangle(166, 59, 330, 249);
+        var footer = new Rectangle(12, 320, 486, 25);
+        var c = new RibbonPaintContext(graphics, new(Point.Empty, bitmap.Size), theme, Control.DefaultFont, 96)
+        { IsApplicationMenu = true, ApplicationMenuDefaultPane = true };
+        painter.DrawApplicationMenuBackground(c, nav, pane, footer);
+        Assert.Equal(menu.NavigationBackground!.Value.Start.ToArgb(), bitmap.GetPixel(25, 100).ToArgb());
+        Assert.Equal(menu.DefaultPaneBackground!.Value.Start.ToArgb(), bitmap.GetPixel(250, 100).ToArgb());
+        painter.DrawMenuHeader(c with { Bounds = pane with { Height = 27 }, ApplicationMenuPart = RibbonApplicationMenuPart.Pane }, "Recent");
+        Assert.Equal(menu.HeadingForeground, painter.TextInk);
+
+        var row = c with { Bounds = new Rectangle(15, 50, 140, 32), ApplicationMenuPart = RibbonApplicationMenuPart.Navigation };
+        painter.DrawItem(row, item, RibbonItemSize.Medium, true);
+        Assert.Equal(menu.Foreground, painter.TextInk);
+        painter.DrawItem(row with { Hot = true }, item, RibbonItemSize.Medium, true);
+        Assert.Equal(theme.Foreground, painter.TextInk);
+        painter.DrawItem(row with { ApplicationMenuPart = RibbonApplicationMenuPart.None, IsApplicationMenu = false }, item, RibbonItemSize.Medium, true);
+        Assert.Equal(theme.Foreground, painter.TextInk);
+
+        painter.DrawApplicationMenuBackground(c, nav, pane, footer);
+        var arrow = row with { Bounds = new Rectangle(130, 50, 25, 32) };
+        painter.DrawSplitItem(row with { Bounds = new Rectangle(15, 50, 115, 32) }, arrow, split, RibbonItemSize.Medium, true);
+        Assert.Equal(theme.Foreground, painter.TextInk);
+        Assert.Equal(menu.SecondaryForeground, painter.ArrowInk);
+        Assert.Equal(menu.NavigationBackground.Value.Start.ToArgb(), bitmap.GetPixel(140, 66).ToArgb());
+    });
+
     private sealed class InkOnly : RibbonOffice2024Renderer
-    { public override void DrawText(RibbonPaintContext c, string text, Color ink, TextFormatFlags flags) { } protected override void DrawItemImage(RibbonPaintContext c, RibbonItem item, RibbonItemSize size) { } public override void DrawSubmenuArrow(RibbonPaintContext c, Color ink) { } }
+    {
+        internal Color TextInk;
+        internal Color ArrowInk;
+        public override void DrawText(RibbonPaintContext c, string text, Color ink, TextFormatFlags flags) => TextInk = ink;
+        protected override void DrawItemImage(RibbonPaintContext c, RibbonItem item, RibbonItemSize size) { }
+        public override void DrawSubmenuArrow(RibbonPaintContext c, Color ink) => ArrowInk = ink;
+    }
 }

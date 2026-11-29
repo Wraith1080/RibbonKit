@@ -59,7 +59,8 @@ internal static class RibbonApplicationMenuChromeRenderer
             {
                 whole.Graphics.SetClip(half.Bounds, CombineMode.Intersect);
                 var fill = half.Pressed ? half.Theme.Pressed : rowHot ? half.Theme.CommandStateFill(true, false, check) : expanded ? half.Theme.ApplicationMenuAppearance?.OpenBackground ?? half.Theme.Pressed
-                    : selected ? metrics.SelectedPrimary : check ? half.Theme.Checked : footer ? half.Theme.ApplicationMenuAppearance?.FooterBackground ?? new RibbonFill(half.Theme.PopupColor) : new RibbonFill(half.Theme.PopupColor);
+                    : selected ? metrics.SelectedPrimary : check ? half.Theme.Checked : footer ? half.Theme.ApplicationMenuAppearance?.FooterBackground ?? new RibbonFill(half.Theme.PopupColor)
+                    : half.Theme.ApplicationMenuAppearance is { Foreground.IsEmpty: false } ? new RibbonFill(Color.Transparent) : new RibbonFill(half.Theme.PopupColor);
                 Paint(owner, whole, fill, footer);
             }
             finally { whole.Graphics.Restore(saved); }

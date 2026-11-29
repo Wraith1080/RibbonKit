@@ -101,6 +101,8 @@ public partial class MainForm
         int themeCount = menu.Items.Count;
         foreach (var (family, captureName) in new[]
         {
+            (RibbonBuiltInTheme.Office2007Blue, "showcase-2007-black"),
+            (RibbonBuiltInTheme.Office2010Blue, "showcase-2010-black"),
             (RibbonBuiltInTheme.Office2013Light, "showcase-2013-dark"),
             (RibbonBuiltInTheme.Office2019Light, "showcase-2019-dark"),
             (RibbonBuiltInTheme.Office2021Light, "showcase-2021-dark"),
@@ -113,11 +115,14 @@ public partial class MainForm
             var familyTile = menu.SelectedItem;
             var caption = writer.TitleBarColor;
             var requestedBackdrop = writer.Backdrop;
+            var priorFrame = writer.FrameAppearance;
+            if (writer.ribbon.Theme.AeroFrameAppearance is not null) writer.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
             writer._darkModeToggle.PerformClick();
             using var reader = new MainForm(settings);
             if (!reader._darkModeToggle.Checked || !reader._sampleAppearance.IsDarkPalette || reader.ribbon.Theme != writer.ribbon.Theme
                 || reader._sampleAppearance.SelectedTheme != family || reader.TitleBarColor != caption
                 || reader.Backdrop != requestedBackdrop || reader.ribbon.QuickAccessIconAppearance != writer.ribbon.QuickAccessIconAppearance
+                || reader.FrameAppearance != writer.FrameAppearance || reader.ribbon.FileMenuMode != writer.ribbon.FileMenuMode
                 || !ReferenceEquals(familyTile, menu.SelectedItem) || menu.Items.Count != themeCount)
                 throw new InvalidOperationException("Dark Mode did not retain the selected family or restore the same appearance on startup.");
 
@@ -126,10 +131,11 @@ public partial class MainForm
             capture.Save(Path.Combine(output, captureName + ".png"));
             if (family == RibbonBuiltInTheme.Office2024Flat) writer.CheckBackstagePages(output);
             writer._darkModeToggle.PerformClick();
+            writer.FrameAppearance = priorFrame;
         }
         writer.Hide();
         if (writer.Visible) throw new InvalidOperationException("Hidden theme check showed a window.");
-        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} themes, six accents, colored title, Dark Mode for all five theme choices, Reset, Info and Print appearance callbacks, retained native fields and persisted startup restore. Offscreen only.");
+        File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase theme and accent galleries, {families.Length} theme previews, six accents, colored title, Dark Mode across all seven families, Reset, Info and Print appearance callbacks, retained fields and persisted appearance, frame and File mode. Offscreen only.");
     }
 
     private void CheckBackstagePages(string output)

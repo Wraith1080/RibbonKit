@@ -119,6 +119,8 @@ public partial class DesignerForm
         }
         foreach (var (tile, family, captureName) in new[]
         {
+            (office2007ThemeTile, RibbonBuiltInTheme.Office2007Blue, "designer-2007-black"),
+            (office2010ThemeTile, RibbonBuiltInTheme.Office2010Blue, "designer-2010-black"),
             (office2013ThemeTile, RibbonBuiltInTheme.Office2013Light, "designer-2013-dark"),
             (office2019ThemeTile, RibbonBuiltInTheme.Office2019Light, "designer-2019-dark"),
             (office2021ThemeTile, RibbonBuiltInTheme.Office2021Light, "designer-2021-dark"),
@@ -138,6 +140,29 @@ public partial class DesignerForm
             using var capture = new Bitmap(ribbon.Width, ribbon.Height);
             ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
             capture.Save(Path.Combine(directory, captureName + ".png"));
+            if (dark.AeroFrameAppearance is not null)
+            {
+                colorTitleBarToggle.PerformClick();
+                defaultAccentTile.PerformClick();
+                ribbon.DrawToBitmap(capture, new(Point.Empty, capture.Size));
+                capture.Save(Path.Combine(directory, captureName + "-default.png"));
+                Require(aeroFrameToggle.Enabled && statusStrip.ForeColor == dark.HeaderForeground,
+                    "Legacy Black keeps the Aero toggle and light ink on the dark status strip");
+                aeroFrameToggle.PerformClick();
+                Require(FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero, "Legacy Black keeps the requested Aero frame");
+                ribbon.IsBackstageOpen = true;
+                Require(ribbon.IsBackstageOpen && ReferenceEquals(ribbon.Backstage.SelectedPage, infoPage), "Legacy Backstage opens on the authored Info page");
+                Require(notes.ForeColor == dark.Foreground && notes.BackColor == dark.EditorBackground,
+                    "Legacy Black uses dark ink on the light native Backstage editor");
+                var surface = Controls.Cast<Control>().Single(control => control.Visible && control.AccessibleName == "Backstage");
+                using var backstage = new Bitmap(surface.Width, surface.Height);
+                surface.DrawToBitmap(backstage, surface.ClientRectangle);
+                backstage.Save(Path.Combine(directory, captureName + "-backstage-aero.png"));
+                ribbon.IsBackstageOpen = false;
+                aeroFrameToggle.PerformClick();
+                colorTitleBarToggle.PerformClick();
+                AssertRetained();
+            }
             if (dark.BackstageStyle == RibbonBackstageStyle.Classic)
             {
                 ribbon.IsBackstageOpen = true;

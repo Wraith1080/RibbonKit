@@ -20,24 +20,27 @@ public sealed class AeroFrameTests
     public void Split_frame_paint_matches_one_gradient_at_each_dpi(int dpi, RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
     {
         int Scale(int value) => RibbonLayoutEngine.Scale(value, dpi);
-        using var form = new RibbonForm();
-        using var ribbon = new RibbonControl { BuiltInTheme = theme };
-        form.Controls.Add(ribbon);
-        form.Ribbon = ribbon;
-        SendMessage(form.Handle, 0x86, 1, 0);
-        var frame = ribbon.Theme.AeroFrameAppearance!;
-        var band = new Rectangle(0, 0, Scale(320), Scale(36) + (frame.SeparateTabBand ? 0 : Scale(ribbon.Theme.TabHeight)));
-        using var whole = new Bitmap(band.Width, band.Height);
-        using var parts = new Bitmap(band.Width, band.Height);
-        using var wholeGraphics = Graphics.FromImage(whole);
-        using var partGraphics = Graphics.FromImage(parts);
-        var context = new RibbonPaintContext(wholeGraphics, band, ribbon.Theme, ribbon.Font, dpi);
-        form.PaintAeroFrameBand(context, band, frame);
-        int join = frame.SeparateTabBand ? band.Height / 2 : Scale(36);
-        form.PaintAeroFrameBand(context with { Graphics = partGraphics, Bounds = band with { Height = join } }, band, frame);
-        form.PaintAeroFrameBand(context with { Graphics = partGraphics, Bounds = Rectangle.FromLTRB(0, join, band.Right, band.Bottom) }, band, frame);
-        for (int y = 0; y < band.Height; y++)
-            Assert.Equal(whole.GetPixel(band.Width / 2, y), parts.GetPixel(band.Width / 2, y));
+        foreach (bool dark in new[] { false, true })
+        {
+            using var form = new RibbonForm();
+            using var ribbon = new RibbonControl { BuiltInTheme = theme, DarkMode = dark };
+            form.Controls.Add(ribbon);
+            form.Ribbon = ribbon;
+            SendMessage(form.Handle, 0x86, 1, 0);
+            var frame = ribbon.Theme.AeroFrameAppearance!;
+            var band = new Rectangle(0, 0, Scale(320), Scale(36) + (frame.SeparateTabBand ? 0 : Scale(ribbon.Theme.TabHeight)));
+            using var whole = new Bitmap(band.Width, band.Height);
+            using var parts = new Bitmap(band.Width, band.Height);
+            using var wholeGraphics = Graphics.FromImage(whole);
+            using var partGraphics = Graphics.FromImage(parts);
+            var context = new RibbonPaintContext(wholeGraphics, band, ribbon.Theme, ribbon.Font, dpi);
+            form.PaintAeroFrameBand(context, band, frame);
+            int join = frame.SeparateTabBand ? band.Height / 2 : Scale(36);
+            form.PaintAeroFrameBand(context with { Graphics = partGraphics, Bounds = band with { Height = join } }, band, frame);
+            form.PaintAeroFrameBand(context with { Graphics = partGraphics, Bounds = Rectangle.FromLTRB(0, join, band.Right, band.Bottom) }, band, frame);
+            for (int y = 0; y < band.Height; y++)
+                Assert.Equal(whole.GetPixel(band.Width / 2, y), parts.GetPixel(band.Width / 2, y));
+        }
     });
 
     [Fact]

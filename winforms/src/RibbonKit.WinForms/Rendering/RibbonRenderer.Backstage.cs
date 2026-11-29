@@ -63,7 +63,7 @@ public partial class RibbonRenderer
         if (item is RibbonMenuSeparatorItem separator)
         { DrawMenuSeparator(context with { Hot = false, Pressed = false, Focused = false, IsBackstageMenuSeparator = true }, separator); PaintBackstageDividerShadow(context); return; }
         var pressedForeground = context.Theme.BackstagePressedForeground;
-        var color = context.Pressed && item is not null && !pressedForeground.IsEmpty ? pressedForeground
+        var color = context.Pressed && (item is not null || context.Theme.BackstageFullWidthNavigation) && !pressedForeground.IsEmpty ? pressedForeground
             : !enabled ? context.Theme.BackstageDisabledForeground.IsEmpty ? context.Theme.DisabledColor : context.Theme.BackstageDisabledForeground
             : selected ? context.Theme.BackstageSelectedForeground.IsEmpty ? context.Theme.Accent : context.Theme.BackstageSelectedForeground : context.Theme.BackstageNavigationInk;
         if (item is null)

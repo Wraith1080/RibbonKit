@@ -4,6 +4,7 @@ public static partial class RibbonThemes
 {
     /// <summary>Gets normal Office 2010 Blue with dimensional gold states, below-tabs Backstage and Rounded native corner preference.</summary>
     public static RibbonTheme Office2010Blue { get; } = CreateOffice2010Blue();
+    private static readonly RibbonTheme Office2010BlackPalette = CreateOffice2010Black(Office2010Blue);
     private static RibbonTheme CreateOffice2010Blue()
     {
         static Color C(int rgb) => RibbonIdentityAccentSettings.Rgb(rgb);

@@ -11,8 +11,8 @@ dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
   first preset exposes a missing role. [WPF dark palette decisions](../../docs/history/library/05-application-menu-localization-and-snapshots.md#349-darkblack-variants-for-every-generation--2026-08-0102)
 - `RibbonControl.DarkMode` is a per-ribbon preference independent of the
   `BuiltInTheme` value. Supported families select either palette through the
-  same theme identity. Other families retain the preference for when a dark
-  palette is available. The default application palette supports the toggle.
+  same theme identity. All seven built-in families and the default application
+  palette support the toggle.
   A custom application palette retains its authored colors. Applications
   composing their own accent can use `RibbonThemes.GetPalette`. Windows Forms
   serializes the mode as a separate boolean property.
@@ -176,6 +176,30 @@ The permanent Designer Sample was refreshed with
 outputs passed the toggle check. NuGet could not retrieve audit data during
 the Designer Sample restore. Captures and logs are under
 `artifacts/office2013-dark/20261129T144118511Z/`.
+
+Live desktop, Visual Studio and mixed-monitor review remain open.
+
+## Office 2010 Black and Office 2007 Black
+
+Select either Blue theme tile and turn on **View > Colors > Dark Mode**. Both
+Black palettes pair dark chrome with silver command wells and dark command
+ink. Their amber states, File shape, Quick Access geometry and Aero options
+follow their respective families. Office 2010 keeps its rectangular File
+button and below-tabs Backstage. Office 2007 keeps its Orb, framed groups and
+framed Backstage with a creased header. Both File Application Menus use dark
+columns and light ink, with dark ink on amber highlights. Hosted controls
+receive the foreground for their actual surface and can distinguish the dark
+File pane from a light Backstage page or command popup.
+
+All 208 focused xUnit cases passed. They cover File menu states and surface
+ink, Aero band paint at 96/120/144/192 DPI, native editors, hosted appearance
+notifications and designer preview and serialization. The offscreen Showcase
+check verified startup restore of the palette, frame and File preferences.
+The packaged Designer Sample verified both Backstage routes with Aero at 120
+DPI, and the Debug and Release builds both opened each Black Application Menu.
+The local package is `0.1.0-designer.local20261129T145511693Z`. NuGet could not
+retrieve audit data during the Designer Sample restore. Captures and logs are
+under `artifacts/legacy-office-black/20261129T145430192Z/`.
 
 Live desktop, Visual Studio and mixed-monitor review remain open.
 

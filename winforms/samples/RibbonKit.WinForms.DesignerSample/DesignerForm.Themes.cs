@@ -49,9 +49,11 @@ public partial class DesignerForm
             colorTitleBarToggle.Checked = appearance.ColorTitleBar;
             darkModeToggle.Enabled = appearance.CanSetDarkMode;
             darkModeToggle.Checked = appearance.IsDarkPalette;
-            backdropContent.BackColor = BackColor = appearance.IsDarkPalette ? ribbon.Theme.Background : Color.White;
-            statusStrip.BackColor = appearance.IsDarkPalette ? ribbon.Theme.Background : Color.Empty;
-            statusStrip.ForeColor = appearance.IsDarkPalette ? ribbon.Theme.Foreground : Color.Empty;
+            var theme = ribbon.Theme;
+            var statusInk = theme.HeaderForeground.IsEmpty ? theme.Foreground : theme.HeaderForeground;
+            backdropContent.BackColor = BackColor = appearance.IsDarkPalette ? theme.Background : Color.White;
+            statusStrip.BackColor = appearance.IsDarkPalette ? theme.Background : Color.Empty;
+            statusStrip.ForeColor = appearance.IsDarkPalette ? statusInk : Color.Empty;
         }
         aeroFrameToggle.Enabled = ribbon.Theme.AeroFrameAppearance is not null;
         aeroFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;

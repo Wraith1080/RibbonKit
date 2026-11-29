@@ -95,6 +95,13 @@ public sealed record RibbonApplicationMenuAppearanceSettings
     /// <summary>Gets optional heading bottom-rule ink, including alpha. Empty follows Border; Transparent hides paint.</summary>
     public Color HeaderRuleColor { get; init; } = Color.Empty;
 
+    // Legacy Black menus have dark wells over a silver ribbon. Active gold rows
+    // still use the ribbon's regular ink.
+    internal Color Foreground { get; init; }
+    internal Color SecondaryForeground { get; init; }
+    internal Color DisabledForeground { get; init; }
+    internal Color HeadingForeground { get; init; }
+
     internal static void Validate(RibbonApplicationMenuAppearanceSettings? settings)
     {
         if (settings is null) return;

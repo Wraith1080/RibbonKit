@@ -30,7 +30,9 @@ public sealed class DarkModeTests
         Assert.Same(dark, first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2010Blue;
         Assert.True(first.DarkMode);
-        Assert.Same(RibbonThemes.Office2010Blue, first.Theme);
+        Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, true), first.Theme);
+        first.BuiltInTheme = RibbonBuiltInTheme.Office2007Blue;
+        Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2007Blue, true), first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2013Light;
         Assert.Same(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2013Light, true), first.Theme);
         first.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
@@ -55,6 +57,8 @@ public sealed class DarkModeTests
     [InlineData(RibbonBuiltInTheme.Office2019Light)]
     [InlineData(RibbonBuiltInTheme.Office2021Light)]
     [InlineData(RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue)]
     public void Sample_toggle_keeps_explicit_accent_caption_material_and_qat_preferences(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { Backdrop = RibbonWindowBackdrop.Mica };
@@ -70,14 +74,61 @@ public sealed class DarkModeTests
         Assert.True(appearance.IsDarkPalette);
         Assert.Equal(family, appearance.SelectedTheme);
         Assert.Equal(Color.Purple, appearance.AccentOverride);
-        Assert.Equal(Color.Purple, form.TitleBarColor);
+        AssertCaptionAccent();
         Assert.Equal(RibbonWindowBackdrop.Mica, form.Backdrop);
         Assert.Equal(RibbonQuickAccessIconAppearance.AdaptiveColor, ribbon.QuickAccessIconAppearance);
         Assert.Equal(RibbonThemes.GetPalette(family, true, Color.Purple).Accent, ribbon.Theme.Accent);
         appearance.SetDarkMode(false);
         Assert.Equal(Color.Purple, ribbon.Theme.Accent);
-        Assert.Equal(Color.Purple, form.TitleBarColor);
+        AssertCaptionAccent();
+
+        void AssertCaptionAccent()
+        {
+            if (ribbon.Theme.IdentityAccent is { } recipe)
+            {
+                Assert.True(form.TitleBarColor.IsEmpty);
+                Assert.Equal(recipe.CreateCaptionFill(Color.Purple), ribbon.Theme.TitleBarBackgroundFill);
+            }
+            else Assert.Equal(Color.Purple, form.TitleBarColor);
+        }
     });
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonApplicationButtonShape.Rectangular, 0xD5D7D8, 0xF0F0F0)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, RibbonApplicationButtonShape.Orb, 0xD0D2D3, 0xEEEEEE)]
+    public void Black_variants_keep_silver_commands_amber_states_and_family_file_surfaces(RibbonBuiltInTheme family,
+        RibbonApplicationButtonShape fileShape, int bodyTop, int pageColor)
+    {
+        var blue = RibbonThemes.GetPalette(family);
+        var black = RibbonThemes.GetPalette(family, true);
+        Assert.True(RibbonThemes.SupportsDarkMode(family));
+        Assert.True(black.IsDarkPalette);
+        Assert.Equal(blue.BackstageStyle, black.BackstageStyle);
+        Assert.Equal(fileShape, black.ApplicationButtonShape);
+        Assert.Equal(blue.Hover, black.Hover);
+        Assert.Equal(blue.Pressed, black.Pressed);
+        Assert.Equal(blue.Checked, black.Checked);
+        Assert.Equal(blue.AeroFrameAppearance!.RestoredFrameThickness, black.AeroFrameAppearance!.RestoredFrameThickness);
+        Assert.Equal(blue.AeroFrameAppearance.SeparateTabBand, black.AeroFrameAppearance.SeparateTabBand);
+        Assert.NotEqual(blue.AeroFrameAppearance.ActiveBackground, black.AeroFrameAppearance.ActiveBackground);
+        Assert.Equal(Color.Teal, RibbonThemes.GetPalette(family, true, Color.Teal).Accent);
+        Assert.Equal(Color.FromArgb(32, 32, 32), black.Foreground);
+        Assert.Equal(Color.FromArgb(242, 242, 242), black.HeaderTextColor);
+        Assert.Equal(unchecked((int)0xFF000000) | bodyTop, black.BodyFill.Start.ToArgb());
+        Assert.Equal(unchecked((int)0xFF000000) | pageColor, black.BackstagePageColor.ToArgb());
+
+        var pane = black.ApplicationMenuAppearance!.DefaultPaneBackground!.Value;
+        var menu = new RibbonContentAppearance(black, RibbonContentSurface.ApplicationMenuPane, pane);
+        var popup = new RibbonContentAppearance(black, RibbonContentSurface.Popup, black.PopupFill);
+        var backstage = new RibbonContentAppearance(black, RibbonContentSurface.BackstagePage, new(black.BackstagePageColor));
+        Assert.True(menu.IsDarkPalette && popup.IsDarkPalette && backstage.IsDarkPalette);
+        Assert.True(menu.IsDarkBackground);
+        Assert.False(popup.IsDarkBackground);
+        Assert.False(backstage.IsDarkBackground);
+        Assert.Equal(black.HeaderForeground, menu.Foreground);
+        Assert.Equal(black.Foreground, popup.Foreground);
+        Assert.Equal(black.Foreground, backstage.Foreground);
+    }
 
     [Theory]
     [InlineData(96)]
@@ -131,6 +182,12 @@ public sealed class DarkModeTests
     [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2013Light)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2013Light)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2007Blue)]
     public void Native_editors_keep_handles_selection_and_disabled_background_through_palette_switch(RibbonWindowBackdrop backdrop, RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 850, 500), ShowInTaskbar = false, Backdrop = backdrop };
@@ -167,13 +224,15 @@ public sealed class DarkModeTests
         Assert.Equal(ribbon.Theme.DisabledEditorBackground.ToArgb(), choice.BackColor.ToArgb());
         Assert.Equal(SystemColors.GrayText, choice.ForeColor);
         Assert.False(choice.Enabled);
-        var expectedCaption = ribbon.Theme.TitleBarBackground.IsEmpty ? ribbon.Theme.BackdropHeaderTint : ribbon.Theme.TitleBarBackground;
+        var theme = ribbon.Theme;
+        var expectedCaption = theme.TitleBarBackgroundFill is { } fill ? RibbonFillColors.At(fill, .5)
+            : theme.TitleBarBackground.IsEmpty ? theme.BackdropHeaderTint : theme.TitleBarBackground;
         var actualCaption = form.CaptionColor(ribbon.Theme, composited: true);
         Assert.Equal(expectedCaption.ToArgb() & 0xFFFFFF, actualCaption.ToArgb() & 0xFFFFFF);
-        if (effectiveBackdrop != RibbonWindowBackdrop.None)
+        if (effectiveBackdrop != RibbonWindowBackdrop.None && !ribbon.Theme.BackdropHeaderTint.IsEmpty)
             Assert.Equal(ribbon.Theme.BackdropHeaderTint, ribbon.WindowPaintTheme.Background);
         ribbon.DarkMode = false;
-        Assert.Equal(RibbonThemes.GetPalette(family).Surface.ToArgb(), choice.BackColor.ToArgb());
+        Assert.Equal(RibbonThemes.GetPalette(family).EditorBackgroundFor(false).ToArgb(), choice.BackColor.ToArgb());
         Assert.Equal(textHandle, editor.Handle);
     });
 }

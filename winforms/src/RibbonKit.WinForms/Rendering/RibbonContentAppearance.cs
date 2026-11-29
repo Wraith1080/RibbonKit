@@ -45,8 +45,9 @@ public sealed class RibbonContentAppearance
     public RibbonFill Background { get; }
     /// <summary>Gets an opaque representative background color for standard native controls.</summary>
     public Color BackgroundColor { get; }
-    /// <summary>Gets the palette's ordinary text and icon color.</summary>
-    public Color Foreground => Theme.Foreground;
+    /// <summary>Gets the ordinary text and icon color for this surface.</summary>
+    public Color Foreground => Surface == RibbonContentSurface.ApplicationMenuPane && Theme.ApplicationMenuAppearance is { Foreground.IsEmpty: false } menu
+        ? menu.Foreground : Theme.Foreground;
     /// <summary>Gets whether the effective theme uses a built-in dark palette, including per-application accent overrides of that palette.</summary>
     public bool IsDarkPalette => Theme.IsDarkPalette;
     /// <summary>Gets whether light text has higher contrast on the representative background color.</summary>

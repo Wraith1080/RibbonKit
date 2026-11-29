@@ -4,6 +4,7 @@ public static partial class RibbonThemes
 {
     /// <summary>Gets Office 2007 Blue with valley surfaces, creased gold states, framed groups, an Orb, Application Menu, framed Backstage, Options and companion surfaces. File routing, the optional Aero frame, window material and explicit application-button shape remain host choices.</summary>
     public static RibbonTheme Office2007Blue { get; } = CreateOffice2007Blue();
+    private static readonly RibbonTheme Office2007BlackPalette = CreateOffice2007Black(Office2007Blue);
 
     private static RibbonTheme CreateOffice2007Blue()
     {

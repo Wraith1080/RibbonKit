@@ -50,8 +50,9 @@ internal static class RibbonApplicationMenuSurfaceRenderer
             ?? c.Theme.MenuHeadingBackground ?? (c.ApplicationMenuDefaultPane ? (RibbonFill?)null : c.Theme.GalleryHeadingBackground);
         if (background is { } fill) owner.PaintRounded(c, m.HeaderRadius, fill, Color.Transparent, 0);
         using var font = new Font(c.Font, m.HeaderStyle(c.Font.Style));
+        var ink = a is { HeadingForeground.IsEmpty: false } ? a.HeadingForeground : c.Theme.MenuHeadingForeground;
         owner.DrawText(c with { Bounds = m.HeaderText(c.Bounds, c.ApplicationMenuDefaultPane), Font = font }, text,
-            c.Theme.MenuHeadingForeground.IsEmpty ? c.Theme.Accent : c.Theme.MenuHeadingForeground,
+            ink.IsEmpty ? c.Theme.Accent : ink,
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         var rule = m.HeaderRule(c.Bounds);
         if (rule.Width > 0 && rule.Height > 0 && m.HeaderRuleInk.A != 0)

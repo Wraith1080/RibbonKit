@@ -3,9 +3,9 @@ namespace RibbonKit.WinForms;
 public static partial class RibbonThemes
 {
     /// <summary>Gets whether this built-in ribbon theme supports the dark palette.</summary>
-    public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme is RibbonBuiltInTheme.Office2024Light
-        or RibbonBuiltInTheme.Office2024Flat or RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light
-        or RibbonBuiltInTheme.Office2013Light;
+    public static bool SupportsDarkMode(RibbonBuiltInTheme theme) => theme is RibbonBuiltInTheme.Office2007Blue
+        or RibbonBuiltInTheme.Office2010Blue or RibbonBuiltInTheme.Office2013Light or RibbonBuiltInTheme.Office2019Light
+        or RibbonBuiltInTheme.Office2021Light or RibbonBuiltInTheme.Office2024Light or RibbonBuiltInTheme.Office2024Flat;
 
     /// <summary>Gets the effective palette for a built-in theme. An optional opaque application accent is adapted for use on dark surfaces. Themes without a dark palette retain their regular palette.</summary>
     public static RibbonTheme GetPalette(RibbonBuiltInTheme theme, bool darkMode = false, Color? accent = null)
@@ -16,14 +16,14 @@ public static partial class RibbonThemes
             RibbonBuiltInTheme.Office2024Light => darkMode ? Office2024DarkPalette : Office2024Light,
             RibbonBuiltInTheme.Office2019Light => darkMode ? Office2019DarkPalette : Office2019Light,
             RibbonBuiltInTheme.Office2013Light => darkMode ? Office2013DarkPalette : Office2013Light,
-            RibbonBuiltInTheme.Office2010Blue => Office2010Blue,
-            RibbonBuiltInTheme.Office2007Blue => Office2007Blue,
+            RibbonBuiltInTheme.Office2010Blue => darkMode ? Office2010BlackPalette : Office2010Blue,
+            RibbonBuiltInTheme.Office2007Blue => darkMode ? Office2007BlackPalette : Office2007Blue,
             RibbonBuiltInTheme.Office2024Flat => darkMode ? Office2024FlatDarkPalette : Office2024Flat,
             RibbonBuiltInTheme.Office2021Light => darkMode ? Office2021DarkPalette : Office2021Light,
             _ => throw new ArgumentOutOfRangeException(nameof(theme))
         };
         if (accent is not { } color) return palette;
-        if (darkMode && SupportsDarkMode(theme))
+        if (darkMode && palette.IdentityAccent is null)
             color = RibbonAccentStateSettings.Wash(Color.White, color, .55).Start;
         return palette with { Accent = color };
     }

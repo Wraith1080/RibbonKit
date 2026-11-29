@@ -207,7 +207,8 @@ internal sealed partial class RibbonPopupSurface
             int inset = RibbonLayoutEngine.Scale(12, _ribbon.DeviceDpi);
             _ribbon.Painter.DrawText(context with { Bounds = Rectangle.Inflate(layout.Pane, -Math.Min(inset, Math.Max(0, (layout.Pane.Width - 1) / 2)), -Math.Min(inset, Math.Max(0, (layout.Pane.Height - 1) / 2))) },
                 pane.ContentType is not null ? "UserControl: " + pane.ContentType.Name : "No items",
-                _ribbon.Theme.SecondaryText, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                context.Theme.ApplicationMenuAppearance is { SecondaryForeground.IsEmpty: false } a ? a.SecondaryForeground : context.Theme.SecondaryText,
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }
     }
     internal void DetachApplicationContent(Control body)

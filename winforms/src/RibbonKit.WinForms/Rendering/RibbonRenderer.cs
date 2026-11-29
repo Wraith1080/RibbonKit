@@ -46,7 +46,7 @@ public partial class RibbonRenderer : IDisposable
                 : context.Theme.HeaderScrollButtonBackground ?? new(context.Theme.Surface);
             var border = context.Theme.HeaderScrollButtonBorder.IsEmpty ? context.Theme.PopupBorder : context.Theme.HeaderScrollButtonBorder;
             PaintHeaderScroller(context, fill, border, 0);
-            RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.Foreground, backward, context.Theme.Chevrons);
+            RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.HeaderTextColor, backward, context.Theme.Chevrons);
             return;
         }
         DrawChrome(context with { IsHeaderScrollButton = !context.IsBodyScrollButton }, context.Pressed ? context.Theme.Pressed : context.Hot ? context.Theme.Hover : context.Theme.BodyFill,

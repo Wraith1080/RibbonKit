@@ -26,8 +26,10 @@ public partial class MainForm
         _syncBackdropPalette = () =>
         {
             bool dark = _sampleAppearance.IsDarkPalette;
-            opaque.BackColor = statusStrip.BackColor = dark ? ribbon.Theme.Background : SystemColors.Control;
-            statusStrip.ForeColor = dark ? ribbon.Theme.Foreground : Color.Empty;
+            var theme = ribbon.Theme;
+            var statusInk = theme.HeaderForeground.IsEmpty ? theme.Foreground : theme.HeaderForeground;
+            opaque.BackColor = statusStrip.BackColor = dark ? theme.Background : SystemColors.Control;
+            statusStrip.ForeColor = dark ? statusInk : Color.Empty;
         };
         BackdropChanged += (_, _) => SyncPadding();
         FrameAppearanceChanged += (_, _) => SyncPadding();
