@@ -34,7 +34,7 @@ public partial class MainForm
                 "Input states" => "group-input-states", "Editing actions" => "group-input-actions", "Show" => "group-show",
                 "Document view" or "Window" => "group-view", "More options" => "group-more", "Picture" => "group-picture",
                 "Galleries" or "Theme" or "Themes" or "Colors" => "group-galleries", "Application context" => "group-context", "Modal preview" => "group-preview",
-                "Input mode" => "group-input-mode", "Messages" => "group-messages", "Ribbon animation" => "animation-controls",
+                "Input mode" => "group-input-mode", "Messages" => "group-messages", "Ribbon animation" => "animation-controls", "Quick Access" => "qat-move",
                 "Chart data" => "group-chart-data", "Chart context" => "group-chart-context", "Preview settings" => "group-preview-settings",
                 _ => throw new InvalidOperationException("Add an explicit group icon for " + group.Text)
             };
@@ -54,6 +54,7 @@ public partial class MainForm
         if (item.Id.StartsWith("demo.theme", StringComparison.Ordinal)) return "page-color";
         if (item.Id == "demo.frame.aero") return "group-view";
         if (item.Id.StartsWith("demo.accent", StringComparison.Ordinal) || item.Id == "demo.colorTitleBar") return "page-color";
+        if (item.Id.StartsWith("options.qatIcons", StringComparison.Ordinal)) return "qat-move";
         if (item is RibbonTextBoxItem) return item.Text switch { "Name" => "name", "Read-only" => "read-only", "Unavailable" => "disabled-input", "Popup value" => "popup-value", "Copies" => "copies", "Series" => "series", _ => throw new InvalidOperationException("Missing field icon: " + item.Text) };
         if (item is RibbonComboBoxItem) return item.Text switch { "Font" => "font", "Zoom" => "zoom", "Unavailable" => "disabled-choice", "Choice" => "choice", "Type" => "chart-type", _ => throw new InvalidOperationException("Missing choice icon: " + item.Text) };
         return item.Text switch

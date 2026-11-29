@@ -1073,6 +1073,26 @@ Touch horizontal split-arrow adjustment on 2026-10-28. Actual VS and physical
 mixed-monitor checks remain deferred. No full/Release or WPF checks were run for
 this bounded change.
 
+## QAT icon appearance — 2026-11-29
+
+`RibbonControl.QuickAccessIconAppearance` selects No recolor, Foreground Tint,
+White Overlay, Color with Glow, or Adaptive Color on colored title bars and tab
+rows. No recolor uses the icon's normal drawing behavior. Other placements,
+overflow menus, disabled entries, and High Contrast use their normal paint paths.
+Animation snapshots use the same placement and surface color as the live toolbar.
+
+Adaptive Color samples earlier paint layers in simple solid SVGs and renders
+transparent cutouts where a generated black detail would hide the surface.
+Its cache holds up to eight DPI-size and surface variants per SVG. Custom icon
+drawings adapt the colors of their rendered pixels. Gradient and complex SVGs
+and standalone bitmap images use their original paint path in Adaptive Color.
+
+The Showcase exposes the selector in Options and persists the choice. The
+Designer Sample exposes it in View. Both sample menus passed the five-choice
+check, and Showcase restored the saved mode at startup. The native Debug build
+and 92 focused QAT, SVG, motion, and persistence cases passed. The layered SVG
+cases checked 96 and 144 DPI, including alpha through earlier paint layers.
+
 ## M4I1 Office 2024 joined BelowRibbon QAT — 2026-10-28
 
 The bounded renderer/layout proposal preceded implementation: Office 2024 joins

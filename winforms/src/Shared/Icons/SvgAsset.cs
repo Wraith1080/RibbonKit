@@ -13,7 +13,7 @@ namespace RibbonKit.WinForms.Imaging;
 
 // Shared by the runtime and net472 picker. The SVG DOM stays private and is
 // rendered as vectors; no unbounded bitmap cache or application image ownership.
-internal sealed class SvgAsset
+internal sealed partial class SvgAsset
 {
     internal const int MaximumLength = 512 * 1024;
     private readonly SvgDocument _document;

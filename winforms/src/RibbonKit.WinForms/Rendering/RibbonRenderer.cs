@@ -171,7 +171,13 @@ public partial class RibbonRenderer : IDisposable
             if (command is not null && (command.Icon is not null || command.Image is not null || command.LargeImage is not null))
                 DrawQuickAccessImage(context with { Bounds = icon }, command, enabled);
             else if (entry is RibbonQuickAccessGroupReference { Source.Icon: { } groupIcon })
-                groupIcon.Draw(context.Graphics, icon, new(context.DeviceDpi, color, enabled));
+            {
+                var iconContext = new RibbonIconContext(context.DeviceDpi, color, enabled);
+                if (enabled && context.QuickAccessIconAppearance != RibbonQuickAccessIconAppearance.Original)
+                    QuickAccessIconEffects.Draw(context with { Bounds = icon }, groupIcon,
+                        paint => groupIcon.Draw(paint.Graphics, paint.Bounds, iconContext));
+                else groupIcon.Draw(context.Graphics, icon, iconContext);
+            }
             else
                 DrawText(contentContext, menu ? caption : caption.Length == 0 ? "" : System.Globalization.StringInfo.GetNextTextElement(caption), color,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
@@ -185,6 +191,11 @@ public partial class RibbonRenderer : IDisposable
     }
     private void DrawQuickAccessImage(RibbonPaintContext context, RibbonItem command, bool enabled)
     {
+        if (enabled && context.QuickAccessIconAppearance != RibbonQuickAccessIconAppearance.Original)
+        {
+            QuickAccessIconEffects.Draw(context, command.Icon, paint => DrawItemImage(paint, command, RibbonItemSize.Small));
+            return;
+        }
         if (enabled == command.EffectiveEnabled) { DrawItemImage(context, command, RibbonItemSize.Small); return; }
         if (command.Icon is { } icon) icon.Draw(context.Graphics, context.Bounds, new(context.DeviceDpi, context.Theme.DisabledColor, false));
         else if ((command.Image ?? command.LargeImage) is { } image)

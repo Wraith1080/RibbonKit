@@ -619,6 +619,8 @@ public readonly record struct RibbonIconContext(int DeviceDpi, Color Foreground,
 /// <summary>Describes device-pixel geometry, palette, font and interaction state for painting.</summary>
 public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bounds, RibbonTheme Theme, Font Font, int DeviceDpi, bool Hot = false, bool Pressed = false, bool Focused = false, bool ReserveIcon = false)
 {
+    internal RibbonQuickAccessIconAppearance QuickAccessIconAppearance { get; init; }
+    internal Color QuickAccessIconBackground { get; init; }
     internal bool PreserveTextAlpha { get; init; }
     /// <summary>Gets whether the context belongs to the root two-pane Application Menu, including its native/layered popup frame. False retains ordinary popup paint. Nested menus and root File custom-content overrides remain ordinary popups.</summary>
     public bool IsApplicationMenu { get; init; }

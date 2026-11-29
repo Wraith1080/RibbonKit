@@ -19,6 +19,15 @@ public partial class MainForm
     private void InitializeThemes()
     {
         _sampleAppearance = new(ribbon, this);
+        var qatIcons = new RibbonDropDownItem
+        {
+            Id = "options.qatIcons", Text = "QAT icons", KeyTip = "Q", SimplifiedPlacement = RibbonSimplifiedPlacement.Inline,
+            ScreenTipDescription = "Choose how icons look on a colored Quick Access Toolbar in the title bar or tab row."
+        };
+        SampleAppearance.ConfigureQuickAccessIconSelector(ribbon, qatIcons);
+        var qatGroup = new RibbonGroup { Id = "options.quickAccess", Text = "Quick Access", Icon = RibbonStockIcons.Create("desktop-edit") };
+        qatGroup.Items.Add(qatIcons);
+        options.Groups.Add(qatGroup);
         var themeGroup = new RibbonGroup { Id = "group.theme", Text = "Themes", CanResize = false };
         _themeGallery = new RibbonGalleryItem { Id = "demo.theme", Text = "Themes", KeyTip = "H", IsInRibbon = true,
             InRibbonColumnCount = 2, ColumnCount = 4, MaxVisibleRows = 1, TileWidth = 120, TileHeight = 78,

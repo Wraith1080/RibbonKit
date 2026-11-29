@@ -36,6 +36,7 @@ public partial class MainForm
                 _sampleAppearance.SelectTheme(preferences.BuiltInTheme);
                 _sampleAppearance.SelectAccent(preferences.AccentArgb is { } argb ? Color.FromArgb(argb) : null);
                 _sampleAppearance.SetColorTitleBar(preferences.ColorTitleBar);
+                ribbon.QuickAccessIconAppearance = preferences.QuickAccessIconAppearance;
                 ribbon.IsMinimized = preferences.IsMinimized;
                 ribbon.TabContentAnimation = preferences.TabContentAnimation;
                 document.WordWrap = preferences.WordWrap;
@@ -65,6 +66,7 @@ public partial class MainForm
         ribbon.Backstage.NavigationBackgroundOpacityChanged += (_, _) => SavePreferences();
         ribbon.Backstage.NavigationItemLayoutChanged += (_, _) => SavePreferences();
         ribbon.QuickAccessPositionChanged += (_, _) => QueueCustomizationSave();
+        ribbon.QuickAccessIconAppearanceChanged += (_, _) => SavePreferences();
         ribbon.QuickAccessVisibleChanged += (_, _) => QueueCustomizationSave();
         Move += (_, _) => TrackWindowPlacement();
         Resize += (_, _) => TrackWindowPlacement();
@@ -99,6 +101,7 @@ public partial class MainForm
         BuiltInTheme = _sampleAppearance.SelectedTheme,
         AccentArgb = _sampleAppearance.AccentOverride?.ToArgb(),
         ColorTitleBar = _sampleAppearance.ColorTitleBar,
+        QuickAccessIconAppearance = ribbon.QuickAccessIconAppearance,
         AnimationLevel = ribbon.AnimationLevel, TabContentAnimation = ribbon.TabContentAnimation, WordWrap = document.WordWrap,
         Backdrop = Backdrop, TransparentBackstage = ribbon.Backstage.NavigationBackgroundOpacity < 1,
         SquareBackstageItems = ribbon.Backstage.NavigationItemLayout == RibbonBackstageNavigationItemLayout.IconAboveText,

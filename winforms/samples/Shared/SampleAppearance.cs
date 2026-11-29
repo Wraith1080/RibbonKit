@@ -16,6 +16,27 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
     internal bool ColorTitleBar { get; private set; }
     internal Color EffectiveAccent => AccentOverride ?? BaseTheme.Accent;
 
+    internal static void ConfigureQuickAccessIconSelector(RibbonControl ribbon, RibbonDropDownItem selector)
+    {
+        (RibbonQuickAccessIconAppearance Mode, string Text, string KeyTip)[] choices =
+        [
+            (RibbonQuickAccessIconAppearance.Original, "No recolor", "N"),
+            (RibbonQuickAccessIconAppearance.ForegroundTint, "Foreground Tint", "F"),
+            (RibbonQuickAccessIconAppearance.WhiteOverlay, "White Overlay", "W"),
+            (RibbonQuickAccessIconAppearance.ColorWithGlow, "Color with Glow", "G"),
+            (RibbonQuickAccessIconAppearance.AdaptiveColor, "Adaptive Color", "A")
+        ];
+        foreach (var (mode, text, keyTip) in choices)
+        {
+            var item = new RibbonRadioButtonItem { Id = selector.Id + "." + mode, Text = text, KeyTip = keyTip, GroupName = selector.Id };
+            item.Click += (_, _) => ribbon.QuickAccessIconAppearance = mode;
+            selector.Items.Add(item);
+            void Sync() => item.Checked = ribbon.QuickAccessIconAppearance == mode;
+            ribbon.QuickAccessIconAppearanceChanged += (_, _) => Sync();
+            Sync();
+        }
+    }
+
     internal void Synchronize()
     {
         if (!ColorTitleBar) _uncoloredTitle = form.TitleBarColor;

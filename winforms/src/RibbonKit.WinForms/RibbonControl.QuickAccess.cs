@@ -7,6 +7,7 @@ public partial class RibbonControl
 {
     private bool _quickAccessVisible = true;
     private RibbonQuickAccessPosition _quickAccessPosition;
+    private RibbonQuickAccessIconAppearance _quickAccessIconAppearance;
     private int _quickAccessMaxWidth = 240;
     internal RibbonQuickAccessOverflow QuickAccessOverflow { get; private set; } = null!;
 
@@ -40,6 +41,24 @@ public partial class RibbonControl
     }
     /// <summary>Occurs after toolbar placement changes.</summary>
     public event EventHandler? QuickAccessPositionChanged;
+    /// <summary>Gets or sets the icon appearance on colored title-bar and tab-row toolbars.</summary>
+    [Category("Appearance"), Bindable(true), DefaultValue(RibbonQuickAccessIconAppearance.Original)]
+    public RibbonQuickAccessIconAppearance QuickAccessIconAppearance
+    {
+        get => _quickAccessIconAppearance;
+        set
+        {
+            VerifyAccess();
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            if (_quickAccessIconAppearance == value) return;
+            SettleMotion();
+            _quickAccessIconAppearance = value;
+            Invalidate();
+            QuickAccessIconAppearanceChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after the toolbar icon appearance changes.</summary>
+    public event EventHandler? QuickAccessIconAppearanceChanged;
     /// <summary>Gets or sets the logical width cap beside the tabs or in a supported caption. The below-ribbon row uses the full available width.</summary>
     [Category("Layout"), DefaultValue(240)]
     public int QuickAccessMaxWidth
@@ -103,6 +122,16 @@ public partial class RibbonControl
 
     private void PaintQuickAccessTarget(RibbonPaintContext context, RibbonTarget target, RibbonTarget? arrow)
     {
+        if (QuickAccessIconAppearance != RibbonQuickAccessIconAppearance.Original && !SystemInformation.HighContrast &&
+            WindowHost is { } host && HasWindowCaption &&
+            (EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar ||
+             EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TabRow && host.AeroFrameSettings is not { SeparateTabBand: true } &&
+             (Theme.ExtendTitleBarColorToHeader || host.AeroFrameSettings is not null)))
+        {
+            var surface = host.QuickAccessIconBackground(Theme, context.CompositedText);
+            if (!surface.IsEmpty)
+                context = context with { QuickAccessIconAppearance = QuickAccessIconAppearance, QuickAccessIconBackground = surface };
+        }
         if (target.Kind == TargetKind.QuickAccess && target.Element is RibbonQuickAccessDropDownReference split && arrow is not null)
         {
             var arrowBounds = arrow.Bounds;

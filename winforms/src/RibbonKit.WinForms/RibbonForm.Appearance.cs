@@ -121,6 +121,16 @@ public partial class RibbonForm
         return foreground == normal.Foreground && secondary == normal.SecondaryText ? normal
             : normal with { Foreground = foreground, SecondaryText = secondary };
     }
+    internal Color QuickAccessIconBackground(RibbonTheme theme, bool composited)
+    {
+        if (AeroFrameSettings is { } frame && !AeroFrameTint.IsEmpty)
+            return AeroCaptionContrastColor(frame, theme, composited);
+        if (TitleBarColor.IsEmpty && theme.TitleBarBackground.IsEmpty && theme.TitleBarBackgroundFill is null)
+            return Color.Empty;
+        var color = CaptionColor(theme, composited);
+        return color.A == 0 ? Color.Empty : Blend(color, theme.Background, color.A / 255f);
+    }
+
     private Color CaptionContrastBackground(RibbonTheme theme, bool composited)
     {
         var color = TitleBarColor.IsEmpty ? theme.TitleBarBackground : TitleBarColor;

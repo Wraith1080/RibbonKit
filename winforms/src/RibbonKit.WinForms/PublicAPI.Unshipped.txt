@@ -2685,3 +2685,12 @@ RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentName.get -> string?
 RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentName.init -> void
 RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentStatus.get -> string?
 RibbonKit.WinForms.RibbonPaintContext.BackstageDocumentStatus.init -> void
+RibbonKit.WinForms.RibbonControl.QuickAccessIconAppearance.get -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
+RibbonKit.WinForms.RibbonControl.QuickAccessIconAppearance.set -> void
+RibbonKit.WinForms.RibbonControl.QuickAccessIconAppearanceChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonQuickAccessIconAppearance
+RibbonKit.WinForms.RibbonQuickAccessIconAppearance.Original = 0 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
+RibbonKit.WinForms.RibbonQuickAccessIconAppearance.ForegroundTint = 1 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
+RibbonKit.WinForms.RibbonQuickAccessIconAppearance.WhiteOverlay = 2 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
+RibbonKit.WinForms.RibbonQuickAccessIconAppearance.ColorWithGlow = 3 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
+RibbonKit.WinForms.RibbonQuickAccessIconAppearance.AdaptiveColor = 4 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance

@@ -28,6 +28,8 @@ public sealed class RibbonSvgIcon : IRibbonIcon
     {
         ArgumentNullException.ThrowIfNull(graphics); Asset.Draw(graphics, bounds, context.Foreground);
     }
+
+    internal int[]? CreateAdaptivePixels(Size size, Color background) => Asset.CreateAdaptivePixels(size, background);
 }
 
 /// <summary>Describes one bundled Fluent UI stock SVG.</summary>

@@ -8,6 +8,7 @@ public partial class DesignerForm : RibbonForm
     {
         InitializeComponent();
         _sampleAppearance = new(ribbon, this);
+        RibbonKit.WinForms.Samples.SampleAppearance.ConfigureQuickAccessIconSelector(ribbon, qatIconSelector);
         SynchronizeInputMode();
         SynchronizeThemeGallery();
         ConfigurePopup(selectDropdown, "Select options");

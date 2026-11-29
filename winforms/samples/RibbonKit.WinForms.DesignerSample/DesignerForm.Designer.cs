@@ -81,6 +81,7 @@ partial class DesignerForm
         accentGroup = new RibbonKit.WinForms.RibbonGroup();
         accentGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         colorTitleBarToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        qatIconSelector = new RibbonKit.WinForms.RibbonDropDownItem();
         aeroFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
         acrylicBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
         defaultAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
@@ -740,7 +741,7 @@ partial class DesignerForm
         accentGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         accentGroup.Id = "view.accent";
         accentGroup.Text = "Colors";
-        accentGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { accentGallery, colorTitleBarToggle });
+        accentGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { accentGallery, colorTitleBarToggle, qatIconSelector });
         //
         // accentGallery
         //
@@ -770,6 +771,15 @@ partial class DesignerForm
         colorTitleBarToggle.ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame.";
         colorTitleBarToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         colorTitleBarToggle.Click += ColorTitleBarToggle_Click;
+        //
+        // qatIconSelector
+        //
+        qatIconSelector.Id = "view.qatIcons";
+        qatIconSelector.Text = "QAT icons";
+        qatIconSelector.KeyTip = "Q";
+        qatIconSelector.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        qatIconSelector.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        qatIconSelector.ScreenTipDescription = "Choose how icons look on a colored Quick Access Toolbar in the title bar or tab row.";
         //
         // aeroFrameToggle
         //
@@ -1147,6 +1157,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonGroup accentGroup = null!;
     private RibbonKit.WinForms.RibbonGalleryItem accentGallery = null!;
     private RibbonKit.WinForms.RibbonToggleItem colorTitleBarToggle = null!;
+    private RibbonKit.WinForms.RibbonDropDownItem qatIconSelector = null!;
     private RibbonKit.WinForms.RibbonToggleItem aeroFrameToggle = null!;
     private RibbonKit.WinForms.RibbonToggleItem acrylicBackdropToggle = null!;
     private RibbonKit.WinForms.RibbonGalleryTile defaultAccentTile = null!;
