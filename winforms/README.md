@@ -1407,9 +1407,6 @@ fewer can fit, the rail switches to rows and shows **More…** if the rows still
 overflow. A selected overflow page appears directly above **More…** when there
 is room. The **More…** button uses the theme's pressed appearance while its
 menu is open.
-In Showcase, **View → Window → Backstage test items** adds batches of 20 entries
-and can remove them again. Open File with either layout to try **More…** with
-the added pages.
 
 Navigation labels use a 14-logical-pixel font minimum, matching WPF Modern
 Backstage. `RibbonTheme.BackstageNavigationFontSize` adjusts that minimum; larger

@@ -61,7 +61,7 @@ public partial class MainForm
         BackdropChanged += (_, _) => Sync();
         ribbon.Backstage.NavigationItemLayoutChanged += (_, _) => Sync();
         menu.DropDownOpening += (_, _) => Sync();
-        group.Items.AddRange(menu, CreateBackstageTestMenu());
+        group.Items.Add(menu);
         ribbon.Tabs.Single(t => t.Id == "tab.merging").Groups.Add(group); Sync();
         document.AppendText("\r\n\r\nView > Window > Backdrop selects Solid, Mica or Acrylic across the form and ribbon. Native fields and this document stay on opaque surfaces. With material enabled the header stays live while command content animates. Solid retains the full header animation.");
     }

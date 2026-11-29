@@ -341,9 +341,9 @@ existing validation, clipping, ownership and cancellation remain unchanged.
   public family-registration API requires a concrete consumer need and its own
   compatibility decision.
 
-Do not add a monolithic family subclass that duplicates the complete ribbon
-layout engine. Future light-theme order remains unscheduled; dark variants stay
-deferred. Definition values may compose existing surface families independently.
+Keep layout shared and compose existing surface families independently through
+theme values. The [dark palette plan](DARK-THEMES-PLAN.md) applies this boundary
+to the Dark, Dark Gray and Black variants.
 
 Apply this per surface rather than adding one all-or-nothing Office-family enum.
 Headers already have `HeaderPresentation` for Underline/Filled pairing. For body

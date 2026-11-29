@@ -14,7 +14,7 @@ Backstage extends its real panes behind a transparent caption; Office 2024 keeps
 its separate title bar above Backstage. The 2019 title moves 75% immediately,
 then slides the remaining 25% without fading on open/close. Resize centering is
 immediate. The Back button is circular. Verification
-is recorded below; user appearance review remains pending. Dark variants remain deferred.**
+is recorded below; user appearance review remains pending.**
 
 The user rejected the fade-in-place workaround. The latest implementation restores
 sliding and extends the real panes behind a transparent caption foreground; see
@@ -40,7 +40,7 @@ geometry consolidation.
 | Delivered Office 2007 Blue | Normal opaque ribbon, Orb, Application Menu, Backstage, and a distinct palette on the shared Aero frame. | [Contract and implementation](OFFICE2007-BLUE-PLAN.md). G7 and G8 live review are recorded in the ledger below. |
 | Delivered Office 2024 Flat | Office 2024 Light layout with stronger borders and lighter body shadows. | [Native Flat plan](OFFICE2024-FLAT-PLAN.md) and live review in the ledger below. |
 | Office 2021 Light | Square, full-width ribbon, Office 2024 underlines and Classic Backstage. | [Native Office 2021 implementation](OFFICE2021-LIGHT-PLAN.md) and live review in the ledger below. |
-| Dark/Black variants | Follow Office 2024 Flat, including native material mode, disabled EDIT text and built-in dialog controls. | Follow-up theme phase. |
+| Dark/Black variants | Generation-specific palettes, native window materials, editor readability and built-in dialogs. | **Planning opened 2026-11-29.** [Dark palette plan](DARK-THEMES-PLAN.md) starts with Office 2024 Dark. |
 | Localization and RTL | Built-in localization, mirrored layout and navigation, and independent editor text direction. | Final phase, after the selected light and dark themes are available. See [M4H](M4-STATUS.md#remaining-slices). |
 | Crystal Light | Separate material and presentation work. | Deferred on 2026-11-28 because of the current flicker with transparency. |
 

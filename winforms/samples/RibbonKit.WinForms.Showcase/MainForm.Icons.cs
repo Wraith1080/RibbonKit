@@ -75,7 +75,6 @@ public partial class MainForm
             "Apply" => "apply", "Cancel change" => "cancel", "Reset preview" => "reset", "Save preview" => "save-preview",
             "Restore preview" => "restore-preview", "Preview change" => "preview-change", "Redo" => "redo",
             "Simplified Ribbon" or "Square Backstage items" => "layout-simplified",
-            "Backstage test items" => "group-view", "Add 20 test items" => "new", "Remove test items" => "clear-selection",
             "Chart" => "chart-menu", "Messages" => "messages-menu",
             "None" => "animation-none", "Subtle" => "animation-subtle", "Expressive" => "animation-expressive",
             "Tab content" => "animation-tabs", "Fade" => "animation-fade", "Slide down" => "animation-slide-down",
