@@ -154,5 +154,92 @@ public sealed class BackstageNavigationTests
         surface.ToggleKeyTips(); ribbon.ProcessBackstageKey(Keys.E); Assert.Equal(1, clicks); Assert.False(ribbon.IsBackstageOpen);
     });
 
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    public void More_popup_displays_and_routes_keytips_in_its_own_scope(RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { ClientSize = new(880, 290), ShowInTaskbar = false };
+        using var painter = new KeyTipProbe();
+        var ribbon = new RibbonControl { Renderer = painter, BuiltInTheme = theme, FileMenuMode = RibbonFileMenuMode.Backstage, AnimationLevel = RibbonAnimationLevel.None };
+        ribbon.FileMenu.Visible = true;
+        form.Controls.Add(ribbon);
+        var info = new RibbonBackstagePageItem { Text = "Info", KeyTip = "I" };
+        ribbon.Backstage.Items.Add(info);
+        for (int i = 0; i < 8; i++) ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Page " + i });
+        var page = new RibbonBackstagePageItem { Text = "Last page", KeyTip = "ZZ" };
+        var action = new RibbonButtonItem { Text = "Run Action", KeyTip = "ZY" };
+        int clicks = 0;
+        action.Click += (_, _) => clicks++;
+        ribbon.Backstage.Items.AddRange(page, action);
+
+        form.Show(); ribbon.IsBackstageOpen = true; Application.DoEvents();
+        var surface = ribbon.BackstageSurface!;
+        var more = Descendants(surface).OfType<Button>().Single(button => button.Text == "More…");
+        using var filter = new RibbonInputFilter(ribbon);
+        Assert.True(more.Visible);
+        Assert.False(Filter(surface, Keys.Menu, 0x104));
+        Assert.True(Filter(surface, Keys.Menu, 0x105));
+        Assert.True(Filter(surface, Keys.M));
+        var popup = Assert.IsType<RibbonPopupSurface>(ribbon.Popups.Top);
+        Assert.Contains("ZZ", Badges(popup));
+        var allBadges = painter.Tips.Count;
+        Assert.Contains("ZY", painter.Tips);
+
+        Assert.True(Filter(popup, Keys.Z));
+        Assert.Equal(new[] { "ZZ", "ZY" }, Badges(popup));
+        Assert.True(allBadges > painter.Tips.Count);
+        Assert.True(Filter(popup, Keys.Escape));
+        Assert.Null(ribbon.Popups.Top);
+        Assert.True(ribbon.IsBackstageOpen);
+        Assert.True(more.Focused);
+
+        Assert.True(ribbon.ProcessBackstageKey(Keys.M));
+        Assert.True(ribbon.ProcessBackstageKey(Keys.Z));
+        Assert.True(ribbon.ProcessBackstageKey(Keys.Z));
+        Assert.Same(page, ribbon.Backstage.SelectedPage);
+        Assert.Null(ribbon.Popups.Top);
+
+        more.PerformClick();
+        popup = Assert.IsType<RibbonPopupSurface>(ribbon.Popups.Top);
+        Assert.Empty(Badges(popup));
+        Assert.True(Filter(popup, Keys.F10));
+        Assert.True(popup.Focused);
+        Assert.Contains("ZY", Badges(popup));
+        ribbon.ExitKeyTips(false);
+        Assert.Empty(Badges(popup));
+        Assert.True(Filter(popup, Keys.F10));
+        Assert.True(Filter(popup, Keys.Z));
+        Assert.True(Filter(popup, Keys.Y));
+        Assert.Equal(1, clicks);
+        Assert.False(ribbon.IsBackstageOpen);
+
+        bool Filter(Control origin, Keys key, int messageId = 0x100)
+        {
+            var message = Message.Create(origin.Handle, messageId, (nint)key, 0);
+            return filter.PreFilterMessage(ref message);
+        }
+
+        List<string> Badges(RibbonPopupSurface menu)
+        {
+            painter.Tips.Clear();
+            using var image = new Bitmap(menu.Width, menu.Height);
+            menu.DrawToBitmap(image, menu.ClientRectangle);
+            return painter.Tips;
+        }
+    });
+
+    private sealed class KeyTipProbe : RibbonOffice2024Renderer
+    {
+        internal readonly List<string> Tips = [];
+
+        public override void DrawKeyTip(RibbonPaintContext context, string keys)
+        {
+            Tips.Add(keys);
+            base.DrawKeyTip(context, keys);
+        }
+    }
+
     private static IEnumerable<Control> Descendants(Control parent) => parent.Controls.Cast<Control>().SelectMany(control => new[] { control }.Concat(Descendants(control)));
 }

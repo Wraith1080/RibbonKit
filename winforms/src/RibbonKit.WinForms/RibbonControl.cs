@@ -765,12 +765,15 @@ public partial class RibbonControl : Control, ISupportInitialize
         IsGalleryDropDown = target.GalleryDropDown
     };
     private static bool IsBodyContent(RibbonTarget target) => target.Kind is TargetKind.Item or TargetKind.Group or TargetKind.BodyBack or TargetKind.BodyNext || target.Element is RibbonSimplifiedMore;
-    internal void DrawTips(Graphics graphics, IReadOnlyList<RibbonTarget> targets, bool composited = false)
+    internal string? PopupKeyTipPrefix(RibbonPopupSurface popup) => !ReferenceEquals(_popups.Top, popup) ? null
+        : popup.OwnerElement is RibbonBackstageOverflow ? _backstageSurface?.OverflowKeyTipPrefix : _keyTips ? _keyPrefix : null;
+    internal void DrawTips(Graphics graphics, IReadOnlyList<RibbonTarget> targets, bool composited = false, string? prefix = null)
     {
+        prefix ??= _keyPrefix;
         var keys = KeyTipResolver.Resolve(targets.Select(t => (t.TipText, t.PreferredKeyTip)));
         for (int i = 0; i < targets.Count; i++)
         {
-            if (targets[i].VisibleBounds.IsEmpty || !keys[i].StartsWith(_keyPrefix, StringComparison.Ordinal))
+            if (targets[i].VisibleBounds.IsEmpty || !keys[i].StartsWith(prefix, StringComparison.Ordinal))
                 continue;
             var rect = targets[i].VisibleBounds;
             var metrics = new RibbonTipMetrics(Theme);
@@ -780,7 +783,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             Painter.DrawKeyTip(new(graphics, badge, Theme, Font, DeviceDpi) { Density = Density, CompositedText = composited }, keys[i]);
         }
     }
-    private IReadOnlyList<RibbonTarget> TipTargets() => _popups.Top?.Targets.Where(t => t.Element is not null && t.Enabled).ToArray() ?? Snapshot.Targets.Where(t => t.Element is not null && (_topTips ? t.Element is not RibbonSimplifiedMore && t.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.QuickAccess or TargetKind.QuickAccessOverflow or TargetKind.ModalClose or TargetKind.MessageAction or TargetKind.MessageClose : t.Element is RibbonSimplifiedMore || t.Kind is TargetKind.Item or TargetKind.Group or TargetKind.ModalClose)).ToArray();
+    private IReadOnlyList<RibbonTarget> TipTargets() => _popups.Top?.KeyTipTargets() ?? Snapshot.Targets.Where(t => t.Element is not null && (_topTips ? t.Element is not RibbonSimplifiedMore && t.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.QuickAccess or TargetKind.QuickAccessOverflow or TargetKind.ModalClose or TargetKind.MessageAction or TargetKind.MessageClose : t.Element is RibbonSimplifiedMore || t.Kind is TargetKind.Item or TargetKind.Group or TargetKind.ModalClose)).ToArray();
     private RibbonTarget? Hit(Point point) => Snapshot.Targets.LastOrDefault(t => t.Enabled && t.Contains(point));
     /// <inheritdoc />
     protected override void OnMouseMove(MouseEventArgs e)
@@ -989,6 +992,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             {
                 if (target.Enabled && _popups.IsExpanded(overflow) && overflow.Entries.Contains(item))
                 {
+                    _backstageSurface?.HideKeyTipsIfActive();
                     _popups.Close(overflow, true);
                     ActivateBackstage(item);
                     if (item is RibbonBackstagePageItem page && ReferenceEquals(Backstage.SelectedPage, page))
@@ -1188,7 +1192,8 @@ public partial class RibbonControl : Control, ISupportInitialize
     }
     internal void ExitKeyTips(bool restore)
     {
-        if (IsBackstageOpen && Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _backstageSurface?.HideKeyTipsIfActive();
+        if (IsBackstageOpen && (Theme.BackstageStyle == RibbonBackstageStyle.Office2007 || _popups.Top?.OwnerElement is RibbonBackstageOverflow))
+            _backstageSurface?.HideKeyTipsIfActive();
         _keyTips = false;
         _keyPrefix = "";
         Invalidate();

@@ -202,6 +202,7 @@ internal sealed class RibbonPopupManager : IDisposable
         };
         var session = new Session(owner, menuSource, opener, anchor, window, surface);
         _sessions.Add(session);
+        if (backstageOverflow) _ribbon.BackstageSurface?.OverflowPopupChanged();
         if (surface.GroupSource is not null) _ribbon.RefreshBorrowedGroupPresentation();
         window.Closed += (_, _) => { if (_sessions.Contains(session)) Close(owner, false); };
         bool submenu = backstageOverflow || contextPoint is null && opener is RibbonPopupSurface parentSurface && (parentSurface.MenuSource is not null || parentSurface.OwnerElement is RibbonQuickAccessOverflow);
@@ -358,6 +359,7 @@ internal sealed class RibbonPopupManager : IDisposable
         if (session.Surface.GroupSource is not null && _ribbon.LayoutMode == RibbonLayoutMode.Simplified && _ribbon.CanAnimateGroups && !_ribbon.GroupMotion.Changing)
         { _ribbon.AnimateGroupChange(() => CloseTop(restoreFocus, animateTab)); return; }
         _sessions.RemoveAt(_sessions.Count - 1);
+        if (session.Owner is RibbonBackstageOverflow) _ribbon.BackstageSurface?.OverflowPopupChanged();
         if (session.Surface.GroupSource is not null) _ribbon.RefreshBorrowedGroupPresentation();
         if (!HasOpen)
             _activationCheckPending = false;
@@ -701,18 +703,19 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
             }
             finally { e.Graphics.Restore(saved); }
         }
-        if (_ribbon.KeyTipsActive && ReferenceEquals(_ribbon.Popups.Top, this))
+        if (_ribbon.PopupKeyTipPrefix(this) is { } prefix)
         {
             var saved = e.Graphics.Save();
             try
             {
                 if (OwnerElement is RibbonQuickAccessOverflow) e.Graphics.SetClip(OverflowViewport);
-                _ribbon.DrawTips(e.Graphics, Targets.Where(t => t.Enabled && t.Element is not null).ToArray());
+                _ribbon.DrawTips(e.Graphics, KeyTipTargets(), prefix: prefix);
             }
             finally { e.Graphics.Restore(saved); }
         }
         PaintOverflowScrollers(context);
     }
+    internal RibbonTarget[] KeyTipTargets() => Targets.Where(t => t.Enabled && t.Element is not null).ToArray();
     private RibbonTarget? Hit(Point point) => HitOverflowScroller(point) ?? Targets.FirstOrDefault(t => t.Enabled && t.VisibleBounds.Contains(point));
     protected override void OnMouseMove(MouseEventArgs e)
     {

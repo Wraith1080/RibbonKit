@@ -410,16 +410,33 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         else _pages.SelectNextControl(null, true, true, true, true);
         AssignTips();
     }
-    internal void ToggleKeyTips() { _tips = !_tips; _prefix = ""; if (_tips && _ribbon.BackstageKeepsHeaders) FocusInitial(true); else AssignTips(); }
+    private RibbonPopupSurface? OverflowPopup => _ribbon.Popups.Top is { } popup && ReferenceEquals(popup.OwnerElement, _overflow) ? popup : null;
+    internal string? OverflowKeyTipPrefix => _tips && OverflowPopup is not null ? _prefix : null;
+
+    internal void ToggleKeyTips()
+    {
+        _tips = !_tips;
+        _prefix = "";
+        if (_tips && _ribbon.BackstageKeepsHeaders && OverflowPopup is null) FocusInitial(true);
+        else AssignTips();
+    }
+    internal void OverflowPopupChanged()
+    {
+        _prefix = "";
+        if (_tips) AssignTips();
+    }
     internal void HideKeyTips() { _tips = false; _prefix = ""; AssignTips(); }
     internal void HideKeyTipsIfActive() { if (_tips) HideKeyTips(); }
     private void AssignTips()
     {
         var buttons = NavigationButtons().ToArray();
         var tips = ResolveTips(buttons); int offset = HasFileKeyTip ? 1 : 0;
-        _fileTip = _tips && offset == 1 && tips[0].StartsWith(_prefix, StringComparison.Ordinal) ? tips[0] : "";
-        for (int i = 0; i < buttons.Length; i++) { buttons[i].Tip = _tips && tips[i + offset].StartsWith(_prefix, StringComparison.Ordinal) ? tips[i + offset] : ""; buttons[i].Invalidate(); }
+        var popup = OverflowPopup;
+        bool showNavigationTips = _tips && popup is null;
+        _fileTip = showNavigationTips && offset == 1 && tips[0].StartsWith(_prefix, StringComparison.Ordinal) ? tips[0] : "";
+        for (int i = 0; i < buttons.Length; i++) { buttons[i].Tip = showNavigationTips && tips[i + offset].StartsWith(_prefix, StringComparison.Ordinal) ? tips[i + offset] : ""; buttons[i].Invalidate(); }
         if (_headerBounds.Width > 0 && _headerBounds.Height > 0) { Invalidate(_headerBounds); _back.Invalidate(); }
+        popup?.Invalidate();
     }
     private bool HasFileKeyTip => _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && _headerBounds.Width > 0 && _headerBounds.Height > 0
         && _ribbon.HasFileMenu && _ribbon.FileMenu.EffectiveEnabled;
@@ -435,12 +452,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     internal bool ProcessSurfaceKey(Keys keys)
     {
         if (!_ribbon.IsBackstageOpen) return false;
-        if (_ribbon.Popups.Top is { } popup && ReferenceEquals(popup.OwnerElement, _overflow))
+        if (keys == Keys.F10) { ToggleKeyTips(); return true; }
+        var popup = OverflowPopup;
+        if (popup is not null)
         {
             if (keys == Keys.Escape) { _ribbon.Popups.Close(_overflow, true); return true; }
             if (popup.ProcessPopupKey(keys)) return true;
         }
-        if (keys == Keys.F10 && _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007) { ToggleKeyTips(); return true; }
         if (keys == (Keys.Control | Keys.F1)) return true;
         if (keys == Keys.Escape)
         {
@@ -474,14 +492,32 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var key = keys & Keys.KeyCode;
             char c = key is >= Keys.A and <= Keys.Z ? (char)('A' + key - Keys.A) : (char)('0' + key - Keys.D0);
             string prefix = _prefix + c;
+            if (popup is not null)
+            {
+                var targets = popup.KeyTipTargets();
+                var popupTips = KeyTipResolver.Resolve(targets.Select(t => (t.TipText, t.PreferredKeyTip)));
+                int selected = Array.IndexOf(popupTips, prefix);
+                if (selected >= 0) _ribbon.Activate(targets[selected], popup);
+                else
+                {
+                    _prefix = popupTips.Any(t => t.StartsWith(prefix, StringComparison.Ordinal)) ? prefix : "";
+                    popup.Invalidate();
+                }
+                return true;
+            }
             var buttons = NavigationButtons().ToArray();
             var tips = ResolveTips(buttons); int offset = HasFileKeyTip ? 1 : 0;
             int match = Array.FindIndex(tips, t => t == prefix);
             if (match >= 0)
             {
-                HideKeyTips();
-                if (offset == 1 && match == 0) _ribbon.IsBackstageOpen = false;
-                else buttons[match - offset].PerformClick();
+                var button = offset == 1 && match == 0 ? null : buttons[match - offset];
+                if (!ReferenceEquals(button, _more)) HideKeyTips();
+                if (button is null) _ribbon.IsBackstageOpen = false;
+                else
+                {
+                    _prefix = "";
+                    button.PerformClick();
+                }
             }
             else { _prefix = tips.Any(t => t.StartsWith(prefix, StringComparison.Ordinal)) ? prefix : ""; AssignTips(); }
             return true;

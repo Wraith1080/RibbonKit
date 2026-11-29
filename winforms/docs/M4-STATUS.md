@@ -274,6 +274,19 @@ activation/cancel and the existing interaction checks:
 `TestResults/visual/m4c-backstage-back-stroke-office/result.log`.
 Debug Showcase is refreshed; earlier unrelated passes were retained.
 
+### Backstage More KeyTips — 2026-11-29
+
+Backstage carries its KeyTip session into the More… popup. Alt or F10 can also
+enable badges after the popup opens. Popup rows resolve and display the same
+prefixes used for activation. Esc returns to More… and restores the navigation
+badges with a cleared prefix. Selecting a row exits the KeyTip session and uses
+the normal Backstage page or command route.
+
+The native regression reproduced missing popup badges before the correction.
+Office 2007, 2010, and 2024 now pass the keyboard handoff, prefix filtering,
+focus return, and page and command activation checks. The Debug build and all
+79 focused tests passed.
+
 ### Navigation text legibility — 2026-10-28
 
 The user reported that native navigation labels looked smaller than WPF. Modern
