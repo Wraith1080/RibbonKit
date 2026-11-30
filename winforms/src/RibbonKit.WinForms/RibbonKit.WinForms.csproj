@@ -8,6 +8,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591;RS0016;RS0017</WarningsAsErrors>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackDesignSupport</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
@@ -27,16 +28,20 @@
     <None Include="../../LICENSE" Pack="true" PackagePath="" />
     <None Include="../../README.md" Pack="true" PackagePath="" />
     <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" />
-    <!-- Match NuGet's canonical moniker for the net10.0-windows alias. -->
-    <None Include="../RibbonKit.WinForms.Design/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.dll" Pack="true" PackagePath="lib/net10.0-windows7.0/Design/WinForms/Server/" />
-    <None Include="../RibbonKit.WinForms.Design.Protocol/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.Protocol.dll" Pack="true" PackagePath="lib/net10.0-windows7.0/Design/WinForms/Server/" />
-    <None Include="../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/RibbonKit.WinForms.Design.Client.dll" Pack="true" PackagePath="lib/net10.0-windows7.0/Design/WinForms/" />
-    <None Include="../RibbonKit.WinForms.Design.Protocol/bin/$(Configuration)/net472/RibbonKit.WinForms.Design.Protocol.dll" Pack="true" PackagePath="lib/net10.0-windows7.0/Design/WinForms/" />
-    <None Include="../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/Svg.dll;../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/ExCSS.dll;../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/System.Memory.dll;../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/System.Buffers.dll;../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/System.Numerics.Vectors.dll;../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/System.Runtime.CompilerServices.Unsafe.dll" Pack="true" PackagePath="lib/net10.0-windows7.0/Design/WinForms/" />
   </ItemGroup>
-  <Target Name="VerifyDesignBuildForPack" BeforeTargets="GenerateNuspec">
-    <Error Condition="!Exists('../RibbonKit.WinForms.Design/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.dll')" Text="Build RibbonKit.WinForms.sln in the same configuration before packing the runtime with its design support." />
-    <Error Condition="!Exists('../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/RibbonKit.WinForms.Design.Client.dll') Or !Exists('../RibbonKit.WinForms.Design.Protocol/bin/$(Configuration)/net472/RibbonKit.WinForms.Design.Protocol.dll') Or !Exists('../RibbonKit.WinForms.Design.Protocol/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.Protocol.dll')" Text="Build the native designer client, server and protocol in the same configuration before packing." />
-    <Error Condition="!Exists('../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/Svg.dll') Or !Exists('../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472/ExCSS.dll')" Text="Build the native designer SVG dependencies before packing." />
+  <Target Name="PackDesignSupport">
+    <PropertyGroup>
+      <!-- NuGet uses the platform version in lib paths even when the project uses the unversioned Windows TFM. -->
+      <DesignPackagePath>lib/$(TargetFramework)$(TargetPlatformVersion)/Design/WinForms</DesignPackagePath>
+      <DesignerClientOutput>$(MSBuildProjectDirectory)/../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472</DesignerClientOutput>
+      <DesignerProtocolOutput>$(MSBuildProjectDirectory)/../RibbonKit.WinForms.Design.Protocol/bin/$(Configuration)</DesignerProtocolOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(MSBuildProjectDirectory)/../RibbonKit.WinForms.Design/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.dll;$(DesignerProtocolOutput)/$(TargetFramework)/RibbonKit.WinForms.Design.Protocol.dll" PackagePath="$(DesignPackagePath)/Server/" />
+      <TfmSpecificPackageFile Include="$(DesignerProtocolOutput)/net472/RibbonKit.WinForms.Design.Protocol.dll" PackagePath="$(DesignPackagePath)/" />
+      <DesignerClientFile Include="RibbonKit.WinForms.Design.Client.dll;Svg.dll;ExCSS.dll;System.Memory.dll;System.Buffers.dll;System.Numerics.Vectors.dll;System.Runtime.CompilerServices.Unsafe.dll" />
+      <TfmSpecificPackageFile Include="@(DesignerClientFile->'$(DesignerClientOutput)/%(Identity)')" PackagePath="$(DesignPackagePath)/" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(TfmSpecificPackageFile.Identity)')" Text="Missing designer package file %(TfmSpecificPackageFile.Identity). Build the WinForms solution with the same configuration and target frameworks before packing." />
   </Target>
 </Project>

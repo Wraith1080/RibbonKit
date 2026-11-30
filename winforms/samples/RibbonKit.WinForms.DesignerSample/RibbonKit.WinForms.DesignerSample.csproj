@@ -2,7 +2,6 @@
   <!-- Persistent editable designer sample; the refresh command never copies over authored files. -->
   <Import Project=".local/DesignerPackage.props" Condition="Exists('.local/DesignerPackage.props')" />
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>

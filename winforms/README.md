@@ -38,12 +38,26 @@ retains immediate defaults.
 Accessibility compatibility is deferred
 while the control structure is implemented; it remains possible future work.
 
-Requires Windows and the .NET 10 SDK selected by `global.json`. Open
-`RibbonKit.WinForms.sln` for native development. From the parent checkout:
+Requires Windows and a .NET SDK compatible with `winforms/global.json`. Open
+`RibbonKit.WinForms.sln` for native development. The default target is
+`net10.0-windows`. From the parent checkout:
 
 ```powershell
 dotnet run --project winforms/samples/RibbonKit.WinForms.Showcase
 ```
+
+Use the .NET 11 SDK and both Windows Desktop Runtimes for a side-by-side check.
+The build writes separate `net10.0-windows` and `net11.0-windows` outputs.
+
+```powershell
+dotnet build winforms/RibbonKit.WinForms.sln -c Release -p:RibbonKitIncludeNet11=true
+./winforms/eng/Update-DesignerSample.ps1 -Configuration Release -IncludeNet11 -NoBuild
+dotnet run --project winforms/samples/RibbonKit.WinForms.Showcase -c Release -f net11.0-windows -p:RibbonKitIncludeNet11=true --no-build
+```
+
+Select `net10.0-windows` to run the same Showcase on .NET 10. The Designer Sample
+also has an executable in each `bin/Release/<target-framework>` folder. Both
+runtimes use the same RibbonKit theme and native visual-style settings.
 
 Resize the ordinary Form, open a collapsed group, or use Alt/F10 and F6. The
 sample's document editor, icons, handlers and BindingSource belong to the application.

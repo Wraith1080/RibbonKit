@@ -21,7 +21,7 @@
     <ProjectReference Include="../../src/RibbonKit.WinForms/RibbonKit.WinForms.csproj" />
     <ProjectReference Include="../../src/RibbonKit.WinForms.Design/RibbonKit.WinForms.Design.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Target Name="CopyDesignSupport" AfterTargets="Build">
+  <Target Name="CopyDesignSupport" AfterTargets="Build" Condition="'$(IsCrossTargetingBuild)' != 'true'">
     <Copy SourceFiles="../../src/RibbonKit.WinForms.Design/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.dll" DestinationFolder="$(OutDir)" />
   </Target>
 </Project>

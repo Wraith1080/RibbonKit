@@ -3,6 +3,7 @@ param(
     [string]$Output,
     [string[]]$CheckArguments = @(),
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
+    [ValidateSet('net10.0-windows', 'net11.0-windows')][string]$Framework = 'net10.0-windows',
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 120,
     [switch]$NoBuild,
     [switch]$List
@@ -20,15 +21,16 @@ if (-not $Output) {
 }
 $Output = [IO.Path]::GetFullPath($Output)
 if (-not $NoBuild) {
-    dotnet build (Join-Path $nativeRoot 'samples/RibbonKit.WinForms.DesignerSample/RibbonKit.WinForms.DesignerSample.csproj') -c $Configuration
+    $targeting = if ($Framework -eq 'net11.0-windows') { @('-p:RibbonKitIncludeNet11=true') } else { @() }
+    dotnet build (Join-Path $nativeRoot 'samples/RibbonKit.WinForms.DesignerSample/RibbonKit.WinForms.DesignerSample.csproj') -c $Configuration -f $Framework @targeting
     if ($LASTEXITCODE) { throw 'Normal Designer Sample build failed.' }
-    dotnet build (Join-Path $testRoot 'RibbonKit.WinForms.DesignerSample.Tests.csproj') -c $Configuration
+    dotnet build (Join-Path $testRoot 'RibbonKit.WinForms.DesignerSample.Tests.csproj') -c $Configuration -f $Framework @targeting
     if ($LASTEXITCODE) { throw 'Designer Sample test host build failed.' }
 }
-$executable = Join-Path $testRoot "bin/$Configuration/net10.0-windows/RibbonKit.WinForms.DesignerSample.Tests.exe"
+$executable = Join-Path $testRoot "bin/$Configuration/$Framework/RibbonKit.WinForms.DesignerSample.Tests.exe"
 if (-not (Test-Path -LiteralPath $executable)) { throw 'Build the test host before using -NoBuild.' }
 if ($Check -eq '--verify-sample-isolation' -and $CheckArguments.Count -eq 0) {
-    $CheckArguments = @(Join-Path $nativeRoot "samples/RibbonKit.WinForms.DesignerSample/bin/$Configuration/net10.0-windows/RibbonKit.WinForms.DesignerSample.dll")
+    $CheckArguments = @(Join-Path $nativeRoot "samples/RibbonKit.WinForms.DesignerSample/bin/$Configuration/$Framework/RibbonKit.WinForms.DesignerSample.dll")
 }
 $arguments = @($Check, $Output) + $CheckArguments
 # Start-Process joins its argument array; quote each Windows process argument.

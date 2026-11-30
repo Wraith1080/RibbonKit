@@ -123,7 +123,7 @@ internal static class ControlSamplesChecks
             if (((ListBox)listHost.Content).Items.Count != 3 || listHost.Content.Parent.Left > 0)
                 throw new InvalidOperationException("The scrollbar should disappear when the list fits.");
             string paint = desktop ? " and the desktop repaint" : "";
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, the tab join, five themed scrollbars{paint} at {window.DeviceDpi} DPI.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, the tab join, five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
             return 0;
 
             void VerifyFields(bool rtl)

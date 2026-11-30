@@ -864,6 +864,14 @@ Assign `RibbonLocalization.Provider` to override built-in text; returning null f
 
 ## Building from source
 
+To build the WPF library, Showcase, Writer and test projects with the additional
+`net11.0-windows` target, use the .NET 11 SDK and run:
+
+```powershell
+dotnet build RibbonKit.sln -c Release -p:RibbonKitIncludeNet11=true
+dotnet run --project samples/RibbonKit.Showcase -c Release -f net11.0-windows -p:RibbonKitIncludeNet11=true --no-build
+```
+
 Use Windows with the .NET SDKs required by the projects and, for designer work,
 Visual Studio with the .NET desktop workload. The solution also builds the separate
 `net472` design-tools project.
