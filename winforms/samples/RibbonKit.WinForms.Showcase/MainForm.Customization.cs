@@ -62,10 +62,8 @@ public partial class MainForm
 
     private sealed class EditorOptionsPage : RibbonOptionsPage, IRibbonAppearanceAware
     {
-        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
-        {
-            BackColor = Color.Transparent;
-            ForeColor = appearance.Foreground;
-        }
+        internal EditorOptionsPage() => BackColor = Color.Transparent;
+
+        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance) => RibbonContentTheming.Apply(this, appearance);
     }
 }

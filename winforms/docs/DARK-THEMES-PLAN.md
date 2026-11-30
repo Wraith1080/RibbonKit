@@ -33,22 +33,107 @@ dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
 
 ### Planned theming helper for hosted WinForms controls
 
-- Offer an opt-in helper that a custom page or popup can call from
-  `OnRibbonAppearanceChanged`. Walk descendants through nested containers,
-  including table and flow layouts. Let the caller exclude a control or
-  subtree to preserve authored colors and artwork.
-- Start with background and foreground roles for labels, TextBoxes,
-  ComboBoxes, buttons, checkboxes, radio buttons and group boxes. Keep
-  layout containers responsible for their existing layout and leave
-  scrollbar painting to Windows.
-- Make custom border and other chrome painting opt-in. A native TextBox
-  can use an inset, borderless editor with a separate painted frame.
-  A fully themed ComboBox needs paint for its arrow and choice rows.
-  [TextBox frame example](DROPDOWN-CONTENT-PLAN.md#themed-textbox-borders-in-custom-popups)
-- Verify nested and excluded controls, Light/Dark and tinted-palette changes,
-  hidden pages, popup animation handoff, native control identity, selection,
-  and keyboard input. Exercise the helper in the Info, Print and Paste
-  options samples. This helper is a separate follow-up to the palette work.
+The first pass precedes M4H localization and RTL. Broader control support is
+scheduled after M4H.
+
+1. **Apply native control colors.** Use `RibbonContentTheming.Apply(root, appearance)`
+   entry point in the library for use from `OnRibbonAppearanceChanged`. Use the
+   supplied `RibbonContentAppearance` for the host surface and its theme roles
+   for fields and buttons. A dark palette can still host a silver or light
+   page, as in Office 2007 and 2010 Black. Start with `Label`, `TextBox`,
+   `ComboBox`, `NumericUpDown`, `Button`, `CheckBox`, `RadioButton` and
+   `GroupBox`. Apply basic colors to `ListBox`, `CheckedListBox`, `ListView`,
+   `TreeView` and `TabPage`. Walk existing descendants through panels, table and flow
+   layouts. The optional exclusion predicate skips a whole subtree, including
+   self-theming controls and custom artwork. Exclusions skip direct writes.
+   Inherited WinForms colors still resolve through the parent, so an excluded
+   control owns any colors it needs to keep independent. Preserve transparent
+   containers, allow repeated calls before handle creation and preserve layout,
+   value, bindings and input. The opt-in tab-page fill replaces the visual-style
+   page backing. Header rendering and owner-draw modes retain their current
+   settings. The caller can reapply the current appearance after adding children.
+2. **Keep border painting opt-in.** Use the existing inset TextBox frame in the
+   Paste options presenter as the first example. Apply independent editor fill,
+   text and border roles, and use the same panel paint for the opening snapshot
+   and settled popup. The application authors the frame and editor inset. The
+   helper can use flat button chrome when the app has already opted into it.
+   Keep native ComboBox arrows, choice lists and scrollbars under Windows and
+   let custom ComboBoxes continue to own their painted chrome.
+   [TextBox frame example](DROPDOWN-CONTENT-PLAN.md#themed-textbox-borders-in-custom-popups)
+3. **Verify direction and host integration.** Leave `RightToLeft`, mirroring,
+   text alignment, anchoring, tab order and arrow or scrollbar placement with
+   WinForms and the host. Any shared frame paint uses symmetric, DPI-scaled
+   insets. Check LTR and RTL parents, an inherited RTL field, and an explicit
+   LTR editor inside an RTL page using mixed-direction content. Use Designer
+   Sample Info, Print and Paste options and a Showcase custom Customize page to
+   exercise the helper. Verify nested and excluded children, pre-handle calls,
+   Light/Dark and accent changes including a light legacy surface on a dark
+   palette, hidden Backstage pages, and popup opening versus settled paint at
+   normal and scaled DPI. Check handle identity, binding, value, selection and
+   keyboard focus through a palette change.
+
+The first pass is implemented and wired into Designer Sample Info, Print and
+Paste options, plus Showcase Backstage and the custom Customize page. The 43
+focused tests passed, including RTL inheritance, an explicit LTR editor, native
+list handles and scroll position, and retained bindings. At 120 DPI the packaged
+Designer Sample verified palette changes and the Paste options border during
+active opening and after handoff. The offscreen Showcase verified the Info and
+Print callbacks. Both samples built in Debug and Release.
+
+#### Common WinForms control inventory
+
+Use the first-pass controls to cover the existing sample pages. The other entries
+identify candidates and the WinForms painting boundaries to check before adding
+support. [WinForms controls by function](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/windows-forms-controls-by-function)
+
+| Controls | Appearance RibbonKit can provide | Proposed support |
+| --- | --- | --- |
+| `UserControl`, custom Options `Form` | Host background and default text color in the client area. | First pass |
+| `Panel`, `FlowLayoutPanel`, `TableLayoutPanel`, `GroupBox` | Surface and text colors. A custom group or panel outline uses an explicit paint hook. Preserve transparent containers. | First pass |
+| `Label` | Text and optional opaque background. | First pass |
+| `TextBox` | Editor surface and text. An authored panel can paint a themed frame around the native field. | First pass with an opt-in frame example |
+| `ComboBox`, `NumericUpDown` | Editor surface and text. Custom arrow, spin button, frame and ComboBox list row styling have distinct paint paths. | First pass for field colors |
+| `Button`, `CheckBox`, `RadioButton` | Caption and background where the configured style allows it. An already flat control exposes border and mouse or checked-state colors. | First pass |
+| `ListBox`, `CheckedListBox`, `ListView`, `TreeView` | Basic list surface and text. Full selection, glyph, item or header styling depends on the control. `ListBox`, `ListView`, and `TreeView` have owner-draw options. `CheckedListBox` keeps its built-in item drawing. | First pass for basic colors. Owner draw after RTL. |
+| `TabPage`, `TabControl` | Page surface and text through the page. Tab headers have a separate owner-draw path. | First pass for page colors. Custom headers after RTL. |
+| `LinkLabel` | Label surface plus normal, active, visited and disabled link colors. | After RTL |
+| `MaskedTextBox`, `DomainUpDown` | Editor surface and text. Native mask and spin behavior stay in place. | After RTL |
+| `SplitContainer` and its `SplitterPanel`s, `Splitter`, `PictureBox`, `PrintPreviewControl` | Client or surrounding surface where supported. Keep application image and document colors. | After RTL |
+| `RichTextBox` | Editor background on opt-in. The application controls the document's rich-text colors and formatting. | After RTL |
+| `DataGridView` | Grid lines, empty area and default cell, row, alternating-row, header and selection styles. Respect explicit application styles. Native visual styles can override header colors. | After RTL |
+| `PropertyGrid` | Property view, help and command colors, plus category and separator colors. Nested editors and the toolbar have their own paint paths. | After RTL |
+| `ToolStrip`, `MenuStrip`, `ContextMenuStrip`, `StatusStrip` | Strip and item backgrounds, text, borders, separators and interaction states through a per-control renderer. Embedded editors can use the normal field colors. | After RTL |
+| `ToolTip` | Text, background and border with owner draw. | After RTL |
+| `DateTimePicker`, `MonthCalendar`, `TrackBar`, `ProgressBar` | Calendar color settings and surrounding surfaces where Windows honors them. Theme-specific slider and progress chrome would need separate rendering. | Assess after RTL with visual styles enabled |
+
+Keep native scrollbars, common system dialogs and embedded web content under
+their current owners. Use the app's own appearance callback for custom renderers
+and application artwork. [Owner drawing](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/controls-with-built-in-owner-drawing-support) ·
+[DataGridView styles](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/cell-styles-in-the-windows-forms-datagridview-control) ·
+[ToolStrip renderers](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/how-to-customize-colors-in-toolstrip-applications)
+
+#### ListBox scrollbar follow-up
+
+The ListBox uses a window scrollbar. `WM_CTLCOLORSCROLLBAR` only applies to
+separate child scrollbar controls, and the legacy flat-scrollbar APIs are
+unavailable in version 6 of the Windows common controls. WinForms' startup
+color mode is application-wide. [Scrollbar color message](https://learn.microsoft.com/en-us/windows/win32/controls/wm-ctlcolorscrollbar) ·
+[Flat scrollbar support](https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-flatsb_setscrollprop) ·
+[WinForms color mode](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.setcolormode)
+
+In an offscreen .NET 10 WinForms probe, changing `TopIndex` brought back the
+bar after `ShowScrollBar` hid it. A clipping viewport kept the native bar
+outside the visible list on the right in LTR and on the left in RTL. The
+native range, `TopIndex` and window handle remained available.
+
+After RTL, prototype an opt-in painted vertical scrollbar alongside that
+viewport. Synchronize its thumb with the native range and top visible item.
+Keep the native list responsible for selection, wheel and keyboard input.
+Verify thumb drag, resize and data changes, DPI, and accessibility, including
+whether the clipped bar is exposed alongside the custom one.
+[ShowScrollBar](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showscrollbar) ·
+[GetScrollInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getscrollinfo) ·
+[ListBox.TopIndex](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.listbox.topindex)
 
 ## Implementation order
 
@@ -214,4 +299,4 @@ Live desktop, Visual Studio and mixed-monitor review remain open.
 - Record offscreen paint, actual HWND and live reviews separately. Live review
   covers caption and backdrop composition, native editor input, high contrast,
   Backstage and popup motion, plus Visual Studio and mixed-monitor DPI where
-  applicable. Localization and RTL follow the dark palette phase.
+  applicable. The hosted-control theming helper precedes localization and RTL.

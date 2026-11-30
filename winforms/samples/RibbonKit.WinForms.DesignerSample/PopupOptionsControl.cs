@@ -19,29 +19,14 @@ public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware
 
     public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
     {
+        RibbonContentTheming.Apply(this, appearance, control => ReferenceEquals(control, validationLabel));
         var theme = appearance.Theme;
-        var fieldBackground = theme.EditorBackground.IsEmpty ? theme.Surface : theme.EditorBackground;
-        var fieldForeground = theme.EditorForeground.IsEmpty ? appearance.Foreground : theme.EditorForeground;
-        var border = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
-        BackColor = appearance.BackgroundColor;
-        ForeColor = appearance.Foreground;
-        valueEditorFrame.BackColor = valueEditor.BackColor = modeEditor.BackColor = fieldBackground;
-        valueEditor.ForeColor = modeEditor.ForeColor = fieldForeground;
-        modeEditor.BorderColor = border;
+        // The application still owns the custom editor outlines and validation ink.
+        valueEditorFrame.BackColor = valueEditor.BackColor;
+        modeEditor.BorderColor = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
         modeEditor.Invalidate();
         valueEditorFrame.Invalidate();
-        rememberCheck.FlatAppearance.BorderColor = border;
-        rememberCheck.FlatAppearance.CheckedBackColor = fieldBackground;
         validationLabel.ForeColor = appearance.IsDarkBackground ? Color.LightSalmon : Color.Firebrick;
-
-        var buttons = theme.OptionsAppearance;
-        foreach (var button in new[] { applyButton, cancelButton })
-        {
-            button.BackColor = buttons?.ButtonBackground?.Start ?? fieldBackground;
-            button.FlatAppearance.BorderColor = buttons is { ButtonBorderColor.IsEmpty: false } ? buttons.ButtonBorderColor : border;
-            button.FlatAppearance.MouseOverBackColor = buttons?.ButtonHoverBackground?.Start ?? Color.Empty;
-            button.FlatAppearance.MouseDownBackColor = buttons?.ButtonPressedBackground?.Start ?? Color.Empty;
-        }
     }
 
     internal TextBox ValueEditor => valueEditor;

@@ -1357,11 +1357,19 @@ public partial class PrintPage : UserControl, IRibbonAppearanceAware
 {
     public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
     {
-        BackColor = appearance.BackgroundColor;
-        ForeColor = appearance.Foreground;
+        RibbonContentTheming.Apply(this, appearance);
     }
 }
 ```
+
+`RibbonContentTheming.Apply` colors supported containers, labels, buttons,
+fields, lists, trees and tab pages already in the control tree. It uses the
+host surface for containers and the editor colors for fields and lists. Pass
+an `excludeSubtree` predicate to keep the helper from writing colors on custom
+artwork or self-theming controls. Ordinary WinForms inheritance still applies.
+The helper preserves native selection, scrollbars, text direction and bindings.
+Tab pages opt into the supplied client background. Tab headers keep their
+existing renderer. Custom editor outlines still belong to the application.
 
 Use `Background` for the surface's full fill recipe, including Office 2007 and
 2010 gradients. `BackgroundColor` gives native fields an opaque midpoint color.

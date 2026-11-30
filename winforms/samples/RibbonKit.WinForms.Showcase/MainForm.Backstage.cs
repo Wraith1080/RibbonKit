@@ -65,35 +65,13 @@ public partial class MainForm
     {
         public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
         {
+            RibbonContentTheming.Apply(this, appearance);
             var theme = appearance.Theme;
-            BackColor = appearance.BackgroundColor;
-            ForeColor = appearance.Foreground;
-            var editorBackground = theme.EditorBackground.IsEmpty ? theme.Surface : theme.EditorBackground;
-            var editorForeground = theme.EditorForeground.IsEmpty ? appearance.Foreground : theme.EditorForeground;
             var editorBorder = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
-            var options = theme.OptionsAppearance;
-
-            foreach (Control child in Controls)
+            foreach (var choice in Controls.OfType<SampleThemedComboBox>())
             {
-                switch (child)
-                {
-                    case SampleThemedComboBox choice:
-                        choice.BackColor = editorBackground;
-                        choice.ForeColor = editorForeground;
-                        choice.BorderColor = editorBorder;
-                        choice.Invalidate();
-                        break;
-                    case TextBox or NumericUpDown:
-                        child.BackColor = editorBackground;
-                        child.ForeColor = editorForeground;
-                        break;
-                    case Button button:
-                        button.BackColor = options?.ButtonBackground?.Start ?? editorBackground;
-                        button.FlatAppearance.BorderColor = options is { ButtonBorderColor.IsEmpty: false } ? options.ButtonBorderColor : editorBorder;
-                        button.FlatAppearance.MouseOverBackColor = options?.ButtonHoverBackground?.Start ?? Color.Empty;
-                        button.FlatAppearance.MouseDownBackColor = options?.ButtonPressedBackground?.Start ?? Color.Empty;
-                        break;
-                }
+                choice.BorderColor = editorBorder;
+                choice.Invalidate();
             }
         }
     }

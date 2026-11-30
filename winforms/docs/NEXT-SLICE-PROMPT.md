@@ -1,8 +1,8 @@
 # Current native WinForms slice
 
-The next planned theme phase is Dark/Black. The [theme sequence](THEMES-PLAN.md#direction-and-sequence)
-and [review ledger](THEMES-PLAN.md#current-status-and-review-ledger) record the
-completed Office 2024 Flat slice. Localization and RTL follow dark themes.
+The [first pass of the hosted-control theming helper](DARK-THEMES-PLAN.md#planned-theming-helper-for-hosted-winforms-controls)
+is implemented. The next slice is [M4H localization and RTL](M4-STATUS.md#remaining-slices).
+The broader control inventory and scrollbar follow-up are scheduled after RTL.
 Crystal Light is deferred.
 
 ## Retained Office 2007 Blue G8 handoff
