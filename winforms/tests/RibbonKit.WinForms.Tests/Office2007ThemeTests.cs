@@ -51,10 +51,11 @@ public sealed class Office2007ThemeTests
     [Theory]
     [InlineData(false, 96)] [InlineData(false, 192)]
     [InlineData(true, 96)] [InlineData(true, 192)]
-    public void Orb_states_paint_a_soft_highlight_that_rises_in_the_center(bool darkMode, int dpi) => FoundationTests.Sta(() =>
+    public void Orb_states_paint_a_crisp_highlight_that_rises_in_the_center(bool darkMode, int dpi) => FoundationTests.Sta(() =>
     {
         var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2007Blue, darkMode);
-        int side = RibbonLayoutEngine.Scale(theme.ApplicationButtonAppearance!.Diameter, dpi);
+        var appearance = theme.ApplicationButtonAppearance!;
+        int side = RibbonLayoutEngine.Scale(appearance.Diameter, dpi);
         var bounds = new Rectangle(8, 8, side, side);
         using var image = new Bitmap(side + 16, side + 16);
         using var graphics = Graphics.FromImage(image);
@@ -62,15 +63,15 @@ public sealed class Office2007ThemeTests
         using var file = new RibbonDropDownItem();
         var context = new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi);
 
-        var idle = Paint(context);
-        var hover = Paint(context with { Hot = true });
-        var pressed = Paint(context with { Pressed = true, Hot = true });
-        Assert.Equal(pressed, Paint(context with { FileMenuPreviewOpen = true, Hot = true }));
+        var idle = Paint(context, appearance.Background!.Value);
+        var hover = Paint(context with { Hot = true }, appearance.HoverBackground!.Value);
+        var pressed = Paint(context with { Pressed = true, Hot = true }, appearance.PressedBackground!.Value);
+        Assert.Equal(pressed, Paint(context with { FileMenuPreviewOpen = true, Hot = true }, appearance.OpenBackground!.Value));
         Assert.True(idle.B >= idle.R);
         Assert.True(hover.R > hover.G && hover.G > hover.B);
         Assert.True(RibbonFillColors.RelativeLuminance(pressed) < RibbonFillColors.RelativeLuminance(hover));
 
-        Color Paint(RibbonPaintContext state)
+        Color Paint(RibbonPaintContext state, RibbonFill fill)
         {
             graphics.Clear(Color.Transparent);
             painter.DrawFileButton(state, file);
@@ -85,8 +86,12 @@ public sealed class Office2007ThemeTests
 
             Color At(double position) => image.GetPixel(bounds.Left + side / 2, bounds.Top + (int)(side * position));
             Assert.True(RibbonFillColors.RelativeLuminance(left) - RibbonFillColors.RelativeLuminance(At(.43)) > .08);
-            Assert.InRange(RibbonFillColors.RelativeLuminance(At(.40)),
-                RibbonFillColors.RelativeLuminance(At(.44)) + .02, RibbonFillColors.RelativeLuminance(At(.36)) - .02);
+            double LuminanceAtRow(int row) => RibbonFillColors.RelativeLuminance(image.GetPixel(bounds.Left + side / 2, bounds.Top + row));
+            int crease = (int)Math.Round(.40 * (side - 1));
+            double biggestStep = Enumerable.Range(crease - 1, 3).Max(row => LuminanceAtRow(row) - LuminanceAtRow(row + 1));
+            var creaseStops = fill.IntermediateStops!.Where(stop => stop.Offset == .40).ToArray();
+            double creaseContrast = RibbonFillColors.RelativeLuminance(creaseStops[0].Color) - RibbonFillColors.RelativeLuminance(creaseStops[1].Color);
+            Assert.True(biggestStep > .42 * creaseContrast);
             var mid = At(.61);
             var shade = RibbonFillColors.RelativeLuminance(mid);
             Assert.True(RibbonFillColors.RelativeLuminance(At(.33)) - shade > .10);

@@ -28,7 +28,7 @@ public partial class RibbonRenderer
             context.Graphics.CompositingMode = CompositingMode.SourceOver;
             if (!a.ShadowColor.IsEmpty) _shadow.Draw(context.Graphics, sphere, side / 2, S(a.ShadowBlur), a.ShadowColor);
             _rounded.Draw(context.Graphics, sphere, side / 2, fill, border, S(a.BorderWidth),
-                orbHighlightFeather: a.CurvedHighlight ? S(3) : 0);
+                orbHighlightFeather: a.CurvedHighlight ? 1 : 0);
             int inset = Math.Min(S(a.BorderWidth), Math.Max(0, (side - 1) / 2));
             if (!a.InnerBorderColor.IsEmpty && a.InnerBorderWidth > 0)
                 _rounded.Draw(context.Graphics, Rectangle.Inflate(sphere, -inset, -inset), Math.Max(0, side / 2 - inset), new(Color.Transparent), a.InnerBorderColor, S(a.InnerBorderWidth));
