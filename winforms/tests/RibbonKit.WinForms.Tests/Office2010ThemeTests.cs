@@ -143,6 +143,37 @@ public sealed class Office2010ThemeTests
     }
 
     [Theory]
+    [InlineData(15, 108, 189)] // Showcase Blue
+    [InlineData(0, 112, 112)] // Showcase Teal
+    [InlineData(33, 115, 70)] // Showcase Green
+    [InlineData(128, 57, 123)] // Showcase Purple
+    [InlineData(180, 40, 64)] // Showcase Red
+    [InlineData(168, 75, 0)] // Showcase Orange
+    public void Black_file_keeps_white_ink_across_states_for_dark_sample_accents(int red, int green, int blue) => FoundationTests.Sta(() =>
+    {
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, darkMode: true, Color.FromArgb(red, green, blue));
+        using var painter = new FileInkProbe();
+        using var image = new Bitmap(80, 46);
+        using var graphics = Graphics.FromImage(image);
+        using var file = new RibbonDropDownItem { Text = "File" };
+        var context = new RibbonPaintContext(graphics, new(Point.Empty, image.Size), theme, Control.DefaultFont, 96);
+
+        foreach (var state in new[] { context, context with { Hot = true }, context with { Pressed = true }, context with { FileMenuPreviewOpen = true } })
+        {
+            painter.DrawFileButton(state, file);
+            Assert.Equal(Color.White, painter.Ink);
+        }
+
+        var appearance = theme.FileButtonAppearance! with { HoverBackground = new(Color.White) };
+        painter.DrawFileButton(context with { Theme = theme with { FileButtonAppearance = appearance }, Hot = true }, file);
+        Assert.Equal(Color.Black, painter.Ink);
+
+        appearance = appearance with { HoverForeground = Color.DarkBlue };
+        painter.DrawFileButton(context with { Theme = theme with { FileButtonAppearance = appearance }, Hot = true }, file);
+        Assert.Equal(Color.DarkBlue, painter.Ink);
+    });
+
+    [Theory]
     [InlineData(RibbonFileMenuMode.CommandMenu, false)] [InlineData(RibbonFileMenuMode.Backstage, false)]
     [InlineData(RibbonFileMenuMode.CommandMenu, true)] [InlineData(RibbonFileMenuMode.Backstage, true)]
     public void File_routes_use_matching_stops_in_every_state_without_losing_native_content(RibbonFileMenuMode mode, bool darkMode) => FoundationTests.Sta(() =>

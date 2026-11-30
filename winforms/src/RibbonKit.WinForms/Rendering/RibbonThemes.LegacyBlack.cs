@@ -32,6 +32,7 @@ public static partial class RibbonThemes
             BackstageNavigationBackgroundFill = rail,
             BackstageNavigationHover = new(DarkColor(0xD8D8D8)), BackstageNavigationSelected = new(DarkColor(0x565656)),
             BackstageAppearance = palette.BackstageAppearance! with { PageBackgroundColor = DarkColor(0xF0F0F0), NavigationHoverEdgeColor = DarkColor(0xE2E2E2) },
+            FileButtonAppearance = palette.FileButtonAppearance! with { KeepLightForegroundOnDarkAccent = true },
             IdentityAccent = blue.IdentityAccent! with
             {
                 // Retain the Blue hover highlights at both edges, with a deeper blue behind the white label.
