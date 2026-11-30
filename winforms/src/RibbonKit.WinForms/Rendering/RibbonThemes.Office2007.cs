@@ -29,7 +29,9 @@ public static partial class RibbonThemes
         var action = Ramp(0xFBFDFF, 0xE9F2FB, (.48, 0xE1EDF9), (.54, 0xBCD3EA));
         static RibbonFill Wash(RibbonFill fill, Color wash, double opacity) => RibbonFillColors.Map(fill, color => Color.FromArgb(color.A,
             (int)Math.Round(color.R + (wash.R - color.R) * opacity), (int)Math.Round(color.G + (wash.G - color.G) * opacity), (int)Math.Round(color.B + (wash.B - color.B) * opacity)));
-        var orbPressed = Ramp(0xF5D98A, 0xF7D06A, (.18, 0xEFBE4A), (.5, 0xD8931A), (.82, 0xE8A82A));
+        var orbIdle = Ramp(0xFFFFFF, 0xF7FBFF, (.14, 0xF4F9FE), (.40, 0xDCE9F6), (.40, 0xBACFE3), (.63, 0xBCCFE1), (.84, 0xDEEBF7));
+        var orbHover = Ramp(0xFFFFF8, 0xFFF0B4, (.13, 0xFFFADE), (.40, 0xFFE396), (.40, 0xF7BA3C), (.62, 0xEDA51F), (.85, 0xFFD56F));
+        var orbPressed = Ramp(0xFFE6AA, 0xFFD782, (.14, 0xFFD785), (.40, 0xF3BC56), (.40, 0xD78A1B), (.64, 0xCB831C), (.83, 0xEBAB35));
         return new()
         {
             Accent = C(0x1E5A9C), AccentStates = null,
@@ -112,10 +114,9 @@ public static partial class RibbonThemes
             ApplicationButtonShape = RibbonApplicationButtonShape.Orb,
             ApplicationButtonAppearance = new()
             {
-                Background = Ramp(0xFBFCFD, 0xFFFFFF, (.18, 0xF5F7F9), (.5, 0xDDE4EC), (.82, 0xEFF3F7)),
-                HoverBackground = Ramp(0xFFFEFC, 0xFDFAB7, (.18, 0xFFF8D4), (.5, 0xF7C93E), (.82, 0xF7D96F)),
+                Background = orbIdle, HoverBackground = orbHover,
                 PressedBackground = orbPressed, OpenBackground = orbPressed,
-                BorderColor = C(0xF0F4F9), HoverBorderColor = C(0xFFEA37), PressedBorderColor = C(0xFFEA37), OpenBorderColor = C(0xFFEA37),
+                BorderColor = C(0xA2B8CF), HoverBorderColor = C(0xC88C27), PressedBorderColor = C(0xA76B20), OpenBorderColor = C(0xA76B20),
                 GlyphColor = C(0x15428B), ShadowColor = Color.FromArgb(128, C(0x2E4257)), ShadowBlur = 2
             },
             FileButtonAppearance = new() { SquareBottomCorners = true, DisabledForeground = C(0xBECBD9) },

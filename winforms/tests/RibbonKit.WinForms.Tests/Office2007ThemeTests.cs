@@ -48,6 +48,77 @@ public sealed class Office2007ThemeTests
         Assert.Equal(C(0x8096B0), frame.InactiveBorderColor);
     }
 
+    [Theory]
+    [InlineData(false, 96)] [InlineData(false, 192)]
+    [InlineData(true, 96)] [InlineData(true, 192)]
+    public void Orb_states_paint_a_highlight_crease_and_lower_reflection(bool darkMode, int dpi) => FoundationTests.Sta(() =>
+    {
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2007Blue, darkMode);
+        int side = RibbonLayoutEngine.Scale(theme.ApplicationButtonAppearance!.Diameter, dpi);
+        var bounds = new Rectangle(8, 8, side, side);
+        using var image = new Bitmap(side + 16, side + 16);
+        using var graphics = Graphics.FromImage(image);
+        using var painter = new RibbonOffice2024Renderer();
+        using var file = new RibbonDropDownItem();
+        var context = new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi);
+
+        var idle = Paint(context);
+        var hover = Paint(context with { Hot = true });
+        var pressed = Paint(context with { Pressed = true, Hot = true });
+        Assert.Equal(pressed, Paint(context with { FileMenuPreviewOpen = true, Hot = true }));
+        Assert.True(idle.B >= idle.R);
+        Assert.True(hover.R > hover.G && hover.G > hover.B);
+        Assert.True(RibbonFillColors.RelativeLuminance(pressed) < RibbonFillColors.RelativeLuminance(hover));
+
+        Color Paint(RibbonPaintContext state)
+        {
+            graphics.Clear(Color.Transparent);
+            painter.DrawFileButton(state, file);
+            Assert.All(new[] { bounds.Location, new Point(bounds.Right - 1, bounds.Top),
+                new Point(bounds.Left, bounds.Bottom - 1), new Point(bounds.Right - 1, bounds.Bottom - 1) },
+                corner => Assert.Equal(0, image.GetPixel(corner.X, corner.Y).A));
+            Color At(double position) => image.GetPixel(bounds.Left + side / 2, bounds.Top + (int)(side * position));
+            var mid = At(.61);
+            var shade = RibbonFillColors.RelativeLuminance(mid);
+            Assert.True(RibbonFillColors.RelativeLuminance(At(.33)) - shade > .10);
+            Assert.True(RibbonFillColors.RelativeLuminance(At(.87)) - shade > .10);
+            return mid;
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowFrameAppearance.Standard)]
+    [InlineData(RibbonWindowFrameAppearance.Office2010Aero)]
+    public void Black_uses_a_solid_tab_band_with_a_dimensional_caption_and_body(RibbonWindowFrameAppearance frame) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm
+        {
+            Bounds = new(-16000, -16000, 900, 560), StartPosition = FormStartPosition.Manual,
+            ShowInTaskbar = false, FrameAppearance = frame
+        };
+        using var ribbon = new RibbonControl
+        {
+            BuiltInTheme = RibbonBuiltInTheme.Office2007Blue, DarkMode = true,
+            AnimationLevel = RibbonAnimationLevel.None
+        };
+        var home = new RibbonTab { Text = "Home" };
+        ribbon.Tabs.Add(home);
+        ribbon.FileMenu.Visible = true;
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+
+        var tab = ribbon.Snapshot.Targets.Single(target => ReferenceEquals(target.Element, home)).Bounds;
+        using var image = new Bitmap(ribbon.Width, ribbon.Height);
+        ribbon.DrawToBitmap(image, ribbon.ClientRectangle);
+        int x = image.Width / 2, inset = tab.Height / 4;
+        Assert.Equal(C(0x5B5B5B).ToArgb(), image.GetPixel(x, tab.Top + inset).ToArgb());
+        Assert.Equal(C(0x5B5B5B).ToArgb(), image.GetPixel(x, tab.Bottom - inset).ToArgb());
+        Assert.False(RibbonFillColors.IsSolid(ribbon.Theme.TitleBarBackgroundFill!.Value));
+        Assert.False(RibbonFillColors.IsSolid(ribbon.Theme.BodyFill));
+    });
+
     [Theory] [InlineData(RibbonFileMenuMode.CommandMenu)] [InlineData(RibbonFileMenuMode.Backstage)]
     public void Family_selection_preserves_explicit_shape_file_route_material_frame_and_application_reset(RibbonFileMenuMode route) => FoundationTests.Sta(() =>
     {

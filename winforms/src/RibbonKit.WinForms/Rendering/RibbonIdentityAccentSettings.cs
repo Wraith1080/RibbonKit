@@ -19,13 +19,13 @@ public sealed record RibbonIdentityAccentSettings
     /// <summary>Gets reference selected Backstage outline ink, including alpha. Explicit BackstageAppearance.NavigationBorderColor wins.</summary>
     public Color NavigationBorderColor { get; init; } = Rgb(0x17578F);
     /// <summary>Gets the reference idle File ramp.</summary>
-    public RibbonFill FileBackground { get; init; } = Ramp(0x4E97CE, 0x2470B2, 0x3D86C4);
+    public RibbonFill FileBackground { get; init; } = Office2010FileRamp(0x4E97CE, 0x3077BA, 0x2470B2, 0x2F78BB, 0x3D86C4);
     /// <summary>Gets the reference hovered File ramp.</summary>
-    public RibbonFill FileHoverBackground { get; init; } = Ramp(0x63A9DD, 0x3382C2, 0x4E96CE);
+    public RibbonFill FileHoverBackground { get; init; } = Office2010FileRamp(0x63A9DD, 0x3987C7, 0x3382C2, 0x3C89C8, 0x4E96CE);
     /// <summary>Gets the reference pressed File ramp.</summary>
-    public RibbonFill FilePressedBackground { get; init; } = Ramp(0x2C71AC, 0x175792, 0x276CA4);
+    public RibbonFill FilePressedBackground { get; init; } = Office2010FileRamp(0x2C71AC, 0x1C5C98, 0x175792, 0x1D5D9A, 0x276CA4);
     /// <summary>Gets the reference open File ramp.</summary>
-    public RibbonFill FileOpenBackground { get; init; } = Ramp(0x3E8BC5, 0x1E62A1, 0x3277B4);
+    public RibbonFill FileOpenBackground { get; init; } = Office2010FileRamp(0x3E8BC5, 0x256BAA, 0x1E62A1, 0x266BAA, 0x3277B4);
     /// <summary>Gets reference File outline ink, including alpha. Rebased with FileStrength; explicit File/header border ink wins.</summary>
     public Color FileBorderColor { get; init; } = Rgb(0x17578F);
     /// <summary>Gets the opaque reference colored-caption ramp. The neutral caption stays independently configured on RibbonTheme.</summary>
@@ -76,6 +76,10 @@ public sealed record RibbonIdentityAccentSettings
     public RibbonFill CreateCaptionFill(Color accent) => AdaptFill(CaptionBackground, accent, CaptionStrength);
     internal static RibbonFill Ramp(int start, int middle, int end) => new(Rgb(start), Rgb(end))
     { IntermediateStops = new(new[] { new RibbonGradientStop(.5, Rgb(middle)) }) };
+    internal static RibbonFill Office2010FileRamp(int top, int upper, int middle, int lower, int bottom) => new(Rgb(top), Rgb(bottom))
+    {
+        IntermediateStops = new([new(.24, Rgb(upper)), new(.50, Rgb(middle)), new(.76, Rgb(lower))])
+    };
     internal static Color Rgb(int value) => Color.FromArgb(255, (value >> 16) & 255, (value >> 8) & 255, value & 255);
     private static void ValidateStrength(double value)
     {

@@ -102,24 +102,83 @@ public sealed class Office2010ThemeTests
         Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(60, 10).ToArgb());
     });
 
-    [Theory] [InlineData(RibbonFileMenuMode.CommandMenu)] [InlineData(RibbonFileMenuMode.Backstage)]
-    public void File_routes_open_with_their_own_ramp_and_restore_idle_without_losing_native_content(RibbonFileMenuMode mode) => FoundationTests.Sta(() =>
+    [Theory] [InlineData(96)] [InlineData(192)]
+    public void Black_file_hover_brightens_both_edges_and_deepens_the_blue_behind_white_ink(int dpi) => FoundationTests.Sta(() =>
+    {
+        int Scale(int value) => Layout.RibbonLayoutEngine.Scale(value, dpi);
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, darkMode: true);
+        using var painter = new FileInkProbe();
+        using var image = new Bitmap(Scale(90), Scale(36));
+        using var graphics = Graphics.FromImage(image);
+        using var file = new RibbonDropDownItem { Text = "File" };
+        var bounds = new Rectangle(Point.Empty, image.Size);
+        var context = new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi);
+        int x = bounds.Width / 2, y = bounds.Height / 2;
+        int upper = Scale(3), lower = bounds.Bottom - Scale(3);
+        double LuminanceAt(int row) => RibbonFillColors.RelativeLuminance(image.GetPixel(x, row));
+
+        painter.DrawFileButton(context, file);
+        Assert.Equal(Color.White, painter.Ink);
+        var idleUpper = LuminanceAt(upper);
+        var idleCenter = LuminanceAt(y);
+        var idleLower = LuminanceAt(lower);
+
+        painter.DrawFileButton(context with { Hot = true }, file);
+        Assert.Equal(Color.White, painter.Ink);
+        Assert.True(LuminanceAt(upper) > idleUpper);
+        Assert.True(LuminanceAt(y) < idleCenter);
+        Assert.True(LuminanceAt(lower) > idleLower);
+        for (int row = Scale(10); row < bounds.Height - Scale(10); row++)
+            Assert.True(1.05 / (LuminanceAt(row) + .05) >= 4.5);
+
+        var brightAccent = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, darkMode: true, Color.Gold);
+        painter.DrawFileButton(context with { Theme = brightAccent, Hot = true }, file);
+        Assert.Equal(Color.Black, painter.Ink);
+    });
+
+    private sealed class FileInkProbe : RibbonOffice2024Renderer
+    {
+        internal Color Ink;
+        public override void DrawText(RibbonPaintContext context, string text, Color ink, TextFormatFlags flags) => Ink = ink;
+    }
+
+    [Theory]
+    [InlineData(RibbonFileMenuMode.CommandMenu, false)] [InlineData(RibbonFileMenuMode.Backstage, false)]
+    [InlineData(RibbonFileMenuMode.CommandMenu, true)] [InlineData(RibbonFileMenuMode.Backstage, true)]
+    public void File_routes_use_matching_stops_in_every_state_without_losing_native_content(RibbonFileMenuMode mode, bool darkMode) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { Bounds = new(-16000, -16000, 1000, 600), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
-        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, FileMenuMode = mode, AnimationLevel = RibbonAnimationLevel.None };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, DarkMode = darkMode, FileMenuMode = mode, AnimationLevel = RibbonAnimationLevel.None };
         ribbon.Tabs.Add(new RibbonTab { Text = "Home" }); ribbon.FileMenu.Visible = true; ribbon.FileMenu.Items.Add(new RibbonButtonItem { Text = "Open" });
         using var field = new TextBox { Text = "Retained" }; ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = field });
         form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
         if (mode == RibbonFileMenuMode.Backstage) { ribbon.FileMenu.PerformClick(); ribbon.FileMenu.CloseDropDown(); }
         var handle = field.Handle; var parent = field.Parent;
-        using var renderer = new RibbonOffice2024Renderer(); using var image = new Bitmap(120, 90); using var g = Graphics.FromImage(image);
+        using var renderer = new FileInkProbe(); using var image = new Bitmap(120, 90); using var g = Graphics.FromImage(image);
         var c = new RibbonPaintContext(g, new(10, 10, 100, 61), ribbon.Theme, Control.DefaultFont, 96);
+        var recipe = ribbon.Theme.IdentityAccent!;
+        double[] positions = [.24, .50, .76];
+        foreach (var fill in new[] { recipe.FileBackground, recipe.FileHoverBackground, recipe.FilePressedBackground, recipe.FileOpenBackground })
+            Assert.Equal(positions, fill.IntermediateStops!.Select(stop => stop.Offset));
+
+        renderer.DrawFileButton(c with { Hot = true }, ribbon.FileMenu);
+        AssertPaint(recipe.FileHoverBackground);
+        renderer.DrawFileButton(c with { Pressed = true }, ribbon.FileMenu);
+        AssertPaint(recipe.FilePressedBackground);
         for (int attempt = 0; attempt < 2; attempt++)
         {
             ribbon.FileMenu.PerformClick(); Assert.True(ribbon.FileMenu.IsDropDownOpen);
-            renderer.DrawFileButton(c, ribbon.FileMenu); Assert.Equal(ribbon.Theme.IdentityAccent!.FileOpenBackground.IntermediateStops![0].Color.ToArgb(), image.GetPixel(25, 40).ToArgb());
-            renderer.DrawFileButton(c with { FileMenuClosing = true }, ribbon.FileMenu); Assert.Equal(ribbon.Theme.IdentityAccent.FileBackground.IntermediateStops![0].Color.ToArgb(), image.GetPixel(25, 40).ToArgb());
+            renderer.DrawFileButton(c, ribbon.FileMenu);
+            AssertPaint(recipe.FileOpenBackground);
+            renderer.DrawFileButton(c with { FileMenuClosing = true }, ribbon.FileMenu);
+            AssertPaint(recipe.FileBackground);
             ribbon.FileMenu.CloseDropDown(); Assert.Equal(handle, field.Handle); Assert.Same(parent, field.Parent); Assert.Equal("Retained", field.Text);
+        }
+
+        void AssertPaint(RibbonFill fill)
+        {
+            Assert.Equal(Color.White, renderer.Ink);
+            Assert.Equal(RibbonFillColors.At(fill, .50).ToArgb(), image.GetPixel(25, 40).ToArgb());
         }
     });
 

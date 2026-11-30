@@ -32,7 +32,12 @@ public static partial class RibbonThemes
             BackstageNavigationBackgroundFill = rail,
             BackstageNavigationHover = new(DarkColor(0xD8D8D8)), BackstageNavigationSelected = new(DarkColor(0x565656)),
             BackstageAppearance = palette.BackstageAppearance! with { PageBackgroundColor = DarkColor(0xF0F0F0), NavigationHoverEdgeColor = DarkColor(0xE2E2E2) },
-            IdentityAccent = blue.IdentityAccent! with { NavigationStrength = 0, NavigationBorderColor = DarkColor(0x4A4A4A) },
+            IdentityAccent = blue.IdentityAccent! with
+            {
+                // Retain the Blue hover highlights at both edges, with a deeper blue behind the white label.
+                FileHoverBackground = RibbonIdentityAccentSettings.Office2010FileRamp(0x63A9DD, 0x3177B5, 0x246AA7, 0x3478B6, 0x4E96CE),
+                NavigationStrength = 0, NavigationBorderColor = DarkColor(0x4A4A4A)
+            },
             MessageBackground = BlackRamp(0xFFF2C5, 0xEED996, (.38, 0xF3DFA0), (.72, 0xE5C979)), MessageBorder = DarkColor(0xB89535),
             ApplicationMenuAppearance = LegacyBlackApplicationMenu(blue, DarkColor(0x484848), DarkColor(0x595959),
                 BlackRamp(0x777777, 0x5B5B5B), BlackRamp(0x686868, 0x4F4F4F), BlackRamp(0x686868, 0x4C4C4C),
@@ -47,7 +52,7 @@ public static partial class RibbonThemes
 
     private static RibbonTheme CreateOffice2007Black(RibbonTheme blue)
     {
-        var header = BlackRamp(0x666666, 0x5B5B5B, (.35, 0x4A4A4A));
+        var header = new RibbonFill(DarkColor(0x5B5B5B));
         var body = BlackRamp(0xD0D2D3, 0xCACCCD, (.17, 0xB4B7B9));
         var workspaceHeader = BlackRamp(0x666666, 0x5B5B5B, (.45, 0x555555), (.45, 0x444444));
         var border = DarkColor(0x4F4F4F);
@@ -89,8 +94,8 @@ public static partial class RibbonThemes
             },
             ApplicationButtonAppearance = blue.ApplicationButtonAppearance! with
             {
-                Background = BlackRamp(0xF6F6F6, 0xF2F2F2, (.18, 0xEBEBEB), (.50, 0xACACAC), (.82, 0xD0D0D0)),
-                GlyphColor = palette.Foreground, BorderColor = DarkColor(0xE5E5E5), ShadowColor = Color.FromArgb(128, Color.Black)
+                Background = BlackRamp(0xFAFAFA, 0xEEEEEE, (.14, 0xF0F0F0), (.40, 0xDCDCDC), (.40, 0xAAAAAA), (.63, 0xB4B4B4), (.85, 0xD8D8D8)),
+                GlyphColor = palette.Foreground, BorderColor = DarkColor(0x8C8C8C), ShadowColor = Color.FromArgb(128, Color.Black)
             },
             ApplicationMenuAppearance = LegacyBlackApplicationMenu(blue, DarkColor(0x363636), DarkColor(0x4D4D4D),
                 BlackRamp(0x747474, 0x575757, (.44, 0x666666), (.44, 0x4A4A4A)),
