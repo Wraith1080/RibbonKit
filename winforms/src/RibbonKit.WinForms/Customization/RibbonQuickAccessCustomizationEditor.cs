@@ -10,13 +10,13 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     private readonly RoundedPainter _rowPainter = new();
     private readonly RibbonCustomizationColumns _panes;
     private readonly TableLayoutPanel _layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
-    private readonly RibbonOptionsListBox _available = List("AvailableCommands", "Available commands");
-    private readonly RibbonOptionsListBox _current = List("ToolbarCommands", "Commands on the Quick Access Toolbar");
-    private readonly TextBox _search = new() { Name = "CommandSearch", AccessibleName = "Search available commands", BorderStyle = BorderStyle.None, PlaceholderText = "Search commands" };
-    private readonly TextBox _currentSearch = new() { Name = "ToolbarSearch", AccessibleName = "Search current toolbar commands", BorderStyle = BorderStyle.None, PlaceholderText = "Search toolbar commands" };
+    private readonly RibbonOptionsListBox _available = List("AvailableCommands", RibbonLocalization.GetString("AvailableCommands"));
+    private readonly RibbonOptionsListBox _current = List("ToolbarCommands", RibbonLocalization.GetString("CommandsOnTheQuickAccessToolbar"));
+    private readonly TextBox _search = RibbonLocalization.Bind(new TextBox() { Name = "CommandSearch", BorderStyle = BorderStyle.None }, accessibleName: "SearchAvailableCommands", placeholder: "SearchCommands");
+    private readonly TextBox _currentSearch = RibbonLocalization.Bind(new TextBox() { Name = "ToolbarSearch", BorderStyle = BorderStyle.None }, accessibleName: "SearchCurrentToolbarCommands", placeholder: "SearchToolbarCommands");
     private readonly RibbonOptionsFrame _searchFrame, _currentSearchFrame, _availableFrame, _currentFrame;
     private readonly FlowLayoutPanel _actions = new() { AutoSize = true, Anchor = AnchorStyles.Left | AnchorStyles.Top, WrapContents = false, Margin = Padding.Empty };
-    private readonly Label _status = new() { Name = "CustomizationStatus", AutoSize = true, Dock = DockStyle.Fill, AccessibleName = "Customization status" };
+    private readonly Label _status = RibbonLocalization.Bind(new Label() { Name = "CustomizationStatus", AutoSize = true, Dock = DockStyle.Fill }, accessibleName: "CustomizationStatus");
     private readonly Button _add, _remove, _up, _down;
     private readonly Button _reset, _reload;
     private IReadOnlyList<RibbonCommandCatalogEntry> _catalog = [];
@@ -40,16 +40,16 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
         _searchFrame.Resize += (_, _) => LayoutSearch(); _currentSearchFrame.Resize += (_, _) => LayoutSearch();
         _searchFrame.MouseDown += (_, _) => _search.Focus();
         _currentSearchFrame.MouseDown += (_, _) => _currentSearch.Focus();
-        _add = Button("AddCommand", "&Add »", AddSelected);
-        _remove = Button("RemoveCommand", "« &Remove", RemoveSelected);
-        _up = Button("MoveCommandUp", "▲", () => MoveSelected(-1)); _up.AccessibleName = "Move command up";
-        _down = Button("MoveCommandDown", "▼", () => MoveSelected(1)); _down.AccessibleName = "Move command down";
-        _reset = Button("ResetCustomization", "&Reset", ResetCommands);
-        _reload = Button("ReloadCustomization", "Re&load", () => { Session.Reload(); RefreshDraft(); });
-        var panes = _panes = new RibbonCustomizationColumns { RowCount = 4 };
+        _add = Button("AddCommand", "AddButton", AddSelected);
+        _remove = Button("RemoveCommand", "RemoveButton", RemoveSelected);
+        _up = Button("MoveCommandUp", null, () => MoveSelected(-1), glyph: "▲"); RibbonLocalization.Bind(_up, accessibleName: "MoveCommandUp");
+        _down = Button("MoveCommandDown", null, () => MoveSelected(1), glyph: "▼"); RibbonLocalization.Bind(_down, accessibleName: "MoveCommandDown");
+        _reset = Button("ResetCustomization", "ResetButton", ResetCommands);
+        _reload = Button("ReloadCustomization", "ReloadButton", () => { Session.Reload(); RefreshDraft(); });
+        var panes = _panes = new RibbonCustomizationColumns(ribbon) { RowCount = 4 };
         panes.RowStyles.Add(new(SizeType.AutoSize)); panes.RowStyles.Add(new(SizeType.AutoSize)); panes.RowStyles.Add(new(SizeType.Percent, 100)); panes.RowStyles.Add(new(SizeType.AutoSize));
-        panes.Controls.Add(new Label { Name = "AvailableCommandsLabel", Text = "Choose commands from the ribbon:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, 0, 0);
-        panes.Controls.Add(new Label { Name = "ToolbarCommandsLabel", Text = "Current Quick Access Toolbar:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, 2, 0);
+        panes.Controls.Add(RibbonLocalization.Bind(new Label { Name = "AvailableCommandsLabel", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, text: "ChooseCommandsFromRibbon"), 0, 0);
+        panes.Controls.Add(RibbonLocalization.Bind(new Label { Name = "ToolbarCommandsLabel", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, text: "CurrentQuickAccessToolbar"), 2, 0);
         panes.Controls.Add(_searchFrame, 0, 1); panes.Controls.Add(_currentSearchFrame, 2, 1);
         panes.Controls.Add(_availableFrame, 0, 2); panes.AddActions(1, 2, _add, _remove);
         panes.Controls.Add(_currentFrame, 2, 2); panes.AddActions(3, 2, _up, _down);
@@ -87,7 +87,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
         int version = Session.ApplyVersion;
         try
         {
-            if (!Session.Apply()) { Status("Complete the highlighted ribbon input before applying."); return false; }
+            if (!Session.Apply()) { Status(RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeApplying")); return false; }
             RefreshDraft(); return true;
         }
         catch (InvalidOperationException e) when (version == Session.ApplyVersion) { Status(e.Message); return false; }
@@ -109,10 +109,10 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
         var frame = new RibbonOptionsFrame(_ribbon) { Name = name, Dock = dock, Margin = Padding.Empty };
         frame.Controls.Add(child); return frame;
     }
-    private Button Button(string name, string text, Action action)
+    private Button Button(string name, string? textKey, Action action, string glyph = "")
     {
-        var button = new RibbonOptionsButton(_ribbon) { Name = name, Text = text, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true };
-        button.Click += (_, _) => action(); return button;
+        var button = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true };
+        button.Click += (_, _) => action(); return textKey is null ? button : RibbonLocalization.Bind(button, text: textKey);
     }
     private void RefreshAvailable()
     {
@@ -169,7 +169,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     {
         if (e.Index < 0 || sender is not ListBox list || list.Items[e.Index] is not Row row) return;
         var text = row.Entry is { } entry ? (ReferenceEquals(list, _available) ? entry.Category + " › " : "") + entry.Text : row.Fallback + " (unavailable)";
-        RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, Font, DeviceDpi) { Hot = list is RibbonOptionsListBox state && state.HotIndex == e.Index, BackgroundBounds = list is RibbonOptionsListBox paintList ? paintList.FullBackgroundBounds(e) : default }, row.Entry?.Source, text, e.State.HasFlag(DrawItemState.Selected));
+        RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, Font, DeviceDpi) { RightToLeft = _ribbon.IsRtl, Hot = list is RibbonOptionsListBox state && state.HotIndex == e.Index, BackgroundBounds = list is RibbonOptionsListBox paintList ? paintList.FullBackgroundBounds(e) : default }, row.Entry?.Source, text, e.State.HasFlag(DrawItemState.Selected));
         e.DrawFocusRectangle();
     }
     internal int ScaleLogical(int value) => (int)Math.Ceiling(value * DeviceDpi / 96d);

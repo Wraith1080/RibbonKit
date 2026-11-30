@@ -60,9 +60,11 @@ public partial class MainForm
         document.AppendText("\r\n\r\nRight-click the ribbon to open Customize Ribbon or Customize Quick Access Toolbar. Both pages share the Options dialog. Customize Ribbon can hide, rename and reorder ordinary tabs, add custom tabs/groups and populate custom groups from the command catalog. Built-in commands keep their original ownership and bindings. Each page applies independently; Cancel keeps the latest Apply. Import/Export use application-owned JSON file dialogs.");
     }
 
-    private sealed class EditorOptionsPage : RibbonOptionsPage, IRibbonAppearanceAware
+    private sealed class EditorOptionsPage : RibbonOptionsPage, IRibbonAppearanceAware, IRibbonLocalizationAware
     {
         internal EditorOptionsPage() => BackColor = Color.Transparent;
+
+        public void OnRibbonLocalizationChanged(RibbonContentLocalization localization) => RightToLeft = localization.RightToLeft;
 
         public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance) => RibbonContentTheming.Apply(this, appearance);
     }

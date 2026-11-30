@@ -24,8 +24,10 @@ internal static class RibbonOptionsTreeRenderer
             if (!bounds.IsEmpty) owner.DrawCheckBoxIndicator(c with { Bounds = bounds }, check);
         }
         else if (!slots.Icon.IsEmpty) icon?.Invoke(c.Graphics, slots.Icon);
-        if (slots.Text.Width > 0 && slots.Text.Height > 0) TextRenderer.DrawText(c.Graphics, text, c.Font, slots.Text, enabled ? c.Theme.Foreground : c.Theme.DisabledColor,
-            TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        var flags = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+        if (c.RightToLeft) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+        if (slots.Text.Width > 0 && slots.Text.Height > 0)
+            TextRenderer.DrawText(c.Graphics, text, c.Font, slots.Text, enabled ? c.Theme.Foreground : c.Theme.DisabledColor, flags);
         if (c.Focused && showFocus) ControlPaint.DrawFocusRectangle(c.Graphics, metrics.FocusBounds(c.Bounds), c.Theme.Foreground, c.Theme.Checked.Start);
     }
     internal static void DrawChevron(RibbonPaintContext c, Rectangle slot, bool expanded)
@@ -39,9 +41,10 @@ internal static class RibbonOptionsTreeRenderer
             if (glyph.Authored) c.Graphics.SetClip(slot, CombineMode.Intersect);
             c.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var pen = new Pen(c.Theme.SecondaryText, glyph.Stroke) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            float depth = c.RightToLeft ? -glyph.Depth : glyph.Depth;
             c.Graphics.DrawLines(pen, expanded
                 ? new PointF[] { new(cx - glyph.Length / 2, cy - glyph.Depth / 2), new(cx, cy + glyph.Depth / 2), new(cx + glyph.Length / 2, cy - glyph.Depth / 2) }
-                : new PointF[] { new(cx - glyph.Depth / 2, cy - glyph.Length / 2), new(cx + glyph.Depth / 2, cy), new(cx - glyph.Depth / 2, cy + glyph.Length / 2) });
+                : new PointF[] { new(cx - depth / 2, cy - glyph.Length / 2), new(cx + depth / 2, cy), new(cx - depth / 2, cy + glyph.Length / 2) });
         }
         finally { c.Graphics.Restore(saved); }
     }

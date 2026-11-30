@@ -3,7 +3,7 @@ using RibbonKit.WinForms;
 namespace RibbonKitDesignerConsumer;
 
 // The ribbon passes its palette to this designer-editable UserControl.
-public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware
+public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware, IRibbonLocalizationAware
 {
     public PopupOptionsControl()
     {
@@ -16,6 +16,8 @@ public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware
         valueEditorFrame.Paint += DrawValueEditorFrame;
         valueEditorFrame.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) valueEditor.Focus(); };
     }
+
+    public void OnRibbonLocalizationChanged(RibbonContentLocalization localization) => RightToLeft = localization.RightToLeft;
 
     public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
     {

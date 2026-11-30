@@ -26,7 +26,12 @@ internal sealed record RibbonGalleryStripLayout(Rectangle Viewport, Rectangle Up
         int first = buttonsHeight / 3, second = 2 * buttonsHeight / 3;
         // Equal thirds fill the interior; distribute rounding across shared
         // edges so hit testing and painting preserve the inset at every DPI.
-        return new(viewport, new(x, topInset, utility, first), new(x, topInset + first, utility, second - first),
-            new(x, topInset + second, utility, buttonsHeight - second), tiles, row, last);
+        var axis = new Rectangle(Point.Empty, size);
+        bool rtl = source.Ribbon?.IsRtl == true;
+        Rectangle Place(Rectangle bounds) => rtl ? RibbonDirection.Mirror(bounds, axis) : bounds;
+        if (rtl)
+            for (int i = 0; i < tiles.Count; i++) tiles[i] = tiles[i] with { Bounds = Place(tiles[i].Bounds) };
+        return new(Place(viewport), Place(new(x, topInset, utility, first)), Place(new(x, topInset + first, utility, second - first)),
+            Place(new(x, topInset + second, utility, buttonsHeight - second)), tiles, row, last);
     }
 }

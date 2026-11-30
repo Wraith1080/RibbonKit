@@ -63,6 +63,9 @@ Resize the ordinary Form, open a collapsed group, or use Alt/F10 and F6. The
 sample's document editor, icons, handlers and BindingSource belong to the application.
 The Inputs tab demonstrates library-owned native ribbon editors.
 
+[M4H localization and RTL](docs/M4H-LOCALIZATION-RTL.md) covers built-in language,
+ribbon direction and independently directed hosted editors.
+
 Set `RibbonControl.LayoutMode` to `RibbonLayoutMode.Simplified` to use the row.
 Commands opt into authored defaults through `SimplifiedPlacement = Inline`;
 `SimplifiedSize` accepts Small (icon) or Medium (icon and label), and higher

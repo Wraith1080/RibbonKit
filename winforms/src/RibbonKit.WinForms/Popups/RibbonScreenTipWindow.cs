@@ -60,7 +60,10 @@ internal sealed class RibbonScreenTipWindow : Form
         AutoScaleMode = AutoScaleMode.None; CausesValidation = false; TabStop = false;
         SetStyle(ControlStyles.Selectable, false);
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
-        Bounds = RibbonScreenTipLayout.Place(anchor, pointer, _layout.Size, work, ribbon.DeviceDpi, ribbon.Theme);
+        var placementAnchor = ribbon.IsRtl ? RibbonDirection.Mirror(anchor, work) : anchor;
+        var placementPointer = ribbon.IsRtl ? new Point(work.Left + work.Right - 1 - pointer.X, pointer.Y) : pointer;
+        var position = RibbonScreenTipLayout.Place(placementAnchor, placementPointer, _layout.Size, work, ribbon.DeviceDpi, ribbon.Theme);
+        Bounds = ribbon.IsRtl ? RibbonDirection.Mirror(position, work) : position;
         _radius = Math.Clamp(ribbon.Painter.GetPopupCornerRadius(ribbon.Theme, ribbon.DeviceDpi), 0, Math.Min(Width, Height) / 2);
         Region = _radius > 0 ? RoundedPainter.CreateOpaqueRegion(Size, _radius) : null;
     }
@@ -89,7 +92,7 @@ internal sealed class RibbonScreenTipWindow : Form
     }
     protected override void OnPaint(PaintEventArgs e)
     {
-        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, _ribbon.Font, _ribbon.DeviceDpi) { Density = _ribbon.Density, IsScreenTip = true };
+        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, _ribbon.Font, _ribbon.DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, IsScreenTip = true };
         _ribbon.Painter.DrawPopupFrame(context);
         _ribbon.Painter.DrawScreenTip(context, _title, _description, _layout.Title, _layout.Description);
         _chrome.Update(this, _ribbon, _radius);

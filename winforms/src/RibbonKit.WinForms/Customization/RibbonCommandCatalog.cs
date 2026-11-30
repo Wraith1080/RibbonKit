@@ -73,7 +73,7 @@ public sealed class RibbonCommandCatalog : RibbonElement
             else if (retained is RibbonGroup group) { Add(group, Text); foreach (var item in group.Items) Add(item, Text + " › " + group.DisplayText); }
         }
         foreach (var entry in _host.QuickAccessItems)
-            if (RibbonQuickAccess.Source(entry) is { } source) Add(source, "Quick Access");
+            if (RibbonQuickAccess.Source(entry) is { } source) Add(source, RibbonLocalization.GetString("QuickAccess"));
         if (entries.GroupBy(e => e.CommandId, StringComparer.Ordinal).Any(g => g.Count() > 1)) throw new InvalidOperationException("Catalog source IDs must be unique.");
         return entries.AsReadOnly();
     }

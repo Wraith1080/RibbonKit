@@ -41,6 +41,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private Rectangle _headerBounds, _navigationCanvas;
     private Size _pageRegionSize;
     private int _pageRegionRadius, _motionClip;
+    private bool _layoutRtl, _pageRegionRtl;
     private bool _movingForMotion;
     internal byte MotionAlpha { get; private set; } = 255;
     internal object? MotionRailSource;
@@ -94,7 +95,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         var canvas = new Rectangle(origin, _headerBounds.Size);
         _ribbon.Painter.DrawBackstageHeader(new(graphics, Rectangle.Intersect(bounds, canvas), PaintTheme, child.Font, DeviceDpi, hot, pressed, focused)
         {
-            BackgroundBounds = canvas, BackstageHeaderBackgroundBounds = HeaderBackgroundBounds(child, bounds), Density = _ribbon.Density,
+            BackgroundBounds = canvas, BackstageHeaderBackgroundBounds = HeaderBackgroundBounds(child, bounds), Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl,
             BackstageDocumentName = _ribbon.Backstage.DocumentName, BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
             ApplicationButtonShape = _ribbon.EffectiveApplicationButtonShape, ApplicationButtonIcon = _ribbon.ApplicationButtonIcon,
             SuppressApplicationButton = _ribbon.BackstageOpeningMotion?.OwnsApplicationButton == true,
@@ -105,7 +106,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var text = TextRenderer.MeasureText(graphics, _fileTip, child.Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
             var badge = new RibbonTipMetrics(_ribbon.Theme).BackstageFileBadgeBounds(orb, canvas, text, DeviceDpi);
             if (badge.Width > 0 && badge.Height > 0)
-                _ribbon.Painter.DrawKeyTip(new(graphics, badge, PaintTheme, child.Font, DeviceDpi) { Density = _ribbon.Density, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _fileTip);
+                _ribbon.Painter.DrawKeyTip(new(graphics, badge, PaintTheme, child.Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _fileTip);
         }
     }
     private Rectangle WorkspaceHeaderOrbBounds(Control child, Rectangle bounds)
@@ -131,15 +132,15 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     }
     private Rectangle DividerShadowBounds(Control child, Rectangle bounds)
     {
-        int width = RibbonRenderer.BackstageDividerShadowWidth(_ribbon.Theme, DeviceDpi, _pageFrameBounds.Left);
+        int width = RibbonRenderer.BackstageDividerShadowWidth(_ribbon.Theme, DeviceDpi, NavigationBounds.Width);
         int seam = RibbonRenderer.BackstageSeamHeight(_ribbon.Theme, DeviceDpi, Height);
-        var origin = child.PointToClient(PointToScreen(new(_pageFrameBounds.Left - width, seam))); origin.Offset(bounds.Location);
+        var origin = child.PointToClient(PointToScreen(new(_ribbon.IsRtl ? _pageFrameBounds.Right : _pageFrameBounds.Left - width, seam))); origin.Offset(bounds.Location);
         return new(origin, new Size(width, Math.Max(0, Height - seam)));
     }
     private void PaintNavigationPanel(Graphics graphics, Control child)
     {
         var c = new RibbonPaintContext(graphics, child.ClientRectangle, PaintTheme, child.Font, DeviceDpi)
-        { BackgroundBounds = GradientBounds(child, child.ClientRectangle), BackstageDividerShadowBounds = DividerShadowBounds(child, child.ClientRectangle), CompositedText = MaterialPaint };
+        { RightToLeft = _ribbon.IsRtl, BackgroundBounds = GradientBounds(child, child.ClientRectangle), BackstageDividerShadowBounds = DividerShadowBounds(child, child.ClientRectangle), CompositedText = MaterialPaint };
         _ribbon.Painter.PaintFill(c, c.Theme.BackstageNavigationFill); _ribbon.Painter.PaintBackstageDividerShadow(c);
     }
     private Control MotionTarget => MaterialPaint ? _pages : this;
@@ -208,8 +209,15 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         {
             // The pane stays a direct child of the form. Clip the part of the
             // live pane that would otherwise slide over the restored Aero rail.
-            int left = clipFrame && Parent is RibbonForm host ? host.AeroContentBounds.Left : 0;
-            int clip = left > 0 ? Math.Clamp(left - location.X, 0, Width) : 0;
+            int clip = 0;
+            if (clipFrame && Parent is RibbonForm host)
+            {
+                var frame = host.AeroContentBounds;
+                if (_ribbon.IsRtl && frame.Right < host.ClientSize.Width)
+                    clip = Math.Clamp(location.X + Width - frame.Right, 0, Width);
+                else if (!_ribbon.IsRtl && frame.Left > 0)
+                    clip = Math.Clamp(frame.Left - location.X, 0, Width);
+            }
             // When the pane moves left, move before narrowing its region. On
             // the return trip, widen before moving right. Applying the smaller
             // region at the old location exposes an interior strip to DWM.
@@ -228,7 +236,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private void SetMotionClip(int clip)
     {
         var previous = Region;
-        Region = clip > 0 ? new Region(new Rectangle(clip, 0, Width - clip, Height)) : null;
+        Region = clip > 0 ? new Region(new Rectangle(_ribbon.IsRtl ? 0 : clip, 0, Width - clip, Height)) : null;
         _motionClip = clip;
         previous?.Dispose();
     }
@@ -268,7 +276,9 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     [StructLayout(LayoutKind.Sequential)] private struct MotionWindowPosition
     { internal nint Window, After; internal int X, Y, Width, Height; internal uint Flags; }
     private void ReleaseMotionOpacity() { _motionOpacity?.Dispose(); _motionOpacity = null; _motionTarget = null; }
-    internal Rectangle NavigationBounds => new(0, 0, _pageFrameBounds.Left, ClientSize.Height);
+    internal Rectangle NavigationBounds => _ribbon.IsRtl
+        ? Rectangle.FromLTRB(_pageFrameBounds.Right, 0, ClientSize.Width, ClientSize.Height)
+        : new(0, 0, _pageFrameBounds.Left, ClientSize.Height);
     internal Control PageArea => _pages;
     internal Rectangle HeaderBounds => _headerBounds;
     internal bool ShowsKeyTips => _tips;
@@ -284,8 +294,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         AutoScaleMode = AutoScaleMode.None;
         AutoValidate = AutoValidate.EnablePreventFocusChange;
         TabStop = false;
-        AccessibleName = "Backstage";
-        _back = new(this, null) { Text = "Back", AccessibleName = "Back", TabIndex = 0 };
+        AccessibleName = RibbonLocalization.GetString("Backstage");
+        _back = new(this, null) { Text = RibbonLocalization.GetString("Back"), AccessibleName = RibbonLocalization.GetString("Back"), TabIndex = 0 };
         _more = new(this, _overflow) { Text = _overflow.Text, AccessibleName = _overflow.Text, TabIndex = int.MaxValue, Visible = false };
         _navigation.Controls.Add(_more);
         Controls.AddRange([_back, _navigation, _footer, _pages]);
@@ -312,9 +322,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             _footer.BackColor = _navigation.BackColor;
             _pages.BackColor = _ribbon.Theme.BackstagePageColor;
             _pageContent.BackColor = _ribbon.Theme.BackstagePageColor;
-            var returnText = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? _ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? "Back to document" : "Back";
+            AccessibleName = RibbonLocalization.GetString("Backstage");
+            var returnText = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? _ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? RibbonLocalization.GetString("BackToDocument") : RibbonLocalization.GetString("Back");
             _back.Text = returnText;
-            _back.AccessibleName = string.IsNullOrEmpty(returnText) ? "Back" : returnText;
+            _back.AccessibleName = string.IsNullOrEmpty(returnText) ? RibbonLocalization.GetString("Back") : returnText;
             UpdateDocumentDescription();
             if (_motionOpacity is not null && !ReferenceEquals(_motionTarget, MotionTarget)) ReleaseMotionOpacity();
             if (Visible && MaterialPaint && _motionOpacity is null) PrepareBackdrop();
@@ -578,6 +589,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         bool hadNavigationFocus = _navigation.ContainsFocus || _footer.ContainsFocus || _ribbon.Popups.IsExpanded(_overflow);
         bool tilesChanged = _compactNavigation != (layout.TileModeEntryWidth is null);
         _compactNavigation = layout.TileModeEntryWidth is null;
+        bool directionChanged = _layoutRtl != layout.IsRtl;
+        _layoutRtl = layout.IsRtl;
         bool navigationMoved = _navigation.Bounds != layout.Navigation;
         _navigation.Bounds = layout.Navigation;
         _footer.Bounds = layout.Footer;
@@ -587,7 +600,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var arrangement = layout.ArrangeNavigation(_ribbon.Backstage);
             var moreBounds = arrangement.MoreBounds;
             if (!moreBounds.IsEmpty) moreBounds.Offset(-_navigation.Left, -_navigation.Top);
-            if (navigationMoved || _more.Bounds != moreBounds || !_overflow.Entries.SequenceEqual(arrangement.Overflow))
+            if (!directionChanged && (navigationMoved || _more.Bounds != moreBounds) || !_overflow.Entries.SequenceEqual(arrangement.Overflow))
                 _ribbon.Popups.Close(_overflow, false);
             _overflow.Entries = arrangement.Overflow;
 
@@ -644,15 +657,17 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     {
         var size = _pages.ClientSize;
         radius = Math.Clamp(radius, 0, Math.Max(0, Math.Min(size.Width, size.Height) / 2));
-        if (size == _pageRegionSize && radius == _pageRegionRadius) return;
+        bool rtl = _ribbon.IsRtl;
+        if (size == _pageRegionSize && radius == _pageRegionRadius && rtl == _pageRegionRtl) return;
         Region? next = null;
         if (radius > 0)
         {
             next = RoundedPainter.CreateOpaqueRegion(new(size.Width + radius, size.Height + radius), radius);
-            next.Intersect(new Rectangle(Point.Empty, size)); // Only the top-left corner is inside the native clip.
+            if (rtl) next.Translate(-radius, 0);
+            next.Intersect(new Rectangle(Point.Empty, size)); // Clip the top corner alongside the rail.
         }
         var previous = _pages.Region; _pages.Region = next; previous?.Dispose();
-        _pageRegionSize = size; _pageRegionRadius = radius;
+        _pageRegionSize = size; _pageRegionRadius = radius; _pageRegionRtl = rtl;
     }
     protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); Synchronize(); }
     protected override void OnSizeChanged(EventArgs e)
@@ -680,10 +695,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         void Paint(Graphics graphics)
         {
             var joinedCanvas = HeaderBackgroundBounds(this, ClientRectangle);
-            _ribbon.Painter.DrawBackstageBackground(new(graphics, ClientRectangle, PaintTheme, Font, DeviceDpi) { Density = _ribbon.Density,
+            _ribbon.Painter.DrawBackstageBackground(new(graphics, ClientRectangle, PaintTheme, Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl,
                 BackstageWorkspaceHeaderHeight = _headerBounds.Height, BackstageDocumentName = _ribbon.Backstage.DocumentName,
                 BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
-                BackstageHeaderBackgroundBounds = joinedCanvas, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, _pageFrameBounds.Left);
+                BackstageHeaderBackgroundBounds = joinedCanvas, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, NavigationBounds.Width);
             if (!_headerBounds.IsEmpty) PaintWorkspaceHeader(graphics, this, ClientRectangle);
             if (!joinedCanvas.IsEmpty && _ribbon.WindowHost is { AeroFrameSettings.SeparateTabBand: true } host)
                 host.PaintAeroClientSeparator(graphics, new(0, joinedCanvas.Bottom, Width, 1), material: false);
@@ -870,7 +885,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         protected override void OnPaint(PaintEventArgs e)
         {
             void Paint(Graphics graphics) => _surface._ribbon.Painter.DrawBackstageEntry(new(graphics, ClientRectangle, _surface.PaintTheme, Font, DeviceDpi)
-                { BackgroundBounds = _surface.GradientBounds(this, ClientRectangle), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, ClientRectangle), Density = _surface._ribbon.Density, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint }, _item, false);
+                { BackgroundBounds = _surface.GradientBounds(this, ClientRectangle), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, ClientRectangle), Density = _surface._ribbon.Density, RightToLeft = _surface._ribbon.IsRtl, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint }, _item, false);
             if (_surface.MaterialPaint) (_buffer ??= new()).Paint(e.Graphics, Size, Height, Color.Transparent, Paint, opacity: _surface.MotionAlpha, retainedSource: _surface.MotionRailSource);
             else { _buffer?.Dispose(); _buffer = null; Paint(e.Graphics); }
         }
@@ -925,7 +940,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         {
             var ribbon = _surface._ribbon;
             bool pressed = _pressed || Item is RibbonBackstageOverflow overflow && ribbon.Popups.IsExpanded(overflow);
-            var context = new RibbonPaintContext(graphics, bounds, _surface.PaintTheme, Font, DeviceDpi, _hot, pressed, Focused && ribbon.KeyboardFocusCues) { BackgroundBounds = _surface.GradientBounds(this, bounds), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, bounds), Density = ribbon.Density, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint, BackstageCompactNavigation = _surface._compactNavigation };
+            var context = new RibbonPaintContext(graphics, bounds, _surface.PaintTheme, Font, DeviceDpi, _hot, pressed, Focused && ribbon.KeyboardFocusCues) { BackgroundBounds = _surface.GradientBounds(this, bounds), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, bounds), Density = ribbon.Density, RightToLeft = ribbon.IsRtl, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint, BackstageCompactNavigation = _surface._compactNavigation };
             if (Item is null && ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007)
                 _surface.PaintWorkspaceHeader(graphics, this, bounds, _hot, _pressed, Focused && ribbon.KeyboardFocusCues);
             else ribbon.Painter.DrawBackstageEntry(context, Item, ReferenceEquals(Item, ribbon.Backstage.SelectedPage) && Item is not null);
@@ -942,7 +957,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
 
 internal sealed class RibbonBackstageOverflow : RibbonButtonItem
 {
-    internal RibbonBackstageOverflow() { Text = "More…"; KeyTip = "M"; }
+    internal RibbonBackstageOverflow() { DefaultTextKey = "More"; KeyTip = "M"; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal IReadOnlyList<RibbonItem> Entries { get; set; } = [];
 }

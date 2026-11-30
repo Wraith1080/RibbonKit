@@ -87,7 +87,7 @@ internal sealed class RibbonScreenTipManager(RibbonControl ribbon) : IDisposable
             return surface.HeaderBounds.Contains(point) ? (surface, ribbon.FileMenu, anchor) : null;
         return (ribbon, ribbon.FileMenu, anchor);
     }
-    private string BackstageReturnText => ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? "Back to document";
+    private string BackstageReturnText => ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? RibbonLocalization.GetString("BackToDocument");
     private void OnTick(object? sender, EventArgs e)
     {
         if (_item is null || _surface is null || !ribbon.Visible || ribbon.IsDisposed || ribbon.KeyTipsActive || Control.MouseButtons != MouseButtons.None)

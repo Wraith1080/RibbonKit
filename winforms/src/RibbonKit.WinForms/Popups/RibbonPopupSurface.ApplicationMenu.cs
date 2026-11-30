@@ -36,6 +36,11 @@ internal sealed partial class RibbonPopupSurface
     }
     private void LayoutApplicationMenu()
     {
+        int Offset(Rectangle viewport) => _applicationScrollers.TryGetValue(viewport, out var bar) ? bar.Value : 0;
+        var previous = _applicationLayout;
+        int navigationOffset = previous is null ? 0 : Offset(previous.Navigation);
+        int paneOffset = previous is null ? 0 : Offset(previous.Pane);
+        int footerOffset = previous is null ? 0 : Offset(previous.Footer);
         foreach (var bar in _applicationScrollers.Values) { Controls.Remove(bar); bar.Dispose(); }
         _applicationScrollers.Clear();
         _applicationLayout = RibbonApplicationMenuLayout.Build(_ribbon, _applicationPane!, _applicationMaximum, _applicationTopBand, _applicationFixedHeight);
@@ -44,22 +49,29 @@ internal sealed partial class RibbonPopupSurface
         _applicationItemClip = new RibbonApplicationMenuSurfaceMetrics(_ribbon.Theme, _ribbon.DeviceDpi, RibbonPresentationResolver.ApplicationMenuSurface)
             .ItemClip(_applicationLayout.Frame, _ribbon.Painter.GetPopupCornerRadius(_ribbon.Theme, _ribbon.DeviceDpi));
         Size = _applicationLayout.Size;
-        void Scroller(Rectangle viewport, int extent, string name)
+        void Scroller(Rectangle viewport, int extent, string name, int offset)
         {
             if (extent <= viewport.Height || viewport.Height <= 0) return;
-            var bar = new VScrollBar { Name = name, AccessibleName = name, TabStop = false,
-                Bounds = new(viewport.Right, viewport.Top, SystemInformation.GetVerticalScrollBarWidthForDpi(_ribbon.DeviceDpi), viewport.Height),
+            int width = SystemInformation.GetVerticalScrollBarWidthForDpi(_ribbon.DeviceDpi);
+            var bar = new VScrollBar { Name = name, AccessibleName = RibbonLocalization.GetString(name), TabStop = false,
+                Bounds = new(_ribbon.IsRtl ? viewport.Left - width : viewport.Right, viewport.Top, width, viewport.Height),
                 Minimum = 0, Maximum = extent - 1, LargeChange = Math.Max(1, viewport.Height), SmallChange = Math.Max(1, Font.Height) };
+            bar.Value = Math.Clamp(offset, 0, Math.Max(0, bar.Maximum - bar.LargeChange + 1));
             bar.ValueChanged += (_, _) => { _ribbon.Popups.PrepareChoice(this); _ribbon.SyncEditors(); Invalidate(); _ribbon.AccessibilityChanged(); };
             _applicationScrollers.Add(viewport, bar); Controls.Add(bar);
         }
-        Scroller(_applicationLayout.Navigation, _applicationLayout.NavigationExtent, "Application menu navigation scroll");
-        if (_applicationPane!.Content is null) Scroller(_applicationLayout.Pane, _applicationLayout.PaneExtent, "Application menu pane scroll");
-        Scroller(_applicationLayout.Footer, _applicationLayout.FooterExtent, "Application menu footer scroll");
-        AttachApplicationContent();
+        Scroller(_applicationLayout.Navigation, _applicationLayout.NavigationExtent, "ApplicationMenuNavigationScroll", navigationOffset);
+        if (_applicationPane!.Content is null) Scroller(_applicationLayout.Pane, _applicationLayout.PaneExtent, "ApplicationMenuPaneScroll", paneOffset);
+        Scroller(_applicationLayout.Footer, _applicationLayout.FooterExtent, "ApplicationMenuFooterScroll", footerOffset);
+        if (_customContent is null) AttachApplicationContent();
+        else if (_applicationContentHost is { } host)
+        {
+            host.Bounds = _applicationLayout.Pane;
+            host.AccessibleName = RibbonLocalization.GetString("ApplicationMenuContent");
+        }
         Invalidate();
     }
-    private IEnumerable<RibbonTarget> RawApplicationTargets() => _targets.SelectMany(t => RibbonApplicationMenuMetrics.Expand(t, _ribbon.DeviceDpi, _ribbon.Density, _ribbon.Theme));
+    private IEnumerable<RibbonTarget> RawApplicationTargets() => _targets.SelectMany(t => RibbonApplicationMenuMetrics.Expand(t, _ribbon.DeviceDpi, _ribbon.Density, _ribbon.Theme, _ribbon.IsRtl));
     internal IReadOnlyList<RibbonTarget> ApplicationTargets() => RawApplicationTargets().Select(t =>
     {
         int offset = _applicationScrollers.TryGetValue(t.Clip, out var bar) ? bar.Value : 0;
@@ -122,7 +134,7 @@ internal sealed partial class RibbonPopupSurface
         _savedContentDock = body.Dock; _savedContentAnchor = body.Anchor; _savedContentLocation = body.Location;
         _savedContentVisible = body.Visible;
         _customContent = body;
-        _applicationContentHost ??= new Panel { AutoScroll = true, TabStop = false, AccessibleName = "Application menu content" };
+        _applicationContentHost ??= new Panel { AutoScroll = true, TabStop = false, AccessibleName = RibbonLocalization.GetString("ApplicationMenuContent") };
         _applicationContentHost.BackColor = _ribbon.Theme.PopupColor;
         _applicationContentHost.Bounds = _applicationLayout!.Pane;
         Controls.Add(_applicationContentHost);
@@ -206,7 +218,7 @@ internal sealed partial class RibbonPopupSurface
         {
             int inset = RibbonLayoutEngine.Scale(12, _ribbon.DeviceDpi);
             _ribbon.Painter.DrawText(context with { Bounds = Rectangle.Inflate(layout.Pane, -Math.Min(inset, Math.Max(0, (layout.Pane.Width - 1) / 2)), -Math.Min(inset, Math.Max(0, (layout.Pane.Height - 1) / 2))) },
-                pane.ContentType is not null ? "UserControl: " + pane.ContentType.Name : "No items",
+                pane.ContentType is not null ? string.Format(RibbonLocalization.GetString("UserControlFormat"), pane.ContentType.Name) : RibbonLocalization.GetString("NoItems"),
                 context.Theme.ApplicationMenuAppearance is { SecondaryForeground.IsEmpty: false } a ? a.SecondaryForeground : context.Theme.SecondaryText,
                 TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }

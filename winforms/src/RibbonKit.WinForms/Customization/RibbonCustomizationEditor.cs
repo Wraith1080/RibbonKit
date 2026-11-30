@@ -9,11 +9,11 @@ public sealed class RibbonCustomizationEditor : UserControl
     private readonly RibbonControl _ribbon;
     private readonly RoundedPainter _rowPainter = new();
     private readonly RibbonCustomizationColumns _panes;
-    private readonly RibbonOptionsListBox _available = new() { Name = "RibbonAvailableCommands", AccessibleName = "Available ribbon commands", DisplayMember = nameof(RibbonCommandCatalogEntry.Text), Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, IntegralHeight = false, DrawMode = DrawMode.OwnerDrawFixed };
+    private readonly RibbonOptionsListBox _available = new() { Name = "RibbonAvailableCommands", AccessibleName = RibbonLocalization.GetString("AvailableRibbonCommands"), DisplayMember = nameof(RibbonCommandCatalogEntry.Text), Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, IntegralHeight = false, DrawMode = DrawMode.OwnerDrawFixed };
     private readonly RibbonCustomizationTree _tree;
-    private readonly TextBox _search = new() { Name = "RibbonCommandSearch", AccessibleName = "Search available ribbon commands", PlaceholderText = "Search commands", BorderStyle = BorderStyle.None };
-    private readonly TextBox _treeSearch = new() { Name = "RibbonHierarchySearch", AccessibleName = "Search ribbon hierarchy", PlaceholderText = "Search ribbon", BorderStyle = BorderStyle.None };
-    private readonly Label _status = new() { Name = "RibbonCustomizationStatus", AccessibleName = "Ribbon customization status", AutoSize = true, Dock = DockStyle.Fill };
+    private readonly TextBox _search = RibbonLocalization.Bind(new TextBox() { Name = "RibbonCommandSearch", BorderStyle = BorderStyle.None }, accessibleName: "SearchAvailableRibbonCommands", placeholder: "SearchCommands");
+    private readonly TextBox _treeSearch = RibbonLocalization.Bind(new TextBox() { Name = "RibbonHierarchySearch", BorderStyle = BorderStyle.None }, accessibleName: "SearchRibbonHierarchy", placeholder: "SearchRibbon");
+    private readonly Label _status = RibbonLocalization.Bind(new Label() { Name = "RibbonCustomizationStatus", AutoSize = true, Dock = DockStyle.Fill }, accessibleName: "RibbonCustomizationStatus");
     private readonly RibbonOptionsFrame _availableFrame, _treeFrame, _searchFrame, _treeSearchFrame;
     private readonly Button _add, _remove, _up, _down, _reset, _reload, _import, _export, _newTab, _newGroup, _edit;
     private readonly ImageList _icons = new() { ColorDepth = ColorDepth.Depth32Bit }, _checks = new() { ColorDepth = ColorDepth.Depth32Bit };
@@ -29,7 +29,7 @@ public sealed class RibbonCustomizationEditor : UserControl
     public RibbonCustomizationEditor(RibbonControl ribbon, string applicationId)
     {
         ArgumentNullException.ThrowIfNull(ribbon); ribbon.VerifyAccess(); _ribbon = ribbon; _available.BindTheme(ribbon);
-        _tree = new(ribbon) { Name = "RibbonHierarchy", AccessibleName = "Customize the ribbon", Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, HideSelection = false };
+        _tree = new(ribbon) { Name = "RibbonHierarchy", AccessibleName = RibbonLocalization.GetString("CustomizeTheRibbon"), Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, HideSelection = false };
         _tree.PaintIcon = (graphics, node, bounds) =>
         {
             var source = (node.Tag as Node)?.Data switch { RibbonItem item => item, RibbonCustomizationGroup { IsCustom: true, IconCommandId: { } id } => _catalog.FirstOrDefault(e => e.CommandId == id)?.Source, RibbonCustomizationGroup group => _ribbon.CommandCatalog.Structure.Definition(group.Id), RibbonCustomizationCommand command => _catalog.FirstOrDefault(e => e.CommandId == command.CommandId)?.Source, _ => null };
@@ -42,18 +42,18 @@ public sealed class RibbonCustomizationEditor : UserControl
         _searchFrame = Frame("RibbonSearchFrame", _search, DockStyle.Top); _treeSearchFrame = Frame("RibbonHierarchySearchFrame", _treeSearch, DockStyle.Top);
         _searchFrame.Resize += (_, _) => LayoutSearch(); _treeSearchFrame.Resize += (_, _) => LayoutSearch();
         _searchFrame.MouseDown += (_, _) => _search.Focus(); _treeSearchFrame.MouseDown += (_, _) => _treeSearch.Focus();
-        _add = Button("AddRibbonCommand", "&Add »", AddSelected); _remove = Button("RemoveRibbonItem", "« &Remove", RemoveSelected);
-        _up = Button("MoveRibbonItemUp", "▲", () => MoveSelected(-1)); _up.AccessibleName = "Move ribbon item up";
-        _down = Button("MoveRibbonItemDown", "▼", () => MoveSelected(1)); _down.AccessibleName = "Move ribbon item down";
-        _reset = Button("ResetRibbon", "&Reset", () => { Session.Reset(); RefreshDraft(); });
-        _reload = Button("ReloadRibbon", "Re&load", () => { Session.Reload(); RefreshDraft(); });
-        _import = Button("ImportRibbonProfile", "", () => ImportRequested?.Invoke(this, EventArgs.Empty)); _import.AccessibleName = "Import customization profile";
-        _export = Button("ExportRibbonProfile", "", () => ExportRequested?.Invoke(this, EventArgs.Empty)); _export.AccessibleName = "Export customization profile";
-        _newTab = Button("NewRibbonTab", "New &Tab", NewTab); _newGroup = Button("NewRibbonGroup", "New &Group", NewGroup); _edit = Button("EditRibbonItem", "&Edit…", EditSelected);
-        var panes = _panes = new RibbonCustomizationColumns { RowCount = 4 };
+        _add = Button("AddRibbonCommand", "AddButton", AddSelected); _remove = Button("RemoveRibbonItem", "RemoveButton", RemoveSelected);
+        _up = Button("MoveRibbonItemUp", null, () => MoveSelected(-1), glyph: "▲"); RibbonLocalization.Bind(_up, accessibleName: "MoveRibbonItemUp");
+        _down = Button("MoveRibbonItemDown", null, () => MoveSelected(1), glyph: "▼"); RibbonLocalization.Bind(_down, accessibleName: "MoveRibbonItemDown");
+        _reset = Button("ResetRibbon", "ResetButton", () => { Session.Reset(); RefreshDraft(); });
+        _reload = Button("ReloadRibbon", "ReloadButton", () => { Session.Reload(); RefreshDraft(); });
+        _import = Button("ImportRibbonProfile", null, () => ImportRequested?.Invoke(this, EventArgs.Empty)); RibbonLocalization.Bind(_import, accessibleName: "ImportCustomizationProfile");
+        _export = Button("ExportRibbonProfile", null, () => ExportRequested?.Invoke(this, EventArgs.Empty)); RibbonLocalization.Bind(_export, accessibleName: "ExportCustomizationProfile");
+        _newTab = Button("NewRibbonTab", "NewTabButton", NewTab); _newGroup = Button("NewRibbonGroup", "NewGroupButton", NewGroup); _edit = Button("EditRibbonItem", "EditButton", EditSelected);
+        var panes = _panes = new RibbonCustomizationColumns(ribbon) { RowCount = 4 };
         panes.RowStyles.Add(new(SizeType.AutoSize)); panes.RowStyles.Add(new(SizeType.AutoSize)); panes.RowStyles.Add(new(SizeType.Percent, 100)); panes.RowStyles.Add(new(SizeType.AutoSize));
-        panes.Controls.Add(new Label { Text = "Choose commands from the ribbon:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, 0, 0);
-        panes.Controls.Add(new Label { Text = "Customize the ribbon:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, 2, 0);
+        panes.Controls.Add(RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, text: "ChooseCommandsFromRibbon"), 0, 0);
+        panes.Controls.Add(RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, text: "CustomizeRibbonLabel"), 2, 0);
         panes.Controls.Add(_searchFrame, 0, 1); panes.Controls.Add(_treeSearchFrame, 2, 1);
         panes.Controls.Add(_availableFrame, 0, 2); panes.AddActions(1, 2, _add, _remove);
         panes.Controls.Add(_treeFrame, 2, 2); panes.AddActions(3, 2, _up, _down);
@@ -88,14 +88,14 @@ public sealed class RibbonCustomizationEditor : UserControl
     /// <summary>Applies this page's draft, reporting preflight and validation errors inline. Application event exceptions retain their normal semantics.</summary>
     public bool ApplyChanges()
     {
-        if (_ribbon.LayoutMode != RibbonLayoutMode.Classic) { Status("Switch to Classic Ribbon to apply this page."); return false; }
+        if (_ribbon.LayoutMode != RibbonLayoutMode.Classic) { Status(RibbonLocalization.GetString("SwitchToClassicRibbonToApplyThisPage")); return false; }
         int version = Session.ApplyVersion;
-        try { if (!Session.Apply()) { Status("Complete the highlighted ribbon input before applying."); return false; } RefreshDraft(); return true; }
+        try { if (!Session.Apply()) { Status(RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeApplying")); return false; } RefreshDraft(); return true; }
         catch (InvalidOperationException e) when (version == Session.ApplyVersion) { Status(e.Message); return false; }
         catch (ArgumentException e) when (version == Session.ApplyVersion) { Status(e.Message); return false; }
     }
     private void Status(string text) { _status.Text = text; _status.Visible = text.Length > 0; }
-    private Button Button(string name, string text, Action click) { var b = new RibbonOptionsButton(_ribbon) { Name = name, Text = text, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; b.Click += (_, _) => click(); return b; }
+    private Button Button(string name, string? textKey, Action click, string glyph = "") { var b = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; b.Click += (_, _) => click(); return textKey is null ? b : RibbonLocalization.Bind(b, text: textKey); }
     private RibbonOptionsFrame Frame(string name, Control child, DockStyle dock) { var frame = new RibbonOptionsFrame(_ribbon) { Name = name, Dock = dock, Margin = Padding.Empty }; frame.Controls.Add(child); return frame; }
     private static FlowLayoutPanel Flow(bool vertical, params Control[] buttons)
     { var flow = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.None, FlowDirection = vertical ? FlowDirection.TopDown : FlowDirection.LeftToRight, WrapContents = false, Margin = Padding.Empty }; flow.Controls.AddRange(buttons); return flow; }
@@ -109,7 +109,7 @@ public sealed class RibbonCustomizationEditor : UserControl
     }
     private static bool Match(string text, string query) => text.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase);
     private string Label(string id, string? alias) => alias ?? _ribbon.CommandCatalog.Structure.Definition(id)?.Text ?? _catalog.FirstOrDefault(e => e.CommandId == id)?.Text ?? id;
-    private static string Suffix(string label, bool custom) => label + (custom ? " (Custom)" : "");
+    private static string Suffix(string label, bool custom) => label + (custom ? RibbonLocalization.GetString("CustomSuffix") : "");
     private void RefreshTree(string? selected = null)
     {
         selected ??= Selected?.Id;
@@ -143,19 +143,19 @@ public sealed class RibbonCustomizationEditor : UserControl
     private void ToggleTab()
     {
         if (Selected?.Data is not RibbonCustomizationTab tab) return;
-        if (tab.Visible && Draft.Tabs.Count(t => t.Visible) == 1) { Status("Keep at least one ribbon tab visible."); return; }
+        if (tab.Visible && Draft.Tabs.Count(t => t.Visible) == 1) { Status(RibbonLocalization.GetString("KeepAtLeastOneRibbonTabVisible")); return; }
         tab.Visible = !tab.Visible; _tree.SelectedNode!.StateImageIndex = tab.Visible ? 1 : 0; Status("");
     }
     private void NewTab()
     {
-        var tab = new RibbonCustomizationTab { Label = "New Tab", Groups = [new() { Label = "New Group" }] };
+        var tab = new RibbonCustomizationTab { Label = RibbonLocalization.GetString("NewTab"), Groups = [new() { Label = RibbonLocalization.GetString("NewGroup") }] };
         int at = Selected is { } selection ? Draft.Tabs.IndexOf(selection.Tab) + 1 : Draft.Tabs.Count;
         Draft.Tabs.Insert(at, tab); _treeSearch.Clear(); RefreshTree(tab.Groups[0].Id);
     }
     private void NewGroup()
     {
         if (Selected is not { } selected) return;
-        var group = new RibbonCustomizationGroup { Label = "New Group" }; int at = selected.Group is { } parent ? selected.Tab.Groups.IndexOf(parent) + 1 : selected.Tab.Groups.Count;
+        var group = new RibbonCustomizationGroup { Label = RibbonLocalization.GetString("NewGroup") }; int at = selected.Group is { } parent ? selected.Tab.Groups.IndexOf(parent) + 1 : selected.Tab.Groups.Count;
         using var dialog = new RibbonCustomizationGroupDialog(_ribbon, this, group, group.Label, true);
         if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
         selected.Tab.Groups.Insert(at, group); _treeSearch.Clear(); RefreshTree(group.Id);
@@ -214,20 +214,22 @@ public sealed class RibbonCustomizationEditor : UserControl
             if (editor.ShowDialog(FindForm()) == DialogResult.OK) RefreshDraft(); return;
         }
         string label = selected.Data switch { RibbonCustomizationTab t => Label(t.Id, t.Label), RibbonCustomizationGroup g => Label(g.Id, g.Label), RibbonCustomizationCommand c => Label(c.CommandId, c.Label), _ => "" };
-        using var dialog = new Form { Text = "Edit ribbon item", Font = Font, AutoScaleMode = AutoScaleMode.Dpi, AutoScaleDimensions = new(DeviceDpi, DeviceDpi), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false, StartPosition = FormStartPosition.CenterParent, BackColor = RibbonOptionsRenderer.Background(_ribbon.Theme), ForeColor = _ribbon.Theme.Foreground };
+        using var dialog = RibbonLocalization.Bind(new Form { Font = Font, AutoScaleMode = AutoScaleMode.Dpi, AutoScaleDimensions = new(DeviceDpi, DeviceDpi), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false, StartPosition = FormStartPosition.CenterParent, BackColor = RibbonOptionsRenderer.Background(_ribbon.Theme), ForeColor = _ribbon.Theme.Foreground }, text: "EditRibbonItem");
         RibbonOptionsDialog.BindCaptionColors(dialog, _ribbon);
-        var name = new TextBox { Name = "RibbonItemName", AccessibleName = "Display name", Text = label, Dock = DockStyle.Fill, MaxLength = 512 };
-        using var size = new RibbonOptionsComboBox(_ribbon) { Name = "RibbonItemSize", AccessibleName = "Command size", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
+        var name = RibbonLocalization.Bind(new TextBox { Name = "RibbonItemName", Text = label, Dock = DockStyle.Fill, MaxLength = 512 }, accessibleName: "DisplayName");
+        using var size = RibbonLocalization.Bind(new RibbonOptionsComboBox(_ribbon) { Name = "RibbonItemSize", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList }, accessibleName: "CommandSize");
         var layout = selected.Group?.Layout ?? RibbonCustomizationGroupLayout.Stacked;
+        size.FormattingEnabled = true;
+        size.Format += (_, args) => { if (args.ListItem is RibbonItemSize sizeValue) args.Value = RibbonLocalization.GetString(sizeValue.ToString()); };
         size.Items.AddRange((layout == RibbonCustomizationGroupLayout.Large ? [RibbonItemSize.Large] : new[] { RibbonItemSize.Small, RibbonItemSize.Medium }).Cast<object>().ToArray());
         size.SelectedItem = selected.Data is RibbonCustomizationCommand command ? RibbonCustomizationSerializer.GroupSize(layout, command.Size) : RibbonItemSize.Medium; size.Enabled = layout != RibbonCustomizationGroupLayout.Large;
         int gap = ScaleLogical(8), height = RibbonQuickAccessEditorMetrics.ButtonHeight(DeviceDpi, Font.Height, _ribbon.Density);
         dialog.ClientSize = new(Math.Max(ScaleLogical(330), Font.Height * 22), (selected.Data is RibbonCustomizationCommand ? Font.Height * 3 : Font.Height * 2) + height + gap * 8);
         var content = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new(gap), ColumnCount = 1, RowCount = 4 };
-        content.Controls.Add(new Label { Text = "Display name:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(_ribbon.Theme) }); content.Controls.Add(RibbonOptionsChrome.FrameTextField(name, _ribbon, height));
+        content.Controls.Add(RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(_ribbon.Theme) }, text: "DisplayNameLabel")); content.Controls.Add(RibbonOptionsChrome.FrameTextField(name, _ribbon, height));
         if (selected.Data is RibbonCustomizationCommand) content.Controls.Add(size);
-        var ok = new RibbonOptionsAccentButton(_ribbon) { Text = "OK", Width = ScaleLogical(82), Height = height };
-        var cancel = new RibbonOptionsButton(_ribbon) { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = ScaleLogical(82), Height = height };
+        var ok = RibbonLocalization.Bind(new RibbonOptionsAccentButton(_ribbon) { Width = ScaleLogical(82), Height = height }, text: "Ok");
+        var cancel = RibbonLocalization.Bind(new RibbonOptionsButton(_ribbon) { DialogResult = DialogResult.Cancel, Width = ScaleLogical(82), Height = height }, text: "Cancel");
         var footer = new RibbonOptionsFooter(_ribbon) { AutoSize = true, WrapContents = false }; footer.Controls.AddRange([ok, cancel]); footer.Dock = DockStyle.Bottom; footer.Padding = new(gap); dialog.Controls.Add(content); dialog.Controls.Add(footer); dialog.AcceptButton = ok; dialog.CancelButton = cancel;
         ok.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text)) dialog.DialogResult = DialogResult.OK; else name.Focus(); };
         RibbonOptionsBackground.Bind(content, _ribbon);
@@ -238,7 +240,7 @@ public sealed class RibbonCustomizationEditor : UserControl
     private void DrawRow(object? sender, DrawItemEventArgs e)
     {
         if (e.Index < 0 || _available.Items[e.Index] is not RibbonCommandCatalogEntry entry) return;
-        RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, Font, DeviceDpi) { Hot = _available.HotIndex == e.Index, BackgroundBounds = _available.FullBackgroundBounds(e) }, entry.Source, entry.Category + " › " + entry.Text, e.State.HasFlag(DrawItemState.Selected)); e.DrawFocusRectangle();
+        RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, Font, DeviceDpi) { RightToLeft = _ribbon.IsRtl, Hot = _available.HotIndex == e.Index, BackgroundBounds = _available.FullBackgroundBounds(e) }, entry.Source, entry.Category + " › " + entry.Text, e.State.HasFlag(DrawItemState.Selected)); e.DrawFocusRectangle();
     }
     private void DrawIcon(Graphics graphics, RibbonElement source, Rectangle bounds)
     { RibbonOptionsRowRenderer.DrawIcon(graphics, source, bounds, DeviceDpi, _ribbon.Theme.Foreground); }

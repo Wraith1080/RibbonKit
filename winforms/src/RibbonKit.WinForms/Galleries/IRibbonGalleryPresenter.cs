@@ -47,8 +47,10 @@ public interface IRibbonGalleryPresenter
 public sealed class RibbonGalleryPresenterContext
 {
     private IRibbonGalleryPresenterHost? _host;
+    private readonly WeakReference<RibbonControl> _ribbon;
     internal RibbonGalleryPresenterContext(IRibbonGalleryPresenterHost host, RibbonGalleryItem gallery, RibbonControl ribbon, RibbonGalleryPresentation presentation = RibbonGalleryPresentation.DropDown, bool isQuickAccess = false)
     {
+        _ribbon = new(ribbon);
         _host = host; Gallery = gallery; Theme = ribbon.Theme; Renderer = ribbon.Painter; Presentation = presentation;
         Font = ribbon.Font; Density = ribbon.Density; Dpi = ribbon.DeviceDpi; IsQuickAccess = isQuickAccess;
     }
@@ -62,6 +64,12 @@ public sealed class RibbonGalleryPresenterContext
     public RibbonTheme Theme { get; }
     /// <summary>Gets the borrowed shared renderer for optional themed tile/heading drawing.</summary>
     public RibbonRenderer Renderer { get; }
+    /// <summary>Gets the active ribbon UI culture when synchronizing this view.</summary>
+    public System.Globalization.CultureInfo UICulture => System.Globalization.CultureInfo.CurrentUICulture;
+
+    /// <summary>Gets the current ribbon direction. Arrange and navigate the presenter's own tiles in this direction.</summary>
+    public RightToLeft RightToLeft => _ribbon.TryGetTarget(out var ribbon) && ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No;
+
     /// <summary>Gets the borrowed ribbon font.</summary>
     public Font Font { get; }
     /// <summary>Gets the ribbon's input density.</summary>

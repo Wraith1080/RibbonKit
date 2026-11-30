@@ -43,7 +43,7 @@ public sealed class RibbonMessage : RibbonElement
     public RibbonMessage()
     {
         Action = new() { Parent = this };
-        Close = new() { Parent = this, Text = "Close message" };
+        Close = new() { Parent = this, DefaultTextKey = "CloseMessage" };
         Close.Click += (_, _) => Dismiss();
     }
     /// <summary>Gets or sets the localizable bold title.</summary>

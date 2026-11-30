@@ -75,7 +75,7 @@ internal static class RibbonBodyRenderer
         if (context.IsSimplifiedGroup || context.Theme.BodyAppearance?.GroupPanel is { HasOverrides: true }) return;
         var frame = context.GroupSeparatorBounds.IsEmpty ? context.Bounds : context.GroupSeparatorBounds;
         int inset = Math.Min(frame.Height / 2, RibbonLayoutEngine.Scale(new RibbonChromeMetrics(context.Theme, context.Density).SeparatorInset(), context.DeviceDpi));
-        var bounds = RibbonBodyFrameMetrics.SeparatorBounds(context.Theme, context.DeviceDpi, new(frame.Right - 1, frame.Top + inset, 1, frame.Height - 2 * inset));
+        var bounds = RibbonBodyFrameMetrics.SeparatorBounds(context.Theme, context.DeviceDpi, new(context.RightToLeft ? frame.Left : frame.Right - 1, frame.Top + inset, 1, frame.Height - 2 * inset));
         bounds = Rectangle.Intersect(frame, bounds);
         if (bounds.Width > 0 && bounds.Height > 0) owner.DrawGroupSeparator(context with { Bounds = bounds });
     }

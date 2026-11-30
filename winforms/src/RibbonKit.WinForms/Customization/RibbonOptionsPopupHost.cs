@@ -10,6 +10,7 @@ internal sealed class RibbonOptionsPopupHost(RibbonControl appearance) : IDispos
         var form = opener.FindForm() ?? throw new InvalidOperationException("An options popup needs an owning form.");
         if (!ReferenceEquals(Ribbon.Parent, form)) form.Controls.Add(Ribbon);
         Ribbon.Font = opener.Font; Ribbon.Renderer = appearance.Painter; Ribbon.Theme = appearance.Theme; Ribbon.Density = appearance.Density;
+        Ribbon.RightToLeft = appearance.RightToLeft;
         _ = Ribbon.Handle;
     }
     public void Dispose() => Ribbon.Dispose();

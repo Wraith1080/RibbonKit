@@ -43,7 +43,7 @@ public partial class RibbonControl
         public override AccessibleRole Role => AccessibleRole.Pane;
         public override string? Name
         {
-            get => owner.AccessibleName ?? "Ribbon"; set => owner.AccessibleName = value;
+            get => owner.AccessibleName ?? RibbonLocalization.GetString("Ribbon"); set => owner.AccessibleName = value;
         }
     }
 }

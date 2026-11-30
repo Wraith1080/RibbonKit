@@ -45,12 +45,18 @@ internal static class RibbonApplicationMenuMetrics
         int artwork = navigation || rich ? content.ArtworkHeight(true) : HasIcon(item) || item is RibbonCheckBoxItem or RibbonRadioButtonItem ? content.ArtworkHeight(false) : 0;
         return Math.Max(minimum, Math.Max(artwork, font.Height + (description == 0 ? 0 : content.DescriptionGap + description) + content.TextPadding(description > 0)));
     }
-    internal static IEnumerable<RibbonTarget> Expand(RibbonTarget target, int dpi, RibbonDensity density, RibbonTheme? theme = null)
+    internal static IEnumerable<RibbonTarget> Expand(RibbonTarget target, int dpi, RibbonDensity density, RibbonTheme? theme = null, bool rtl = false)
     {
         if (target.Element is not RibbonSplitButtonItem) return [target];
         int span = Math.Min(ArrowWidth(dpi, density, theme), Math.Max(1, target.Bounds.Width / 2));
         var primary = target.Bounds with { Width = target.Bounds.Width - span };
-        return [target with { Bounds = primary }, target with { Bounds = new(primary.Right, primary.Top, span, primary.Height), DropDownPart = true }];
+        var arrow = new Rectangle(primary.Right, primary.Top, span, primary.Height);
+        if (rtl)
+        {
+            primary = RibbonDirection.Mirror(primary, target.Bounds);
+            arrow = RibbonDirection.Mirror(arrow, target.Bounds);
+        }
+        return [target with { Bounds = primary }, target with { Bounds = arrow, DropDownPart = true }];
     }
     internal static void Validate(RibbonTheme theme)
     {

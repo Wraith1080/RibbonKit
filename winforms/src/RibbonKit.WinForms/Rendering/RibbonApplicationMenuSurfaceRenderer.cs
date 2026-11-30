@@ -22,7 +22,9 @@ internal static class RibbonApplicationMenuSurfaceRenderer
         try
         {
             using var clip = m.ItemClip(frame, popupRadius); c.Graphics.SetClip(clip, CombineMode.Intersect);
-            var right = new Rectangle(divider + 1, frame.Top + 1, Math.Max(0, frame.Right - divider - 2), Math.Max(0, frame.Height - 2));
+            var right = c.RightToLeft
+                ? new Rectangle(frame.Left + 1, frame.Top + 1, Math.Max(0, divider - frame.Left - 1), Math.Max(0, frame.Height - 2))
+                : new Rectangle(divider + 1, frame.Top + 1, Math.Max(0, frame.Right - divider - 2), Math.Max(0, frame.Height - 2));
             Fill(owner, c with { Bounds = right }, m.Pane(c.ApplicationMenuDefaultPane));
             var line = m.Divider(frame, divider);
             if (line.Width > 0 && line.Height > 0 && m.DividerInk.A != 0)
@@ -51,7 +53,7 @@ internal static class RibbonApplicationMenuSurfaceRenderer
         if (background is { } fill) owner.PaintRounded(c, m.HeaderRadius, fill, Color.Transparent, 0);
         using var font = new Font(c.Font, m.HeaderStyle(c.Font.Style));
         var ink = a is { HeadingForeground.IsEmpty: false } ? a.HeadingForeground : c.Theme.MenuHeadingForeground;
-        owner.DrawText(c with { Bounds = m.HeaderText(c.Bounds, c.ApplicationMenuDefaultPane), Font = font }, text,
+        owner.DrawText(c with { Bounds = c.Directional(m.HeaderText(c.Bounds, c.ApplicationMenuDefaultPane)), Font = font }, text,
             ink.IsEmpty ? c.Theme.Accent : ink,
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         var rule = m.HeaderRule(c.Bounds);

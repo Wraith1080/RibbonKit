@@ -6,7 +6,7 @@ internal static class RibbonGalleryContentRenderer
 {
     internal static void DrawTile(RibbonRenderer owner, RibbonPaintContext c, RibbonGalleryTile tile)
     {
-        var m = new RibbonGalleryContentMetrics(c.Theme, c.DeviceDpi, c.Density); var content = m.Content(c.Bounds, c.Font); var art = content.Artwork;
+        var m = new RibbonGalleryContentMetrics(c.Theme, c.DeviceDpi, c.Density); var content = m.Content(c.Bounds, c.Font); var art = c.Directional(content.Artwork);
         if (art.Width > 0 && art.Height > 0)
         {
             if (tile.Icon is not null) owner.PaintGalleryImage(c with { Bounds = art }, tile);
@@ -17,7 +17,7 @@ internal static class RibbonGalleryContentRenderer
                 owner.PaintGalleryImage(c with { Bounds = new(art.Left + (art.Width - size.Width) / 2, art.Top + (art.Height - size.Height) / 2, size.Width, size.Height) }, tile);
             }
         }
-        if (m.Lines > 0) owner.DrawText(c with { Bounds = content.Label }, tile.Text, tile.EffectiveEnabled ? c.Theme.Foreground : c.Theme.DisabledColor, m.LabelFlags);
+        if (m.Lines > 0) owner.DrawText(c with { Bounds = c.Directional(content.Label) }, tile.Text, tile.EffectiveEnabled ? c.Theme.Foreground : c.Theme.DisabledColor, m.LabelFlags);
         if (c.Focused) owner.DrawFocus(c);
     }
     internal static void DrawUtility(RibbonRenderer owner, RibbonPaintContext c, RibbonGalleryStripButton button, bool enabled)

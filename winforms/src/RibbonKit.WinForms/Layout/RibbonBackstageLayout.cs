@@ -2,6 +2,19 @@ namespace RibbonKit.WinForms.Layout;
 
 internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigation, Rectangle Page, int RowHeight, int Inset)
 {
+    internal bool IsRtl { get; init; }
+    internal RibbonBackstageLayout Mirror(Size size)
+    {
+        var axis = new Rectangle(Point.Empty, size);
+        Rectangle Flip(Rectangle rect) => RibbonDirection.Mirror(rect, axis);
+        return this with
+        {
+            IsRtl = true, Back = Flip(Back), Navigation = Flip(Navigation), Page = Flip(Page),
+            Footer = Flip(Footer), Header = Flip(Header), Workspace = Flip(Workspace),
+            NavigationCanvas = Flip(NavigationCanvas)
+        };
+    }
+
     internal Rectangle Footer { get; init; }
     internal Rectangle Header { get; init; }
     internal Rectangle Workspace { get; init; }
@@ -30,7 +43,7 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
                 bool pinned = footer && !FooterInline; var clip = pinned ? Footer : Navigation;
                 int height = EntryHeight(item), top = pinned ? bottom : y;
                 int width = TileModeEntryWidth ?? Math.Max(0, clip.Width - 2 * Inset);
-                rows.Add(new(item, new(clip.Left + Inset, top, width, height), clip, footer));
+                rows.Add(new(item, new(IsRtl ? clip.Right - Inset - width : clip.Left + Inset, top, width, height), clip, footer));
                 if (pinned) bottom += height; else y += height;
             }
         }
@@ -75,7 +88,7 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
     }
     internal Rectangle PageContentBounds(int border = 0)
     {
-        var bounds = new Rectangle(Page.Left + border, Page.Top + border, Math.Max(0, Page.Width - border), Math.Max(0, Page.Height - border));
+        var bounds = new Rectangle(Page.Left + (IsRtl ? 0 : border), Page.Top + border, Math.Max(0, Page.Width - border), Math.Max(0, Page.Height - border));
         int padding = PagePadding;
         int x = Math.Min(padding, bounds.Width / 2), y = Math.Min(padding, bounds.Height / 2);
         return Rectangle.FromLTRB(bounds.Left + x, bounds.Top + y, bounds.Right - x, bounds.Bottom - y);
@@ -90,7 +103,10 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
         Math.Clamp(renderer.GetBackstagePageCornerRadius(theme, dpi), 0, Math.Max(0,
             Math.Min(RibbonLayoutEngine.Scale(32, dpi), Math.Min(size.Width, size.Height) / 2)));
     internal static RibbonBackstageLayout Build(Size size, Font font, int dpi, RibbonBackstage? backstage = null, RibbonItem? reveal = null, int captionHeight = 0, int minimumWorkspaceHeaderHeight = 0, bool allowNavigationOverflow = true)
-        => RibbonBackstageLayoutMeasurement.Build(size, font, dpi, backstage, reveal, captionHeight, minimumWorkspaceHeaderHeight, allowNavigationOverflow);
+    {
+        var layout = RibbonBackstageLayoutMeasurement.Build(size, font, dpi, backstage, reveal, captionHeight, minimumWorkspaceHeaderHeight, allowNavigationOverflow);
+        return backstage?.Ribbon?.IsRtl == true ? layout.Mirror(size) : layout;
+    }
 }
 
 internal sealed record RibbonBackstageNavigationArrangement(IReadOnlyList<RibbonBackstageEntrySlot> Entries, IReadOnlyList<RibbonItem> Overflow, Rectangle MoreBounds);

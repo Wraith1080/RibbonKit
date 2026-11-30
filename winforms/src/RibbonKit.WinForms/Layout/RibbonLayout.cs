@@ -10,7 +10,10 @@ internal sealed record RibbonTarget(TargetKind Kind, RibbonElement? Element, Rec
     internal bool Contains(Point point) => VisibleBounds.Contains(point) && (!Circular || RibbonApplicationButtonMetrics.Contains(Bounds, point));
     internal bool Enabled => Kind == TargetKind.QuickAccess ? Element is not null && RibbonQuickAccess.Available(Element) : Element is not RibbonMenuSeparatorItem && (Element?.EffectiveEnabled ?? true);
     internal string Identity => (Element?.Id ?? Kind.ToString()) + (DropDownPart ? ":dropdown" : "");
-    internal string TipText => (Kind == TargetKind.QuickAccess && Element is not null ? RibbonQuickAccess.Caption(Element) : Element?.DisplayText ?? "") + (DropDownPart ? " options" : "");
+    internal string TipText => DropDownPart
+        ? string.Format(System.Globalization.CultureInfo.CurrentUICulture, RibbonLocalization.GetString("SplitOptionsFormat"), Caption)
+        : Caption;
+    private string Caption => (Kind == TargetKind.QuickAccess && Element is not null ? RibbonQuickAccess.Caption(Element) : Element?.DisplayText ?? "");
     internal string PreferredKeyTip => Element is RibbonQuickAccessDropDownReference { Source: RibbonSplitButtonItem } reference && DropDownPart
         ? reference.DropDownKeyTip.Length > 0 ? reference.DropDownKeyTip : reference.KeyTip.Length > 0 ? "" : AutomaticKeyTip ?? ""
         : DropDownPart && Element is RibbonSplitButtonItem split ? split.DropDownKeyTip
@@ -19,6 +22,32 @@ internal sealed record RibbonTarget(TargetKind Kind, RibbonElement? Element, Rec
 internal sealed record GroupSlot(RibbonGroup Group, Rectangle Bounds, bool Collapsed, Rectangle Frame);
 internal sealed class RibbonLayoutSnapshot
 {
+    internal RibbonLayoutSnapshot Mirror(int width)
+    {
+        var axis = new Rectangle(0, 0, width, 0);
+        Rectangle Flip(Rectangle rect) => RibbonDirection.Mirror(rect, axis);
+        BodyBounds = Flip(BodyBounds);
+        BodyFrameBounds = Flip(BodyFrameBounds);
+        BodyViewport = Flip(BodyViewport);
+        TabViewport = Flip(TabViewport);
+        QuickAccessBounds = Flip(QuickAccessBounds);
+        MessageBounds = Flip(MessageBounds);
+        for (int i = 0; i < Targets.Count; i++) Targets[i] = RibbonDirection.Mirror(Targets[i], axis);
+        for (int i = 0; i < Groups.Count; i++)
+        {
+            var group = Groups[i];
+            Groups[i] = group with { Bounds = Flip(group.Bounds), Frame = Flip(group.Frame) };
+        }
+        for (int i = 0; i < SimplifiedDividers.Count; i++) SimplifiedDividers[i] = Flip(SimplifiedDividers[i]);
+        for (int i = 0; i < Messages.Count; i++)
+        {
+            var row = Messages[i];
+            Messages[i] = row with { Bounds = Flip(row.Bounds), Title = Flip(row.Title), Text = Flip(row.Text),
+                Icon = Flip(row.Icon), Action = Flip(row.Action), Close = Flip(row.Close) };
+        }
+        return this;
+    }
+
     internal Rectangle BodyBounds { get; set; }
     internal Rectangle BodyFrameBounds { get; set; }
     internal Rectangle QuickAccessBounds { get; set; }
@@ -335,7 +364,7 @@ internal sealed partial class RibbonLayoutEngine
                 if (!row.Close.IsEmpty) result.Targets.Add(new(TargetKind.MessageClose, row.Message.Close, row.Close, row.Bounds, RibbonItemSize.Small, AutomaticKeyTip: $"M{index}X"));
             }
         }
-        return result;
+        return ribbon.IsRtl ? result.Mirror(client.Width) : result;
     }
     internal RibbonLayoutSnapshot BuildBody(RibbonControl ribbon, RibbonTab selected, int width, int bodyOffset, int top = 0)
     {

@@ -14,6 +14,7 @@ internal static class RibbonCommandRenderer
         Half(primary, check, false); Half(dropDown, false, open);
         var metrics = new RibbonCommandAppearanceMetrics(whole.Theme, whole.DeviceDpi, 0, Color.Transparent, RibbonPresentationResolver.CommandChrome);
         var seam = metrics.SeparatorBounds(whole.Bounds, dropDown.Bounds, vertical);
+        if (whole.RightToLeft && !vertical) seam.X = dropDown.Bounds.Right - seam.Width;
         if (seam.Width > 0 && seam.Height > 0) { using var brush = new SolidBrush(metrics.SplitColor); whole.Graphics.FillRectangle(brush, seam); }
         void Half(RibbonPaintContext part, bool marked, bool expanded)
         {

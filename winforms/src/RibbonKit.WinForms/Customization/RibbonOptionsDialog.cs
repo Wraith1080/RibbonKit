@@ -8,7 +8,7 @@ namespace RibbonKit.WinForms;
 public class RibbonOptionsDialog : Form
 {
     private readonly RibbonControl _ribbon;
-    private readonly RibbonOptionsListBox _navigation = new() { Name = "OptionsNavigation", AccessibleName = "Options pages", DisplayMember = nameof(Text), BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, IntegralHeight = false, Dock = DockStyle.Fill };
+    private readonly RibbonOptionsListBox _navigation = RibbonLocalization.Bind(new RibbonOptionsListBox() { Name = "OptionsNavigation", DisplayMember = nameof(Text), BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, IntegralHeight = false, Dock = DockStyle.Fill }, accessibleName: "OptionsPages");
     private readonly Panel _rail = new() { Dock = DockStyle.Left };
     private readonly Panel _viewport = new() { Dock = DockStyle.Fill, AutoScroll = true };
     private readonly Label _heading = new() { AutoSize = true, Dock = DockStyle.Top };
@@ -32,18 +32,18 @@ public class RibbonOptionsDialog : Form
     {
         ArgumentNullException.ThrowIfNull(ribbon); ribbon.VerifyAccess(); _ribbon = ribbon; _navigation.BindTheme(ribbon, navigation: true); _footer = new(ribbon, legacyDivider: true) { AutoSize = true, Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft }; _pages = new(this);
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96); Font = ribbon.Font;
-        Text = "Options"; Name = "RibbonOptionsDialog"; ShowInTaskbar = false; ShowIcon = false;
+        RibbonLocalization.Bind(this, text: "Options"); Name = "RibbonOptionsDialog"; ShowInTaskbar = false; ShowIcon = false;
         MinimizeBox = false; MaximizeBox = false; StartPosition = FormStartPosition.CenterParent;
         _appearanceTheme = ribbon.Theme;
         ApplyShellColors(_appearanceTheme);
         _navigation.SelectedIndexChanged += (_, _) => ShowSelectedPage(); _navigation.DrawItem += DrawNavigation;
         _rail.Controls.Add(_navigation);
         _rail.Paint += (_, e) => RibbonOptionsRenderer.DrawDivider(e.Graphics, _rail.ClientRectangle, ribbon.Theme, DeviceDpi, vertical: true);
-        var cancel = Button("CancelCustomization", "Cancel", () => { DialogResult = DialogResult.Cancel; Close(); });
+        var cancel = RibbonLocalization.Bind(Button("CancelCustomization", "", () => { DialogResult = DialogResult.Cancel; Close(); }), text: "Cancel");
         cancel.CausesValidation = false;
-        var ok = new RibbonOptionsAccentButton(ribbon) { Name = "AcceptCustomization", Text = "OK", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+        var ok = RibbonLocalization.Bind(new RibbonOptionsAccentButton(ribbon) { Name = "AcceptCustomization", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink }, text: "Ok");
         ok.Click += (_, _) => { using var update = new RibbonOptionsListUpdate(this); if (ApplyAll()) { _accepted = true; DialogResult = DialogResult.OK; Close(); } };
-        var apply = Button("ApplyCustomization", "&Apply", () => { using var update = new RibbonOptionsListUpdate(this); SelectedPage?.ApplyChanges(); });
+        var apply = RibbonLocalization.Bind(Button("ApplyCustomization", "", () => { using var update = new RibbonOptionsListUpdate(this); SelectedPage?.ApplyChanges(); }), text: "Apply");
         _footer.Controls.AddRange([apply, cancel, ok]); CancelButton = cancel; AcceptButton = ok;
         _body.Controls.Add(_viewport); _body.Controls.Add(_heading);
         var middle = new Panel { Dock = DockStyle.Fill }; middle.Controls.Add(_body); middle.Controls.Add(_rail);
@@ -51,6 +51,8 @@ public class RibbonOptionsDialog : Form
         RibbonOptionsBackground.Bind(_body, ribbon);
         _viewport.Resize += (_, _) => LayoutPage(); _viewport.Layout += (_, _) => LayoutPage(); UpdateMetrics(false);
         _ribbon.RefreshOptionsAppearance += RefreshAppearance;
+        _ribbon.RightToLeftChanged += RefreshDirection;
+        RefreshDirection(null, EventArgs.Empty);
     }
     /// <summary>Gets the owned pages. Removing a page detaches it without disposal. A page can belong to only one dialog.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
@@ -121,7 +123,19 @@ public class RibbonOptionsDialog : Form
         _navigation.SelectedItem = selected is not null && _pages.Contains(selected) ? selected : _pages.FirstOrDefault();
         _navigation.EndUpdate(); _refreshingPages = false; ShowSelectedPage();
     }
-    private void PageTextChanged(object? sender, EventArgs e) { _navigation.Invalidate(); if (ReferenceEquals(sender, SelectedPage)) _heading.Text = SelectedPage?.Text; }
+    private void PageTextChanged(object? sender, EventArgs e)
+    {
+        MeasureNavigation();
+        if (ReferenceEquals(sender, SelectedPage)) _heading.Text = SelectedPage?.Text;
+        _navigation.Invalidate();
+    }
+
+    private void MeasureNavigation()
+    {
+        int minimum = Math.Max(ScaleLogical(184), Font.Height * 11);
+        int desired = _pages.Select(page => TextRenderer.MeasureText(page.Text, Font).Width + ScaleLogical(36)).DefaultIfEmpty(minimum).Max();
+        _rail.Width = Math.Clamp(desired, minimum, Math.Max(minimum, ScaleLogical(270)));
+    }
     private void ShowSelectedPage()
     {
         if (_refreshingPages) return;
@@ -158,7 +172,7 @@ public class RibbonOptionsDialog : Form
     {
         if (_ribbon is null || _pages is null || Disposing || IsDisposed) return;
         SuspendLayout(); int gap = ScaleLogical(8);
-        _rail.Width = Math.Max(ScaleLogical(184), Font.Height * 11); _rail.Padding = new(gap, ScaleLogical(14), gap, gap);
+        MeasureNavigation(); _rail.Padding = new(gap, ScaleLogical(14), gap, gap);
         _body.Padding = new(ScaleLogical(22), ScaleLogical(16), ScaleLogical(16), gap);
         _navigation.ItemHeight = RibbonQuickAccessEditorMetrics.ButtonHeight(DeviceDpi, Font.Height, _ribbon.Density) + ScaleLogical(8);
         // WinForms can still measure a previous heading font during a parent
@@ -177,11 +191,20 @@ public class RibbonOptionsDialog : Form
         if (Width > available.Width || Height > available.Height) Size = new(Math.Min(Width, available.Width), Math.Min(Height, available.Height));
         ResumeLayout(true); LayoutPage(); _navigation.Invalidate();
     }
+    private void RefreshDirection(object? sender, EventArgs e)
+    {
+        _rail.Dock = _ribbon.IsRtl ? DockStyle.Right : DockStyle.Left;
+        _footer.FlowDirection = _ribbon.IsRtl ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
+        _heading.RightToLeft = _ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No;
+        _navigation.Invalidate();
+        PerformLayout();
+    }
+
     private void DrawNavigation(object? sender, DrawItemEventArgs e)
     {
         if (e.Index < 0 || _navigation.Items[e.Index] is not RibbonOptionsPage page) return;
         RibbonOptionsRenderer.DrawNavigation(_ribbon.Painter, _rounded,
-            new(e.Graphics, e.Bounds, _ribbon.Theme, Font, DeviceDpi) { Density = _ribbon.Density, Hot = _navigation.HotIndex == e.Index }, page.Text,
+            new(e.Graphics, e.Bounds, _ribbon.Theme, Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, Hot = _navigation.HotIndex == e.Index }, page.Text,
             e.State.HasFlag(DrawItemState.Selected), _navigation.Focused);
     }
     /// <inheritdoc />
@@ -316,6 +339,7 @@ public class RibbonOptionsDialog : Form
     {
         if (disposing)
         {
+            _ribbon.RightToLeftChanged -= RefreshDirection;
             _ribbon.RefreshOptionsAppearance -= RefreshAppearance;
             _ribbon.ForgetContentAppearance(this);
             RestoreStartupCursor();

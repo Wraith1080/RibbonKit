@@ -33,7 +33,7 @@ public partial class RibbonControl
             var viewport = Snapshot.TabViewport;
             int delta = header.Bounds.Left < viewport.Left ? header.Bounds.Left - viewport.Left
                 : header.Bounds.Right > viewport.Right ? Math.Min(header.Bounds.Right - viewport.Right, header.Bounds.Left - viewport.Left) : 0;
-            if (delta != 0) { _tabOffset += delta; _layoutDirty = true; }
+            if (delta != 0) { _tabOffset += IsRtl ? -delta : delta; _layoutDirty = true; }
         }
         Invalidate();
     }

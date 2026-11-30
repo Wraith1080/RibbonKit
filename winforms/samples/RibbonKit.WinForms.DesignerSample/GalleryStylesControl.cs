@@ -134,7 +134,9 @@ public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
     {
         if (!_indices.TryGetValue(item, out int index)) return Rectangle.Empty;
         int cardWidth = Math.Max(1, (ViewSize.Width - (ColumnCount + 1) * Gap) / ColumnCount);
-        return new(Gap + index % ColumnCount * (cardWidth + Gap), Gap + index / ColumnCount * RowHeight - _scrollOffset, cardWidth, RowHeight - Gap);
+        int x = Gap + index % ColumnCount * (cardWidth + Gap);
+        if (Context.RightToLeft == RightToLeft.Yes) x = ViewSize.Width - x - cardWidth;
+        return new(x, Gap + index / ColumnCount * RowHeight - _scrollOffset, cardWidth, RowHeight - Gap);
     }
 
     public RibbonGalleryTile? HitTest(Point location) => ClientRectangle.Contains(location)
@@ -150,7 +152,8 @@ public partial class GalleryStylesControl : UserControl, IRibbonGalleryPresenter
         if (key == Keys.End) return available[^1];
         if (key is Keys.Left or Keys.Right or Keys.Tab or (Keys.Tab | Keys.Shift))
         {
-            int direction = key is Keys.Left or (Keys.Tab | Keys.Shift) ? -1 : 1;
+            var leadingKey = Context.RightToLeft == RightToLeft.Yes ? Keys.Right : Keys.Left;
+            int direction = key == leadingKey || key == (Keys.Tab | Keys.Shift) ? -1 : 1;
             return available[Math.Clamp(index + direction, 0, available.Length - 1)];
         }
 

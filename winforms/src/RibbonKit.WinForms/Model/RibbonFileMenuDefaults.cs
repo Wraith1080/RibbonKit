@@ -9,11 +9,23 @@ internal static class RibbonFileMenuDefaults
 {
     internal static RibbonDropDownItem Create()
     {
-        var file = new RibbonDropDownItem { Text = "File", KeyTip = "F", Visible = false };
+        var file = new RibbonDropDownItem { DefaultTextKey = "File", KeyTip = "F", Visible = false };
         var provider = new DefaultsProvider(TypeDescriptor.GetProvider(file));
         TypeDescriptor.AddProvider(provider, file);
         file.Disposed += (_, _) => TypeDescriptor.RemoveProvider(provider, file);
         return file;
+    }
+    private sealed class FileTextProperty(PropertyDescriptor property)
+        : PropertyDescriptor(property, [new DefaultValueAttribute("File")])
+    {
+        public override Type ComponentType => property.ComponentType;
+        public override Type PropertyType => property.PropertyType;
+        public override bool IsReadOnly => property.IsReadOnly;
+        public override object? GetValue(object? component) => property.GetValue(component);
+        public override void SetValue(object? component, object? value) => property.SetValue(component, value);
+        public override bool CanResetValue(object component) => ShouldSerializeValue(component);
+        public override void ResetValue(object component) => ((RibbonElement)component).ResetDefaultText();
+        public override bool ShouldSerializeValue(object component) => ((RibbonElement)component).HasAuthoredText;
     }
     private sealed class DefaultsProvider(TypeDescriptionProvider parent) : TypeDescriptionProvider(parent)
     {
@@ -26,7 +38,7 @@ internal static class RibbonFileMenuDefaults
         {
             var properties = base.GetProperties().Cast<PropertyDescriptor>().Select(property => property.Name switch
             {
-                nameof(RibbonElement.Text) => WithDefault(property, "File"),
+                nameof(RibbonElement.Text) => new FileTextProperty(property),
                 nameof(RibbonElement.KeyTip) => WithDefault(property, "F"),
                 nameof(RibbonElement.Visible) => WithDefault(property, false),
                 _ => property

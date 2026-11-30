@@ -16,10 +16,10 @@ public sealed class RibbonQuickAccessCustomizationForm : RibbonOptionsDialog
         Editor = new(ribbon, applicationId) { Dock = DockStyle.Fill };
         RibbonEditor = new(ribbon, applicationId) { Dock = DockStyle.Fill };
         SimplifiedEditor = new(ribbon, applicationId) { Dock = DockStyle.Fill };
-        _classicPage = new CustomizeRibbonPage(RibbonEditor) { Text = "Customize Ribbon", Name = "CustomizeRibbonOptionsPage" };
-        _simplifiedPage = new SimplifiedPage(SimplifiedEditor) { Text = "Customize Ribbon", Name = "CustomizeSimplifiedOptionsPage" };
+        _classicPage = RibbonLocalization.Bind(new CustomizeRibbonPage(RibbonEditor) { Name = "CustomizeRibbonOptionsPage" }, text: "CustomizeRibbonPage");
+        _simplifiedPage = RibbonLocalization.Bind(new SimplifiedPage(SimplifiedEditor) { Name = "CustomizeSimplifiedOptionsPage" }, text: "CustomizeRibbonPage");
         Pages.Add(ActiveRibbonPage);
-        var page = new QuickAccessPage(Editor) { Text = "Quick Access Toolbar", Name = "QuickAccessOptionsPage" };
+        var page = RibbonLocalization.Bind(new QuickAccessPage(Editor) { Name = "QuickAccessOptionsPage" }, text: "QuickAccessToolbar");
         Pages.Add(page); SelectedPage = page;
         ribbon.LayoutModeChanged += ModeChanged;
         ShellPaletteChanged += RefreshEditorsAppearance;

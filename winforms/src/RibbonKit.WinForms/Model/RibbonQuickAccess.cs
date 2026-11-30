@@ -196,5 +196,5 @@ internal static class RibbonQuickAccess
 
 internal class RibbonQuickAccessOverflow : RibbonElement
 {
-    internal RibbonQuickAccessOverflow(RibbonControl ribbon, string text = "More Quick Access commands") { Text = text; KeyTip = "0"; Parent = ribbon; }
+    internal RibbonQuickAccessOverflow(RibbonControl ribbon, string textKey = "MoreQuickAccessCommands") { DefaultTextKey = textKey; KeyTip = "0"; Parent = ribbon; }
 }

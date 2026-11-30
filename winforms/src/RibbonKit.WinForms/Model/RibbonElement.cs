@@ -9,7 +9,18 @@ namespace RibbonKit.WinForms;
 public abstract class RibbonElement : Component, IBindableComponent
 {
     private string _id = "rk:" + Guid.NewGuid().ToString("N");
-    private string _text = "";
+    private string? _text;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal string? DefaultTextKey { get; init; }
+
+    internal bool HasAuthoredText => _text is not null;
+    internal void ResetDefaultText()
+    {
+        Ribbon?.VerifyAccess();
+        _text = null;
+        Changed();
+        TextChanged?.Invoke(this, EventArgs.Empty);
+    }
     private string _keyTip = "";
     private bool _enabled = true, _visible = true;
     internal bool HasExplicitId { get; private set; }
@@ -62,11 +73,11 @@ public abstract class RibbonElement : Component, IBindableComponent
     [Category("Appearance"), DefaultValue(""), Localizable(true)]
     public string Text
     {
-        get => _text; set
+        get => _text ?? (DefaultTextKey is { } key ? RibbonLocalization.GetString(key) : ""); set
         {
             Ribbon?.VerifyAccess();
             value ??= "";
-            if (_text == value)
+            if (_text == value || _text is null && DefaultTextKey is null && value.Length == 0)
                 return;
             _text = value;
             Changed();

@@ -13,7 +13,7 @@ public partial class RibbonForm
         var box = CaptionTextBounds(ribbon);
         int width = Math.Min(box.Width, TextRenderer.MeasureText(Text, Font, Size.Empty,
             TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width);
-        int left = ribbon.IsBackstageOpen && ribbon.BackstageCaptionPolicy.CenterTitle ? box.Left + (box.Width - width) / 2 : box.Left;
+        int left = ribbon.IsBackstageOpen && ribbon.BackstageCaptionPolicy.CenterTitle ? box.Left + (box.Width - width) / 2 : CaptionIsRtl ? box.Right - width : box.Left;
         return new(left, box.Top, width, box.Height);
     }
     internal void BeginBackstageTitle(RibbonControl ribbon, bool opening, bool allowMotion = true)
@@ -29,12 +29,9 @@ public partial class RibbonForm
         var box = opening && captionPolicy.CenterTitle ? CenteredCaptionTextBounds() : CaptionTextBounds(ribbon);
         int width = Math.Min(box.Width, TextRenderer.MeasureText(Text, Font, Size.Empty,
             TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width);
-        var target = opening && captionPolicy.CenterTitle
-            ? new Rectangle((CaptionHostBounds.Width - width) / 2, 0, width, CaptionHeight)
-            : opening ? new Rectangle(Caption.ContentLeft, 0, width, CaptionHeight)
-                : _normalCaptionTitle ?? new Rectangle(Caption.ContentLeft, 0, width, CaptionHeight);
-        int left = Math.Clamp(target.Left, Math.Min(Caption.ContentLeft, Caption.Buttons.Left), Caption.Buttons.Left);
-        target = new(left, 0, Math.Min(target.Width, Math.Max(0, Caption.Buttons.Left - left)), CaptionHeight);
+        var target = opening
+            ? new Rectangle(box.Left + (box.Width - width) / 2, 0, width, CaptionHeight)
+            : _normalCaptionTitle ?? CaptionTitleTarget(ribbon);
         // Match Backstage's short arrival/departure slide, without fading ink.
         // Place most of the distance immediately, then ease the remaining travel.
         from = motionPolicy.InitialTitleBounds(from, target);

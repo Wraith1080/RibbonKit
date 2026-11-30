@@ -47,6 +47,7 @@ internal sealed partial class RibbonPopupSurface : IRibbonGalleryPresenterHost
             _presenterBack = new(this, false) { Bounds = new(inset + Math.Max(0, viewport.Width - 2 * buttonWidth), inset + viewport.Height + RibbonRenderer.PopupContentBorderWidth(_ribbon.Theme, _ribbon.DeviceDpi), buttonWidth, footer) };
             _presenterNext = new(this, true) { Bounds = new(_presenterBack.Right, _presenterBack.Top, buttonWidth, footer) };
             Controls.Add(_presenterBack); Controls.Add(_presenterNext);
+            if (_ribbon.IsRtl) MirrorPresenterButtons(viewport.Width + padding);
             SynchronizePresenter();
             AutoScroll = false;
             return new(viewport.Width + padding, viewport.Height + footer + padding + RibbonRenderer.PopupContentBorderWidth(_ribbon.Theme, _ribbon.DeviceDpi));
@@ -57,6 +58,13 @@ internal sealed partial class RibbonPopupSurface : IRibbonGalleryPresenterHost
             _presenterBack?.Dispose(); _presenterNext?.Dispose(); throw;
         }
     }
+    private void MirrorPresenterButtons(int width)
+    {
+        var axis = new Rectangle(0, 0, width, 0);
+        if (_presenterBack is { } back) back.Bounds = RibbonDirection.Mirror(back.Bounds, axis);
+        if (_presenterNext is { } next) next.Bounds = RibbonDirection.Mirror(next.Bounds, axis);
+    }
+
     internal bool IsCurrentPresenter(RibbonGalleryPresenterContext context) => ReferenceEquals(_galleryContext, context)
         && !IsDisposed && _galleryPresenterControl is { IsDisposed: false }
         && GallerySource is { IsDisposed: false, Visible: true, EffectiveEnabled: true } gallery
@@ -193,7 +201,7 @@ internal sealed partial class RibbonPopupSurface : IRibbonGalleryPresenterHost
             _surface = surface; _forward = forward; TabStop = false;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0; UseVisualStyleBackColor = false;
-            AccessibleName = forward ? "Next gallery row" : "Previous gallery row";
+            AccessibleName = forward ? RibbonLocalization.GetString("NextGalleryRow") : RibbonLocalization.GetString("PreviousGalleryRow");
             Click += (_, _) => { surface.ScrollPresenter(forward ? RibbonGalleryScroll.RowForward : RibbonGalleryScroll.RowBackward); surface._galleryPresenterControl?.Focus(); };
         }
         protected override void OnPaint(PaintEventArgs e)

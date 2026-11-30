@@ -21,7 +21,7 @@ internal static class RibbonApplicationButtonMetrics
         var bounds = Measure(a, ribbon.Density, ribbon.DeviceDpi, top, S(ribbon.LayoutTheme.TabHeight), available, resizeInset);
         // At very narrow widths the native caption buttons own the whole row.
         // Keep File in the tab band rather than drawing over their hit targets.
-        if (ribbon.HasWindowCaption && bounds.Top < top && bounds.Right + ShadowPadding(a, ribbon.DeviceDpi) > ribbon.WindowHost!.Caption.Buttons.Left)
+        if (ribbon.HasWindowCaption && bounds.Top < top && bounds.Right + ShadowPadding(a, ribbon.DeviceDpi) > ribbon.WindowHost!.LogicalCaption.Buttons.Left)
             bounds = Measure(a with { CaptionOverlap = 0 }, ribbon.Density, ribbon.DeviceDpi, top, S(ribbon.LayoutTheme.TabHeight), available, resizeInset);
         return bounds;
     }

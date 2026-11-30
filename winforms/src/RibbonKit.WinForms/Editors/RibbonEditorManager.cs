@@ -147,7 +147,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
         private Presentation? _presentation;
         private sealed record Presentation(Control Surface, Rectangle Bounds, int LabelWidth, Rectangle Clip,
             RibbonTheme Theme, RibbonRenderer Renderer, Font Font, RibbonDensity Density, int Dpi, string Label, object Value,
-            int ChoicesVersion, bool Editable, bool ReadOnly, bool FillMenuWidth, bool Enabled, bool Material, RibbonLayoutMode Layout);
+            int ChoicesVersion, bool Editable, bool ReadOnly, bool FillMenuWidth, bool Enabled, bool Material, RibbonLayoutMode Layout, bool Rtl);
         internal void SetBackdrop(bool enabled)
         {
             _backdrop = enabled;
@@ -260,6 +260,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             _ribbon = ribbon; _item = item; _value = (IRibbonEditorItem)ribbon.CommandCatalog.Structure.Source(item); _accepted = _lastModel = _value.CaptureEdit();
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             TabStop = false;
+            RightToLeft = RightToLeft.No; // The editor's direction is applied without mirroring this presenter HWND.
             if (item is RibbonComboBoxItem)
             {
                 // The renderer owns the frame/arrow. Native Flat drawing adds
@@ -360,7 +361,8 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                     Region = _ownedRegion = new Region(clip);
                     previous?.Dispose();
                 }
-                var field = _field = RibbonEditorLayout.Field(EditorContentBounds, _item, _labelWidth, Font, _ribbon.DeviceDpi, SimplifiedInline, IsMenuEditor);
+                _editor.RightToLeft = _ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No;
+                var field = _field = EditorFieldBounds;
                 if (_editor is NativeComboBox nativeCombo)
                 {
                     nativeCombo.ApplyMetrics();
@@ -420,7 +422,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 _ribbon.Density, _ribbon.DeviceDpi, _item.Text, _lastModel,
                 _item is RibbonComboBoxItem choices ? choices.ChoicesVersion : -1,
                 _item is RibbonComboBoxItem { IsEditable: true }, _item is RibbonTextBoxItem { ReadOnly: true }, ((IRibbonEditorItem)_item).FillMenuWidth,
-                _item.EffectiveEnabled, _ribbon.HasWindowBackdrop, _ribbon.LayoutMode);
+                _item.EffectiveEnabled, _ribbon.HasWindowBackdrop, _ribbon.LayoutMode, _ribbon.IsRtl);
             if (_presentation != next)
             {
                 // Renderer/palette changes also refresh the child-owned text;
@@ -735,16 +737,23 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             }
         }
         private bool IsMenuEditor => Parent is RibbonPopupSurface { UsesMenuEditorGutter: true };
-        private Rectangle EditorContentBounds => RibbonEditorLayout.ContentBounds(ClientRectangle, _item, _ribbon.DeviceDpi,
+        private Rectangle Place(Rectangle bounds) => _ribbon.IsRtl ? RibbonDirection.Mirror(bounds, ClientRectangle) : bounds;
+
+        private Rectangle LogicalContent => RibbonEditorLayout.ContentBounds(ClientRectangle, _item, _ribbon.DeviceDpi,
             _ribbon.Density, _ribbon.Theme, IsMenuEditor);
+
+        private Rectangle EditorContentBounds => Place(LogicalContent);
+
+        private Rectangle EditorFieldBounds => Place(RibbonEditorLayout.Field(LogicalContent, _item, _labelWidth,
+            Font, _ribbon.DeviceDpi, SimplifiedInline, IsMenuEditor));
 
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             var context = new RibbonPaintContext(e.Graphics, EditorContentBounds, _ribbon.Theme, Font, _ribbon.DeviceDpi,
                 Hot: _item.EffectiveEnabled && (_editor is ComboBox ? _comboHot : _field.Contains(PointToClient(MousePosition))),
-                Pressed: _item.EffectiveEnabled && _comboPressed, Focused: _editor.ContainsFocus) { Density = _ribbon.Density };
-            var field = RibbonEditorLayout.Field(EditorContentBounds, _item, _labelWidth, Font, _ribbon.DeviceDpi, SimplifiedInline, IsMenuEditor);
+                Pressed: _item.EffectiveEnabled && _comboPressed, Focused: _editor.ContainsFocus) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl };
+            var field = EditorFieldBounds;
             if (_item is RibbonTextBoxItem text) _ribbon.Painter.DrawTextBox(context, text, field);
             else _ribbon.Painter.DrawComboBox(context, (RibbonComboBoxItem)_item, field);
         }
@@ -755,6 +764,10 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
         }
         private sealed class NativeTextBox(Presenter presenter) : TextBox
         {
+            // The presenter owns these child windows. Update their reading
+            // styles in place so changing direction keeps the edit session.
+            protected override void OnRightToLeftChanged(EventArgs e) { if (IsHandleCreated) UpdateStyles(); }
+
             protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
                 presenter.ProcessEditorKey(keyData) || base.ProcessCmdKey(ref msg, keyData);
             protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); presenter.BeginEdit(); }
@@ -782,9 +795,21 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 }
                 finally { presenter._applying = applying; }
             }
+            protected override void OnRightToLeftChanged(EventArgs e) { if (IsHandleCreated) UpdateStyles(); }
+
+            private Rectangle TextSlot
+            {
+                get
+                {
+                    var ribbon = presenter._ribbon;
+                    var bounds = RibbonEditorLayout.ComboText(ClientRectangle, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme);
+                    return ribbon.IsRtl ? RibbonDirection.Mirror(bounds, ClientRectangle) : bounds;
+                }
+            }
+
             internal void ClipToText()
             {
-                var text = RibbonEditorLayout.ComboText(ClientRectangle, presenter._ribbon.DeviceDpi, presenter._ribbon.Density, presenter._ribbon.Theme);
+                var text = TextSlot;
                 text.Y = (Height - Font.Height) / 2; text.Height = Font.Height;
                 if (_textClip != text)
                 {
@@ -793,7 +818,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                     Region = _textRegion = new Region(text);
                     previous?.Dispose();
                 }
-                ComboBoxNative.PlaceEdit(this, text);
+                ComboBoxNative.PlaceEdit(this, text, presenter._ribbon.IsRtl);
             }
             protected override void OnMeasureItem(MeasureItemEventArgs e)
             {
@@ -809,7 +834,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             {
                 var ribbon = presenter._ribbon;
                 var item = (RibbonComboBoxItem)presenter._item;
-                var context = new RibbonPaintContext(e.Graphics, e.Bounds, ribbon.Theme, Font, ribbon.DeviceDpi) { Density = ribbon.Density, BackgroundBounds = ClientRectangle };
+                var context = new RibbonPaintContext(e.Graphics, e.Bounds, ribbon.Theme, Font, ribbon.DeviceDpi) { Density = ribbon.Density, RightToLeft = ribbon.IsRtl, BackgroundBounds = ClientRectangle };
                 if (e.State.HasFlag(DrawItemState.ComboBoxEdit))
                 {
                     using var fill = new SolidBrush(ribbon.Theme.EditorColor);
@@ -818,7 +843,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                     // managed SelectedIndexChanged callback updates the model.
                     // Draw it correctly once instead of queuing a second paint.
                     string value = e.Index >= 0 && e.Index < Items.Count ? GetItemText(Items[e.Index]) ?? "" : "";
-                    ribbon.Painter.DrawText(context with { Bounds = RibbonEditorLayout.ComboText(ClientRectangle, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme) },
+                    ribbon.Painter.DrawText(context with { Bounds = TextSlot },
                         value, item.EffectiveEnabled ? ribbon.Theme.EditorTextColor : ribbon.Theme.DisabledColor,
                         TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                 }

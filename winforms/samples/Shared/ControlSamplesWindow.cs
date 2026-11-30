@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms.Samples;
@@ -50,7 +51,17 @@ internal sealed class ControlSamplesWindow : Form
         layout.RowStyles.Add(new(SizeType.AutoSize));
         layout.RowStyles.Add(new(SizeType.Percent, 100));
         var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false };
-        tools.Controls.AddRange([_rtl, _short]);
+        var ribbonRtl = new CheckBox { Name = "RibbonDirection", Text = "RTL ribbon", AutoSize = true, Checked = ribbon.RightToLeft == RightToLeft.Yes };
+        var language = new ComboBox { Name = "RibbonLanguage", AccessibleName = "Ribbon language", DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
+        language.Items.AddRange(["English", "العربية"]);
+        language.SelectedIndex = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? 1 : 0;
+        ribbonRtl.CheckedChanged += (_, _) => ribbon.RightToLeft = ribbonRtl.Checked ? RightToLeft.Yes : RightToLeft.No;
+        language.SelectedIndexChanged += (_, _) =>
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language.SelectedIndex == 1 ? "ar" : "en");
+            RibbonLocalization.Refresh();
+        };
+        tools.Controls.AddRange([_rtl, _short, ribbonRtl, language]);
         layout.Controls.Add(tools, 0, 0);
         layout.Controls.Add(_tabs, 0, 1);
         Controls.Add(layout);
@@ -76,8 +87,8 @@ internal sealed class ControlSamplesWindow : Form
         fieldLayout.RowStyles.Add(new(SizeType.AutoSize));
         fieldLayout.RowStyles.Add(new(SizeType.Percent, 100));
         var inputs = new SampleGroupBox(this) { Text = "Editors and commands", AutoSize = true, Dock = DockStyle.Fill, Padding = new(8) };
-        var field = new TextBox { Width = 140, Text = "Report A4", BorderStyle = BorderStyle.None };
-        var choice = new SampleThemedComboBox { Width = 100, DropDownStyle = ComboBoxStyle.DropDownList, DrawFieldBorder = false };
+        var field = new TextBox { Name = "InheritedDirectionEditor", Width = 140, Text = "Report A4", BorderStyle = BorderStyle.None };
+        var choice = new SampleThemedComboBox { Name = "ControlSampleStatus", Width = 100, DropDownStyle = ComboBoxStyle.DropDownList, DrawFieldBorder = false };
         choice.Items.AddRange(["Draft", "Final"]);
         choice.SelectedIndex = 0;
         var copies = new SampleNumericUpDown(this) { Width = 64, Minimum = 1, Maximum = 20, Value = 2, BorderStyle = BorderStyle.None };
@@ -91,7 +102,9 @@ internal sealed class ControlSamplesWindow : Form
         var controls = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
         var choices = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
         controls.Controls.AddRange([FieldLabel("Name"), Frame(field), FieldLabel("Status"), Frame(choice), FieldLabel("Copies"), Frame(copies), apply]);
-        choices.Controls.AddRange([check, compact, detailed]);
+        var explicitLeft = new TextBox { Name = "LeftToRightEditor", AccessibleName = "Left-to-right text field",
+            Width = 132, Text = "ID-27 — تقرير", BorderStyle = BorderStyle.None, RightToLeft = RightToLeft.No };
+        choices.Controls.AddRange([check, compact, detailed, FieldLabel("LTR field"), Frame(explicitLeft)]);
         editorRows.Controls.Add(controls, 0, 0);
         editorRows.Controls.Add(choices, 0, 1);
         inputs.Controls.Add(editorRows);

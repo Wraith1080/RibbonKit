@@ -40,6 +40,7 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
     {
         _ribbon = ribbon; _host = host; Source = source; _type = source.InRibbonPresenterType; _factory = source.InRibbonPresenterFactory;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        RightToLeft = RightToLeft.No; // The strip mirrors measured rectangles; the application controls its own reading order.
         TabStop = false; CausesValidation = false; AccessibleName = source.Text + " gallery"; AccessibleRole = AccessibleRole.List;
         _control = RibbonGalleryPresenterOwnership.Accept(source.CreateInRibbonPresenter());
         _presenter = (IRibbonGalleryPresenter)_control;
@@ -307,7 +308,7 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
     }
     private void PaintContent(Graphics graphics)
     {
-        var context = new RibbonPaintContext(graphics, ClientRectangle, _ribbon.Theme, Font, _ribbon.DeviceDpi) { Density = _ribbon.Density };
+        var context = new RibbonPaintContext(graphics, ClientRectangle, _ribbon.Theme, Font, _ribbon.DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl };
         _ribbon.Painter.DrawGalleryStripFrame(context);
         foreach (var (kind, bounds, available) in Buttons())
             _ribbon.Painter.DrawGalleryStripButton(context with { Bounds = bounds, Hot = _hotButton == kind, Pressed = _pressedButton == kind
@@ -350,7 +351,7 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
         public override string? Name { get => tile.AccessibleName.Length > 0 ? tile.AccessibleName : tile.Text; set { } }
         public override string? Description => tile.AccessibleDescription;
         public override AccessibleRole Role => AccessibleRole.ListItem;
-        public override string DefaultAction => "Select";
+        public override string DefaultAction => RibbonLocalization.GetString("Select");
         public override Rectangle Bounds
         {
             get
@@ -372,7 +373,7 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
     {
         public override AccessibleObject Parent => parent;
         public override AccessibleRole Role => AccessibleRole.PushButton;
-        public override string? Name { get => kind == RibbonGalleryStripButton.Up ? "Previous gallery row" : kind == RibbonGalleryStripButton.Down ? "Next gallery row" : "Expand gallery"; set { } }
+        public override string? Name { get => kind == RibbonGalleryStripButton.Up ? RibbonLocalization.GetString("PreviousGalleryRow") : kind == RibbonGalleryStripButton.Down ? RibbonLocalization.GetString("NextGalleryRow") : RibbonLocalization.GetString("ExpandGallery"); set { } }
         public override Rectangle Bounds => owner.IsDisposed || !owner.Visible ? Rectangle.Empty
             : Rectangle.Intersect(owner.RectangleToScreen(owner.Buttons().First(b => b.Kind == kind).Bounds), owner.RectangleToScreen(owner._clip));
         public override AccessibleStates State => owner.IsDisposed || !owner.Visible ? AccessibleStates.Offscreen | AccessibleStates.Unavailable

@@ -1,12 +1,66 @@
-# Current native WinForms slice
+# M4H starting prompt for WinForms localization and RTL
 
-The [first pass of the hosted-control theming helper](DARK-THEMES-PLAN.md#planned-theming-helper-for-hosted-winforms-controls)
-is implemented. The next slice is [M4H localization and RTL](M4-STATUS.md#remaining-slices).
-The current vertical scrollbar prototype is available in both samples under
-**Control Samples → Themed Controls**. Broader control coverage follows RTL.
-Crystal Light is deferred.
+Implement [M4H localization and right-to-left support](M4-STATUS.md#remaining-slices)
+in native RibbonKit.WinForms. Start in the Windows checkout of **Professional
+Ribbon Custom Control for WPF**, on `codex/Ribbonkit-Winform`. At handoff the
+working tree was clean at `4ba936e` (`Winform + WPF Add net 11 Target`). Verify the
+current branch, HEAD, and `git status --short` before editing. Preserve user
+changes and leave commits and pushes to the user. This slice is under `winforms/`.
 
-## Retained Office 2007 Blue G8 handoff
+Read the [native plan](../../docs/21-NATIVE-WINFORMS-PLAN.md), the
+[theme review ledger](THEMES-PLAN.md#current-status-and-review-ledger), and the
+[hosted-control theming plan](DARK-THEMES-PLAN.md#planned-theming-helper-for-hosted-winforms-controls).
+Use WPF's [localization provider](../../src/RibbonKit/Localization/RibbonLocalization.cs),
+[strings](../../src/RibbonKit/Resources/Strings.resx), and
+[RTL Backstage tests](../../tests/RibbonKit.Tests/RtlBackstageWindowTests.cs) as
+read-only references for behavior and translations. Start from the native
+implementation and its existing tests.
+
+1. Inventory the built-in strings and the geometry that assumes left-to-right.
+   Establish a small baseline for the ribbon, an owned popup, and a native
+   editor. Implement localization and geometry in reviewable increments.
+2. Move library-owned text into resources with an English fallback and a
+   host override. Cover File and Backstage chrome, More/overflow, Quick Access,
+   ScreenTips, Options and Customize, and library-provided accessible names.
+   Refresh live surfaces when the effective language changes, including text
+   measurement. Applications retain ownership of their authored text and IDs.
+3. Resolve direction through WinForms conventions and use one layout geometry
+   for painting, hit testing, focus, and automation. Mirror tabs and scroll
+   controls, Classic and Simplified command placement, Quick Access, Application
+   Menu and Backstage, and directional popup and submenu placement. Flip
+   directional indicators and left/right navigation where their meaning follows
+   the layout. Verify placement against working-area edges and preserve native
+   caption, resize, and hosted popup behavior.
+4. Keep native editor direction independent of ribbon mirroring. Exercise an
+   inherited RTL field and an explicit LTR field inside the same RTL host. Keep
+   native handles, values, selection, bindings, and popup ownership through
+   language and direction changes. Reuse the accepted **Control Samples → Themed
+   Controls** window when checking hosted content and avoid the mirrored paint
+   buffer artifacts already fixed there.
+5. Provide a simple way to change language and layout direction in both native
+   samples. Verify LTR and RTL separately from culture, including English in RTL,
+   a translated RTL culture such as Arabic, and fallback for missing strings.
+   Check long labels, mixed-direction editor text, keyboard and KeyTips, opening
+   and closing popups, and retained content across runtime changes. Start with
+   representative modern and legacy palettes, then check all seven built-in
+   families in light and dark before closing M4H. Keep wider common-control
+   theming and Crystal Light outside this slice.
+
+Use focused native tests and the existing package-only Designer Sample host.
+Keep the authored Designer Sample in place and its diagnostics in the test host.
+Run the same relevant checks on .NET 10 and the opt-in .NET 11 target. Build with
+`dotnet build winforms/RibbonKit.WinForms.sln -p:RibbonKitIncludeNet11=true` and
+refresh the sample with `./winforms/eng/Update-DesignerSample.ps1 -IncludeNet11 -NoBuild`.
+Choose the Designer Sample check target with `-Framework net10.0-windows` or
+`-Framework net11.0-windows`. The preceding 120 DPI WinForms checks passed on
+both runtimes. Record new automated results and live review separately, including
+any pending Visual Studio, physical IME, or mixed-monitor DPI coverage. Update
+the M4H roadmap entry and document the host integration as it is implemented.
+
+## Archived Office 2007 Blue G8 handoff
+
+The section below records the earlier Office 2007 task. Use the M4H section
+above when starting localization and RTL.
 
 Workspace:
 `C:\Users\LENOVO\Claude\Projects\Professional Ribbon Custom Control for WPF`

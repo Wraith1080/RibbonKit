@@ -33,12 +33,12 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
             owner.PaintFill(context with { Bounds = geometry.Frame, BackgroundBounds = geometry.Interior }, theme.BackstageNavigationFill);
             int pageLeft = Math.Clamp(context.Bounds.Left + navigationWidth, geometry.Interior.Left, geometry.Interior.Right);
             var page = Rectangle.FromLTRB(pageLeft, geometry.Interior.Top, geometry.Interior.Right, geometry.Interior.Bottom);
-            owner.PaintFill(context with { Bounds = page, BackgroundBounds = page }, new(theme.BackstagePageColor));
+            owner.PaintFill(context with { Bounds = context.Directional(page), BackgroundBounds = context.Directional(page) }, new(theme.BackstagePageColor));
             if (geometry.Border > 0 && pageLeft > geometry.Interior.Left)
             {
                 using var ink = new SolidBrush(border);
-                context.Graphics.FillRectangle(ink, Math.Max(geometry.Interior.Left, pageLeft - geometry.Border), geometry.Interior.Top,
-                    Math.Min(geometry.Border, pageLeft - geometry.Interior.Left), geometry.Interior.Height);
+                context.Graphics.FillRectangle(ink, context.Directional(new(Math.Max(geometry.Interior.Left, pageLeft - geometry.Border), geometry.Interior.Top,
+                    Math.Min(geometry.Border, pageLeft - geometry.Interior.Left), geometry.Interior.Height)));
             }
         }
         finally { context.Graphics.Restore(saved); }
@@ -101,11 +101,13 @@ public partial class RibbonRenderer
         {
             context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
             int S(int n) => RibbonLayoutEngine.Scale(n, context.DeviceDpi);
-            int left = Math.Min(canvas.Right, Math.Max(canvas.Left + S(12), applicationButtonBounds.Right + S(8)));
+            var logicalOrb = context.RightToLeft ? RibbonDirection.Mirror(applicationButtonBounds, canvas) : applicationButtonBounds;
+            Rectangle Place(Rectangle rect) => context.RightToLeft ? RibbonDirection.Mirror(rect, canvas) : rect;
+            int left = Math.Min(canvas.Right, Math.Max(canvas.Left + S(12), logicalOrb.Right + S(8)));
             int right = Math.Min(canvas.Right, Math.Max(left, canvas.Left + S(context.Theme.BackstageAppearance?.Workspace?.ReturnWidth ?? 300)));
             bool showBack = RibbonPresentationResolver.Backstage(context.Theme).ResolveMetrics(context.Theme, context.Density).BackButtonVisible;
             if (showBack)
-                DrawBackstageEntry(context with { Bounds = Rectangle.FromLTRB(left, canvas.Top, right, canvas.Bottom), BackgroundBounds = canvas }, null, false);
+                DrawBackstageEntry(context with { Bounds = Place(Rectangle.FromLTRB(left, canvas.Top, right, canvas.Bottom)), BackgroundBounds = canvas }, null, false);
             if (applicationButtonBounds.Width > 0 && applicationButtonBounds.Height > 0)
             {
                 var fileClip = context.Graphics.Save();
@@ -124,6 +126,7 @@ public partial class RibbonRenderer
     private void DrawWorkspaceDocument(RibbonPaintContext context, Rectangle canvas, int left, string fileText)
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, context.DeviceDpi);
+        Rectangle Place(Rectangle rect) => context.RightToLeft ? RibbonDirection.Mirror(rect, canvas) : rect;
         int end = canvas.Right - S(16);
         int width = end - left;
         if (width <= 0 || canvas.Height <= 0) return;
@@ -142,11 +145,11 @@ public partial class RibbonRenderer
         int top = canvas.Top + Math.Min(S(8), canvas.Height / 4);
         if (statusWidth > 0)
         {
-            DrawText(context with { Bounds = Rectangle.FromLTRB(end - statusWidth, top, end, canvas.Bottom) }, status!, ink, flags | TextFormatFlags.Right);
+            DrawText(context with { Bounds = Place(Rectangle.FromLTRB(end - statusWidth, top, end, canvas.Bottom)) }, status!, ink, flags | TextFormatFlags.Right);
             end -= statusWidth + S(12);
         }
         string? name = context.BackstageDocumentName;
-        var bounds = Rectangle.FromLTRB(left, top, end, canvas.Bottom);
+        var bounds = Place(Rectangle.FromLTRB(left, top, end, canvas.Bottom));
         if (string.IsNullOrWhiteSpace(name))
             DrawText(context with { Bounds = bounds }, fileText, ink, flags);
         else
@@ -173,9 +176,10 @@ public partial class RibbonRenderer
         {
             int x = target.Left + S(12), y = target.Top + target.Height / 2;
             using var pen = new Pen(ink, Math.Max(1, S(2))) { LineJoin = LineJoin.Round };
-            c.Graphics.DrawLines(pen, new Point[] { new(x + S(5), y - S(5)), new(x, y), new(x + S(5), y + S(5)) });
-            c.Graphics.DrawLine(pen, x, y, x + S(13), y);
-            DrawText(c with { Bounds = Rectangle.FromLTRB(x + S(24), target.Top, target.Right, target.Bottom) }, settings?.ReturnText ?? "Back to document", ink,
+            int Place(int value) => c.RightToLeft ? target.Left + target.Right - 1 - value : value;
+            c.Graphics.DrawLines(pen, new Point[] { new(Place(x + S(5)), y - S(5)), new(Place(x), y), new(Place(x + S(5)), y + S(5)) });
+            c.Graphics.DrawLine(pen, Place(x), y, Place(x + S(13)), y);
+            DrawText(c with { Bounds = c.Directional(Rectangle.FromLTRB(x + S(24), target.Top, target.Right, target.Bottom)) }, settings?.ReturnText ?? RibbonLocalization.GetString("BackToDocument"), ink,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
         if (c.Focused) DrawFocus(c with { Bounds = target });

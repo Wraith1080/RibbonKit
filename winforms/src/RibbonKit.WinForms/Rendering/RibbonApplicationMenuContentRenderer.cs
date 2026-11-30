@@ -30,9 +30,9 @@ internal static class RibbonApplicationMenuContentRenderer
         }
         if (hasIcon && image.Width > 0 && image.Height > 0)
         {
-            if (item is RibbonCheckBoxItem box) owner.DrawCheckBoxIndicator(c with { Bounds = image }, box);
-            else if (item is RibbonRadioButtonItem radio) owner.DrawRadioButtonIndicator(c with { Bounds = image }, radio);
-            else owner.PaintApplicationMenuImage(c with { Bounds = image }, item, large ? RibbonItemSize.Large : RibbonItemSize.Small);
+            if (item is RibbonCheckBoxItem box) owner.DrawCheckBoxIndicator(c with { Bounds = c.Directional(image) }, box);
+            else if (item is RibbonRadioButtonItem radio) owner.DrawRadioButtonIndicator(c with { Bounds = c.Directional(image) }, radio);
+            else owner.PaintApplicationMenuImage(c with { Bounds = c.Directional(image) }, item, large ? RibbonItemSize.Large : RibbonItemSize.Small);
         }
         bool described = !footer && item.MenuDescription.Length > 0 && m.Lines > 0;
         if (described)
@@ -41,20 +41,20 @@ internal static class RibbonApplicationMenuContentRenderer
             int top = bounds.Top + Math.Max(m.DescriptionInset, (bounds.Height - c.Font.Height - m.DescriptionGap - descriptionHeight) / 2);
             text.Y = top; text.Height = c.Font.Height;
             using var title = rich ? new Font(c.Font, m.RichStyle(c.Font.Style)) : null;
-            owner.DrawText(c with { Bounds = text, Font = title ?? c.Font }, item.Text, rich && enabled ? c.Theme.SecondaryText : color,
+            owner.DrawText(c with { Bounds = c.Directional(text), Font = title ?? c.Font }, item.Text, rich && enabled ? c.Theme.SecondaryText : color,
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             var description = new Rectangle(text.Left, text.Bottom + m.DescriptionGap, text.Width,
                 Math.Max(0, Math.Min(descriptionHeight, bounds.Bottom - m.DescriptionInset - text.Bottom - m.DescriptionGap)));
-            owner.DrawText(c with { Bounds = description }, item.MenuDescription, color, RibbonMenuLayout.DescriptionFlags);
+            owner.DrawText(c with { Bounds = c.Directional(description) }, item.MenuDescription, color, RibbonMenuLayout.DescriptionFlags);
         }
-        else owner.DrawText(c with { Bounds = text }, item.Text, color, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-        if (arrow && arrowWidth > 0) owner.DrawSubmenuArrow(c with { Bounds = new(bounds.Right - arrowWidth, bounds.Top, arrowWidth, bounds.Height) }, enabled ? c.Theme.SecondaryText : color);
+        else owner.DrawText(c with { Bounds = c.Directional(text) }, item.Text, color, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        if (arrow && arrowWidth > 0) owner.DrawSubmenuArrow(c with { Bounds = c.Directional(new(bounds.Right - arrowWidth, bounds.Top, arrowWidth, bounds.Height)) }, enabled ? c.Theme.SecondaryText : color);
         if (c.Focused) owner.DrawFocus(c);
     }
     internal static void DrawSeparator(RibbonPaintContext c)
     {
         var m = new RibbonApplicationMenuContentMetrics(c.Theme, c.DeviceDpi, c.Density); var bounds = m.SeparatorBounds(c.Bounds);
         if (bounds.Width <= 0 || bounds.Height <= 0 || m.SeparatorInk.A == 0) return;
-        using var brush = new SolidBrush(m.SeparatorInk); c.Graphics.FillRectangle(brush, bounds);
+        using var brush = new SolidBrush(m.SeparatorInk); c.Graphics.FillRectangle(brush, c.Directional(bounds));
     }
 }

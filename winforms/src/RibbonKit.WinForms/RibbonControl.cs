@@ -40,24 +40,24 @@ public partial class RibbonControl : Control, ISupportInitialize
         QuickAccessOverflow = new(this);
         FileMenu = RibbonFileMenuDefaults.Create();
         FileMenu.Parent = this;
-        ApplicationMenu = new() { Text = "Application Menu", Parent = this };
-        Backstage = new() { Text = "Backstage" };
+        ApplicationMenu = new() { DefaultTextKey = "ApplicationMenu", Parent = this };
+        Backstage = new() { DefaultTextKey = "Backstage" };
         Backstage.Parent = this;
-        MessageBar = new() { Text = "Messages", Parent = this };
-        CommandCatalog = new(this) { Text = "Application commands", Parent = this };
+        MessageBar = new() { DefaultTextKey = "Messages", Parent = this };
+        CommandCatalog = new(this) { DefaultTextKey = "ApplicationCommands", Parent = this };
         _simplified = new(this);
-        _modalClose = new() { Text = "Close", KeyTip = "X" };
+        _modalClose = new() { DefaultTextKey = "Close", KeyTip = "X" };
         _modalClose.Parent = this;
         _modalClose.Click += (_, _) => ExitModalByUser(RibbonModalReason.CloseButton);
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable | ControlStyles.ResizeRedraw, true);
         Dock = DockStyle.Top;
         TabStop = true;
-        AccessibleName = "Ribbon";
         _popups = new(this);
         _editors = new(this);
         _galleryStrips = new(this);
         _screenTips = new(this);
         _input = new(this);
+        RibbonLocalization.Changed += OnLocalizationChanged;
         UpdateHeight();
     }
     /// <summary>Gets the stable, owned tab collection.</summary>
@@ -449,6 +449,42 @@ public partial class RibbonControl : Control, ISupportInitialize
             + (IsMinimized && reserveMinimizedMargins ? RibbonLayoutEngine.Scale(layout.BodyMargin.Top, DeviceDpi) + RibbonLayoutEngine.Scale(layout.BodyMargin.Bottom, DeviceDpi) : 0)
             + MessageHeight;
     }
+    private bool _changingDirection;
+    internal bool IsRtl => RightToLeft == RightToLeft.Yes;
+
+    /// <inheritdoc />
+    protected override void OnRightToLeftChanged(EventArgs e)
+    {
+        _changingDirection = true;
+        Control? galleryFocus = null;
+        try
+        {
+            galleryFocus = _galleryStrips?.ParkInlineHandlesForDirectionChange();
+            base.OnRightToLeftChanged(e);
+        }
+        finally { _changingDirection = false; }
+        if (_popups is null || _disposing) return;
+        OnLocalizationChanged(this, e);
+        if (galleryFocus is { CanFocus: true }) galleryFocus.Focus();
+        WindowHost?.InvalidateCaption();
+    }
+
+    private void OnLocalizationChanged(object? sender, EventArgs e)
+    {
+        if (_disposing) return;
+        SettleMotion();
+        _screenTips.Cancel();
+        _engine.Clear();
+        _layoutDirty = true;
+        RefreshHostedContentAppearance();
+        RefreshBackstage();
+        EnsureLayout();
+        _popups.RefreshLocalization();
+        SyncEditors();
+        Invalidate();
+        AccessibilityChanged();
+    }
+
     private void EnsureLayout()
     {
         if (!_layoutDirty || _updateDepth > 0)
@@ -460,7 +496,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     }
     internal void SyncEditors()
     {
-        if (_editors is null || _disposing || _updateDepth > 0) return;
+        if (_editors is null || _disposing || _changingDirection || _updateDepth > 0) return;
         EnsureLayout();
         _editors.Sync();
         _galleryStrips.Sync();
@@ -479,6 +515,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         {
             var before = Snapshot;
             var next = _engine.BuildBody(this, tab, width, _bodyOffset, before.BodyBounds.Top - RibbonLayoutEngine.Scale(LayoutTheme.BodyMargin.Top, DeviceDpi));
+            if (IsRtl) next.Mirror(width);
             if (_groupMotion?.IsRunning == true || RibbonGroupScene.Changes(RibbonGroupScene.Measure(this, before), RibbonGroupScene.Measure(this, next)))
             { GroupMotion.Change(this, () => Snapshot, () => base.SetBoundsCore(x, y, width, height, specified)); return; }
         }
@@ -565,7 +602,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         base.OnHandleCreated(e);
         _input.Attach();
         _screenTips.Attach();
-        ModelChanged();
+        if (!_changingDirection) ModelChanged();
     }
     /// <inheritdoc />
     protected override void OnCreateControl()
@@ -584,10 +621,10 @@ public partial class RibbonControl : Control, ISupportInitialize
         _backdropBuffer?.Dispose(); _backdropBuffer = null;
         _groupMotion?.Settle();
         _motion?.Settle();
-        ReleaseBackstageSurface();
+        if (!_changingDirection) ReleaseBackstageSurface();
         _input.Detach();
         _screenTips.ResetOwner();
-        _popups.CloseAll(false);
+        if (!_changingDirection) _popups.CloseAll(false);
         DisposeAutomation();
         base.OnHandleDestroyed(e);
     }
@@ -632,7 +669,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         base.OnPaint(e);
         EnsureLayout();
-        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, composited ? WindowPaintTheme : Theme, Font, DeviceDpi) { Density = Density, SuppressTabIndicators = CapturingMotionIndicators, CompositedText = composited };
+        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, composited ? WindowPaintTheme : Theme, Font, DeviceDpi) { Density = Density, RightToLeft = IsRtl, SuppressTabIndicators = CapturingMotionIndicators, CompositedText = composited };
         var headerBackgroundBounds = new Rectangle(0, WindowCaptionHeight, Width, RibbonLayoutEngine.Scale(LayoutTheme.TabHeight, DeviceDpi));
         bool maskContent = composited && _backdropBodyMasked && KeepsBackdropFrame && !CapturingBackdropScene;
         Painter.DrawSurface(context with
@@ -997,7 +1034,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             static int Scope(RibbonTarget t) => t.Element is RibbonSimplifiedMore ? 2 : t.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.ModalClose ? 0 : t.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow ? 1 : t.Kind is TargetKind.MessageAction or TargetKind.MessageClose ? 3 : 2;
             var scope = targets.Where(t => current < 0 || Scope(t) == Scope(targets[current])).ToArray();
             int index = Array.FindIndex(scope, t => ReferenceEquals(t.Element, _focused) && t.DropDownPart == _focusedDropDown);
-            int next = keys == Keys.Home ? 0 : keys == Keys.End ? scope.Length - 1 : (index + (keys is Keys.Left or Keys.Up ? -1 : 1) + scope.Length) % Math.Max(1, scope.Length);
+            int next = keys == Keys.Home ? 0 : keys == Keys.End ? scope.Length - 1 : (index + (RibbonDirection.LogicalKey(keys, IsRtl) is Keys.Left or Keys.Up ? -1 : 1) + scope.Length) % Math.Max(1, scope.Length);
             if (scope.Length > 0)
             {
                 FocusElement(scope[next].Element!, scope[next].DropDownPart);
@@ -1159,7 +1196,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         {
             int delta = target.Bounds.Left < target.Clip.Left ? target.Bounds.Left - target.Clip.Left : target.Bounds.Right > target.Clip.Right ? target.Bounds.Right - target.Clip.Right : 0;
             if (delta != 0)
-                Scroll(target.Kind == TargetKind.Tab, delta);
+                Scroll(target.Kind == TargetKind.Tab, IsRtl ? -delta : delta);
         }
         Invalidate();
         if (enterEditor && element is RibbonItem editor && editor is IRibbonEditorItem) _editors.Focus(editor);
@@ -1272,6 +1309,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             _modalScope?.Release();
             ReleaseBackstageSurface();
             ReleaseCustomizationMenu();
+            RibbonLocalization.Changed -= OnLocalizationChanged;
             _input.Dispose();
             _screenTips.Dispose();
             _popups.Dispose();

@@ -8,9 +8,9 @@ internal sealed class RibbonOptionsActionMenu : IDisposable
     internal RibbonItemCollection Items => _menu.Items;
     internal Font Font { get => _host.Ribbon.Font; set => _host.Ribbon.Font = value; }
     internal RibbonPopupSurface? Surface => _host.Ribbon.Popups.Top;
-    internal void Action(string text, Action action, bool enabled = true, bool check = false)
+    internal void Action(string textKey, Action action, bool enabled = true, bool check = false)
     {
-        var item = new RibbonButtonItem { Text = text, Enabled = enabled, Icon = check ? RibbonMenuCheckmark.Instance : null };
+        var item = new RibbonButtonItem { DefaultTextKey = textKey, Enabled = enabled, Icon = check ? RibbonMenuCheckmark.Instance : null };
         item.Click += (_, _) => { _host.Ribbon.Popups.CloseAll(true); action(); }; _menu.Items.Add(item);
     }
     internal void Separator() => _menu.Items.Add(new RibbonMenuSeparatorItem());

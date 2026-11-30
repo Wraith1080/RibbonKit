@@ -52,7 +52,7 @@ public partial class RibbonControl
     }
 }
 
-internal sealed class RibbonSimplifiedMore(RibbonControl ribbon) : RibbonQuickAccessOverflow(ribbon, "More Commands")
+internal sealed class RibbonSimplifiedMore(RibbonControl ribbon) : RibbonQuickAccessOverflow(ribbon, "MoreRibbonCommands")
 {
     internal readonly List<RibbonElement> Entries = [];
 }

@@ -2738,3 +2738,21 @@ static RibbonKit.WinForms.RibbonContentTheming.DrawSpinButton(RibbonKit.WinForms
 RibbonKit.WinForms.RibbonContentFrame
 RibbonKit.WinForms.RibbonContentFrame.RibbonContentFrame() -> void
 RibbonKit.WinForms.RibbonContentFrame.OnRibbonAppearanceChanged(RibbonKit.WinForms.RibbonContentAppearance! appearance) -> void
+RibbonKit.WinForms.IRibbonLocalizationProvider
+RibbonKit.WinForms.IRibbonLocalizationProvider.GetString(string! key, System.Globalization.CultureInfo! culture) -> string?
+RibbonKit.WinForms.RibbonLocalization
+static RibbonKit.WinForms.RibbonLocalization.GetString(string! key) -> string!
+static RibbonKit.WinForms.RibbonLocalization.Provider.get -> RibbonKit.WinForms.IRibbonLocalizationProvider?
+static RibbonKit.WinForms.RibbonLocalization.Provider.set -> void
+static RibbonKit.WinForms.RibbonLocalization.Refresh() -> void
+RibbonKit.WinForms.RibbonPaintContext.RightToLeft.get -> bool
+RibbonKit.WinForms.RibbonPaintContext.RightToLeft.init -> void
+override RibbonKit.WinForms.RibbonControl.OnRightToLeftChanged(System.EventArgs! e) -> void
+RibbonKit.WinForms.IRibbonLocalizationAware
+RibbonKit.WinForms.IRibbonLocalizationAware.OnRibbonLocalizationChanged(RibbonKit.WinForms.RibbonContentLocalization! localization) -> void
+RibbonKit.WinForms.RibbonContentLocalization
+RibbonKit.WinForms.RibbonContentLocalization.UICulture.get -> System.Globalization.CultureInfo!
+RibbonKit.WinForms.RibbonContentLocalization.RightToLeft.get -> System.Windows.Forms.RightToLeft
+RibbonKit.WinForms.RibbonContentLocalization.Surface.get -> RibbonKit.WinForms.RibbonContentSurface
+RibbonKit.WinForms.RibbonGalleryPresenterContext.UICulture.get -> System.Globalization.CultureInfo!
+RibbonKit.WinForms.RibbonGalleryPresenterContext.RightToLeft.get -> System.Windows.Forms.RightToLeft

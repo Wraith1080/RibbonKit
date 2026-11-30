@@ -19,7 +19,7 @@ public partial class RibbonRenderer
         if (seam > 0) content = content with { BackgroundBounds = context.BackgroundBounds.IsEmpty ? context.Bounds : context.BackgroundBounds };
         paint(content);
         int shadow = BackstageDividerShadowWidth(context.Theme, context.DeviceDpi, Math.Min(navigationWidth, context.Bounds.Width));
-        PaintBackstageDividerShadow(context with { BackstageDividerShadowBounds = new(context.Bounds.Left + Math.Clamp(navigationWidth, 0, context.Bounds.Width) - shadow, content.Bounds.Top, shadow, content.Bounds.Height) });
+        PaintBackstageDividerShadow(context with { BackstageDividerShadowBounds = context.Directional(new(context.Bounds.Left + Math.Clamp(navigationWidth, 0, context.Bounds.Width) - shadow, content.Bounds.Top, shadow, content.Bounds.Height)) });
         if (seam <= 0) return;
         var strip = context with { Bounds = new(context.Bounds.Left, context.Bounds.Top, context.Bounds.Width, seam), BackgroundBounds = context.Bounds };
         var mode = context.Graphics.CompositingMode;
@@ -48,7 +48,7 @@ public partial class RibbonRenderer
             context.Graphics.CompositingMode = CompositingMode.SourceOver;
             for (int x = clip.Left; x < clip.Right; x++)
             {
-                double coverage = (x - shadow.Left + 1d) / shadow.Width;
+                double coverage = (context.RightToLeft ? shadow.Right - x : x - shadow.Left + 1d) / shadow.Width;
                 using var brush = new SolidBrush(Color.FromArgb((int)Math.Round(color.A * opacity * coverage * coverage), color));
                 context.Graphics.FillRectangle(brush, x, clip.Top, 1, clip.Height);
             }
@@ -66,19 +66,19 @@ public partial class RibbonRenderer
         int stroke = RibbonBackstageLayout.PageBorderWidth(this, context.Theme, context.DeviceDpi, page.Size);
         var borderColor = BackstagePageBorder(context.Theme);
         using var fill = new SolidBrush(context.Theme.BackstagePageColor); using var border = new SolidBrush(borderColor);
-        context.Graphics.FillRectangle(fill, page.Left + radius, page.Top, page.Width - radius, page.Height);
-        context.Graphics.FillRectangle(fill, page.Left, page.Top + radius, radius, page.Height - radius);
+        context.Graphics.FillRectangle(fill, context.Directional(new(page.Left + radius, page.Top, page.Width - radius, page.Height)));
+        context.Graphics.FillRectangle(fill, context.Directional(new(page.Left, page.Top + radius, radius, page.Height - radius)));
         if (radius > 0)
         {
             var state = context.Graphics.Save();
             try
             {
-                context.Graphics.SetClip(new Rectangle(page.Location, new Size(radius, radius)), CombineMode.Intersect);
-                PaintRounded(context with { Bounds = new(page.Location, new Size(2 * radius, 2 * radius)) }, radius, new(context.Theme.BackstagePageColor), borderColor, stroke);
+                context.Graphics.SetClip(context.Directional(new Rectangle(page.Location, new Size(radius, radius))), CombineMode.Intersect);
+                PaintRounded(context with { Bounds = context.Directional(new(page.Location, new Size(2 * radius, 2 * radius))) }, radius, new(context.Theme.BackstagePageColor), borderColor, stroke);
             }
             finally { context.Graphics.Restore(state); }
         }
-        context.Graphics.FillRectangle(border, page.Left + radius, page.Top, page.Width - radius, stroke);
-        context.Graphics.FillRectangle(border, page.Left, page.Top + radius, stroke, page.Height - radius);
+        context.Graphics.FillRectangle(border, context.Directional(new(page.Left + radius, page.Top, page.Width - radius, stroke)));
+        context.Graphics.FillRectangle(border, context.Directional(new(page.Left, page.Top + radius, stroke, page.Height - radius)));
     }
 }

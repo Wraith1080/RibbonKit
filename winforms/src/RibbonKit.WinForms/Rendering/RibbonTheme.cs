@@ -630,6 +630,10 @@ public readonly record struct RibbonIconContext(int DeviceDpi, Color Foreground,
 /// <summary>Describes device-pixel geometry, palette, font and interaction state for painting.</summary>
 public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bounds, RibbonTheme Theme, Font Font, int DeviceDpi, bool Hot = false, bool Pressed = false, bool Focused = false, bool ReserveIcon = false)
 {
+    /// <summary>Gets whether the surface uses right-to-left reading order and placement.</summary>
+    public bool RightToLeft { get; init; }
+
+    internal Rectangle Directional(Rectangle bounds) => RightToLeft ? Layout.RibbonDirection.Mirror(bounds, Bounds) : bounds;
     internal RibbonQuickAccessIconAppearance QuickAccessIconAppearance { get; init; }
     internal Color QuickAccessIconBackground { get; init; }
     internal bool PreserveTextAlpha { get; init; }

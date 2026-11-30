@@ -95,10 +95,12 @@ public partial class RibbonForm : Form
     internal bool CustomCaption => FormBorderStyle is FormBorderStyle.Sizable or FormBorderStyle.FixedSingle or FormBorderStyle.Fixed3D;
     internal int CaptionResizeInset => WindowState != FormWindowState.Maximized && FormBorderStyle == FormBorderStyle.Sizable
         ? Math.Max(1, GetSystemMetricsForDpi(33, (uint)DeviceDpi) + GetSystemMetricsForDpi(92, (uint)DeviceDpi)) : 0;
-    internal RibbonCaptionGeometry Caption => RibbonCaptionGeometry.Measure(CaptionHostBounds.Width, CaptionHeight, DeviceDpi, ControlBox, MinimizeBox, MaximizeBox, ShowIcon, _ribbon is { HasWindowCaption: true } ribbon ? ribbon.Theme : null);
+    internal bool CaptionIsRtl => _ribbon is { HasWindowCaption: true } ribbon ? ribbon.IsRtl : RightToLeft == RightToLeft.Yes;
+    internal RibbonCaptionGeometry Caption => CaptionIsRtl ? LogicalCaption.Mirror(CaptionHostBounds.Width) : LogicalCaption;
+    internal RibbonCaptionGeometry LogicalCaption => RibbonCaptionGeometry.Measure(CaptionHostBounds.Width, CaptionHeight, DeviceDpi, ControlBox, MinimizeBox, MaximizeBox, ShowIcon, _ribbon is { HasWindowCaption: true } ribbon ? ribbon.Theme : null);
     internal Rectangle QuickAccessSlot(RibbonControl ribbon)
     {
-        var geometry = Caption;
+        var geometry = LogicalCaption;
         int contentLeft = Math.Max(geometry.ContentLeft, RibbonApplicationButtonMetrics.Reservation(ribbon));
         int available = Math.Max(0, geometry.Buttons.Left - contentLeft);
         int cap = RibbonLayoutEngine.Scale(ribbon.QuickAccessMaxWidth, DeviceDpi);
@@ -109,19 +111,24 @@ public partial class RibbonForm : Form
     }
     internal Rectangle CaptionTextBounds(RibbonControl? ribbon)
     {
-        var geometry = Caption;
+        var geometry = LogicalCaption;
         if (ribbon is { IsBackstageOpen: true } && ribbon.BackstageCaptionPolicy.CenterTitle)
-        {
             return CenteredCaptionTextBounds();
-        }
+
         int left = Math.Max(geometry.ContentLeft, ribbon is null ? 0 : RibbonApplicationButtonMetrics.Reservation(ribbon));
         if (ribbon?.EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar && ribbon.ShowQuickAccess)
-            left = ribbon.Snapshot.QuickAccessBounds.Right + RibbonLayoutEngine.Scale(new RibbonCaptionMetrics(ribbon.Theme).QuickAccessGap, DeviceDpi);
-        return Rectangle.FromLTRB(Math.Min(left, geometry.Buttons.Left), 0, geometry.Buttons.Left, CaptionHeight);
+        {
+            var toolbar = ribbon.Snapshot.QuickAccessBounds;
+            left = (CaptionIsRtl ? CaptionHostBounds.Width - toolbar.Left : toolbar.Right)
+                + RibbonLayoutEngine.Scale(new RibbonCaptionMetrics(ribbon.Theme).QuickAccessGap, DeviceDpi);
+        }
+        return PlaceCaption(Rectangle.FromLTRB(Math.Min(left, geometry.Buttons.Left), 0, geometry.Buttons.Left, CaptionHeight));
     }
+    private Rectangle PlaceCaption(Rectangle bounds) => CaptionIsRtl
+        ? RibbonDirection.Mirror(bounds, new(0, 0, CaptionHostBounds.Width, CaptionHeight)) : bounds;
     private Rectangle CenteredCaptionTextBounds()
     {
-        var geometry = Caption;
+        var geometry = LogicalCaption;
         int width = CaptionHostBounds.Width;
         int inset = Math.Min(width / 2, Math.Max(geometry.ContentLeft, width - geometry.Buttons.Left));
         return Rectangle.FromLTRB(inset, 0, width - inset, CaptionHeight);
@@ -262,6 +269,7 @@ public partial class RibbonForm : Form
             var title = ribbon is null ? text : CaptionTitleDrawingBounds(ribbon);
             var textContext = new RibbonPaintContext(graphics, title, theme, Font, DeviceDpi);
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping;
+            if (CaptionIsRtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
             var ink = _captionActive ? theme.Foreground : theme.SecondaryText;
             if (composited) RibbonBackdropBuffer.DrawText(textContext, Text, ink, flags);
             else if (title.Width > 0 && title.Height > 0)
@@ -386,7 +394,7 @@ public partial class RibbonForm : Form
                 // DWM receives the message first; our measured client caption supplies custom targets.
                 bool handled = DwmDefWindowProc(Handle, m.Msg, m.WParam, m.LParam, out var dwmResult);
                 int hit = CaptionHitTest(point);
-                if (hit != 1) { m.Result = hit; return; }
+                if (hit != 1 || point.Y is >= 0 && point.Y < CaptionHeight) { m.Result = hit; return; }
                 if (point.Y >= CaptionHeight && handled) { m.Result = dwmResult; return; }
             }
             if (m.Msg == 0xA1 && (int)m.WParam is 8 or 9 or 20)
@@ -451,6 +459,17 @@ public partial class RibbonForm : Form
 
 internal sealed record RibbonCaptionGeometry(Rectangle Icon, int ContentLeft, Rectangle Buttons, (Rectangle Bounds, int Hit)[] Targets)
 {
+    internal RibbonCaptionGeometry Mirror(int width)
+    {
+        var axis = new Rectangle(0, 0, width, Buttons.Height);
+        return this with
+        {
+            Icon = RibbonDirection.Mirror(Icon, axis),
+            Buttons = RibbonDirection.Mirror(Buttons, axis),
+            Targets = Targets.Select(t => (RibbonDirection.Mirror(t.Bounds, axis), t.Hit)).ToArray()
+        };
+    }
+
     internal static RibbonCaptionGeometry Measure(int width, int height, int dpi, bool controlBox, bool minimize, bool maximize, bool icon, RibbonTheme? theme = null)
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);

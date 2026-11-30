@@ -46,12 +46,12 @@ public partial class RibbonRenderer : IDisposable
                 : context.Theme.HeaderScrollButtonBackground ?? new(context.Theme.Surface);
             var border = context.Theme.HeaderScrollButtonBorder.IsEmpty ? context.Theme.PopupBorder : context.Theme.HeaderScrollButtonBorder;
             PaintHeaderScroller(context, fill, border, 0);
-            RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.HeaderTextColor, backward, context.Theme.Chevrons);
+            RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.HeaderTextColor, backward != context.RightToLeft, context.Theme.Chevrons);
             return;
         }
         DrawChrome(context with { IsHeaderScrollButton = !context.IsBodyScrollButton }, context.Pressed ? context.Theme.Pressed : context.Hot ? context.Theme.Hover : context.Theme.BodyFill,
             context.Hot || context.Pressed ? context.Theme.Accent : context.Theme.PopupBorder);
-        RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.Foreground, backward, context.Theme.Chevrons);
+        RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.Foreground, backward != context.RightToLeft, context.Theme.Chevrons);
     }
     /// <summary>Paints an opaque vertical overflow-menu scroll band in device-pixel bounds, including its direction and endpoint availability.</summary>
     public virtual void DrawOverflowScrollButton(RibbonPaintContext context, bool upward, bool enabled) =>
@@ -214,6 +214,13 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Paints text inside a measured content slot, preserving its layout flags and glyph alpha on library material surfaces. Custom renderers can delegate here for composited text.</summary>
     public virtual void DrawText(RibbonPaintContext context, string text, Color color, TextFormatFlags flags)
     {
+        if (context.RightToLeft)
+        {
+            bool right = (flags & TextFormatFlags.Right) != 0;
+            if ((flags & TextFormatFlags.HorizontalCenter) == 0)
+                flags = right ? flags & ~TextFormatFlags.Right : flags | TextFormatFlags.Right;
+            flags |= TextFormatFlags.RightToLeft;
+        }
         flags |= TextFormatFlags.PreserveGraphicsClipping;
         if (context.CompositedText || context.PreserveTextAlpha) RibbonBackdropBuffer.DrawText(context, text, color, flags);
         else TextRenderer.DrawText(context.Graphics, text, context.Font, context.Bounds, color, flags);
@@ -224,9 +231,9 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Paints a DPI-scaled dropdown indicator centered inside a measured slot.</summary>
     public virtual void DrawDropDownArrow(RibbonPaintContext context, Color color) =>
         RibbonArrowPainter.DrawDown(context.Graphics, context.Bounds, context.DeviceDpi, color, context.Theme.CommandContent);
-    /// <summary>Paints the right-pointing indicator for a nested command menu in its measured slot.</summary>
+    /// <summary>Paints the directional indicator for a nested command menu in its measured slot.</summary>
     public virtual void DrawSubmenuArrow(RibbonPaintContext context, Color color) =>
-        RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, color, false, context.Theme.Chevrons);
+        RibbonArrowPainter.DrawHorizontal(context.Graphics, context.Bounds, context.DeviceDpi, color, context.RightToLeft, context.Theme.Chevrons);
     /// <summary>Paints a decorative command-menu separator within its measured row. It has no interaction state.</summary>
     public virtual void DrawMenuSeparator(RibbonPaintContext context, RibbonMenuSeparatorItem item) =>
         RibbonMenuDecorationRenderer.DrawSeparator(context);
@@ -264,7 +271,11 @@ public partial class RibbonRenderer : IDisposable
     private void DrawEditorLabel(RibbonPaintContext context, RibbonItem item, Rectangle editorBounds)
     {
         if (item is RibbonComboBoxItem { ShowLabel: false }) return;
-        DrawText(context with { Bounds = new(context.Bounds.Left, context.Bounds.Top, Math.Max(0, editorBounds.Left - context.Bounds.Left - RibbonLayoutEngine.Scale(RibbonEditorMetrics.For(context.Density, context.Theme).LabelGap, context.DeviceDpi)), context.Bounds.Height) },
+        int gap = RibbonLayoutEngine.Scale(RibbonEditorMetrics.For(context.Density, context.Theme).LabelGap, context.DeviceDpi);
+        var label = context.RightToLeft
+            ? new Rectangle(editorBounds.Right + gap, context.Bounds.Top, Math.Max(0, context.Bounds.Right - editorBounds.Right - gap), context.Bounds.Height)
+            : new Rectangle(context.Bounds.Left, context.Bounds.Top, Math.Max(0, editorBounds.Left - context.Bounds.Left - gap), context.Bounds.Height);
+        DrawText(context with { Bounds = label },
             item.Text, item.EffectiveEnabled ? context.Theme.EditorTextColor : context.Theme.DisabledColor,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
     }
@@ -330,11 +341,11 @@ public partial class RibbonRenderer : IDisposable
             var text = Rectangle.Inflate(context.Bounds, -groupInset, 0); int arrow = Math.Min(text.Width, S(16));
             if (group.Icon is { } icon)
             {
-                int side = Math.Min(S(24), text.Height); icon.Draw(context.Graphics, new(text.Left, text.Top + (text.Height - side) / 2, side, side), new(context.DeviceDpi, color, group.EffectiveEnabled));
+                int side = Math.Min(S(24), text.Height); icon.Draw(context.Graphics, context.Directional(new(text.Left, text.Top + (text.Height - side) / 2, side, side)), new(context.DeviceDpi, color, group.EffectiveEnabled));
                 text.X += side + S(6); text.Width = Math.Max(0, text.Width - side - S(6));
             }
-            DrawDropDownArrow(context with { Bounds = new(text.Right - arrow, text.Top, arrow, text.Height) }, color); text.Width = Math.Max(0, text.Width - arrow);
-            DrawText(context with { Bounds = text }, group.DisplayText, color, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            DrawDropDownArrow(context with { Bounds = context.Directional(new(text.Right - arrow, text.Top, arrow, text.Height)) }, color); text.Width = Math.Max(0, text.Width - arrow);
+            DrawText(context with { Bounds = context.Directional(text) }, group.DisplayText, color, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
             if (context.Focused) DrawFocus(context); return;
         }
         if (collapsed)
@@ -407,13 +418,13 @@ public partial class RibbonRenderer : IDisposable
             if (expanded || context.Hot || context.Pressed)
                 PaintCommandState(context, expanded || context.Pressed ? context.Theme.Pressed : context.Theme.Hover, Color.Transparent);
             int arrowWidth = RibbonLayoutEngine.Scale(12, context.DeviceDpi), side = RibbonLayoutEngine.Scale(16, context.DeviceDpi);
-            var content = context with { Bounds = context.Bounds with { Width = Math.Max(0, context.Bounds.Width - arrowWidth) } };
+            var content = context with { Bounds = context.Directional(context.Bounds with { Width = Math.Max(0, context.Bounds.Width - arrowWidth) }) };
             var color = enabled ? context.Theme.Foreground : context.Theme.DisabledColor;
             if (item.Icon is not null || item.Image is not null || item.LargeImage is not null)
                 DrawItemImage(content with { Bounds = new(content.Bounds.Left + (content.Bounds.Width - side) / 2, content.Bounds.Top + (content.Bounds.Height - side) / 2, side, side) }, item, RibbonItemSize.Small);
             else DrawText(content, item.Text.Length == 0 ? "" : System.Globalization.StringInfo.GetNextTextElement(item.Text), color,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-            DrawDropDownArrow(context with { Bounds = new(context.Bounds.Right - arrowWidth, context.Bounds.Top, arrowWidth, context.Bounds.Height) }, color);
+            DrawDropDownArrow(context with { Bounds = context.Directional(new(context.Bounds.Right - arrowWidth, context.Bounds.Top, arrowWidth, context.Bounds.Height)) }, color);
             if (context.Focused) DrawFocus(context);
             return;
         }
@@ -426,10 +437,10 @@ public partial class RibbonRenderer : IDisposable
                 PaintCommandState(context, context.Pressed ? context.Theme.Pressed : context.Theme.Hover, Color.Transparent);
             var content = RibbonContentLayout.Calculate(context.Bounds, RibbonItemSize.Medium, menu, true, context.DeviceDpi, context.Font, context.Density, theme: menu ? null : context.Theme);
             if (menu) content = RibbonMenuLayout.Content(content, item, context.Bounds, context.Font, context.DeviceDpi, context.Density, context.Theme);
-            if (item is RibbonCheckBoxItem box) DrawCheckBoxIndicator(context with { Bounds = content.Icon }, box);
-            else DrawRadioButtonIndicator(context with { Bounds = content.Icon }, (RibbonRadioButtonItem)item);
-            DrawText(context with { Bounds = content.Text }, item.Text, enabled ? context.Theme.Foreground : context.Theme.DisabledColor, content.Flags);
-            if (menu) DrawMenuDescription(context, item, content.Text);
+            if (item is RibbonCheckBoxItem box) DrawCheckBoxIndicator(context with { Bounds = context.Directional(content.Icon) }, box);
+            else DrawRadioButtonIndicator(context with { Bounds = context.Directional(content.Icon) }, (RibbonRadioButtonItem)item);
+            DrawText(context with { Bounds = context.Directional(content.Text) }, item.Text, enabled ? context.Theme.Foreground : context.Theme.DisabledColor, content.Flags);
+            if (menu) DrawMenuDescription(context, item, context.Directional(content.Text));
             if (context.Focused) DrawFocus(context);
             return;
         }
@@ -455,15 +466,16 @@ public partial class RibbonRenderer : IDisposable
         if (selected || context.Hot || context.Pressed)
             PaintCommandState(context with { StateChecked = selected }, context.Theme.CommandStateFill(context.Hot, context.Pressed, selected), Color.Transparent);
         var content = RibbonMenuLayout.IllustratedContent(context.Bounds, context.Font, context.DeviceDpi, RibbonMenuLayout.HasDescription(item), context.Theme);
-        if (content.Icon.Width > 0 && content.Icon.Height > 0)
+        var icon = context.Directional(content.Icon);
+        if (icon.Width > 0 && icon.Height > 0)
         {
             var saved = context.Graphics.Save();
-            try { context.Graphics.SetClip(content.Icon, CombineMode.Intersect); DrawItemImage(context with { Bounds = content.Icon }, item, RibbonItemSize.Large); }
+            try { context.Graphics.SetClip(icon, CombineMode.Intersect); DrawItemImage(context with { Bounds = icon }, item, RibbonItemSize.Large); }
             finally { context.Graphics.Restore(saved); }
         }
         using var titleFont = new Font(context.Font, context.Font.Style | FontStyle.Bold);
         DrawText(context with { Bounds = content.Text, Font = titleFont }, item.Text, item.EffectiveEnabled ? context.Theme.Foreground : context.Theme.DisabledColor, content.Flags);
-        DrawMenuDescription(context, item, content.Text, illustrated: true);
+        DrawMenuDescription(context, item, context.Directional(content.Text), illustrated: true);
         if (context.Focused) DrawFocus(context);
     }
     /// <summary>Paints a check indicator in its measured compact slot. The flat foundation uses square corners.</summary>
@@ -539,6 +551,9 @@ public partial class RibbonRenderer : IDisposable
                 : new(textBounds.Right - arrowSpan, textBounds.Top, arrowSpan, Math.Min(context.Font.Height, textBounds.Height));
             textBounds.Width = Math.Max(0, textBounds.Width - arrowSpan);
         }
+        iconBounds = context.Directional(iconBounds);
+        textBounds = context.Directional(textBounds);
+        arrow = context.Directional(arrow);
         var flags = content.Flags;
         var color = enabled ? context.Theme.Foreground : context.Theme.DisabledColor;
         var saved = context.Graphics.Save();

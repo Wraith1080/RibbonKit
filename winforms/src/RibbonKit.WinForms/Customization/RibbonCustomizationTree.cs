@@ -22,6 +22,7 @@ internal sealed class RibbonCustomizationTree : TreeView
     {
         _ribbon = ribbon; DrawMode = TreeViewDrawMode.OwnerDrawAll;
         ShowLines = false; ShowPlusMinus = true; FullRowSelect = true;
+        RightToLeft = RightToLeft.No; // Native indent stays logical; the owner-drawn slots supply physical RTL geometry.
         DoubleBuffered = true;
     }
     protected override void OnHandleCreated(EventArgs e)
@@ -37,7 +38,8 @@ internal sealed class RibbonCustomizationTree : TreeView
     internal Parts Geometry(TreeNode node)
     {
         var slots = Metrics.Resolve(node.Bounds, node.Level, Indent, IsHandleCreated ? GetScrollPos(Handle, 0) : 0, ItemHeight, ClientSize.Width, node.StateImageIndex >= 0);
-        return new(slots.Expand, slots.Check, slots.Icon, slots.Text);
+        Rectangle Place(Rectangle slot) => _ribbon.IsRtl ? RibbonDirection.Mirror(slot, ClientRectangle) : slot;
+        return new(Place(slots.Expand), Place(slots.Check), Place(slots.Icon), Place(slots.Text));
     }
     protected override void OnDrawNode(DrawTreeNodeEventArgs e)
     {
@@ -45,7 +47,7 @@ internal sealed class RibbonCustomizationTree : TreeView
         var parts = Geometry(node); var row = new Rectangle(0, node.Bounds.Top, ClientSize.Width, ItemHeight);
         var context = new RibbonPaintContext(e.Graphics, row, _ribbon.Theme, Font, DeviceDpi,
             ReferenceEquals(node, _hot) && _hotCheck, ReferenceEquals(node, _pressed) && _pressedCheck,
-            Focused && node.IsSelected) { Density = _ribbon.Density, StateHot = ReferenceEquals(node, _hotRow), BackgroundBounds = ClientRectangle };
+            Focused && node.IsSelected) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, StateHot = ReferenceEquals(node, _hotRow), BackgroundBounds = ClientRectangle };
         RibbonOptionsTreeRenderer.Draw(_ribbon.Painter, _painter, context, new(parts.Expand, parts.Check, parts.Icon, parts.Text),
             node.Text, node.IsSelected, node.IsExpanded, node.Nodes.Count > 0, parts.Check.IsEmpty ? null : node.StateImageIndex,
             Enabled, ShowFocusCues, _check, (graphics, bounds) => PaintIcon?.Invoke(graphics, node, bounds));
@@ -81,7 +83,10 @@ internal sealed class RibbonCustomizationTree : TreeView
                 return; // Prevent the smaller native hit region from toggling again.
             }
         }
+        var original = m.WParam;
+        if (m.Msg == 0x100 && _ribbon?.IsRtl == true) m.WParam = (nint)RibbonDirection.LogicalKey((Keys)(int)original, true);
         base.WndProc(ref m);
+        m.WParam = original;
         if (_ribbon is not null) RibbonOptionsBackground.PaintUnusedNative(this, _ribbon, m, invalid, VisibleRows());
         if (m.Msg is 0x114 or 0x115 or 0x20A) UpdateHotRow();
         if (m.Msg is 0x100 or 0x114 or 0x115 or 0x20A or 0x1102 or 0x110B or 0x1114 && _ribbon?.Theme.OptionsAppearance?.ListBackgroundFill is not null) Invalidate();

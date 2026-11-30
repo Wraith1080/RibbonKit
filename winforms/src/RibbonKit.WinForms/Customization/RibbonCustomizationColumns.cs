@@ -5,8 +5,16 @@ namespace RibbonKit.WinForms;
 internal sealed class RibbonCustomizationColumns : TableLayoutPanel
 {
     private int _transfer, _order, _buttonHeight, _buttonMargin, _searchClearance;
-    internal RibbonCustomizationColumns()
+    internal RibbonCustomizationColumns(RibbonControl ribbon)
     {
+        void FollowDirection(object? sender, EventArgs e)
+        {
+            RightToLeft = ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No;
+            Invalidate(true);
+        }
+        ribbon.RightToLeftChanged += FollowDirection;
+        Disposed += (_, _) => ribbon.RightToLeftChanged -= FollowDirection;
+        FollowDirection(null, EventArgs.Empty);
         Dock = DockStyle.Fill; ColumnCount = 4; Margin = Padding.Empty;
         for (int i = 0; i < 4; i++) ColumnStyles.Add(new(SizeType.Absolute));
     }

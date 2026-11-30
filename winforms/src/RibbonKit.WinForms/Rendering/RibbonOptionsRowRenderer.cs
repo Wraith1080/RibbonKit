@@ -24,9 +24,11 @@ internal static class RibbonOptionsRowRenderer
             painter.Draw(c.Graphics, c.Bounds, metrics.Radius, a.RowSelectedBackground ?? new(c.Theme.Checked.Start), Color.Transparent, 0);
         }
         var slots = metrics.Resolve(c.Bounds, simplified, heading);
-        if (!slots.Icon.IsEmpty) DrawIcon(c.Graphics, source, slots.Icon, c.DeviceDpi, c.Theme.Foreground);
-        if (slots.Text.Width > 0 && slots.Text.Height > 0) TextRenderer.DrawText(c.Graphics, text, c.Font, slots.Text, c.Theme.Foreground,
-            TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        if (!slots.Icon.IsEmpty) DrawIcon(c.Graphics, source, c.Directional(slots.Icon), c.DeviceDpi, c.Theme.Foreground);
+        var flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        if (c.RightToLeft) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+        if (slots.Text.Width > 0 && slots.Text.Height > 0)
+            TextRenderer.DrawText(c.Graphics, text, c.Font, c.Directional(slots.Text), c.Theme.Foreground, flags);
     }
     internal static void DrawIcon(Graphics graphics, RibbonElement? source, Rectangle bounds, int dpi, Color color)
     {

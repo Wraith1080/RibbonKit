@@ -32,6 +32,7 @@ internal sealed class RibbonChoicePopup : IDisposable
             Name = item.Id + ".choices", Font = ribbon.Font, BackColor = ribbon.Theme.PopupColor,
             ForeColor = ribbon.Theme.EditorTextColor, BorderStyle = BorderStyle.None,
             DrawMode = DrawMode.OwnerDrawFixed, IntegralHeight = false, TabStop = false,
+            RightToLeft = ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No,
             CausesValidation = false, ItemHeight = RibbonEditorLayout.ComboRowHeight(ribbon.Font, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme)
         };
         _list.Items.AddRange(item.Items.Cast<object>().ToArray());
@@ -47,7 +48,7 @@ internal sealed class RibbonChoicePopup : IDisposable
             new(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width
             + 2 * RibbonLayoutEngine.Scale(textPadding, ribbon.DeviceDpi) + frame).DefaultIfEmpty(anchor.Width).Max());
         if (item.Items.Count > 8) width += SystemInformation.GetVerticalScrollBarWidthForDpi(ribbon.DeviceDpi);
-        var bounds = CalculateBounds(anchor, work, width, _list.ItemHeight, item.Items.Count, ribbon.DeviceDpi, submenu, frameInset);
+        var bounds = CalculateBounds(anchor, work, width, _list.ItemHeight, item.Items.Count, ribbon.DeviceDpi, submenu, frameInset, ribbon.IsRtl);
         _list.Size = new(Math.Max(1, bounds.Width - frame), Math.Max(1, bounds.Height - frame));
         var host = new ToolStripControlHost(_list) { AutoSize = false, Size = _list.Size, Margin = Padding.Empty, Padding = Padding.Empty };
         _window = new(ribbon, QueueActivationCheck, nonActivating: true) { Size = bounds.Size, Padding = new(frameInset), Name = item.Id + ".popup" };
@@ -62,10 +63,10 @@ internal sealed class RibbonChoicePopup : IDisposable
         }
         _window.Show(bounds.Location);
     }
-    internal static Rectangle CalculateBounds(Rectangle anchor, Rectangle work, int width, int rowHeight, int count, int dpi, bool submenu = false, int frameInset = 1)
+    internal static Rectangle CalculateBounds(Rectangle anchor, Rectangle work, int width, int rowHeight, int count, int dpi, bool submenu = false, int frameInset = 1, bool rtl = false)
     {
         int frame = 2 * Math.Min(Math.Max(1, frameInset), Math.Max(1, (Math.Min(work.Width, work.Height) - 1) / 2));
-        if (submenu) return RibbonPopupManager.CalculateBounds(anchor, work, new(width, Math.Max(1, Math.Min(count, 8)) * rowHeight + frame), true, dpi);
+        if (submenu) return RibbonPopupManager.CalculateBounds(anchor, work, new(width, Math.Max(1, Math.Min(count, 8)) * rowHeight + frame), true, dpi, rtl: rtl);
         int inset = RibbonLayoutEngine.Scale(8, dpi);
         if (work.Width > 2 * inset + frame && work.Height > 2 * inset + rowHeight + frame) work.Inflate(-inset, -inset);
         int below = Math.Max(0, work.Bottom - anchor.Bottom), above = Math.Max(0, anchor.Top - work.Top);
@@ -75,7 +76,7 @@ internal sealed class RibbonChoicePopup : IDisposable
         int rows = Math.Max(1, (available - frame) / Math.Max(1, rowHeight));
         int height = Math.Min(work.Height, Math.Min(wanted, rows * rowHeight + frame));
         width = Math.Clamp(width, Math.Min(frame + 1, work.Width), work.Width);
-        return new(Math.Clamp(anchor.Left, work.Left, work.Right - width),
+        return new(Math.Clamp(rtl ? anchor.Right - width : anchor.Left, work.Left, work.Right - width),
             Math.Clamp(up ? anchor.Top - height : anchor.Bottom, work.Top, work.Bottom - height), width, height);
     }
     internal bool Matches(Rectangle anchor) => _dpi == _ribbon.DeviceDpi && _theme == _ribbon.Theme && _anchor == anchor && _list.Font.Equals(_ribbon.Font);
@@ -149,7 +150,7 @@ internal sealed class RibbonChoicePopup : IDisposable
             // Keep every row at the buffer's local origin, including rows > 0.
             buffer.Graphics.ResetTransform();
             ribbon.Painter.DrawComboBoxItem(new(buffer.Graphics, new(Point.Empty, e.Bounds.Size), ribbon.Theme, Font, ribbon.DeviceDpi,
-                Hot: e.Index == _hot, Pressed: e.Index == _pressed && Capture) { Density = ribbon.Density, BackgroundBounds = new(0, -e.Bounds.Y, ClientSize.Width, ClientSize.Height) },
+                Hot: e.Index == _hot, Pressed: e.Index == _pressed && Capture) { Density = ribbon.Density, RightToLeft = ribbon.IsRtl, BackgroundBounds = new(0, -e.Bounds.Y, ClientSize.Width, ClientSize.Height) },
                 owner._item, e.Index, (e.State & DrawItemState.Selected) != 0);
             buffer.Render(e.Graphics);
         }

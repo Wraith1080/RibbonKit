@@ -10,7 +10,7 @@ internal sealed partial class RibbonPopupSurface
     {
         private readonly Dictionary<RibbonElement, AccessibleObject> _rows = [];
         public override AccessibleRole Role => AccessibleRole.MenuPopup;
-        public override string? Name { get => owner.AccessibleName ?? "Application Menu"; set => owner.AccessibleName = value; }
+        public override string? Name { get => owner.AccessibleName ?? RibbonLocalization.GetString("ApplicationMenu"); set => owner.AccessibleName = value; }
         private IEnumerable<AccessibleObject> Children => owner.Targets.Where(t => t.Element is not null and not RibbonMenuSeparatorItem).Select(t => t.Element!).Distinct()
             .Select(e => { if (!_rows.TryGetValue(e, out var row)) _rows[e] = row = new ApplicationMenuRow(owner, this, e); return row; })
             .Concat(owner.Controls.Cast<Control>().Where(c => c.Visible).Select(c => c.AccessibilityObject));
@@ -26,7 +26,7 @@ internal sealed partial class RibbonPopupSurface
         public override string? Name { get => item.Text; set { } }
         public override AccessibleRole Role => item is RibbonCheckBoxItem or RibbonToggleItem ? AccessibleRole.CheckButton : item is RibbonRadioButtonItem ? AccessibleRole.RadioButton : AccessibleRole.MenuItem;
         public override string? KeyboardShortcut => item.KeyTip;
-        public override string? DefaultAction => item is RibbonDropDownItem and not RibbonSplitButtonItem ? "Open pane" : "Invoke";
+        public override string? DefaultAction => item is RibbonDropDownItem and not RibbonSplitButtonItem ? RibbonLocalization.GetString("OpenPane") : RibbonLocalization.GetString("Invoke");
         public override Rectangle Bounds => Target is { } target && !target.VisibleBounds.IsEmpty ? owner.RectangleToScreen(target.VisibleBounds) : Rectangle.Empty;
         public override AccessibleStates State
         {
@@ -53,7 +53,7 @@ internal sealed partial class RibbonPopupSurface
         public override AccessibleObject Parent => parent;
         public override string? Name { get => item.Text + " menu"; set { } }
         public override AccessibleRole Role => AccessibleRole.MenuItem;
-        public override string? DefaultAction => "Open pane";
+        public override string? DefaultAction => RibbonLocalization.GetString("OpenPane");
         public override Rectangle Bounds => Target is { } target && !target.VisibleBounds.IsEmpty ? owner.RectangleToScreen(target.VisibleBounds) : Rectangle.Empty;
         public override AccessibleStates State => parent.State;
         public override void DoDefaultAction() { if (Target is { Enabled: true } target) owner._ribbon.Activate(target, owner); }

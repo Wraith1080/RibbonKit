@@ -33,7 +33,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     internal bool IsClosing { get; }
     internal Rectangle Bounds { get; }
     internal Point Origin => _origin;
-    internal int VisibleWidth => Math.Clamp(_surface.Right - _origin.X, 0, _width);
+    internal int VisibleWidth => Math.Clamp(_width - Math.Abs(_surface.Left - _origin.X), 0, _width);
     internal byte Opacity => _surface.MotionAlpha;
 
     private RibbonBackstageMotion(RibbonControl ribbon, RibbonBackstageSurface surface, Form form, bool closing, Action? completed, RibbonBackstageMotionPolicy policy)
@@ -123,7 +123,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
         double p = _policy.PaneProgress(progress);
         _surface.SetMotionAlpha(_policy.PaneOpacity(progress, IsClosing));
         int offset = (int)Math.Round(_travel * (IsClosing ? p : 1 - p));
-        _surface.MoveForMotion(new(_origin.X - offset, _origin.Y));
+        _surface.MoveForMotion(new(_origin.X + (_ribbon.IsRtl ? offset : -offset), _origin.Y));
         PaintFrame(retainPage: true);
     }
     private void PaintFrame(bool retainPage = false)

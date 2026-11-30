@@ -29,8 +29,9 @@ internal static class RibbonSplitLayout
         return (bounds with { Width = bounds.Width - arrowWidth }, new(bounds.Right - arrowWidth, bounds.Top, arrowWidth, bounds.Height));
     }
 
-    internal static IEnumerable<RibbonTarget> Expand(RibbonTarget target, int dpi, bool menu)
+    internal static IEnumerable<RibbonTarget> Expand(RibbonTarget target, int dpi, bool menu, bool rtl = false)
     {
+        Rectangle Place(Rectangle r) => rtl ? RibbonDirection.Mirror(r, target.Bounds) : r;
         if (target.Element is RibbonQuickAccessDropDownReference { Source: RibbonSplitButtonItem } reference)
         {
             var metrics = RibbonDensityMetrics.For(reference.Ribbon?.Density ?? RibbonDensity.Compact);
@@ -39,12 +40,12 @@ internal static class RibbonSplitLayout
             var primary = target.Bounds with { Width = Math.Max(0, target.Bounds.Width - span) };
             var arrow = new Rectangle(primary.Right, primary.Top, span, primary.Height);
             string automatic = target.AutomaticKeyTip ?? "";
-            return [target with { Bounds = primary, AutomaticKeyTip = automatic + "A" },
-                target with { Bounds = arrow, DropDownPart = true, AutomaticKeyTip = automatic + "B" }];
+            return [target with { Bounds = Place(primary), AutomaticKeyTip = automatic + "A" },
+                target with { Bounds = Place(arrow), DropDownPart = true, AutomaticKeyTip = automatic + "B" }];
         }
         if (target.Element is not RibbonSplitButtonItem split)
             return [target];
         var bounds = Calculate(target.Bounds, split, target.Size, menu, dpi);
-        return [target with { Bounds = bounds.Primary }, target with { Bounds = bounds.DropDown, DropDownPart = true }];
+        return [target with { Bounds = Place(bounds.Primary) }, target with { Bounds = Place(bounds.DropDown), DropDownPart = true }];
     }
 }

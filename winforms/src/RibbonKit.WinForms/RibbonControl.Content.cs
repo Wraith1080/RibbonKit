@@ -14,6 +14,8 @@ public partial class RibbonControl
     {
         internal RibbonContentAppearance? Current;
         internal bool Calling;
+        internal (int Revision, System.Globalization.CultureInfo Culture, bool Rtl, RibbonContentSurface Surface)? Localization;
+        internal bool NotifyingLocalization;
     }
     private void InitializePopupContent()
     {
@@ -58,9 +60,9 @@ public partial class RibbonControl
         {
             if (_contentAppearancePending) break;
             if (item.IsDisposed || !ReferenceEquals(item.Ribbon, this)) continue;
-            if (item is RibbonBackstagePageItem { Content: IRibbonAppearanceAware } page)
-                NotifyContentAppearance(page.Content!, RibbonContentSurface.BackstagePage);
-            else if (item is RibbonDropDownItem { Content: IRibbonAppearanceAware } menu && !mounted.Contains(menu.Content!))
+            if (item is RibbonBackstagePageItem { Content: { } page })
+                NotifyContentAppearance(page, RibbonContentSurface.BackstagePage);
+            else if (item is RibbonDropDownItem { Content: not null } menu && !mounted.Contains(menu.Content!))
             {
                 bool isDefaultPane = ReferenceEquals(menu, ApplicationMenu.DefaultPane);
                 if (isDefaultPane || FileMenuMode == RibbonFileMenuMode.CommandMenu && ReferenceEquals(menu.Parent, FileMenu))
@@ -75,8 +77,24 @@ public partial class RibbonControl
 
     internal void NotifyContentAppearance(Control control, RibbonContentSurface surface, bool isDefaultPane = false)
     {
-        if (control is not IRibbonAppearanceAware aware || control.IsDisposed || control.Disposing ||
+        if (control.IsDisposed || control.Disposing ||
             _disposing || IsDisposed || _updateDepth != 0 || IsInDesignMode) return;
+        if (control is IRibbonLocalizationAware localized)
+        {
+            var localization = (Revision: RibbonLocalization.Revision, Culture: System.Globalization.CultureInfo.CurrentUICulture, Rtl: IsRtl, Surface: surface);
+            var localizedState = _contentAppearance.GetValue(control, _ => new());
+            if (!localizedState.NotifyingLocalization && localizedState.Localization != localization)
+            {
+                localizedState.NotifyingLocalization = true;
+                try
+                {
+                    localized.OnRibbonLocalizationChanged(new(localization.Culture, localization.Rtl, surface));
+                    localizedState.Localization = localization;
+                }
+                finally { localizedState.NotifyingLocalization = false; }
+            }
+        }
+        if (control is not IRibbonAppearanceAware aware || control.IsDisposed || control.Disposing) return;
         var theme = Theme;
         var background = surface switch
         {

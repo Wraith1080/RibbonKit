@@ -509,6 +509,18 @@ internal static class Program
             return;
         }
         using var form = new DesignerForm();
+        if (args.Length == 2 && args[0] == "--verify-localization-rtl")
+        {
+            try { LocalizationDirectionCheck.Verify(form, args[1]); }
+            catch (Exception error)
+            {
+                Directory.CreateDirectory(args[1]);
+                File.WriteAllText(Path.Combine(args[1], "failure.log"), error.ToString());
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
+
         if (args.Length == 2 && args[0] == "--verify-office2010-composed")
         {
             Environment.ExitCode = IndependentConsumer.Office2010CompositionChecks.Verify(form, form.Ribbon!, args[1], "Designer Sample");

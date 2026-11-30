@@ -61,8 +61,10 @@ public partial class MainForm
         }
     }
 
-    private sealed class BackstageSamplePage : Panel, IRibbonAppearanceAware
+    private sealed class BackstageSamplePage : Panel, IRibbonAppearanceAware, IRibbonLocalizationAware
     {
+        public void OnRibbonLocalizationChanged(RibbonContentLocalization localization) => RightToLeft = localization.RightToLeft;
+
         public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
         {
             RibbonContentTheming.Apply(this, appearance);

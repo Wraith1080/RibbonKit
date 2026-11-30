@@ -1,0 +1,108 @@
+# M4H localization and right-to-left layout
+
+RibbonKit resolves built-in text from English and Arabic resources. The
+application continues to own its tab and command labels, KeyTips, accessible
+names, page controls and stable IDs. Localize those as ordinary WinForms content.
+
+## Host integration
+
+Set the UI culture on the owning UI thread and ask RibbonKit to refresh its
+current surfaces. Set the ribbon's layout direction independently.
+
+```csharp
+using System.Globalization;
+using RibbonKit.WinForms;
+
+CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ar-SA");
+ribbon.RightToLeft = RightToLeft.Yes;
+RibbonLocalization.Refresh();
+```
+
+Leave `RightToLeft` at `Inherit` to follow the ribbon's WinForms parent.
+Use `Yes` or `No` to override the direction locally. The ribbon uses measured
+physical bounds for both directions, including split targets, scroll controls,
+Quick Access, File surfaces, galleries, customization pages and popup placement.
+The integrated RibbonForm caption places Close, Maximize and Minimize on the
+left in RTL while the Office 2007 Orb sits at the right. The caption and native
+hit test use the same button bounds. Built-in ribbon fields and choice lists
+follow the ribbon's direction. A hosted editor can follow its own container or
+explicitly set `RightToLeft.No` inside an RTL page.
+
+To supply different built-in text, assign `RibbonLocalization.Provider` an
+`IRibbonLocalizationProvider`. The provider receives a resource key and the
+current UI culture. Return null for keys that should use the embedded resources.
+Resources resolve through the requested culture, its parent and neutral English.
+The [English resource table](../src/RibbonKit.WinForms/Localization/Strings.resx)
+lists the keys and format arguments. Replacing the provider refreshes surfaces
+on the calling UI thread. Call `RibbonLocalization.Refresh()` on any other UI
+thread that presents a ribbon, or after changing the provider's values in place.
+
+The default `FileMenu.Text` follows the current culture. An explicitly assigned
+value is application text and serializes even if it equals the neutral default.
+Reset the property in the designer to restore the localized default. For custom
+renderers, `RibbonPaintContext.RightToLeft` supplies reading order; the bounds
+already reflect the physical positions.
+
+## Application-owned surfaces
+
+Implement `IRibbonLocalizationAware.OnRibbonLocalizationChanged` in a custom
+Backstage page, Options page, dropdown control or gallery presenter to receive
+the effective `UICulture`, `RightToLeft` and `Surface`. The method runs on the
+ribbon's UI thread on first presentation and on live changes. Retained controls
+can receive it while hidden or before parent or handle creation. Apply it to
+the application's labels and layout, preserving any individual direction or
+text overrides the application needs. `IRibbonAppearanceAware` still receives
+palette changes through its existing callback.
+
+Gallery presenters also receive the current culture and direction on
+`RibbonGalleryPresenterContext` during `Synchronize`. Mirror the presenter's own
+tile bounds and interpret Left and Right as physical directions in `Navigate`.
+RibbonKit mirrors the surrounding utility controls and uses the presenter
+bounds for input and accessibility.
+
+## Review
+
+Open **Control Samples → Themed Controls** in either native sample. **RTL ribbon**
+changes ribbon placement. The language selector changes the built-in ribbon
+text. **Right-to-left** changes the direction of the native control examples.
+**Fields and buttons** includes an inherited text field and an explicit LTR
+field for mixed-direction text.
+
+The package-only check is `--verify-localization-rtl` in
+`eng/Test-DesignerSample.ps1`. Run it once per framework after refreshing the
+Designer Sample with `-IncludeNet11`.
+
+## Verification on 2026-11-30
+
+- The native Debug solution built with both target frameworks enabled. The
+  in-place Designer Sample refresh verified that each launch output references
+  its matching package.
+- The package-only Designer Sample passed the localization and Control Samples
+  checks at 120 DPI on .NET 10.0.15 and .NET 11.0.0. The localization check
+  exercised all seven theme families in light and dark with English and Arabic,
+  and retained the mixed-direction fields' handles, binding, text and selection.
+- VSTest timed out connecting to its test host. Direct execution of the focused
+  test assertions passed 117 of 118 cases on each runtime. The remaining group
+  flyout customization-context assertion also failed on an isolated build of
+  handoff commit 4ba936e on both runtimes. The new assertions passed, including
+  keyboard and KeyTips, live Application Menu and Backstage mirroring,
+  submenu edge placement, provider fallback and native editor retention.
+- Interactive visual acceptance across the palettes, Visual Studio designer
+  review, physical IME input and movement across mixed-DPI monitors remain open.
+
+## Follow-up verification on 2026-12-01
+
+- The native Debug solution and package refresh passed with .NET 10 and
+  .NET 11 enabled. On both runtimes the package-only localization and gallery /
+  Backstage geometry checks passed at 120 DPI. The localization check also
+  verified the sample Backstage editor's mirrored table, the gallery's card
+  order and retention of its HWND during a live direction change.
+- Direct STA execution passed 97 focused assertions on each runtime. The
+  checks cover notification of hidden and visible hosted content, native editor
+  reading order and retained state, mirrored caption hit targets around the
+  Office 2007 Orb, and the Classic, Quick Access and Simplified customization
+  layouts.
+- The separate package Options Tree check still reports `Reset replaced native
+  tree ownership` on both runtimes. The same failure reproduced with the
+  pre-follow-up package. Physical focus and IME input, interactive theme review,
+  mixed-monitor DPI and Visual Studio designer review remain open.

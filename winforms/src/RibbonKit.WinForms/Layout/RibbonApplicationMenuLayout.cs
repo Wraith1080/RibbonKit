@@ -3,17 +3,17 @@ namespace RibbonKit.WinForms.Layout;
 // All rectangles are device pixels. Offsets are applied once by the presentation.
 internal sealed class RibbonApplicationMenuLayout
 {
-    internal Size Size { get; private init; }
-    internal Rectangle Frame { get; private init; }
-    internal Rectangle Navigation { get; private init; }
+    internal Size Size { get; private set; }
+    internal Rectangle Frame { get; private set; }
+    internal Rectangle Navigation { get; private set; }
     // The viewport excludes an optional scrollbar; this boundary never does.
-    internal int NavigationDividerX { get; private init; }
-    internal Rectangle Pane { get; private init; }
-    internal Rectangle Header { get; private init; }
-    internal Rectangle Footer { get; private init; }
-    internal int NavigationExtent { get; private init; }
-    internal int PaneExtent { get; private init; }
-    internal int FooterExtent { get; private init; }
+    internal int NavigationDividerX { get; private set; }
+    internal Rectangle Pane { get; private set; }
+    internal Rectangle Header { get; private set; }
+    internal Rectangle Footer { get; private set; }
+    internal int NavigationExtent { get; private set; }
+    internal int PaneExtent { get; private set; }
+    internal int FooterExtent { get; private set; }
     internal List<RibbonTarget> Targets { get; } = [];
     internal static RibbonApplicationMenuLayout Build(RibbonControl ribbon, RibbonDropDownItem pane, Size maximum, int topBand = 0, int? fixedHeight = null)
     {
@@ -103,6 +103,17 @@ internal sealed class RibbonApplicationMenuLayout
         {
             var bounds = footerRects[i]; bounds.Offset(footerRect.Left, footerRect.Top);
             result.Targets.Add(new(TargetKind.Item, footer[i], bounds, footerRect, RibbonItemSize.Medium));
+        }
+        if (ribbon.IsRtl)
+        {
+            var axis = new Rectangle(0, 0, result.Size.Width, 0);
+            result.Frame = RibbonDirection.Mirror(result.Frame, axis);
+            result.Navigation = RibbonDirection.Mirror(result.Navigation, axis);
+            result.Pane = RibbonDirection.Mirror(result.Pane, axis);
+            result.Header = RibbonDirection.Mirror(result.Header, axis);
+            result.Footer = RibbonDirection.Mirror(result.Footer, axis);
+            result.NavigationDividerX = result.Size.Width - 1 - result.NavigationDividerX;
+            for (int i = 0; i < result.Targets.Count; i++) result.Targets[i] = RibbonDirection.Mirror(result.Targets[i], axis);
         }
         return result;
     }

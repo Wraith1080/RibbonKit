@@ -51,8 +51,8 @@ internal static class ControlSamplesChecks
 
             var pages = controls.OfType<TabControl>().Single();
             var number = controls.OfType<NumericUpDown>().Single();
-            var nameField = controls.OfType<TextBox>().Single(field => field.Parent is RibbonContentFrame);
-            var choice = controls.OfType<ComboBox>().Single();
+            var nameField = controls.OfType<TextBox>().Single(field => field.Name == "InheritedDirectionEditor");
+            var choice = controls.OfType<ComboBox>().Single(field => field.Name == "ControlSampleStatus");
             var radios = controls.OfType<RadioButton>().ToArray();
             if (desktop) Capture("lists-ltr");
             pages.SelectedIndex = 1;

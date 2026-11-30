@@ -60,12 +60,17 @@ public partial class RibbonControl
         var state = new RibbonBackstageCaptionState(IsBackstageOpen, HasWindowCaption,
             host is not null && !host.TitleBarColor.IsEmpty || !theme.TitleBarBackground.IsEmpty || theme.TitleBarBackgroundFill is not null, HasWindowBackdrop, normal,
             motion?.VisibleWidth ?? host?.CaptionHostBounds.Width ?? Width, WindowCaptionHeight, motion?.Opacity ?? (byte)255, Backstage?.NavigationBackgroundOpacity ?? 1);
-        return policy.Resolve(state);
+        var frame = policy.Resolve(state);
+        return IsRtl ? frame with { TintBounds = PlaceCaptionOverlay(frame.TintBounds) } : frame;
     }
     internal Color CaptionBackground(bool composited) => BackstageCaptionFrame(composited).CaptionColor;
     internal Rectangle BackstageCaptionTintBounds => BackstageCaptionFrame(false).TintBounds;
+    private Rectangle PlaceCaptionOverlay(Rectangle logical) =>
+        IsRtl ? RibbonDirection.Mirror(logical, new(0, 0, WindowHost?.CaptionHostBounds.Width ?? Width, WindowCaptionHeight)) : logical;
+
     internal Rectangle CaptionOverlayBounds => HasFullHeightBackstage && IsBackstageOpen
-        ? new(0, 0, _backstageMotion is { IsRunning: true } motion ? motion.VisibleWidth : WindowHost?.CaptionHostBounds.Width ?? Width, WindowCaptionHeight) : Rectangle.Empty;
+        ? PlaceCaptionOverlay(new(0, 0, _backstageMotion is { IsRunning: true } motion ? motion.VisibleWidth : WindowHost?.CaptionHostBounds.Width ?? Width, WindowCaptionHeight))
+        : Rectangle.Empty;
     internal Rectangle CaptionPageBounds
     {
         get
@@ -74,12 +79,22 @@ public partial class RibbonControl
             if (overlay.IsEmpty || _backstageSurface is not { IsDisposed: false } surface) return Rectangle.Empty;
             // Use the live surface position: the caption split moves with the
             // navigation/page boundary throughout opening and closing.
-            int left = Math.Clamp(surface.Left - (WindowHost?.CaptionHostBounds.Left ?? 0) + surface.NavigationBounds.Right, overlay.Left, overlay.Right);
-            return Rectangle.FromLTRB(left, overlay.Top, overlay.Right, overlay.Bottom);
+            int boundary = IsRtl ? surface.NavigationBounds.Left : surface.NavigationBounds.Right;
+            int split = Math.Clamp(surface.Left - (WindowHost?.CaptionHostBounds.Left ?? 0) + boundary, overlay.Left, overlay.Right);
+            return Rectangle.FromLTRB(IsRtl ? overlay.Left : split, overlay.Top, IsRtl ? split : overlay.Right, overlay.Bottom);
         }
     }
-    internal Rectangle CaptionNavigationBounds => Rectangle.FromLTRB(CaptionOverlayBounds.Left, CaptionOverlayBounds.Top,
-        IsBackstageOpen ? CaptionPageBounds.Left : 0, CaptionOverlayBounds.Bottom);
+    internal Rectangle CaptionNavigationBounds
+    {
+        get
+        {
+            var overlay = CaptionOverlayBounds;
+            if (overlay.IsEmpty) return Rectangle.Empty;
+            var page = CaptionPageBounds;
+            return Rectangle.FromLTRB(IsRtl ? page.Right : overlay.Left, overlay.Top,
+                IsRtl ? overlay.Right : page.Left, overlay.Bottom);
+        }
+    }
     internal void PaintCaptionBackground(Graphics graphics, Rectangle bounds, bool composited)
     {
         var state = graphics.Save();

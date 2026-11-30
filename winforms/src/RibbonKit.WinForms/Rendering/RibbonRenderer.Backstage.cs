@@ -24,6 +24,7 @@ public partial class RibbonRenderer
         int shadow = context.WindowBackdrop || context.CompositedText ? RibbonBackstageLayout.PageShadowInset(this, context.Theme, context.DeviceDpi, context.Bounds.Size) : 0;
         PaintFill(context, context.Theme.BackstageNavigationFill);
         var bounds = new Rectangle(context.Bounds.X + width, context.Bounds.Y + shadow, context.Bounds.Width - width, Math.Max(0, context.Bounds.Height - shadow));
+        bounds = context.Directional(bounds);
         if (shadow > 0 && bounds.Width > 0 && bounds.Height > 0)
         {
             var state = context.Graphics.Save();
@@ -41,7 +42,7 @@ public partial class RibbonRenderer
         {
             using var border = new SolidBrush(BackstagePageBorder(context.Theme));
             context.Graphics.FillRectangle(border, bounds.Left, bounds.Top, bounds.Width, stroke);
-            context.Graphics.FillRectangle(border, bounds.Left, bounds.Top, stroke, bounds.Height);
+            context.Graphics.FillRectangle(border, context.RightToLeft ? bounds.Right - stroke : bounds.Left, bounds.Top, stroke, bounds.Height);
         }
     }
     /// <summary>Paints a native navigation button using shared state and geometry. A null item denotes the Back button.</summary>
@@ -91,6 +92,7 @@ public partial class RibbonRenderer
                     using var pen = new Pen(color, stroke) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
                     float x = context.Bounds.Left + context.Bounds.Width / 2f, y = context.Bounds.Top + context.Bounds.Height / 2f;
                     int head = RibbonLayoutEngine.Scale(5 * scale, context.DeviceDpi), tail = RibbonLayoutEngine.Scale(6 * scale, context.DeviceDpi);
+                    if (context.RightToLeft) { head = -head; tail = -tail; }
                     using var arrow = new GraphicsPath();
                     arrow.AddLines(new PointF[] { new(x, y - head), new(x - head, y), new(x, y + head) });
                     arrow.StartFigure();
@@ -114,7 +116,7 @@ public partial class RibbonRenderer
                 {
                     context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
                     var ink = appearance is null || appearance.MarkerColor.IsEmpty ? context.Theme.Accent : appearance.MarkerColor;
-                    PaintRounded(context with { Bounds = marker }, RibbonFrameMetrics.Radius(context.Theme.NavigationMarkerCornerRadius, marker.Width / 2, context.DeviceDpi), new(ink), Color.Transparent, 0);
+                    PaintRounded(context with { Bounds = context.Directional(marker) }, RibbonFrameMetrics.Radius(context.Theme.NavigationMarkerCornerRadius, marker.Width / 2, context.DeviceDpi), new(ink), Color.Transparent, 0);
                 }
                 finally { context.Graphics.Restore(saved); }
             }
@@ -152,6 +154,8 @@ public partial class RibbonRenderer
                 int right = Math.Max(context.Bounds.Left, context.Bounds.Right - S(metrics.TrailingPadding));
                 text = Rectangle.FromLTRB(Math.Min(right, context.Bounds.Left + S(metrics.TextOffset)), context.Bounds.Top, right, context.Bounds.Bottom);
             }
+            icon = context.Directional(icon);
+            text = context.Directional(text);
             var image = item.Image ?? (tileMode ? item.LargeImage : null);
             if (context.Theme.BackstageMonochromeIcons) DrawBackstageSilhouette(context, item.Icon, image, icon, color, enabled);
             else if (!stacked || icon.Width > 0)

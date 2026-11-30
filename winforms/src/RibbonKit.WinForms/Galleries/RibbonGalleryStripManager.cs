@@ -15,6 +15,19 @@ internal sealed class RibbonGalleryStripManager(RibbonControl ribbon) : IDisposa
     {
         foreach (var view in CustomViews.ToArray()) view.NotifyAppearance();
     }
+    internal Control? ParkInlineHandlesForDirectionChange()
+    {
+        Control? focused = null;
+        foreach (var view in _inline.Values.Where(view => ReferenceEquals(view.Parent, ribbon) && view.IsHandleCreated).ToArray())
+        {
+            if (view.ContainsFocus) focused = RibbonControl.FocusedControl(view.PresenterControl);
+            // WinForms can recreate a reflected child HWND when rebuilding its
+            // parent. Park the wrapper as a single subtree before that walk.
+            view.Parent = null;
+        }
+        return focused;
+    }
+
     internal RibbonGalleryStripSurface? SurfaceFor(RibbonGalleryItem source) => _strips.GetValueOrDefault(source);
     internal RibbonGalleryInlineSurface? InlineSurfaceFor(RibbonGalleryItem source) => _inline.GetValueOrDefault(source);
     internal RibbonGalleryInlineSurface? InlineSurfaceFor(RibbonGalleryItem source, RibbonPopupSurface host) => _temporary.GetValueOrDefault((source, host));
@@ -201,7 +214,7 @@ internal sealed class RibbonGalleryStripSurface : Control
     }
     private void PaintContent(Graphics graphics)
     {
-        var context = new RibbonPaintContext(graphics, ClientRectangle, _ribbon.Theme, Font, _ribbon.DeviceDpi) { Density = _ribbon.Density };
+        var context = new RibbonPaintContext(graphics, ClientRectangle, _ribbon.Theme, Font, _ribbon.DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl };
         _ribbon.Painter.DrawGalleryStripFrame(context);
         foreach (var item in _layout.Tiles)
             _ribbon.Painter.DrawGalleryTile(context with { Bounds = item.Bounds, Hot = Interactive && ReferenceEquals(_hot, item.Tile),
@@ -295,6 +308,7 @@ internal sealed class RibbonGalleryStripSurface : Control
         if (keys is Keys.PageUp or Keys.PageDown) { ScrollRow(keys == Keys.PageUp ? -1 : 1, true); return true; }
         if (keys is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End)
         {
+            keys = RibbonDirection.LogicalKey(keys, _ribbon.IsRtl);
             var tiles = Tiles(); int current = Array.IndexOf(tiles, _focused); int delta = keys == Keys.Left ? -1 : keys == Keys.Right ? 1 : keys == Keys.Up ? -Source.InRibbonColumnCount : Source.InRibbonColumnCount;
             int index = keys == Keys.Home ? 0 : keys == Keys.End ? tiles.Length - 1 : Math.Clamp(current + delta, 0, Math.Max(0, tiles.Length - 1));
             int direction = keys is Keys.Left or Keys.Up or Keys.Home ? -1 : 1;

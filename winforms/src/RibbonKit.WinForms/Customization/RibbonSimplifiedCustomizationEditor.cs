@@ -10,8 +10,8 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     private readonly RoundedPainter _rowPainter = new();
     private readonly RibbonCustomizationColumns _panes;
     private readonly ComboBox _sourceTab, _targetTab;
-    private readonly RibbonOptionsListBox _available = List("SimplifiedAvailableCommands", "Available commands grouped by source"), _current = List("SimplifiedSelectedCommands", "Simplified commands grouped by source");
-    private readonly TextBox _search = Search("SimplifiedAvailableSearch", "Search commands"), _currentSearch = Search("SimplifiedSelectedSearch", "Search selected commands");
+    private readonly RibbonOptionsListBox _available = List("SimplifiedAvailableCommands", RibbonLocalization.GetString("AvailableCommandsGroupedBySource")), _current = List("SimplifiedSelectedCommands", RibbonLocalization.GetString("SimplifiedCommandsGroupedBySource"));
+    private readonly TextBox _search = Search("SimplifiedAvailableSearch", RibbonLocalization.GetString("SearchCommands")), _currentSearch = Search("SimplifiedSelectedSearch", RibbonLocalization.GetString("SearchSelectedCommands"));
     private readonly Label _status = new() { Name = "SimplifiedCustomizationStatus", AutoSize = true, Dock = DockStyle.Fill };
     private readonly RibbonOptionsFrame _left, _right, _leftSearch, _rightSearch;
     private readonly Button _add, _remove, _up, _down, _reset, _import, _export, _new, _edit;
@@ -30,23 +30,23 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     public RibbonSimplifiedCustomizationEditor(RibbonControl ribbon, string applicationId)
     {
         ArgumentNullException.ThrowIfNull(ribbon); ribbon.VerifyAccess(); _ribbon = ribbon; _available.BindTheme(ribbon); _current.BindTheme(ribbon);
-        _sourceTab = Choice(ribbon, "SimplifiedSourceTab", "Available command tab"); _targetTab = Choice(ribbon, "SimplifiedTargetTab", "Ribbon tab to customize");
+        _sourceTab = Choice(ribbon, "SimplifiedSourceTab", RibbonLocalization.GetString("AvailableCommandTab")); _targetTab = Choice(ribbon, "SimplifiedTargetTab", RibbonLocalization.GetString("RibbonTabToCustomize"));
         Session = ribbon.CommandCatalog.BeginCustomization(applicationId, RibbonCustomizationTarget.Simplified);
         Name = "SimplifiedCustomizationEditor"; AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96); Font = ribbon.Font;
         BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
         _left = Frame(_available, DockStyle.Fill); _right = Frame(_current, DockStyle.Fill); _leftSearch = Frame(_search, DockStyle.Top); _rightSearch = Frame(_currentSearch, DockStyle.Top);
         _leftSearch.Resize += (_, _) => LayoutSearch(); _rightSearch.Resize += (_, _) => LayoutSearch();
-        _add = Button("SimplifiedAdd", "Add »", Add); _remove = Button("SimplifiedRemove", "« Remove", Remove);
-        _up = Button("SimplifiedMoveUp", "▲", () => MoveSelected(-1)); _up.AccessibleName = "Move command up";
-        _down = Button("SimplifiedMoveDown", "▼", () => MoveSelected(1)); _down.AccessibleName = "Move command down";
-        _reset = Button("SimplifiedReset", "Reset ▾", () => OpenActions(_reset!, "Reset"));
-        _new = Button("SimplifiedNew", "New ▾", () => OpenActions(_new!, "New")); _edit = Button("SimplifiedEdit", "Edit… ▾", () => OpenActions(_edit!, "Edit"));
-        _import = Button("SimplifiedImport", "", () => ImportRequested?.Invoke(this, EventArgs.Empty)); _import.AccessibleName = "Import customization profile";
-        _export = Button("SimplifiedExport", "", () => ExportRequested?.Invoke(this, EventArgs.Empty)); _export.AccessibleName = "Export customization profile";
-        var panes = _panes = new RibbonCustomizationColumns { RowCount = 5 };
+        _add = Button("SimplifiedAdd", "Add", Add); _remove = Button("SimplifiedRemove", "Remove", Remove);
+        _up = Button("SimplifiedMoveUp", null, () => MoveSelected(-1), glyph: "▲"); RibbonLocalization.Bind(_up, accessibleName: "MoveCommandUp");
+        _down = Button("SimplifiedMoveDown", null, () => MoveSelected(1), glyph: "▼"); RibbonLocalization.Bind(_down, accessibleName: "MoveCommandDown");
+        _reset = Button("SimplifiedReset", "Reset", () => OpenActions(_reset!, "Reset"));
+        _new = Button("SimplifiedNew", "New", () => OpenActions(_new!, "New")); _edit = Button("SimplifiedEdit", "Edit", () => OpenActions(_edit!, "Edit"));
+        _import = Button("SimplifiedImport", null, () => ImportRequested?.Invoke(this, EventArgs.Empty)); RibbonLocalization.Bind(_import, accessibleName: "ImportCustomizationProfile");
+        _export = Button("SimplifiedExport", null, () => ExportRequested?.Invoke(this, EventArgs.Empty)); RibbonLocalization.Bind(_export, accessibleName: "ExportCustomizationProfile");
+        var panes = _panes = new RibbonCustomizationColumns(ribbon) { RowCount = 5 };
         for (int i = 0; i < 5; i++) panes.RowStyles.Add(new(i == 3 ? SizeType.Percent : SizeType.AutoSize, i == 3 ? 100 : 0));
-        panes.Controls.Add(new Label { Text = "Choose commands from the ribbon:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, 0, 0);
-        panes.Controls.Add(new Label { Text = "Customize the ribbon:", AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, 2, 0);
+        panes.Controls.Add(RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, text: "ChooseCommandsFromRibbon"), 0, 0);
+        panes.Controls.Add(RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Dock = DockStyle.Fill, Margin = Padding.Empty }, text: "CustomizeRibbonLabel"), 2, 0);
         panes.Controls.Add(_sourceTab, 0, 1); panes.Controls.Add(_targetTab, 2, 1); panes.Controls.Add(_leftSearch, 0, 2); panes.Controls.Add(_rightSearch, 2, 2);
         panes.Controls.Add(_left, 0, 3); panes.AddActions(1, 3, _add, _remove);
         panes.Controls.Add(_right, 2, 3); panes.AddActions(3, 3, _up, _down);
@@ -74,18 +74,18 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     {
         string? source = (_sourceTab.SelectedItem as TabChoice)?.Id, target = (_targetTab.SelectedItem as TabChoice)?.Id;
         _refreshing = true; _sourceTab.Items.Clear(); _targetTab.Items.Clear();
-        _sourceTab.Items.Add(new TabChoice("", "All commands"));
+        _sourceTab.Items.Add(new TabChoice("", RibbonLocalization.GetString("AllCommands")));
         foreach (var tab in _ribbon.Tabs.Where(t => !t.IsContextual && !t.IsModal && !_ribbon.CommandCatalog.Structure.Custom(t))) _sourceTab.Items.Add(new TabChoice(tab.Id, tab.DisplayText));
-        foreach (var tab in Structure.Tabs) _targetTab.Items.Add(new TabChoice(tab.Id, DisplayName(tab.Id, tab.Label) + (tab.IsCustom ? " (Custom)" : "")));
+        foreach (var tab in Structure.Tabs) _targetTab.Items.Add(new TabChoice(tab.Id, DisplayName(tab.Id, tab.Label) + (tab.IsCustom ? RibbonLocalization.GetString("CustomSuffix") : "")));
         SelectTab(_sourceTab, source ?? _ribbon.SelectedTab?.Id); SelectTab(_targetTab, target ?? _ribbon.SelectedTab?.Id);
         _refreshing = false; RefreshAvailable(); RefreshCurrent(); Status("");
     }
     /// <summary>Applies this page only in Simplified mode. Preflight and validation errors are shown inline; application event failures propagate.</summary>
     public bool ApplyChanges()
     {
-        if (_ribbon.LayoutMode != RibbonLayoutMode.Simplified) { Status("Switch to Simplified Ribbon to apply this page."); return false; }
+        if (_ribbon.LayoutMode != RibbonLayoutMode.Simplified) { Status(RibbonLocalization.GetString("SwitchToSimplifiedRibbonToApplyThisPage")); return false; }
         int version = Session.ApplyVersion;
-        try { if (!Session.Apply()) { Status("Complete the highlighted ribbon input before applying."); return false; } RefreshDraft(); return true; }
+        try { if (!Session.Apply()) { Status(RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeApplying")); return false; } RefreshDraft(); return true; }
         catch (InvalidOperationException e) when (Session.ApplyVersion == version) { Status(e.Message); return false; }
         catch (ArgumentException e) when (Session.ApplyVersion == version) { Status(e.Message); return false; }
     }
@@ -139,10 +139,10 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
             foreach (var choice in Choices())
             {
                 var command = commands.FirstOrDefault(c => c.Id == choice.CommandId); if (command is null || !command.Caption.Contains(_currentSearch.Text.Trim(), StringComparison.CurrentCultureIgnoreCase)) continue;
-                if (command.GroupId != previous) { var group = tab.Groups.First(g => g.Id == command.GroupId); rows.Add(new("header:" + group.Id + ":" + run++, DisplayName(group.Id, group.Label) + (group.IsCustom ? " (Custom)" : ""), group.Id, null, true)); }
+                if (command.GroupId != previous) { var group = tab.Groups.First(g => g.Id == command.GroupId); rows.Add(new("header:" + group.Id + ":" + run++, DisplayName(group.Id, group.Label) + (group.IsCustom ? RibbonLocalization.GetString("CustomSuffix") : ""), group.Id, null, true)); }
                 rows.Add(command); used.Add(command.GroupId); previous = command.GroupId;
             }
-            if (_currentSearch.TextLength == 0) foreach (var group in tab.Groups.Where(g => !used.Contains(g.Id))) rows.Add(new("header:" + group.Id, DisplayName(group.Id, group.Label) + (group.IsCustom ? " (Custom)" : ""), group.Id, null, true));
+            if (_currentSearch.TextLength == 0) foreach (var group in tab.Groups.Where(g => !used.Contains(g.Id))) rows.Add(new("header:" + group.Id, DisplayName(group.Id, group.Label) + (group.IsCustom ? RibbonLocalization.GetString("CustomSuffix") : ""), group.Id, null, true));
         }
         Fill(_current, rows, selected); UpdateActions();
     }
@@ -185,7 +185,7 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     private static RibbonOptionsListBox List(string name, string label) => new() { Name = name, AccessibleName = label, Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, IntegralHeight = false, Margin = Padding.Empty };
     private static TextBox Search(string name, string placeholder) => new() { Name = name, AccessibleName = placeholder, PlaceholderText = placeholder, BorderStyle = BorderStyle.None };
     private RibbonOptionsFrame Frame(Control child, DockStyle dock) { var frame = new RibbonOptionsFrame(_ribbon, summedTextPadding: true) { Dock = dock, Margin = Padding.Empty }; frame.Controls.Add(child); return frame; }
-    private Button Button(string name, string text, Action click) { var button = new RibbonOptionsButton(_ribbon) { Name = name, Text = text, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; button.Click += (_, _) => click(); return button; }
+    private Button Button(string name, string? textKey, Action click, string glyph = "") { var button = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; button.Click += (_, _) => click(); return textKey is null ? button : RibbonLocalization.Bind(button, text: textKey); }
     private static FlowLayoutPanel Flow(bool vertical, params Control[] controls) { var flow = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.None, FlowDirection = vertical ? FlowDirection.TopDown : FlowDirection.LeftToRight, WrapContents = false, Margin = Padding.Empty }; flow.Controls.AddRange(controls); return flow; }
     private static void SelectTab(ComboBox list, string? id) => list.SelectedIndex = Enumerable.Range(0, list.Items.Count).FirstOrDefault(i => ((TabChoice)list.Items[i]!).Id == id, list.Items.Count > 0 ? 0 : -1);
     private void Status(string text) { _status.Text = text; _status.Visible = text.Length > 0; }
@@ -193,7 +193,7 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     private void DrawRow(object? sender, DrawItemEventArgs e)
     {
         if (sender is not ListBox list || e.Index < 0 || list.Items[e.Index] is not Row row) return;
-        RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, row.Header ? _headerFont ?? Font : Font, DeviceDpi) { Hot = list is RibbonOptionsListBox state && state.HotIndex == e.Index, BackgroundBounds = list is RibbonOptionsListBox paintList ? paintList.FullBackgroundBounds(e) : default }, row.Source, row.Caption, e.State.HasFlag(DrawItemState.Selected), simplified: true, heading: row.Header); e.DrawFocusRectangle();
+        RibbonOptionsRowRenderer.Draw(_rowPainter, new RibbonPaintContext(e.Graphics, e.Bounds, _ribbon.Theme, row.Header ? _headerFont ?? Font : Font, DeviceDpi) { RightToLeft = _ribbon.IsRtl, Hot = list is RibbonOptionsListBox state && state.HotIndex == e.Index, BackgroundBounds = list is RibbonOptionsListBox paintList ? paintList.FullBackgroundBounds(e) : default }, row.Source, row.Caption, e.State.HasFlag(DrawItemState.Selected), simplified: true, heading: row.Header); e.DrawFocusRectangle();
     }
     internal Size PageMinimum => new(Math.Max(MinimumSize.Width, RibbonQuickAccessEditorMetrics.Minimum(DeviceDpi, Font.Height, _ribbon.Density).Width), RibbonQuickAccessEditorMetrics.Minimum(DeviceDpi, Font.Height, _ribbon.Density).Height + S(40));
     internal void RefreshAppearance()

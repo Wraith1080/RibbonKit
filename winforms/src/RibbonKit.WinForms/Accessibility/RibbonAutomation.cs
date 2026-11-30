@@ -47,7 +47,7 @@ internal class RibbonAutomationNode : IRawProvider, IFragmentProvider, IInvokePr
     public virtual object? GetPropertyValue(int propertyId) => Root.Read<object?>(() => propertyId switch
     {
         30003 => TabList ? 50018 : Element switch { RibbonTab => 50019, RibbonGroup when Expandable => 50000, RibbonGroup => 50026, _ => 50000 },
-        30005 => TabList ? "Ribbon tabs" : Element is RibbonItem { AccessibleName.Length: > 0 } item ? item.AccessibleName : Element?.DisplayText ?? "Ribbon",
+        30005 => TabList ? RibbonLocalization.GetString("RibbonTabs") : Element is RibbonItem { AccessibleName.Length: > 0 } item ? item.AccessibleName : Element?.DisplayText ?? RibbonLocalization.GetString("Ribbon"),
         30006 => Element?.KeyTip is { Length: > 0 } keys ? "Alt, " + keys : "",
         30008 => Element is not null && ReferenceEquals(Root.Ribbon.FocusedElement, Element) && (Root.Control.Focused || Root.Ribbon.Popups.ContainsFocus),
         30009 => TabList || Element is not RibbonGroup || Expandable,
@@ -175,7 +175,7 @@ internal sealed class RibbonAutomationRoot : RibbonAutomationNode, IFragmentRoot
         : Targets.Where(t => t.Element is not null and not RibbonMenuSeparatorItem).Select(t => t.Element!).Distinct().Select(e => Node(e)).ToArray());
     internal override Rectangle ScreenBounds => Read(() => Control.Visible ? Control.RectangleToScreen(Control.ClientRectangle) : Rectangle.Empty);
     public override IRawProvider? HostRawElementProvider => Read(() => { UiaNative.UiaHostProviderFromHwnd(Control.Handle, out var host); return host; });
-    public override object? GetPropertyValue(int propertyId) => Read<object?>(() => propertyId switch { 30003 => Surface is null ? 50033 : 50009, 30005 => Surface?.OwnerElement.Text ?? Ribbon.AccessibleName ?? "Ribbon", 30011 => Surface is null ? Ribbon.Name is { Length: > 0 } name ? name : "ribbon" : "popup:" + Surface.OwnerElement.Id, 30012 => "RibbonControl", _ => base.GetPropertyValue(propertyId) });
+    public override object? GetPropertyValue(int propertyId) => Read<object?>(() => propertyId switch { 30003 => Surface is null ? 50033 : 50009, 30005 => Surface?.OwnerElement.Text ?? Ribbon.AccessibleName ?? RibbonLocalization.GetString("Ribbon"), 30011 => Surface is null ? Ribbon.Name is { Length: > 0 } name ? name : "ribbon" : "popup:" + Surface.OwnerElement.Id, 30012 => "RibbonControl", _ => base.GetPropertyValue(propertyId) });
     internal RibbonAutomationNode Node(RibbonElement element)
     {
         if (!_nodes.TryGetValue(element, out var node))

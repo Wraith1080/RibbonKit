@@ -5,7 +5,8 @@ namespace RibbonKit.WinForms;
 
 internal sealed class RibbonPopupManager : IDisposable
 {
-    private sealed record Session(RibbonElement Owner, RibbonDropDownItem? MenuSource, Control Opener, Rectangle Anchor, RibbonPopupWindow Window, RibbonPopupSurface Surface);
+    private sealed record Session(RibbonElement Owner, RibbonDropDownItem? MenuSource, Control Opener, Rectangle Anchor,
+        RibbonPopupWindow Window, RibbonPopupSurface Surface, Point? ContextPoint, bool Submenu);
     private readonly RibbonControl _ribbon;
     private readonly List<Session> _sessions = [];
     private Form? _form;
@@ -155,7 +156,7 @@ internal sealed class RibbonPopupManager : IDisposable
             var appearance = _ribbon.Theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default;
             int workInset = Math.Clamp(S(_ribbon.Theme.ApplicationMenuWorkAreaInset ?? 8), 0, Math.Max(0, (Math.Min(work.Width, work.Height) - 1) / 2));
             applicationWork.Inflate(-workInset, -workInset);
-            applicationOrigin = new(Math.Clamp(screenAnchor.Left + S(appearance.MenuOffset.X), applicationWork.Left, applicationWork.Right - 1), Math.Clamp(screenAnchor.Top + S(appearance.MenuOffset.Y), applicationWork.Top, applicationWork.Bottom - 1));
+            applicationOrigin = new(Math.Clamp(_ribbon.IsRtl ? screenAnchor.Right - S(appearance.MenuOffset.X) : screenAnchor.Left + S(appearance.MenuOffset.X), applicationWork.Left, applicationWork.Right - 1), Math.Clamp(screenAnchor.Top + S(appearance.MenuOffset.Y), applicationWork.Top, applicationWork.Bottom - 1));
             int shadow = RibbonApplicationButtonMetrics.ShadowPadding(appearance, _ribbon.DeviceDpi);
             var visual = Rectangle.Inflate(screenAnchor, shadow, shadow);
             applicationComposition = new(visual, _ribbon.HasWindowCaption ? _ribbon.RectangleToScreen(new(0, 0, _ribbon.Width, _ribbon.WindowCaptionHeight)) : Rectangle.Empty);
@@ -187,7 +188,7 @@ internal sealed class RibbonPopupManager : IDisposable
         {
             AutoSize = false, AutoClose = false, Padding = new(frameInset), Margin = Padding.Empty,
             Size = new(surface.Width + frame, surface.Height + frame), DropShadowEnabled = false,
-            AccessibleName = (owner is RibbonQuickAccessDropDownReference or RibbonQuickAccessGroupReference ? RibbonQuickAccess.Caption(owner) : owner.Text) + " commands"
+            AccessibleName = PopupName(owner)
         };
         window.ApplicationComposition = applicationComposition;
         window.IsApplicationMenu = surface.IsApplicationMenu;
@@ -196,17 +197,18 @@ internal sealed class RibbonPopupManager : IDisposable
         {
             if (!surface.HasCustomContent || window.IsDisposed) return;
             host.Size = surface.Size;
-            var next = orbMenu ? CalculateOrbMenuBounds(applicationOrigin, applicationWork, new(surface.Width + frame, surface.Height + frame), applicationAbove) : CalculateBounds(placementAnchor, work, new(surface.Width + frame, surface.Height + frame),
-                contextPoint is null && opener is RibbonPopupSurface, _ribbon.DeviceDpi, surface.IsApplicationMenu ? _ribbon.Theme.ApplicationMenuWorkAreaInset : null);
+            var next = orbMenu ? CalculateOrbMenuBounds(applicationOrigin, applicationWork, new(surface.Width + frame, surface.Height + frame), applicationAbove, _ribbon.IsRtl) : CalculateBounds(placementAnchor, work, new(surface.Width + frame, surface.Height + frame),
+                contextPoint is null && opener is RibbonPopupSurface, _ribbon.DeviceDpi, surface.IsApplicationMenu ? _ribbon.Theme.ApplicationMenuWorkAreaInset : null, _ribbon.IsRtl);
             window.Bounds = next;
         };
-        var session = new Session(owner, menuSource, opener, anchor, window, surface);
+        bool submenu = backstageOverflow || contextPoint is null && opener is RibbonPopupSurface parentSurface
+            && (parentSurface.MenuSource is not null || parentSurface.OwnerElement is RibbonQuickAccessOverflow);
+        var session = new Session(owner, menuSource, opener, anchor, window, surface, contextPoint, submenu);
         _sessions.Add(session);
         if (backstageOverflow) _ribbon.BackstageSurface?.OverflowPopupChanged();
         if (surface.GroupSource is not null) _ribbon.RefreshBorrowedGroupPresentation();
         window.Closed += (_, _) => { if (_sessions.Contains(session)) Close(owner, false); };
-        bool submenu = backstageOverflow || contextPoint is null && opener is RibbonPopupSurface parentSurface && (parentSurface.MenuSource is not null || parentSurface.OwnerElement is RibbonQuickAccessOverflow);
-        var bounds = orbMenu ? CalculateOrbMenuBounds(applicationOrigin, applicationWork, window.Size, applicationAbove) : owner is RibbonTab ? CalculateTabBounds(placementAnchor, work, window.Size) : CalculateBounds(placementAnchor, work, window.Size, submenu, _ribbon.DeviceDpi, surface.IsApplicationMenu ? _ribbon.Theme.ApplicationMenuWorkAreaInset : null);
+        var bounds = orbMenu ? CalculateOrbMenuBounds(applicationOrigin, applicationWork, window.Size, applicationAbove, _ribbon.IsRtl) : owner is RibbonTab ? CalculateTabBounds(placementAnchor, work, window.Size, _ribbon.IsRtl) : CalculateBounds(placementAnchor, work, window.Size, submenu, _ribbon.DeviceDpi, surface.IsApplicationMenu ? _ribbon.Theme.ApplicationMenuWorkAreaInset : null, _ribbon.IsRtl);
         if (bounds.Size != window.Size)
         {
             window.Size = bounds.Size;
@@ -231,11 +233,11 @@ internal sealed class RibbonPopupManager : IDisposable
         }
         if (!accessibilityPublished) _ribbon.AccessibilityChanged();
     }
-    internal static Rectangle CalculateOrbMenuBounds(Point origin, Rectangle work, Size size, bool above = false)
+    internal static Rectangle CalculateOrbMenuBounds(Point origin, Rectangle work, Size size, bool above = false, bool rtl = false)
     {
         int anchor = Math.Clamp(origin.Y, above ? work.Top + 1 : work.Top, above ? work.Bottom : work.Bottom - 1);
         size = new(Math.Max(1, Math.Min(size.Width, work.Width)), Math.Max(1, Math.Min(size.Height, above ? anchor - work.Top : work.Bottom - anchor)));
-        return new(Math.Clamp(origin.X, work.Left, work.Right - size.Width), above ? anchor - size.Height : anchor, size.Width, size.Height);
+        return new(Math.Clamp(rtl ? origin.X - size.Width : origin.X, work.Left, work.Right - size.Width), above ? anchor - size.Height : anchor, size.Width, size.Height);
     }
     private static bool CurrentProjection(RibbonElement owner, RibbonDropDownItem? menuSource, RibbonGroup? groupSource) => owner switch
     {
@@ -243,25 +245,90 @@ internal sealed class RibbonPopupManager : IDisposable
         RibbonQuickAccessGroupReference group => RibbonQuickAccess.Available(group) && ReferenceEquals(group.Source, groupSource),
         _ => true
     };
-    internal static Rectangle CalculateBounds(Rectangle anchor, Rectangle work, Size size, bool submenu, int dpi, int? workAreaInset = null)
+    internal static Rectangle CalculateBounds(Rectangle anchor, Rectangle work, Size size, bool submenu, int dpi, int? workAreaInset = null, bool rtl = false)
     {
         int inset = RibbonLayoutEngine.Scale(workAreaInset ?? 8, dpi), rowPadding = RibbonLayoutEngine.Scale(4, dpi);
         if (workAreaInset is not null) inset = Math.Min(inset, Math.Max(0, (Math.Min(work.Width, work.Height) - 1) / 2));
         if (work.Width > 2 * inset && work.Height > 2 * inset) work.Inflate(-inset, -inset);
         size = new(Math.Max(1, Math.Min(size.Width, work.Width)), Math.Max(1, Math.Min(size.Height, work.Height)));
         // The row is inset by the menu padding and the one-device-pixel frame.
+        if (rtl) anchor.X = work.Left + work.Right - anchor.Right;
         int x = submenu ? anchor.Right + rowPadding + 1 : anchor.Left;
         int y = submenu ? anchor.Top - rowPadding : anchor.Bottom;
         if (submenu && x + size.Width > work.Right) x = anchor.Left - size.Width - rowPadding - 1;
         if (!submenu && y + size.Height > work.Bottom) y = anchor.Top - size.Height;
-        return new(Math.Clamp(x, work.Left, work.Right - size.Width), Math.Clamp(y, work.Top, work.Bottom - size.Height), size.Width, size.Height);
+        var result = new Rectangle(Math.Clamp(x, work.Left, work.Right - size.Width),
+            Math.Clamp(y, work.Top, work.Bottom - size.Height), size.Width, size.Height);
+        return rtl ? RibbonDirection.Mirror(result, work) : result;
     }
-    internal static Rectangle CalculateTabBounds(Rectangle anchor, Rectangle work, Size size)
+    internal static Rectangle CalculateTabBounds(Rectangle anchor, Rectangle work, Size size, bool rtl = false)
     {
         size = new(Math.Min(size.Width, work.Width), Math.Min(size.Height, work.Height));
         int y = anchor.Bottom + size.Height <= work.Bottom ? anchor.Bottom : anchor.Top - size.Height;
-        return new(Math.Clamp(anchor.Left, work.Left, work.Right - size.Width), Math.Clamp(y, work.Top, work.Bottom - size.Height), size.Width, size.Height);
+        return new(Math.Clamp(rtl ? anchor.Right - size.Width : anchor.Left, work.Left, work.Right - size.Width), Math.Clamp(y, work.Top, work.Bottom - size.Height), size.Width, size.Height);
     }
+    private static string PopupName(RibbonElement owner) =>
+        string.Format(System.Globalization.CultureInfo.CurrentUICulture, RibbonLocalization.GetString("PopupCommandsFormat"),
+            owner is RibbonQuickAccessDropDownReference or RibbonQuickAccessGroupReference ? RibbonQuickAccess.Caption(owner) : owner.Text);
+
+    internal void RefreshLocalization()
+    {
+        foreach (var session in _sessions.ToArray())
+        {
+            if (session.Surface.IsDisposed || session.Window.IsDisposed) continue;
+            session.Window.AccessibleName = PopupName(session.Owner);
+            session.Surface.RefreshDirection();
+            var before = session.Surface.Size;
+            session.Surface.RefreshLocalization();
+            session.Surface.SynchronizePresenter();
+            if (session.Surface.Size != before) session.Surface.ResizeOwnedPopup(session.Window);
+        }
+        Reposition();
+    }
+
+    internal void Reposition()
+    {
+        foreach (var session in _sessions)
+        {
+            var surface = session.Surface;
+            var anchor = ReferenceEquals(session.Opener, _ribbon)
+                ? _ribbon.Snapshot.Targets.Where(t => ReferenceEquals(t.Element, session.Owner))
+                    .Select(t => t.VisibleBounds).Aggregate(Rectangle.Empty, (a, b) => a.IsEmpty ? b : Rectangle.Union(a, b))
+                : session.Opener is RibbonPopupSurface parent
+                    ? parent.Targets.Where(t => ReferenceEquals(t.Element, session.Owner)).Select(t => t.VisibleBounds).FirstOrDefault()
+                    : session.Owner is RibbonBackstageOverflow ? session.Opener.ClientRectangle : session.Anchor;
+            if (anchor.IsEmpty) anchor = session.Anchor;
+            anchor = session.ContextPoint is { } point ? new Rectangle(point, Size.Empty) : session.Opener.RectangleToScreen(anchor);
+            var work = Screen.FromRectangle(anchor).WorkingArea;
+            if (session.Owner is RibbonTab)
+            {
+                int S(int value) => RibbonLayoutEngine.Scale(value, _ribbon.DeviceDpi);
+                var margin = _ribbon.LayoutTheme.BodyMargin;
+                var body = new Rectangle(S(margin.Left), _ribbon.WindowCaptionHeight + S(_ribbon.LayoutTheme.TabHeight + margin.Top),
+                    Math.Max(1, _ribbon.Width - S(margin.Left) - S(margin.Right)), 0);
+                session.Window.Bounds = CalculateTabBounds(_ribbon.RectangleToScreen(body), work, session.Window.Size, _ribbon.IsRtl);
+            }
+            else if (surface.IsApplicationMenu && ReferenceEquals(session.Owner, _ribbon.FileMenu)
+                && _ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb)
+            {
+                int S(int value) => RibbonLayoutEngine.Scale(value, _ribbon.DeviceDpi);
+                int inset = Math.Clamp(S(_ribbon.Theme.ApplicationMenuWorkAreaInset ?? 8), 0, Math.Max(0, (Math.Min(work.Width, work.Height) - 1) / 2));
+                work.Inflate(-inset, -inset);
+                var appearance = _ribbon.Theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default;
+                var origin = new Point(_ribbon.IsRtl ? anchor.Right - S(appearance.MenuOffset.X) : anchor.Left + S(appearance.MenuOffset.X),
+                    Math.Max(anchor.Top + S(appearance.MenuOffset.Y), _ribbon.HasWindowCaption ? _ribbon.PointToScreen(new(0, _ribbon.WindowCaptionHeight)).Y : work.Top));
+                bool above = work.Bottom - origin.Y < session.Window.Height && origin.Y - work.Top > work.Bottom - origin.Y;
+                int shadow = RibbonApplicationButtonMetrics.ShadowPadding(appearance, _ribbon.DeviceDpi);
+                session.Window.ApplicationComposition = new(Rectangle.Inflate(anchor, shadow, shadow), _ribbon.HasWindowCaption
+                    ? _ribbon.RectangleToScreen(new(0, 0, _ribbon.Width, _ribbon.WindowCaptionHeight)) : Rectangle.Empty);
+                session.Window.Bounds = CalculateOrbMenuBounds(origin, work, session.Window.Size, above, _ribbon.IsRtl);
+            }
+            else
+                session.Window.Bounds = CalculateBounds(anchor, work, session.Window.Size, session.Submenu,
+                    _ribbon.DeviceDpi, surface.IsApplicationMenu ? _ribbon.Theme.ApplicationMenuWorkAreaInset : null, _ribbon.IsRtl);
+        }
+    }
+
     private void OnDeactivate(object? sender, EventArgs e) => QueueActivationCheck();
     internal void QueueActivationCheck()
     {
@@ -472,10 +539,12 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
                 : _singleColumn ? Math.Max(t.Bounds.Width, ClientSize.Width - t.Bounds.X - _contentPadding) : t.Bounds.Width, t.Bounds.Height),
         Clip = OwnerElement is RibbonQuickAccessOverflow ? OverflowViewport : _bodyLayout is null ? ClientRectangle : Rectangle.Intersect(ClientRectangle,
             new(t.Clip.X + AutoScrollPosition.X, t.Clip.Y + AutoScrollPosition.Y, t.Clip.Width, t.Clip.Height))
-    }).SelectMany(t => RibbonSplitLayout.Expand(t, _ribbon.DeviceDpi, MenuSource is not null || OwnerElement is RibbonQuickAccessOverflow)).ToArray();
+    }).SelectMany(t => RibbonSplitLayout.Expand(t, _ribbon.DeviceDpi, MenuSource is not null || OwnerElement is RibbonQuickAccessOverflow, _ribbon.IsRtl)).ToArray();
     internal RibbonPopupSurface(RibbonControl ribbon, RibbonElement owner, Size workArea, RibbonDropDownItem? menuSource = null, RibbonGroup? groupSource = null, bool quickAccess = false, int applicationTopBand = 0, bool pinApplicationHeight = false)
     {
         _ribbon = ribbon;
+        _workArea = workArea;
+        _layoutRtl = ribbon.IsRtl;
         Disposed += (_, _) => { _bodyScrollMotion?.Dispose(); _bodyScrollMotion = null; };
         _applicationTopBand = applicationTopBand;
         _pinApplicationHeight = pinApplicationHeight;
@@ -546,36 +615,57 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         }
         else
         {
-            var items = owner is RibbonBackstageOverflow overflow ? overflow.Entries : MenuSource!.Items.Where(i => i.Visible).ToArray();
-            string header = MenuSource?.DropDownHeader ?? "";
-            var illustrated = RibbonIllustratedMenuMetrics.For(ribbon.Density, ribbon.Theme);
-            width = Math.Max(S(menuMetrics.MenuMinimumWidth), items.Where(i => i is not RibbonMenuSeparatorItem and not IRibbonEditorItem).Select(i => TextRenderer.MeasureText(i.Text, Font).Width
-                + (RibbonMenuLayout.IsIllustratedChoice(i) ? illustrated.WidthPadding(ribbon.DeviceDpi, menuMetrics.MenuWidthPadding) : S(menuMetrics.MenuWidthPadding))).DefaultIfEmpty(S(menuMetrics.MenuMinimumWidth)).Max());
-            if (items.Any(RibbonMenuLayout.HasDescription)) width = Math.Max(width, S(menuMetrics.MenuDescriptionWidth));
-            if (MenuSource?.MenuPresentation == RibbonMenuPresentation.IllustratedChoices)
-                width = Math.Max(width, Math.Max(S(illustrated.MinimumWidth), illustrated.HasOverride ? illustrated.ContentWidth(ribbon.DeviceDpi) + S(8) : 0));
-            if (header.Length > 0) width = Math.Max(width, Math.Min(S(420), TextRenderer.MeasureText(header, Font).Width + menuMetrics.HeaderWidthPadding(ribbon.DeviceDpi)));
-            int labelWidth = items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.LabelWidth(i, Font, ribbon.DeviceDpi)).DefaultIfEmpty(0).Max();
-            width = Math.Max(width, items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.MenuWidth(i, labelWidth, Font, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme)).DefaultIfEmpty(0).Max());
-            int top = S(4);
-            if (header.Length > 0)
-            {
-                int headerHeight = menuMetrics.HeaderHeight(Font, ribbon.DeviceDpi);
-                _menuHeader = new(S(4), top, width - S(8), headerHeight); top += headerHeight + S(menuMetrics.MenuHeaderBottomGap);
-            }
-            var heights = RibbonMenuLayout.RowHeights(items, width - S(8), Font, ribbon.DeviceDpi, ribbon.Density, theme: ribbon.Theme);
-            for (int i = 0; i < items.Count; i++)
-            {
-                int rowHeight = heights[i];
-                _targets.Add(new(TargetKind.Item, items[i], new(S(4), top, width - S(8), rowHeight), Rectangle.Empty, RibbonItemSize.Medium, LabelWidth: labelWidth));
-                top += rowHeight;
-            }
-            height = Math.Max(S(32), top + S(4));
+            var measured = MeasureMenu();
+            width = measured.Width;
+            height = measured.Height;
         }
+        _logicalWidth = width;
+        if (_layoutRtl && owner is not RibbonTab)
+            MirrorTargets(width);
         _singleColumn = GallerySource is null && owner is not RibbonTab && _targets.Select(t => t.Bounds.Left).Distinct().Take(2).Count() <= 1;
-        int maxWidth = Math.Max(1, workArea.Width - (owner is RibbonTab ? 0 : S(24))), maxHeight = Math.Max(1, workArea.Height - S(32));
+        ApplyMeasuredSize(width, height, galleryViewport);
+    }
+
+    private Size MeasureMenu()
+    {
+        var ribbon = _ribbon;
+        int S(double n) => RibbonLayoutEngine.Scale(n, ribbon.DeviceDpi);
+        var menuMetrics = RibbonMenuMetrics.For(ribbon.Density, ribbon.Theme);
+        _menuHeader = Rectangle.Empty;
+        _targets.Clear();
+        var items = OwnerElement is RibbonBackstageOverflow overflow ? overflow.Entries : MenuSource!.Items.Where(i => i.Visible).ToArray();
+        string header = MenuSource?.DropDownHeader ?? "";
+        var illustrated = RibbonIllustratedMenuMetrics.For(ribbon.Density, ribbon.Theme);
+        int width = Math.Max(S(menuMetrics.MenuMinimumWidth), items.Where(i => i is not RibbonMenuSeparatorItem and not IRibbonEditorItem).Select(i => TextRenderer.MeasureText(i.Text, Font).Width
+            + (RibbonMenuLayout.IsIllustratedChoice(i) ? illustrated.WidthPadding(ribbon.DeviceDpi, menuMetrics.MenuWidthPadding) : S(menuMetrics.MenuWidthPadding))).DefaultIfEmpty(S(menuMetrics.MenuMinimumWidth)).Max());
+        if (items.Any(RibbonMenuLayout.HasDescription)) width = Math.Max(width, S(menuMetrics.MenuDescriptionWidth));
+        if (MenuSource?.MenuPresentation == RibbonMenuPresentation.IllustratedChoices)
+            width = Math.Max(width, Math.Max(S(illustrated.MinimumWidth), illustrated.HasOverride ? illustrated.ContentWidth(ribbon.DeviceDpi) + S(8) : 0));
+        if (header.Length > 0) width = Math.Max(width, Math.Min(S(420), TextRenderer.MeasureText(header, Font).Width + menuMetrics.HeaderWidthPadding(ribbon.DeviceDpi)));
+        int labelWidth = items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.LabelWidth(i, Font, ribbon.DeviceDpi)).DefaultIfEmpty(0).Max();
+        width = Math.Max(width, items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.MenuWidth(i, labelWidth, Font, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme)).DefaultIfEmpty(0).Max());
+        int top = S(4);
+        if (header.Length > 0)
+        {
+            int headerHeight = menuMetrics.HeaderHeight(Font, ribbon.DeviceDpi);
+            _menuHeader = new(S(4), top, width - S(8), headerHeight); top += headerHeight + S(menuMetrics.MenuHeaderBottomGap);
+        }
+        var heights = RibbonMenuLayout.RowHeights(items, width - S(8), Font, ribbon.DeviceDpi, ribbon.Density, theme: ribbon.Theme);
+        for (int i = 0; i < items.Count; i++)
+        {
+            int rowHeight = heights[i];
+            _targets.Add(new(TargetKind.Item, items[i], new(S(4), top, width - S(8), rowHeight), Rectangle.Empty, RibbonItemSize.Medium, LabelWidth: labelWidth));
+            top += rowHeight;
+        }
+        return new(width, Math.Max(S(32), top + S(4)));
+    }
+
+    private void ApplyMeasuredSize(int width, int height, int galleryViewport = 0)
+    {
+        int S(double n) => RibbonLayoutEngine.Scale(n, _ribbon.DeviceDpi);
+        int maxWidth = Math.Max(1, _workArea.Width - (OwnerElement is RibbonTab ? 0 : S(24))), maxHeight = Math.Max(1, _workArea.Height - S(32));
         if (galleryViewport > 0) maxHeight = Math.Min(maxHeight, galleryViewport);
-        if (owner is RibbonQuickAccessOverflow)
+        if (OwnerElement is RibbonQuickAccessOverflow)
         {
             _overflowExtent = height;
             InitializeOverflowScrolling();
@@ -583,18 +673,59 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
             return;
         }
         AutoScrollMinSize = new(width, height);
-        int verticalBar = SystemInformation.GetVerticalScrollBarWidthForDpi(ribbon.DeviceDpi);
-        int horizontalBar = SystemInformation.GetHorizontalScrollBarHeightForDpi(ribbon.DeviceDpi);
+        int verticalBar = SystemInformation.GetVerticalScrollBarWidthForDpi(_ribbon.DeviceDpi);
+        int horizontalBar = SystemInformation.GetHorizontalScrollBarHeightForDpi(_ribbon.DeviceDpi);
         bool vertical = height > maxHeight;
         bool horizontal = width + (vertical ? verticalBar : 0) > maxWidth;
         vertical = height + (horizontal ? horizontalBar : 0) > maxHeight;
         Size = new(Math.Min(width + (vertical ? verticalBar : 0), maxWidth),
             Math.Min(height + (horizontal ? horizontalBar : 0), maxHeight));
     }
+    private bool _layoutRtl;
+    private int _logicalWidth;
+    private readonly Size _workArea;
+    private void MirrorTargets(int width)
+    {
+        var axis = new Rectangle(0, 0, width, 0);
+        for (int i = 0; i < _targets.Count; i++) _targets[i] = RibbonDirection.Mirror(_targets[i], axis);
+    }
+
+    internal void RefreshLocalization()
+    {
+        if (IsApplicationMenu) LayoutApplicationMenu();
+        else if (OwnerElement is RibbonBackstageOverflow || MenuSource is { } menu
+            && menu.Items.Any(item => item.DefaultTextKey is not null) && !HasCustomContent && GallerySource is null)
+        {
+            var offset = AutoScrollPosition;
+            var measured = MeasureMenu();
+            _logicalWidth = measured.Width;
+            if (_layoutRtl) MirrorTargets(_logicalWidth);
+            ApplyMeasuredSize(measured.Width, measured.Height);
+            AutoScrollPosition = new(-offset.X, -offset.Y);
+        }
+        Invalidate(true);
+    }
+
+    internal void ResizeOwnedPopup(RibbonPopupWindow window)
+    {
+        if (window.Items.Count > 0) window.Items[0].Size = Size;
+        window.Size = new(Width + window.Padding.Horizontal, Height + window.Padding.Vertical);
+    }
+
+    internal void RefreshDirection()
+    {
+        if (_layoutRtl == _ribbon.IsRtl) return;
+        _layoutRtl = _ribbon.IsRtl;
+        if (_bodyLayout is not null) RefreshSimplifiedBody();
+        else if (HasGalleryPresenter) MirrorPresenterButtons(Width);
+        else if (!IsApplicationMenu) MirrorTargets(_logicalWidth);
+        Invalidate();
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, Font, DeviceDpi) { Density = _ribbon.Density, BackgroundBounds = ClientRectangle, IsApplicationMenu = IsApplicationMenu };
+        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, BackgroundBounds = ClientRectangle, IsApplicationMenu = IsApplicationMenu };
         _ribbon.Painter.DrawSurface(context, true);
         PaintHostedContentFrame(context);
         PaintApplicationMenu(context);
@@ -835,9 +966,9 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         {
             int delta = bodyTarget.Bounds.Left < body.BodyViewport.Left ? bodyTarget.Bounds.Left - body.BodyViewport.Left
                 : bodyTarget.Bounds.Right > body.BodyViewport.Right ? bodyTarget.Bounds.Right - body.BodyViewport.Right : 0;
-            if (delta != 0) ScrollBody(delta);
+            if (delta != 0) ScrollBody(_ribbon.IsRtl ? -delta : delta);
         }
-        var rawTargets = IsApplicationMenu ? RawApplicationTargets() : _targets.SelectMany(t => RibbonSplitLayout.Expand(t, _ribbon.DeviceDpi, MenuSource is not null || OwnerElement is RibbonQuickAccessOverflow));
+        var rawTargets = IsApplicationMenu ? RawApplicationTargets() : _targets.SelectMany(t => RibbonSplitLayout.Expand(t, _ribbon.DeviceDpi, MenuSource is not null || OwnerElement is RibbonQuickAccessOverflow, _ribbon.IsRtl));
         if (rawTargets.FirstOrDefault(t => ReferenceEquals(t.Element, item) && t.DropDownPart == _focusedDropDown) is { } target)
         {
             if (IsApplicationMenu) RevealApplicationTarget(target);
@@ -925,7 +1056,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         for (int i = 0; i < body.Groups.Count; i++) body.Groups[i] = body.Groups[i] with { Bounds = Shift(body.Groups[i].Bounds), Frame = Shift(body.Groups[i].Frame) };
         for (int i = 0; i < body.Targets.Count; i++) body.Targets[i] = body.Targets[i] with { Bounds = Shift(body.Targets[i].Bounds), Clip = Shift(body.Targets[i].Clip) };
         for (int i = 0; i < body.SimplifiedDividers.Count; i++) body.SimplifiedDividers[i] = Shift(body.SimplifiedDividers[i]);
-        return body;
+        return _ribbon.IsRtl ? body.Mirror(width) : body;
     }
     internal void RefreshSimplifiedBody()
     {
@@ -954,6 +1085,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         if (keys is Keys.Escape or Keys.Enter or Keys.Space or Keys.Tab or (Keys.Tab | Keys.Shift)
             or Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End)
             _ribbon.SetKeyboardFocusCues(true);
+        keys = RibbonDirection.LogicalKey(keys, _ribbon.IsRtl);
         if (ProcessApplicationKey(keys)) return true;
         if (keys == Keys.Escape)
         {

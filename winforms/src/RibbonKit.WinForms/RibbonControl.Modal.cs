@@ -151,8 +151,9 @@ public partial class RibbonControl
         }
         private void SyncCaption(RibbonTab tab)
         {
-            string text = tab.CloseButtonText.Length == 0 ? "Close" : tab.CloseButtonText;
-            if (ribbon._modalClose.Text != text) ribbon._modalClose.Text = text;
+            string text = tab.CloseButtonText;
+            if (text.Length == 0 && ribbon._modalClose.HasAuthoredText) ribbon._modalClose.ResetDefaultText();
+            else if (text.Length > 0 && (!ribbon._modalClose.HasAuthoredText || ribbon._modalClose.Text != text)) ribbon._modalClose.Text = text;
         }
         internal void Reconcile()
         {

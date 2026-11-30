@@ -24,7 +24,7 @@ internal sealed class RibbonOptionsComboBox : ComboBox, IMessageFilter
     protected override void OnPaint(PaintEventArgs e)
     {
         _model.Enabled = Enabled;
-        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _appearance.Theme, Font, DeviceDpi, Hot: _hot, Pressed: ChoiceOpen, Focused: Focused) { Density = _appearance.Density };
+        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _appearance.Theme, Font, DeviceDpi, Hot: _hot, Pressed: ChoiceOpen, Focused: Focused) { Density = _appearance.Density, RightToLeft = _appearance.IsRtl };
         RibbonOptionsFieldRenderer.DrawChoice(_appearance.Painter, context, _model, GetItemText(SelectedItem) ?? "", Enabled);
         base.OnPaint(e);
     }

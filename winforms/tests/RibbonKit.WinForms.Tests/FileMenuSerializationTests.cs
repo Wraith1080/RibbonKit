@@ -81,6 +81,7 @@ public sealed class FileMenuSerializationTests
         var fileText = TypeDescriptor.GetProperties(ribbon.FileMenu)[nameof(ribbon.FileMenu.Text)]!;
         ribbon.FileMenu.Text = ""; Assert.True(fileText.ShouldSerializeValue(ribbon.FileMenu));
         ribbon.FileMenu.Text = "Project"; Assert.True(fileText.ShouldSerializeValue(ribbon.FileMenu));
-        ribbon.FileMenu.Text = "File"; Assert.False(fileText.ShouldSerializeValue(ribbon.FileMenu));
+        ribbon.FileMenu.Text = "File"; Assert.True(fileText.ShouldSerializeValue(ribbon.FileMenu));
+        fileText.ResetValue(ribbon.FileMenu); Assert.False(fileText.ShouldSerializeValue(ribbon.FileMenu));
     });
 }

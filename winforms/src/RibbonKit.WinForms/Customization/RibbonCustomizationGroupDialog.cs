@@ -11,7 +11,7 @@ internal sealed class RibbonCustomizationGroupDialog : Form
     private readonly RibbonCustomizationGroup _group;
     internal RibbonCustomizationGroupDialog(RibbonControl ribbon, Control owner, RibbonCustomizationGroup group, string displayName, bool creating)
     {
-        _group = group; Text = creating ? "Create Group" : "Edit Group"; Name = "RibbonGroupDialog";
+        _group = group; RibbonLocalization.Bind(this, text: creating ? "CreateGroup" : "EditGroup"); Name = "RibbonGroupDialog";
         Font = owner.Font; AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(owner.DeviceDpi, owner.DeviceDpi);
         StartPosition = FormStartPosition.CenterParent; FormBorderStyle = FormBorderStyle.FixedDialog; MinimizeBox = MaximizeBox = false;
         BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
@@ -19,19 +19,21 @@ internal sealed class RibbonCustomizationGroupDialog : Form
         int S(int value) => (int)Math.Ceiling(value * owner.DeviceDpi / 96d);
         int gap = S(8), height = RibbonQuickAccessEditorMetrics.ButtonHeight(owner.DeviceDpi, Font.Height, ribbon.Density);
         ClientSize = new(S(ribbon.Density == RibbonDensity.Touch ? 540 : 460), S(ribbon.Density == RibbonDensity.Touch ? 440 : 370));
-        _name = new() { Name = "RibbonGroupName", AccessibleName = "Group name", Text = displayName, MaxLength = 512, BorderStyle = BorderStyle.None };
+        _name = new() { Name = "RibbonGroupName", AccessibleName = RibbonLocalization.GetString("GroupName"), Text = displayName, MaxLength = 512, BorderStyle = BorderStyle.None };
         var nameFrame = new RibbonOptionsFrame(ribbon, summedTextPadding: true) { Height = height, Dock = DockStyle.Top, Margin = new(0, 0, 0, gap) };
         nameFrame.Controls.Add(_name); nameFrame.Height = nameFrame.RequiredTextHeight(height); nameFrame.Layout += (_, _) => _name.Bounds = nameFrame.TextBounds(_name.PreferredHeight);
-        _icons = new(ribbon) { Name = "RibbonGroupIcons", AccessibleName = "Group icon from ribbon commands", Dock = DockStyle.Fill };
+        _icons = new(ribbon) { Name = "RibbonGroupIcons", AccessibleName = RibbonLocalization.GetString("GroupIconFromRibbonCommands"), Dock = DockStyle.Fill };
         _icons.Populate(group.IconCommandId); var iconFrame = new RibbonOptionsFrame(ribbon) { Dock = DockStyle.Fill, Margin = new(0, 0, 0, gap) }; iconFrame.Controls.Add(_icons);
-        _layout = new(ribbon) { Name = "RibbonGroupLayout", AccessibleName = "Group layout", Dock = DockStyle.Top, AutoSize = true, DropDownStyle = ComboBoxStyle.DropDownList, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = Math.Max(Font.Height + S(4), height - S(6)), Margin = Padding.Empty };
+        _layout = new(ribbon) { Name = "RibbonGroupLayout", AccessibleName = RibbonLocalization.GetString("GroupLayout"), Dock = DockStyle.Top, AutoSize = true, DropDownStyle = ComboBoxStyle.DropDownList, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = Math.Max(Font.Height + S(4), height - S(6)), Margin = Padding.Empty };
+        _layout.FormattingEnabled = true;
+        _layout.Format += (_, args) => { if (args.ListItem is RibbonCustomizationGroupLayout mode) args.Value = RibbonLocalization.GetString(mode.ToString()); };
         _layout.Items.AddRange(Enum.GetValues<RibbonCustomizationGroupLayout>().Cast<object>().ToArray()); _layout.SelectedItem = group.Layout;
         var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new(S(12)), Margin = Padding.Empty };
         for (int i = 0; i < 6; i++) body.RowStyles.Add(new(i == 3 ? SizeType.Percent : SizeType.AutoSize, i == 3 ? 100 : 0));
-        Label Label(string text) => new() { Text = text, AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Margin = new(0, 0, 0, S(4)) };
-        body.Controls.Add(Label("Name:")); body.Controls.Add(nameFrame); body.Controls.Add(Label("Icon (from this ribbon's commands):")); body.Controls.Add(iconFrame); body.Controls.Add(Label("Group layout:")); body.Controls.Add(_layout);
-        var ok = new RibbonOptionsAccentButton(ribbon) { Name = "AcceptGroup", Text = "OK", Size = new(S(86), height) };
-        var cancel = new RibbonOptionsButton(ribbon) { Name = "CancelGroup", Text = "Cancel", Size = ok.Size, DialogResult = DialogResult.Cancel, CausesValidation = false };
+        Label Label(string key) => RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Margin = new(0, 0, 0, S(4)) }, text: key);
+        body.Controls.Add(Label("NameLabel")); body.Controls.Add(nameFrame); body.Controls.Add(Label("IconFromThisRibbonSCommands")); body.Controls.Add(iconFrame); body.Controls.Add(Label("GroupLayoutLabel")); body.Controls.Add(_layout);
+        var ok = RibbonLocalization.Bind(new RibbonOptionsAccentButton(ribbon) { Name = "AcceptGroup", Size = new(S(86), height) }, text: "Ok");
+        var cancel = RibbonLocalization.Bind(new RibbonOptionsButton(ribbon) { Name = "CancelGroup", Size = ok.Size, DialogResult = DialogResult.Cancel, CausesValidation = false }, text: "Cancel");
         var footer = new RibbonOptionsFooter(ribbon) { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new(S(12)), WrapContents = false }; footer.Controls.Add(cancel); footer.Controls.Add(ok);
         ok.Click += (_, _) =>
         {
@@ -62,7 +64,7 @@ internal sealed class RibbonCustomizationGroupDialog : Form
         internal string? SelectedIcon => SelectedItems.Count == 0 ? null : SelectedItems[0].Tag as string;
         internal void Populate(string? selected)
         {
-            Items.Add(new ListViewItem("None", 0));
+            Items.Add(new ListViewItem(RibbonLocalization.GetString("None"), 0));
             var seen = new HashSet<IRibbonIcon>();
             foreach (var entry in _ribbon.CommandCatalog.GetAvailable(RibbonCustomizationTarget.Ribbon))
                 if (RibbonCustomizationIcons.Icon(entry.Source) is { } icon && (seen.Add(icon) || entry.CommandId == selected)) { _artwork[entry.CommandId] = icon; Items.Add(new ListViewItem(entry.Text, 0) { Tag = entry.CommandId, ToolTipText = entry.Category + " › " + entry.Text, Name = entry.CommandId }); }

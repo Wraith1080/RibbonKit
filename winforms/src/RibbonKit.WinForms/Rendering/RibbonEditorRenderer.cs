@@ -17,7 +17,7 @@ internal static class RibbonEditorRenderer
         var field = c with { Bounds = bounds };
         owner.PaintEditorChrome(field, new(c.Theme.EditorBackgroundFor(enabled)), border);
         if (!combo) return;
-        var button = RibbonEditorLayout.ComboButton(bounds, c.DeviceDpi, c.Density, c.Theme);
+        var button = field.Directional(RibbonEditorLayout.ComboButton(bounds, c.DeviceDpi, c.Density, c.Theme));
         if (c.Hot || c.Pressed || open)
         {
             var saved = c.Graphics.Save();
@@ -36,7 +36,7 @@ internal static class RibbonEditorRenderer
         if (selected || c.Hot || c.Pressed)
             owner.PaintEditorChrome(c with { StateChecked = selected }, c.Pressed ? c.Theme.Pressed : c.Hot ? c.Theme.Hover : c.Theme.Checked, Color.Transparent, choice: true);
         var metrics = new RibbonEditorAppearanceMetrics(c.Theme, c.DeviceDpi, RibbonPresentationResolver.EditorChrome);
-        owner.DrawText(c with { Bounds = metrics.ChoiceTextBounds(c.Bounds) }, text, enabled ? c.Theme.EditorTextColor : c.Theme.DisabledColor,
+        owner.DrawText(c with { Bounds = c.Directional(metrics.ChoiceTextBounds(c.Bounds)) }, text, enabled ? c.Theme.EditorTextColor : c.Theme.DisabledColor,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
     }
 }

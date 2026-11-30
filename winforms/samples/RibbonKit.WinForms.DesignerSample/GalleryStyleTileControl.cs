@@ -12,7 +12,7 @@ public partial class GalleryStyleTileControl : UserControl
     private RibbonGalleryPresenterContext? _context;
     private RibbonContentAppearance? _appearance;
     private RibbonGalleryTile? _item;
-    private bool _hot, _pressed;
+    private bool _hot, _pressed, _rtl;
 
     public GalleryStyleTileControl()
     {
@@ -34,6 +34,17 @@ public partial class GalleryStyleTileControl : UserControl
     {
         _context = context; _item = item; _hot = hot; _pressed = pressed;
         _appearance = appearance;
+        bool rtl = context.RightToLeft == RightToLeft.Yes;
+        if (rtl != _rtl)
+        {
+            _rtl = rtl;
+            SuspendLayout();
+            paperPanel.Left = ClientSize.Width - paperPanel.Right;
+            paperPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | (rtl ? AnchorStyles.Right : AnchorStyles.Left);
+            titleLabel.Left = ClientSize.Width - titleLabel.Right;
+            titleLabel.RightToLeft = context.RightToLeft;
+            ResumeLayout(false);
+        }
         Caption = item.Text;
         AccessibleName = item.Text;
         Enabled = item.Enabled;

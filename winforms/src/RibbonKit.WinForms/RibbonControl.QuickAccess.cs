@@ -99,7 +99,7 @@ public partial class RibbonControl
             buffer.Paint(output, strip.Size, strip.Height, Color.Transparent, graphics =>
             {
                 var context = new RibbonPaintContext(graphics, Rectangle.Empty, theme, Font, DeviceDpi)
-                { Density = Density, CompositedText = composited, PreserveTextAlpha = true };
+                { Density = Density, RightToLeft = IsRtl, CompositedText = composited, PreserveTextAlpha = true };
                 foreach (var target in Snapshot.Targets)
                 {
                     if (!IsQuickAccessMotionTarget(target) || target.DropDownPart || target.VisibleBounds.IsEmpty) continue;

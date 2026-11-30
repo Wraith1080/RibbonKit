@@ -69,7 +69,7 @@ public partial class RibbonControl
     internal RibbonDropDownItem CreateCustomizationMenu(RibbonElement? element, bool quickAccessContext = false)
     {
         quickAccessContext |= IsQuickAccessContextElement(element);
-        var menu = new RibbonDropDownItem { Text = "Quick Access Toolbar" };
+        var menu = new RibbonDropDownItem { DefaultTextKey = "QuickAccessToolbar" };
         var catalog = CommandCatalog.GetAvailable(RibbonCustomizationTarget.QuickAccess);
         var source = element is null ? null : CommandCatalog.GetSource(element);
         var entry = catalog.FirstOrDefault(e => ReferenceEquals(e.Source, source));
@@ -78,7 +78,7 @@ public partial class RibbonControl
             presentation = CommandCatalog.GetQuickAccessEntryId(element);
         void Add(string name, string text, Action<RibbonCustomizationSession> change, bool enabled = true, RibbonQuickAccessPosition? placement = null)
         {
-            var item = new RibbonButtonItem { Id = name, Text = text, Enabled = enabled };
+            var item = new RibbonButtonItem { Id = name, DefaultTextKey = text, Enabled = enabled };
             item.Click += (_, _) =>
             {
                 using var session = CommandCatalog.BeginCustomization(CustomizationApplicationId, RibbonCustomizationTarget.QuickAccess);
@@ -87,38 +87,38 @@ public partial class RibbonControl
                     change(session);
                     void Apply()
                     {
-                        if (!session.Apply()) MessageBox.Show(FindForm(), "Complete the highlighted ribbon input before changing the toolbar.", "Quick Access Toolbar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        if (!session.Apply()) MessageBox.Show(FindForm(), RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeChangingTheToolbar"), RibbonLocalization.GetString("QuickAccessToolbar"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     // The placement command retains the customization transaction
                     // and notification, while one outer motion covers its batch.
                     if (placement is { } position && CanAnimateQuickAccess(position)) Motion.Change(true, Apply, captionToolbar: MovesCaptionQuickAccess(position));
                     else Apply();
                 }
-                catch (InvalidOperationException e) when (session.ApplyVersion == 0) { MessageBox.Show(FindForm(), e.Message, "Quick Access Toolbar", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+                catch (InvalidOperationException e) when (session.ApplyVersion == 0) { MessageBox.Show(FindForm(), e.Message, RibbonLocalization.GetString("QuickAccessToolbar"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
             };
             menu.Items.Add(item);
         }
         if (presentation is not null)
-            Add("RemoveFromQuickAccess", "Remove from Quick Access Toolbar", s => s.Draft.QuickAccess.RemoveAll(e => e.Id == presentation));
+            Add("RemoveFromQuickAccess", "RemoveFromQuickAccessToolbar", s => s.Draft.QuickAccess.RemoveAll(e => e.Id == presentation));
         else if (entry is not null)
         {
             using var session = CommandCatalog.BeginCustomization(CustomizationApplicationId, RibbonCustomizationTarget.QuickAccess);
-            Add("AddToQuickAccess", "Add to Quick Access Toolbar", s => s.Draft.QuickAccess.Add(new() { CommandId = entry.CommandId }), !session.Draft.QuickAccess.Any(e => e.CommandId == entry.CommandId));
+            Add("AddToQuickAccess", "AddToQuickAccessToolbar", s => s.Draft.QuickAccess.Add(new() { CommandId = entry.CommandId }), !session.Draft.QuickAccess.Any(e => e.CommandId == entry.CommandId));
         }
         if (menu.Items.Count > 0) menu.Items.Add(new RibbonMenuSeparatorItem());
         var move = QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? RibbonQuickAccessPosition.TabRow : RibbonQuickAccessPosition.BelowRibbon;
-        Add("MoveQuickAccess", move == RibbonQuickAccessPosition.TabRow ? "Show Quick Access Toolbar above the ribbon" : "Show Quick Access Toolbar below the ribbon", s => s.Draft.QuickAccessPosition = move, placement: move);
+        Add("MoveQuickAccess", move == RibbonQuickAccessPosition.TabRow ? "ShowQuickAccessAboveRibbon" : "ShowQuickAccessBelowRibbon", s => s.Draft.QuickAccessPosition = move, placement: move);
         if (HasWindowCaption)
         {
-            Add("TitleBarQuickAccess", "Show Quick Access Toolbar in title bar", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar, placement: RibbonQuickAccessPosition.TitleBar);
-            Add("TabRowQuickAccess", "Show Quick Access Toolbar beside tabs", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TabRow, placement: RibbonQuickAccessPosition.TabRow);
+            Add("TitleBarQuickAccess", "ShowQuickAccessInTitleBar", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar, placement: RibbonQuickAccessPosition.TitleBar);
+            Add("TabRowQuickAccess", "ShowQuickAccessBesideTabs", s => s.Draft.QuickAccessPosition = RibbonQuickAccessPosition.TabRow, placement: RibbonQuickAccessPosition.TabRow);
         }
-        Add("ToggleQuickAccess", QuickAccessVisible ? "Hide Quick Access Toolbar" : "Show Quick Access Toolbar", s => s.Draft.QuickAccessVisible = !s.Draft.QuickAccessVisible);
+        Add("ToggleQuickAccess", QuickAccessVisible ? "HideQuickAccessToolbar" : "ShowQuickAccessToolbar", s => s.Draft.QuickAccessVisible = !s.Draft.QuickAccessVisible);
         if (LayoutMode == RibbonLayoutMode.Simplified && source is RibbonItem command && SelectedTab is { IsContextual: false, IsModal: false } selected
             && _simplified.Commands(selected, false).Any(c => c.Id == command.Id) && GetMergeSource(command) is null)
         {
             bool pinned = _simplified.Selected(selected).Any(c => c.Command.Id == command.Id);
-            var pin = new RibbonButtonItem { Id = "ToggleSimplifiedPin", Text = pinned ? "Remove from Simplified Ribbon" : "Pin to Simplified Ribbon" };
+            var pin = new RibbonButtonItem { Id = "ToggleSimplifiedPin", DefaultTextKey = pinned ? "RemoveFromSimplifiedRibbon" : "PinToSimplifiedRibbon" };
             pin.Click += (_, _) =>
             {
                 using var session = CommandCatalog.BeginCustomization(CustomizationApplicationId, RibbonCustomizationTarget.Simplified);
@@ -129,21 +129,21 @@ public partial class RibbonControl
                     session.Draft.Simplified.Tabs.Add(tab);
                 }
                 if (pinned) tab.Commands.RemoveAll(c => c.CommandId == command.Id); else tab.Commands.Add(new() { CommandId = command.Id, Size = command.SimplifiedSize });
-                try { if (!session.Apply()) MessageBox.Show(FindForm(), "Complete the highlighted ribbon input before changing Simplified choices.", "Customize Ribbon", MessageBoxButtons.OK, MessageBoxIcon.Information); }
-                catch (InvalidOperationException error) when (session.ApplyVersion == 0) { MessageBox.Show(FindForm(), error.Message, "Customize Ribbon", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+                try { if (!session.Apply()) MessageBox.Show(FindForm(), RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeChangingSimplifiedChoices"), RibbonLocalization.GetString("CustomizeRibbonPage"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
+                catch (InvalidOperationException error) when (session.ApplyVersion == 0) { MessageBox.Show(FindForm(), error.Message, RibbonLocalization.GetString("CustomizeRibbonPage"), MessageBoxButtons.OK, MessageBoxIcon.Information); }
             };
             menu.Items.Add(new RibbonMenuSeparatorItem()); menu.Items.Add(pin);
         }
         if (!quickAccessContext)
         {
-            var mode = new RibbonButtonItem { Id = "ToggleSimplifiedRibbon", Text = "Simplified Ribbon", Icon = LayoutMode == RibbonLayoutMode.Simplified ? RibbonMenuCheckmark.Instance : null };
+            var mode = new RibbonButtonItem { Id = "ToggleSimplifiedRibbon", DefaultTextKey = "SimplifiedRibbon", Icon = LayoutMode == RibbonLayoutMode.Simplified ? RibbonMenuCheckmark.Instance : null };
             mode.Click += (_, _) => LayoutMode = LayoutMode == RibbonLayoutMode.Classic ? RibbonLayoutMode.Simplified : RibbonLayoutMode.Classic;
             menu.Items.Add(new RibbonMenuSeparatorItem()); menu.Items.Add(mode);
         }
         menu.Items.Add(new RibbonMenuSeparatorItem());
-        var customize = new RibbonButtonItem { Id = "CustomizeQuickAccess", Text = "Customize Quick Access Toolbar…" };
+        var customize = new RibbonButtonItem { Id = "CustomizeQuickAccess", DefaultTextKey = "CustomizeQuickAccessToolbar" };
         customize.Click += (_, _) => ShowQuickAccessCustomization(); menu.Items.Add(customize);
-        var customizeRibbon = new RibbonButtonItem { Id = "CustomizeRibbon", Text = "Customize Ribbon…" };
+        var customizeRibbon = new RibbonButtonItem { Id = "CustomizeRibbon", DefaultTextKey = "CustomizeRibbon" };
         customizeRibbon.Click += (_, _) => ShowRibbonCustomization(); menu.Items.Add(customizeRibbon);
         return menu;
     }

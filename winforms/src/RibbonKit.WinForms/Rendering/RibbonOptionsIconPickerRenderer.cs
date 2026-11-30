@@ -21,7 +21,7 @@ internal static class RibbonOptionsIconPickerRenderer
         else
         {
             var bounds = metrics.TextBounds(c.Bounds);
-            if (bounds.Width > 0 && bounds.Height > 0) TextRenderer.DrawText(c.Graphics, "None", c.Font, bounds, c.Theme.Foreground, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            if (bounds.Width > 0 && bounds.Height > 0) TextRenderer.DrawText(c.Graphics, RibbonLocalization.GetString("None"), c.Font, bounds, c.Theme.Foreground, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         }
     }
 }

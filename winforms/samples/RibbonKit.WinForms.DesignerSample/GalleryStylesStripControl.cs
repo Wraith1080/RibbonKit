@@ -52,6 +52,7 @@ public partial class GalleryStylesStripControl : UserControl, IRibbonGalleryPres
             var card = _views[_items[i]];
             int left = Context.Viewport.Width * (i % Columns) / Columns;
             int right = Context.Viewport.Width * (i % Columns + 1) / Columns;
+            if (Context.RightToLeft == RightToLeft.Yes) (left, right) = (Context.Viewport.Width - right, Context.Viewport.Width - left);
             // First visibility runs native child autoscaling before physical
             // presenter bounds are applied, preserving the authored card layout.
             card.Visible = i / Columns == _row;
@@ -66,7 +67,9 @@ public partial class GalleryStylesStripControl : UserControl, IRibbonGalleryPres
     public RibbonGalleryTile? Navigate(RibbonGalleryTile? current, Keys key)
     {
         int index = Array.IndexOf(_items, current); if (_items.Length == 0) return null;
-        int direction = key is Keys.Left or Keys.Up or Keys.PageUp or Keys.End ? -1 : 1;
+        bool backward = key == (Context.RightToLeft == RightToLeft.Yes ? Keys.Right : Keys.Left)
+            || key is Keys.Up or Keys.PageUp or Keys.End or (Keys.Tab | Keys.Shift);
+        int direction = backward ? -1 : 1;
         int step = key is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown ? Columns : 1;
         int next = key == Keys.Home ? 0 : key == Keys.End ? _items.Length - 1 : Math.Clamp(index + direction * step, 0, _items.Length - 1);
         while (next >= 0 && next < _items.Length)
