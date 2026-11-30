@@ -114,11 +114,12 @@ internal sealed class RoundedPainter : IDisposable
     private static void PaintOrbRow(Key key, Span<int> row, int y, RibbonFill fill, double midpoint)
     {
         double verticalPosition = y / (key.Height - 1d);
+        double curveDepth = .32 * Math.Min(midpoint, 1 - midpoint);
         for (int x = 0; x < (key.Width + 1) / 2; x++)
         {
-            // Raise the sides of the highlight and anchor both ends of the ramp.
+            // Lower the sides of the highlight and anchor both ends of the ramp.
             double fromCenter = 1 - 2 * x / (key.Width - 1d);
-            double crease = midpoint * (1 - .32 * fromCenter * fromCenter);
+            double crease = midpoint + curveDepth * fromCenter * fromCenter;
             double position = verticalPosition < crease ? verticalPosition * midpoint / crease
                 : midpoint + (verticalPosition - crease) * (1 - midpoint) / (1 - crease);
             int pixel = EdgePixel(key, x, y, RibbonFillColors.At(fill, position));

@@ -51,7 +51,7 @@ public sealed class Office2007ThemeTests
     [Theory]
     [InlineData(false, 96)] [InlineData(false, 192)]
     [InlineData(true, 96)] [InlineData(true, 192)]
-    public void Orb_states_paint_a_curved_soft_highlight_and_lower_reflection(bool darkMode, int dpi) => FoundationTests.Sta(() =>
+    public void Orb_states_paint_a_soft_highlight_that_rises_in_the_center(bool darkMode, int dpi) => FoundationTests.Sta(() =>
     {
         var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2007Blue, darkMode);
         int side = RibbonLayoutEngine.Scale(theme.ApplicationButtonAppearance!.Diameter, dpi);
@@ -77,14 +77,14 @@ public sealed class Office2007ThemeTests
             Assert.All(new[] { bounds.Location, new Point(bounds.Right - 1, bounds.Top),
                 new Point(bounds.Left, bounds.Bottom - 1), new Point(bounds.Right - 1, bounds.Bottom - 1) },
                 corner => Assert.Equal(0, image.GetPixel(corner.X, corner.Y).A));
-            int upperRow = bounds.Top + (int)(side * .37);
+            int transitionRow = bounds.Top + (int)(side * .43);
             int inset = (int)(side * .16);
-            var left = image.GetPixel(bounds.Left + inset, upperRow);
-            var right = image.GetPixel(bounds.Right - 1 - inset, upperRow);
+            var left = image.GetPixel(bounds.Left + inset, transitionRow);
+            var right = image.GetPixel(bounds.Right - 1 - inset, transitionRow);
             Assert.Equal(left, right);
 
             Color At(double position) => image.GetPixel(bounds.Left + side / 2, bounds.Top + (int)(side * position));
-            Assert.True(RibbonFillColors.RelativeLuminance(At(.37)) - RibbonFillColors.RelativeLuminance(left) > .08);
+            Assert.True(RibbonFillColors.RelativeLuminance(left) - RibbonFillColors.RelativeLuminance(At(.43)) > .08);
             Assert.InRange(RibbonFillColors.RelativeLuminance(At(.40)),
                 RibbonFillColors.RelativeLuminance(At(.44)) + .02, RibbonFillColors.RelativeLuminance(At(.36)) - .02);
             var mid = At(.61);
