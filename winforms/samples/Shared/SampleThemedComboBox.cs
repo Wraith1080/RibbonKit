@@ -16,13 +16,19 @@ public class SampleThemedComboBox : ComboBox
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Color BorderColor { get; set; } = SystemColors.ControlDark;
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal bool DrawFieldBorder { get; set; } = true;
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
         var bounds = ClientRectangle;
         e.Graphics.Clear(BackColor);
-        using var border = new Pen(Focused ? ForeColor : BorderColor);
-        e.Graphics.DrawRectangle(border, 0, 0, bounds.Width - 1, bounds.Height - 1);
+        if (DrawFieldBorder)
+        {
+            using var border = new Pen(Focused ? ForeColor : BorderColor);
+            e.Graphics.DrawRectangle(border, 0, 0, bounds.Width - 1, bounds.Height - 1);
+        }
 
         bool rightToLeft = RightToLeft == RightToLeft.Yes;
         int buttonWidth = Math.Min(bounds.Width, SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi));
@@ -32,8 +38,9 @@ public class SampleThemedComboBox : ComboBox
         using var arrow = new Pen(ForeColor);
         e.Graphics.DrawLines(arrow, new Point[] { new(x - halfChevron, y - 1), new(x, y + 2), new(x + halfChevron, y - 1) });
 
-        var textBounds = new Rectangle(rightToLeft ? buttonWidth : 1, 1, Math.Max(0, bounds.Width - buttonWidth - 1), bounds.Height - 2);
-        DrawChoice(e.Graphics, GetItemText(SelectedItem), textBounds, ForeColor);
+        int inset = DrawFieldBorder ? 1 : 0;
+        var textBounds = new Rectangle(rightToLeft ? buttonWidth : inset, 1, Math.Max(0, bounds.Width - buttonWidth - inset), bounds.Height - 2);
+        DrawChoice(e.Graphics, GetItemText(SelectedItem), textBounds, ForeColor, padded: DrawFieldBorder);
     }
 
     protected override void OnDrawItem(DrawItemEventArgs e)
@@ -51,9 +58,10 @@ public class SampleThemedComboBox : ComboBox
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
-    private void DrawChoice(Graphics graphics, string? text, Rectangle bounds, Color color)
+    private void DrawChoice(Graphics graphics, string? text, Rectangle bounds, Color color, bool padded = true)
     {
         var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        if (!padded) flags |= TextFormatFlags.NoPadding;
         if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.Right | TextFormatFlags.RightToLeft;
         TextRenderer.DrawText(graphics, text, Font, bounds, color, flags);
     }

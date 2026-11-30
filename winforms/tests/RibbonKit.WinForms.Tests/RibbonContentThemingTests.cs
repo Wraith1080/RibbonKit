@@ -96,7 +96,7 @@ public sealed class RibbonContentThemingTests
             RibbonContentTheming.Apply(form, appearance);
             foreach (var control in new Control[] { list, checks, details, tree })
             {
-                Assert.Equal(theme.EditorColor, control.BackColor);
+                Assert.Equal(RibbonContentTheming.ListBackground(theme), control.BackColor);
                 Assert.Equal(theme.EditorTextColor, control.ForeColor);
             }
             Assert.Equal(appearance.BackgroundColor, visible.BackColor);
@@ -162,4 +162,41 @@ public sealed class RibbonContentThemingTests
         public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
             => RibbonContentTheming.Apply(this, appearance, control => ReferenceEquals(control, Excluded));
     }
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, false, true, 96)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, true, true, 120)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, false, true, 120)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, true, true, 192)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, true, true, 192)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light, false, false, 120)]
+    public void Helper_paints_matching_corner_pairs_and_applies_the_list_palette(RibbonBuiltInTheme family, bool dark, bool rounded, int dpi) => FoundationTests.Sta(() =>
+    {
+        var theme = RibbonThemes.GetPalette(family, dark);
+        var appearance = new RibbonContentAppearance(theme, RibbonContentSurface.OptionsPage, new(theme.Surface));
+        using var renderer = new RibbonRenderer();
+        using var image = new Bitmap(65, 31);
+        using var graphics = Graphics.FromImage(image);
+        graphics.Clear(Color.Yellow);
+        RibbonContentTheming.DrawFrame(renderer, new(graphics, new(Point.Empty, image.Size), theme, Control.DefaultFont, dpi), new(Color.White), Color.Red);
+        int corner = image.GetPixel(0, 0).ToArgb();
+        Assert.Equal(corner, image.GetPixel(image.Width - 1, 0).ToArgb());
+        Assert.Equal(corner, image.GetPixel(0, image.Height - 1).ToArgb());
+        Assert.Equal(corner, image.GetPixel(image.Width - 1, image.Height - 1).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(image.Width / 2, 0).ToArgb());
+        Assert.Equal(rounded, corner != Color.Red.ToArgb());
+
+        using var list = new ListBox();
+        using var tree = new TreeView();
+        using var scrollHost = new RibbonThemedScrollHost(tree);
+        RibbonContentTheming.Apply(list, appearance);
+        RibbonContentTheming.Apply(scrollHost, appearance);
+        Assert.Equal(list.BackColor, tree.BackColor);
+        if (rounded && (!dark || family == RibbonBuiltInTheme.Office2024Light))
+            Assert.NotEqual(theme.Surface.ToArgb(), list.BackColor.ToArgb());
+        if (theme.OptionsAppearance?.ListBackgroundFill is { } fill)
+            Assert.Equal(RibbonFillColors.At(fill, .5).ToArgb(), list.BackColor.ToArgb());
+        else if (theme.OptionsAppearance is { ListBackgroundColor.IsEmpty: false } options)
+            Assert.Equal(options.ListBackgroundColor.ToArgb(), list.BackColor.ToArgb());
+    });
 }

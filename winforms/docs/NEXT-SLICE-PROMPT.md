@@ -2,7 +2,8 @@
 
 The [first pass of the hosted-control theming helper](DARK-THEMES-PLAN.md#planned-theming-helper-for-hosted-winforms-controls)
 is implemented. The next slice is [M4H localization and RTL](M4-STATUS.md#remaining-slices).
-The broader control inventory and scrollbar follow-up are scheduled after RTL.
+The current vertical scrollbar prototype is available in both samples under
+**Control Samples → Themed Controls**. Broader control coverage follows RTL.
 Crystal Light is deferred.
 
 ## Retained Office 2007 Blue G8 handoff

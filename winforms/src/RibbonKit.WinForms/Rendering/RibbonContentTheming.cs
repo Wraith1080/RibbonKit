@@ -1,8 +1,47 @@
+using RibbonKit.WinForms.Layout;
+
 namespace RibbonKit.WinForms;
 
 /// <summary>Applies ribbon appearance colors to standard controls inside application-owned content.</summary>
 public static class RibbonContentTheming
 {
+    /// <summary>Paints a frame around application-owned content, including connections indicated by the paint context. The optional radius is in logical pixels and defaults to the theme radius.</summary>
+    public static void DrawFrame(RibbonRenderer renderer, RibbonPaintContext context, RibbonFill fill, Color border, int? cornerRadius = null)
+    {
+        ArgumentNullException.ThrowIfNull(renderer);
+        int radius = RibbonLayoutEngine.Scale(cornerRadius ?? context.Theme.CornerRadius, context.DeviceDpi);
+        if (context.IsBottomEdgeConnected)
+            RibbonHeaderBodyRenderer.DrawOpenBottomTab(renderer, context, radius, fill, border, 1);
+        else if (!context.HeaderBodyConnectionBounds.IsEmpty)
+            RibbonHeaderBodyRenderer.DrawBody(renderer, context, radius, fill, border, 1);
+        else
+            renderer.PaintRounded(context, radius, fill, border, 1);
+    }
+
+    /// <summary>Paints the antialiased ribbon radio indicator within the supplied device-pixel bounds.</summary>
+    public static void DrawRadioIndicator(RibbonRenderer renderer, RibbonPaintContext context, bool selected, bool enabled = true)
+    {
+        ArgumentNullException.ThrowIfNull(renderer);
+        RibbonCommandContentRenderer.DrawRadio(renderer, context, selected, enabled);
+    }
+
+    /// <summary>Paints one button of an application-owned numeric spinner within the supplied device-pixel bounds.</summary>
+    public static void DrawSpinButton(RibbonRenderer renderer, RibbonPaintContext context, bool up, bool enabled = true)
+    {
+        ArgumentNullException.ThrowIfNull(renderer);
+        var theme = context.Theme;
+        var ink = enabled ? theme.EditorTextColor : theme.DisabledForeground;
+        renderer.PaintFill(context, new(theme.EditorColor));
+        if (enabled && (context.Hot || context.Pressed))
+        {
+            var fill = context.Pressed ? theme.Pressed : theme.Hover;
+            renderer.PaintFill(context, fill);
+            var background = RibbonAccentStateSettings.Wash(RibbonFillColors.At(fill, .5), theme.EditorColor, 1).Start;
+            ink = RibbonFillColors.RelativeLuminance(background) <= .179 ? Color.White : Color.Black;
+        }
+        RibbonArrowPainter.DrawVertical(context.Graphics, context.Bounds, context.DeviceDpi, ink, up);
+    }
+
     /// <summary>Applies the supplied appearance to the root and its supported descendants. Call on the control's UI thread, including before handles are created.</summary>
     /// <param name="root">The root of the control tree to style.</param>
     /// <param name="appearance">The effective appearance supplied by <see cref="IRibbonAppearanceAware"/>.</param>
@@ -20,7 +59,16 @@ public static class RibbonContentTheming
 
             switch (control)
             {
-                case TextBox or ComboBox or NumericUpDown or ListBox or ListView or TreeView:
+                case RibbonThemedScrollHost scrollHost:
+                    scrollHost.OnRibbonAppearanceChanged(appearance);
+                    return;
+                case RibbonContentFrame frame:
+                    frame.SetAppearance(appearance);
+                    break;
+                case ListBox or ListView or TreeView:
+                    SetColors(control, ListBackground(theme), theme.EditorTextColor);
+                    return;
+                case TextBox or ComboBox or NumericUpDown:
                     SetColors(control, theme.EditorColor, theme.EditorTextColor);
                     return;
                 case ButtonBase button when button is Button or CheckBox or RadioButton:
@@ -61,7 +109,17 @@ public static class RibbonContentTheming
         ApplyTo(root);
     }
 
-    private static void SetColors(Control control, Color? background, Color foreground)
+    internal static Color ListBackground(RibbonTheme theme)
+    {
+        var options = theme.OptionsAppearance;
+        if (options?.ListBackgroundFill is { } fill) return RibbonFillColors.At(fill, .5);
+        if (options is { ListBackgroundColor.IsEmpty: false }) return options.ListBackgroundColor;
+        var editor = theme.EditorColor;
+        return theme.IsDarkPalette && editor.ToArgb() == theme.Surface.ToArgb() && RibbonFillColors.RelativeLuminance(editor) <= .179
+            ? RibbonAccentStateSettings.Wash(theme.EditorTextColor, editor, .05).Start : editor;
+    }
+
+    internal static void SetColors(Control control, Color? background, Color foreground)
     {
         if (background is { } color && control.DataBindings[nameof(Control.BackColor)] is null)
         {

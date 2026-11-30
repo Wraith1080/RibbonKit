@@ -112,7 +112,7 @@ and application artwork. [Owner drawing](https://learn.microsoft.com/en-us/dotne
 [DataGridView styles](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/cell-styles-in-the-windows-forms-datagridview-control) ·
 [ToolStrip renderers](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/how-to-customize-colors-in-toolstrip-applications)
 
-#### ListBox scrollbar follow-up
+#### Themed vertical scrollbar prototype
 
 The ListBox uses a window scrollbar. `WM_CTLCOLORSCROLLBAR` only applies to
 separate child scrollbar controls, and the legacy flat-scrollbar APIs are
@@ -126,14 +126,41 @@ bar after `ShowScrollBar` hid it. A clipping viewport kept the native bar
 outside the visible list on the right in LTR and on the left in RTL. The
 native range, `TopIndex` and window handle remained available.
 
-After RTL, prototype an opt-in painted vertical scrollbar alongside that
-viewport. Synchronize its thumb with the native range and top visible item.
-Keep the native list responsible for selection, wheel and keyboard input.
-Verify thumb drag, resize and data changes, DPI, and accessibility, including
-whether the clipped bar is exposed alongside the custom one.
+`RibbonThemedScrollHost` uses that viewport with a `ListBox`, `CheckedListBox`,
+`TreeView`, ungrouped Details-view `ListView` or multiline `TextBox` configured
+for vertical scrolling. The painted track and thumb use the current palette.
+Dragging or clicking the track moves the native viewport. The stock control
+continues to own selection, binding, native wheel and keyboard input. High
+contrast and horizontal scrolling use the system bars. The companion is mouse
+operable and adds no tab stop. Dedicated scrollbar UI Automation and mixed-DPI
+desktop review remain open.
 [ShowScrollBar](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showscrollbar) ·
 [GetScrollInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getscrollinfo) ·
 [ListBox.TopIndex](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.listbox.topindex)
+
+Both native samples open the window via **Control Samples → Themed Controls**.
+Its two pages cover the list, tree, and field variants plus the first-pass
+containers, labels and buttons. The window subscribes to `RibbonControl.ThemeChanged`
+and reapplies the effective palette while it stays open. Switch direction and
+change the list size in the window to review layout and thumb behavior.
+
+Hosted lists and trees use the palette's list-well background. The helper samples
+the midpoint when a native control needs a solid color. The opt-in
+`RibbonContentFrame` draws editor and list outlines, and the sample groups, tabs,
+buttons and scrollbar thumbs follow the theme's corner radius. The selected tab
+shares its outline with the page. The field row uses consistent insets, larger
+spin buttons and antialiased radio indicators through the helper.
+
+All 60 focused tests passed. They include coalesced palette updates, page clicks,
+thumb drag, range changes, native handles and retained selection. Both samples
+passed the offscreen check at 120 DPI for live palette changes, retained editor
+values, field alignment, spin clicks, tab joins and scrollbar removal. The
+`--verify-control-samples-desktop` check also verifies the actual Windows repaint
+at 120 DPI. It checks for stray pixels around the radio labels and numeric value
+and verifies the tab frame edges in both directions. Debug and Release builds
+passed. On 2026-11-30, the user confirmed that Themed Controls worked in live
+review after the numeric, radio and RTL tab paint fixes. Manual review in Visual
+Studio remains open.
 
 ## Implementation order
 

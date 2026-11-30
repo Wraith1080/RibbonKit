@@ -20,6 +20,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     private RibbonLayoutSnapshot _snapshot = new();
     private RibbonTab? _selectedTab;
     private RibbonTheme _theme = RibbonThemes.Office2024Light;
+    private RibbonTheme _notifiedTheme = RibbonThemes.Office2024Light;
     private RibbonTheme _applicationTheme = RibbonThemes.Office2024Light;
     private RibbonBuiltInTheme? _builtInTheme;
     private bool _darkMode;
@@ -183,6 +184,10 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <summary>Occurs after the dark palette preference changes.</summary>
     public event EventHandler? DarkModeChanged;
 
+    /// <summary>Occurs when the effective <see cref="Theme"/> changes. During an update batch, only the final palette is reported.</summary>
+    [Category("Appearance")]
+    public event EventHandler? ThemeChanged;
+
     private void RefreshEffectiveTheme()
     {
         var next = _builtInTheme is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode)
@@ -194,6 +199,14 @@ public partial class RibbonControl : Control, ISupportInitialize
         WindowHost?.RefreshAeroBorder();
         ModelChanged();
         WindowHost?.RefreshAeroFrameLayout();
+        NotifyThemeChanged();
+    }
+
+    private void NotifyThemeChanged()
+    {
+        if (_updateDepth != 0 || Equals(_notifiedTheme, _theme)) return;
+        _notifiedTheme = _theme;
+        ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
     internal RibbonTheme ApplicationTheme => _applicationTheme;
     /// <summary>Gets or sets a borrowed renderer; null selects RibbonOffice2024Renderer. Reassignment refreshes measurement after a renderer's layout policy changes.</summary>
@@ -411,8 +424,9 @@ public partial class RibbonControl : Control, ISupportInitialize
         VerifyAccess();
         if (_updateDepth == 0)
             throw new InvalidOperationException("EndUpdate requires a matching BeginUpdate.");
-        if (--_updateDepth == 0)
-            ModelChanged();
+        if (--_updateDepth != 0) return;
+        ModelChanged();
+        NotifyThemeChanged();
     }
     /// <summary>Provides BeginInit for native ribbon presentation.</summary>
     public void BeginInit() => BeginUpdate();

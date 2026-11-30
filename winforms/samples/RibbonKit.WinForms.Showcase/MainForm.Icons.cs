@@ -30,7 +30,7 @@ public partial class MainForm
             string asset = group.Text switch
             {
                 "Clipboard" => "group-clipboard", "Font" => "group-font", "Editing" => "group-editing",
-                "Illustrations" => "group-illustrations", "Links" => "group-links", "Native editors" => "group-fields",
+                "Illustrations" => "group-illustrations", "Links" => "group-links", "Native editors" or "WinForms controls" => "group-fields",
                 "Input states" => "group-input-states", "Editing actions" => "group-input-actions", "Show" => "group-show",
                 "Document view" or "Window" => "group-view", "More options" => "group-more", "Picture" => "group-picture",
                 "Galleries" or "Theme" or "Themes" or "Colors" => "group-galleries", "Application context" => "group-context", "Modal preview" => "group-preview",
@@ -67,6 +67,7 @@ public partial class MainForm
             "Clear selection" => "clear-selection", "Rectangle" => "rectangle", "Ellipse" => "ellipse", "Crop" => "crop", "Close picture tools" => "close-picture",
             "New" => "new", "Open" => "open", "Save" => "save", "Recent" => "recent", "Example document" => "document", "Info" => "info", "Print" or "Print request" => "print",
             "Styles" => "styles", "Text color" => "color", "Reset name" => "reset-name", "Edit in popup" => "input-options",
+            "Themed Controls" => "group-fields",
             "Options menu" => "options-menu", "Page color" => "page-color", "White" => "white-page", "Sepia" => "sepia-page",
             "Paste text only" => "paste-text", "Paste special" => "paste-special", "Chart context" => "chart", "Select Chart Design" => "chart-design",
             "Remove chart context" => "chart-remove", "Update chart" => "chart-update", "Chart data" => "chart-data", "Print preview" => "preview",

@@ -27,8 +27,10 @@ public interface IRibbonAppearanceAware
 /// <summary>The effective ribbon palette and surrounding surface colors supplied to an application control.</summary>
 public sealed class RibbonContentAppearance
 {
-    internal RibbonContentAppearance(RibbonTheme theme, RibbonContentSurface surface, RibbonFill background)
+    /// <summary>Creates an appearance for application-owned content using an effective ribbon palette and surface fill.</summary>
+    public RibbonContentAppearance(RibbonTheme theme, RibbonContentSurface surface, RibbonFill background)
     {
+        ArgumentNullException.ThrowIfNull(theme);
         Theme = theme;
         Surface = surface;
         Background = background;

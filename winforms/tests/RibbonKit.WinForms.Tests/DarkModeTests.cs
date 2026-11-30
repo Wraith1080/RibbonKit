@@ -8,6 +8,35 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class DarkModeTests
 {
     [Fact]
+    public void Theme_changed_reports_only_the_final_effective_palette_of_an_update() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        var changes = new List<RibbonTheme>();
+        ribbon.ThemeChanged += (_, _) => changes.Add(ribbon.Theme);
+
+        ribbon.BeginUpdate();
+        ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2010Blue;
+        ribbon.BeginUpdate();
+        ribbon.DarkMode = true;
+        ribbon.EndUpdate();
+        Assert.Empty(changes);
+        ribbon.EndUpdate();
+
+        var final = ribbon.Theme;
+        Assert.Same(final, Assert.Single(changes));
+        Assert.True(final.IsDarkPalette);
+        ribbon.BeginUpdate();
+        ribbon.DarkMode = false;
+        ribbon.DarkMode = true;
+        ribbon.EndUpdate();
+        Assert.Single(changes);
+
+        var custom = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, darkMode: true, accent: Color.Teal);
+        ribbon.Theme = custom;
+        Assert.Equal(new[] { final, custom }, changes);
+    });
+
+    [Fact]
     public void Dark_preference_keeps_the_builtin_identity_and_preserves_custom_theme_reset() => FoundationTests.Sta(() =>
     {
         using var first = new RibbonControl();

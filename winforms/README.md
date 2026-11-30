@@ -1364,12 +1364,29 @@ public partial class PrintPage : UserControl, IRibbonAppearanceAware
 
 `RibbonContentTheming.Apply` colors supported containers, labels, buttons,
 fields, lists, trees and tab pages already in the control tree. It uses the
-host surface for containers and the editor colors for fields and lists. Pass
+host surface for containers, editor colors for fields, and the theme's list
+well for lists and trees. Pass
 an `excludeSubtree` predicate to keep the helper from writing colors on custom
 artwork or self-theming controls. Ordinary WinForms inheritance still applies.
 The helper preserves native selection, scrollbars, text direction and bindings.
 Tab pages opt into the supplied client background. Tab headers keep their
-existing renderer. Custom editor outlines still belong to the application.
+existing renderer by default. Add a `RibbonContentFrame` around a borderless,
+inset editor or scroll host for an outline that follows the theme radius. For
+other application-owned chrome, `RibbonContentTheming.DrawFrame` uses the
+same radius and painter and can join a selected tab to its page. Use
+`DrawRadioIndicator` and `DrawSpinButton` to paint those glyphs on controls
+that provide their own drawing.
+
+Use `RibbonThemedScrollHost` to opt into a painted vertical scrollbar for a
+native `ListBox`, `CheckedListBox`, `TreeView`, ungrouped Details-view `ListView`
+or multiline `TextBox` with vertical scrolling. Give the host an unparented
+control and use its `Content` to work with the native items or editor. The host
+owns the control and applies its palette through `RibbonContentTheming.Apply`.
+High contrast and layouts with horizontal scrolling use Windows scrollbars.
+Open **Control Samples → Themed Controls** in either WinForms sample to try
+the scrollbar with the controls covered by the helper. For an application-owned
+window like this sample, subscribe to `RibbonControl.ThemeChanged` and reapply
+the appearance from `RibbonControl.Theme`. Unsubscribe when the window closes.
 
 Use `Background` for the surface's full fill recipe, including Office 2007 and
 2010 gradients. `BackgroundColor` gives native fields an opaque midpoint color.

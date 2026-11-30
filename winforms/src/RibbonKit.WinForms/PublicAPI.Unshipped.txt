@@ -2324,6 +2324,7 @@ static RibbonKit.WinForms.RibbonThemes.GetPalette(RibbonKit.WinForms.RibbonBuilt
 RibbonKit.WinForms.RibbonControl.DarkMode.get -> bool
 RibbonKit.WinForms.RibbonControl.DarkMode.set -> void
 RibbonKit.WinForms.RibbonControl.DarkModeChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.ThemeChanged -> System.EventHandler?
 RibbonKit.WinForms.RibbonTheme.DisabledEditorBackground.get -> System.Drawing.Color
 RibbonKit.WinForms.RibbonTheme.DisabledEditorBackground.init -> void
 RibbonKit.WinForms.RibbonTheme.BackdropHeaderTint.get -> System.Drawing.Color
@@ -2724,3 +2725,16 @@ RibbonKit.WinForms.RibbonQuickAccessIconAppearance.ColorWithGlow = 3 -> RibbonKi
 RibbonKit.WinForms.RibbonQuickAccessIconAppearance.AdaptiveColor = 4 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
 RibbonKit.WinForms.RibbonContentTheming
 static RibbonKit.WinForms.RibbonContentTheming.Apply(System.Windows.Forms.Control! root, RibbonKit.WinForms.RibbonContentAppearance! appearance, System.Func<System.Windows.Forms.Control!, bool>? excludeSubtree = null) -> void
+RibbonKit.WinForms.RibbonContentAppearance.RibbonContentAppearance(RibbonKit.WinForms.RibbonTheme! theme, RibbonKit.WinForms.RibbonContentSurface surface, RibbonKit.WinForms.RibbonFill background) -> void
+RibbonKit.WinForms.RibbonThemedScrollHost
+RibbonKit.WinForms.RibbonThemedScrollHost.RibbonThemedScrollHost(System.Windows.Forms.Control! content) -> void
+RibbonKit.WinForms.RibbonThemedScrollHost.Content.get -> System.Windows.Forms.Control!
+RibbonKit.WinForms.RibbonThemedScrollHost.Theme.get -> RibbonKit.WinForms.RibbonTheme!
+RibbonKit.WinForms.RibbonThemedScrollHost.Theme.set -> void
+RibbonKit.WinForms.RibbonThemedScrollHost.OnRibbonAppearanceChanged(RibbonKit.WinForms.RibbonContentAppearance! appearance) -> void
+static RibbonKit.WinForms.RibbonContentTheming.DrawFrame(RibbonKit.WinForms.RibbonRenderer! renderer, RibbonKit.WinForms.RibbonPaintContext context, RibbonKit.WinForms.RibbonFill fill, System.Drawing.Color border, int? cornerRadius = null) -> void
+static RibbonKit.WinForms.RibbonContentTheming.DrawRadioIndicator(RibbonKit.WinForms.RibbonRenderer! renderer, RibbonKit.WinForms.RibbonPaintContext context, bool selected, bool enabled = true) -> void
+static RibbonKit.WinForms.RibbonContentTheming.DrawSpinButton(RibbonKit.WinForms.RibbonRenderer! renderer, RibbonKit.WinForms.RibbonPaintContext context, bool up, bool enabled = true) -> void
+RibbonKit.WinForms.RibbonContentFrame
+RibbonKit.WinForms.RibbonContentFrame.RibbonContentFrame() -> void
+RibbonKit.WinForms.RibbonContentFrame.OnRibbonAppearanceChanged(RibbonKit.WinForms.RibbonContentAppearance! appearance) -> void

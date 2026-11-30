@@ -58,6 +58,13 @@ public partial class MainForm : RibbonForm
         InitializeAnimation();
         InitializeBackdrops();
         InitializeThemes();
+        var samples = new RibbonTab { Id = "demo.controlSamples", Text = "Control Samples", KeyTip = "CS" };
+        var appearance = new RibbonGroup { Id = "demo.controlSamples.appearance", Text = "WinForms controls" };
+        var openSamples = new RibbonButtonItem { Id = "demo.controlSamples.open", Text = "Themed Controls", KeyTip = "T" };
+        openSamples.Click += (_, _) => Samples.ControlSamplesWindow.Open(this, ribbon);
+        appearance.Items.Add(openSamples);
+        samples.Groups.Add(appearance);
+        ribbon.Tabs.Add(samples);
         InitializeCustomization();
         InitializeCommandIcons();
         document.AppendText("\r\n\r\nView > Chart contains the three chart context actions. Chart context adds a source-owned Chart Design tab and a Chart context group on Home. Switch the context off and on to retain its fields and bindings. Application activation drives merging; moving keyboard focus does not.");

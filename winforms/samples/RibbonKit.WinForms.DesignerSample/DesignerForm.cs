@@ -26,6 +26,9 @@ public partial class DesignerForm : RibbonForm
         body.Applied += (_, _) => { statusLabel.Text = caption + ": " + body.ValueEditor.Text + " / " + body.ModeEditor.Text; item.CloseDropDown(); };
         body.Dismissed += (_, _) => item.CloseDropDown();
     }
+    private void OpenControlSamples_Click(object? sender, EventArgs e)
+        => RibbonKit.WinForms.Samples.ControlSamplesWindow.Open(this, ribbon);
+
     private void documentStylesGallery_ItemPreview(object? sender, RibbonGalleryPreviewEventArgs e) => statusLabel.Text = "Preview: " + e.Item.Text;
     private void documentStylesGallery_ItemPreviewCancelled(object? sender, EventArgs e) => statusLabel.Text = "Selected: " + documentStylesGallery.SelectedItem?.Text;
     private void documentStylesGallery_SelectionCommitted(object? sender, EventArgs e) => statusLabel.Text = "Selected: " + documentStylesGallery.SelectedItem?.Text;

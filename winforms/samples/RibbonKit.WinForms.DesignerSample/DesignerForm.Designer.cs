@@ -77,6 +77,9 @@ partial class DesignerForm
         fontField = new RibbonKit.WinForms.RibbonComboBoxItem();
         galleryTab = new RibbonKit.WinForms.RibbonTab();
         viewTab = new RibbonKit.WinForms.RibbonTab();
+        controlSamplesTab = new RibbonKit.WinForms.RibbonTab();
+        controlSamplesGroup = new RibbonKit.WinForms.RibbonGroup();
+        openControlSamplesButton = new RibbonKit.WinForms.RibbonButtonItem();
         themesGroup = new RibbonKit.WinForms.RibbonGroup();
         accentGroup = new RibbonKit.WinForms.RibbonGroup();
         accentGallery = new RibbonKit.WinForms.RibbonGalleryItem();
@@ -655,6 +658,28 @@ partial class DesignerForm
         viewTab.KeyTip = "V";
         viewTab.Text = "View";
         //
+        // controlSamplesTab
+        //
+        controlSamplesTab.Groups.Add(controlSamplesGroup);
+        controlSamplesTab.Id = "demo.controlSamples";
+        controlSamplesTab.KeyTip = "CS";
+        controlSamplesTab.Text = "Control Samples";
+        //
+        // controlSamplesGroup
+        //
+        controlSamplesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        controlSamplesGroup.Id = "demo.controlSamples.appearance";
+        controlSamplesGroup.Text = "WinForms controls";
+        controlSamplesGroup.Items.Add(openControlSamplesButton);
+        //
+        // openControlSamplesButton
+        //
+        openControlSamplesButton.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        openControlSamplesButton.Id = "demo.controlSamples.open";
+        openControlSamplesButton.KeyTip = "T";
+        openControlSamplesButton.Text = "Themed Controls";
+        openControlSamplesButton.Click += OpenControlSamples_Click;
+        //
         // themesGroup
         //
         themesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
@@ -1067,7 +1092,7 @@ partial class DesignerForm
         ribbon.Size = new Size(1029, 287);
         ribbon.TabContentAnimation = RibbonKit.WinForms.RibbonTabContentAnimation.SlideDown;
         ribbon.TabIndex = 0;
-        ribbon.Tabs.AddRange(new RibbonKit.WinForms.RibbonTab[] { homeTab, editTab, galleryTab, viewTab });
+        ribbon.Tabs.AddRange(new RibbonKit.WinForms.RibbonTab[] { homeTab, editTab, galleryTab, viewTab, controlSamplesTab });
         ribbon.DensityChanged += Ribbon_DensityChanged;
         ribbon.SelectedTabChanged += Ribbon_ThemeGallerySelectedTabChanged;
         // 
@@ -1164,6 +1189,9 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonTab editTab = null!;
     private RibbonKit.WinForms.RibbonTab galleryTab = null!;
     private RibbonKit.WinForms.RibbonTab viewTab = null!;
+    private RibbonKit.WinForms.RibbonTab controlSamplesTab = null!;
+    private RibbonKit.WinForms.RibbonGroup controlSamplesGroup = null!;
+    private RibbonKit.WinForms.RibbonButtonItem openControlSamplesButton = null!;
     private RibbonKit.WinForms.RibbonGroup themesGroup = null!;
     private RibbonKit.WinForms.RibbonGroup accentGroup = null!;
     private RibbonKit.WinForms.RibbonGalleryItem accentGallery = null!;
