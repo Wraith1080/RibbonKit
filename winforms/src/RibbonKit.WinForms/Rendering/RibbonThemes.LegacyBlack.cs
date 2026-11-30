@@ -30,8 +30,8 @@ public static partial class RibbonThemes
                 TintColor = DarkColor(0x57788D), ActiveBorderColor = DarkColor(0x5E5E5E), InactiveBorderColor = DarkColor(0x797979)
             },
             BackstageNavigationBackgroundFill = rail,
-            BackstageNavigationHover = new(DarkColor(0xD8D8D8)), BackstageNavigationSelected = new(DarkColor(0x565656)),
-            BackstageAppearance = palette.BackstageAppearance! with { PageBackgroundColor = DarkColor(0xF0F0F0), NavigationHoverEdgeColor = DarkColor(0xE2E2E2) },
+            BackstageNavigationHover = new(DarkColor(0xB5B5B5)), BackstageNavigationSelected = new(DarkColor(0x565656)),
+            BackstageAppearance = palette.BackstageAppearance! with { PageBackgroundColor = DarkColor(0xF0F0F0), NavigationHoverEdgeColor = DarkColor(0x808080) },
             FileButtonAppearance = palette.FileButtonAppearance! with { KeepLightForegroundOnDarkAccent = true },
             IdentityAccent = blue.IdentityAccent! with
             {

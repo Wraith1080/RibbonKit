@@ -157,7 +157,10 @@ public sealed class ApplicationMenuAppearanceTests
         ribbon.ApplicationMenu.FooterItems.AddRange(new RibbonButtonItem { Text = "Options" }, new RibbonButtonItem { Text = "Exit" }, new RibbonSplitButtonItem { Text = "Save As" });
         using var surface = new RibbonPopupSurface(ribbon, ribbon.FileMenu, new(1200, 800)); var layout = surface.ApplicationLayout!;
         Assert.Equal(layout.Frame.Right, surface.Targets.Last(t => t.Clip == layout.Footer).Bounds.Right);
-        Assert.True(layout.Footer.Top > layout.Frame.Bottom);
+        var button = surface.Targets.First(t => t.Clip == layout.Footer).Bounds;
+        var chrome = new RibbonApplicationMenuChromeMetrics(ribbon.Theme, ribbon.DeviceDpi, RibbonPresentationResolver.ApplicationMenuChrome);
+        var painted = chrome.PaintBounds(button, footer: true);
+        Assert.Equal(painted.Top - layout.Frame.Bottom, layout.Size.Height - painted.Bottom);
         Assert.Equal(RibbonApplicationMenuMetrics.ArrowWidth(ribbon.DeviceDpi, density), surface.Targets.Last(t => t.DropDownPart).Bounds.Width);
         Assert.True(layout.Pane.Left > layout.Navigation.Right); Assert.True(layout.Header.IsEmpty);
         int simple = RibbonApplicationMenuMetrics.RowHeight(recent, 280, ribbon.Font, ribbon.DeviceDpi, density, false);

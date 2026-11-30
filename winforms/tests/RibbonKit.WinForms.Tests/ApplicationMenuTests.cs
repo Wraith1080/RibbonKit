@@ -18,6 +18,7 @@ public sealed class ApplicationMenuTests
         Assert.True(surface.IsApplicationMenu); var layout = surface.ApplicationLayout!;
         Assert.True(surface.Width <= width); Assert.True(surface.Height <= height);
         Assert.True(layout.Footer.Top >= layout.Navigation.Bottom); Assert.True(layout.Footer.Top >= layout.Pane.Bottom);
+        Assert.Equal(layout.Size.Height - layout.Footer.Bottom, layout.Footer.Top - layout.Frame.Bottom);
         Assert.Equal(2 + (layout.FooterExtent > layout.Footer.Height ? 1 : 0), surface.Controls.OfType<VScrollBar>().Count());
         var first = surface.Targets.First(t => t.Element == ribbon.FileMenu.Items[0]).Bounds;
         surface.FocusElement(ribbon.ApplicationMenu.FooterItems[^1]);

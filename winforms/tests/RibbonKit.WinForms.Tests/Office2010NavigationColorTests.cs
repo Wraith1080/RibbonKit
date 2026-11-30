@@ -5,6 +5,37 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class Office2010NavigationColorTests
 {
     [Theory]
+    [InlineData(96, false)] [InlineData(96, true)]
+    [InlineData(192, false)] [InlineData(192, true)]
+    public void Dark_hover_paints_opaque_silver_edges_and_fill_on_solid_and_transparent_rails(int dpi, bool transparentRail) => FoundationTests.Sta(() =>
+    {
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, darkMode: true);
+        if (transparentRail)
+            theme = theme with { BackstageNavigationBackgroundFill = new(Color.Transparent) };
+        using var renderer = new RibbonOffice2024Renderer();
+        using var item = new RibbonButtonItem();
+        using var image = new Bitmap(dpi * 2, dpi / 2);
+        using var graphics = Graphics.FromImage(image);
+        var context = new RibbonPaintContext(graphics, new(Point.Empty, image.Size), theme, Control.DefaultFont, dpi)
+            { WindowBackdrop = transparentRail, CompositedText = transparentRail };
+        int x = image.Width / 2, y = image.Height / 2;
+
+        renderer.DrawBackstageEntry(context, item, selected: false);
+        Assert.Equal(transparentRail ? 0 : 255, image.GetPixel(x, y).A);
+
+        var hovered = context with { Hot = true };
+        renderer.DrawBackstageEntry(hovered, item, selected: false);
+        Assert.Equal(Color.FromArgb(0xB5, 0xB5, 0xB5).ToArgb(), image.GetPixel(x, y).ToArgb());
+        int edge = Color.FromArgb(0x80, 0x80, 0x80).ToArgb();
+        Assert.Equal(edge, image.GetPixel(x, 0).ToArgb());
+        Assert.Equal(edge, image.GetPixel(x, image.Height - 1).ToArgb());
+
+        renderer.DrawBackstageEntry(hovered, item, selected: true);
+        Assert.Equal(Color.FromArgb(0x56, 0x56, 0x56).ToArgb(), image.GetPixel(x, y).ToArgb());
+        Assert.NotEqual(edge, image.GetPixel(x, 0).ToArgb());
+    });
+
+    [Theory]
     [InlineData(30, 90, 156)] [InlineData(180, 40, 64)] [InlineData(33, 115, 70)]
     [InlineData(128, 57, 123)] [InlineData(0, 112, 112)] [InlineData(168, 75, 0)]
     public void Navigation_stays_in_the_chosen_hue_and_lightens_without_a_lower_highlight_peak(int r, int g, int b)
