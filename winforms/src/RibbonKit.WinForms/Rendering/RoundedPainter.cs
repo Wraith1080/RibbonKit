@@ -10,9 +10,9 @@ internal sealed class RoundedPainter : IDisposable
 {
     private readonly Dictionary<Key, Bitmap> _cache = [];
     private readonly Queue<Key> _order = [];
-    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth);
+    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth, int OrbHighlightFeather);
     internal void Draw(Graphics graphics, Rectangle bounds, int radius, RibbonFill fill, Color border, int stroke = 1, bool squareTop = false, bool squareBottom = false, Rectangle fillBounds = default,
-        Color highlight = default, int highlightWidth = 0)
+        Color highlight = default, int highlightWidth = 0, int orbHighlightFeather = 0)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return;
@@ -23,7 +23,7 @@ internal sealed class RoundedPainter : IDisposable
         if (highlightWidth == 0) highlight = Color.Empty;
         if (fillBounds.IsEmpty) fillBounds = bounds;
         fillBounds.Offset(-bounds.X, -bounds.Y);
-        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth);
+        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth, orbHighlightFeather);
         if (!_cache.TryGetValue(key, out var bitmap))
         {
             bitmap = Create(key);
@@ -45,9 +45,16 @@ internal sealed class RoundedPainter : IDisposable
         int inset = key.Stroke + key.HighlightWidth;
         int edge = Math.Max(key.Radius, inset);
         bool horizontal = key.Fill.Direction == RibbonGradientDirection.Horizontal;
+        var orbGloss = key.OrbHighlightFeather > 0 && key.Width > 1 && key.Height > 1 && !horizontal
+            ? SoftenOrbHighlight(key.Fill, key.OrbHighlightFeather / (2d * (key.Height - 1))) : null;
         for (int y = 0; y < key.Height; y++)
         {
             var row = pixels.AsSpan(y * key.Width, key.Width);
+            if (orbGloss is { } gloss)
+            {
+                PaintOrbRow(key, row, y, gloss.Fill, gloss.Midpoint);
+                continue;
+            }
             int fromEdge = Math.Min(y, key.Height - 1 - y);
             Color? band = fromEdge < key.Stroke ? key.Border : fromEdge < inset ? key.Highlight : null;
             if (horizontal)
@@ -84,6 +91,42 @@ internal sealed class RoundedPainter : IDisposable
         finally { bitmap.UnlockBits(data); }
         return bitmap;
     }
+
+    private static (RibbonFill Fill, double Midpoint)? SoftenOrbHighlight(RibbonFill fill, double halfWidth)
+    {
+        if (fill.IntermediateStops is not { Count: >= 2 } source) return null;
+        for (int i = 1; i < source.Count; i++)
+        {
+            double midpoint = source[i].Offset;
+            if (source[i - 1].Offset != midpoint) continue;
+            double previous = i > 1 ? source[i - 2].Offset : 0;
+            double next = i + 1 < source.Count ? source[i + 1].Offset : 1;
+            double width = Math.Min(halfWidth, Math.Min(midpoint - previous, next - midpoint) / 2);
+            if (width <= 0) return null;
+            var stops = source.ToArray();
+            stops[i - 1] = stops[i - 1] with { Offset = midpoint - width };
+            stops[i] = stops[i] with { Offset = midpoint + width };
+            return (fill with { IntermediateStops = RibbonGradientStops.WithHardTransitions(stops) }, midpoint);
+        }
+        return null;
+    }
+
+    private static void PaintOrbRow(Key key, Span<int> row, int y, RibbonFill fill, double midpoint)
+    {
+        double verticalPosition = y / (key.Height - 1d);
+        for (int x = 0; x < (key.Width + 1) / 2; x++)
+        {
+            // Raise the sides of the highlight and anchor both ends of the ramp.
+            double fromCenter = 1 - 2 * x / (key.Width - 1d);
+            double crease = midpoint * (1 - .32 * fromCenter * fromCenter);
+            double position = verticalPosition < crease ? verticalPosition * midpoint / crease
+                : midpoint + (verticalPosition - crease) * (1 - midpoint) / (1 - crease);
+            int pixel = EdgePixel(key, x, y, RibbonFillColors.At(fill, position));
+            row[x] = pixel;
+            row[key.Width - 1 - x] = pixel;
+        }
+    }
+
     private static int Premultiply(Color color) => PackPixel(color.A,
         (int)Math.Round(color.R * color.A / 255d),
         (int)Math.Round(color.G * color.A / 255d),

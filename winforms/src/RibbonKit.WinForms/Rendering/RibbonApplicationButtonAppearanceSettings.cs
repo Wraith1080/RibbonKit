@@ -60,6 +60,7 @@ public sealed record RibbonApplicationButtonAppearanceSettings
     public Color ShadowColor { get; init; } = Color.Empty;
     /// <summary>Gets shadow clearance/blur in logical pixels, 0..32. Zero hides the shadow.</summary>
     public int ShadowBlur { get; init; } = 2;
+    internal bool CurvedHighlight { get; init; }
     internal static readonly RibbonApplicationButtonAppearanceSettings Default = new();
     internal static void Validate(RibbonApplicationButtonAppearanceSettings? settings)
     {

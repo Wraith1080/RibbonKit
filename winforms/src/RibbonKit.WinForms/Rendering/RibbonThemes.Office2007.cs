@@ -114,6 +114,7 @@ public static partial class RibbonThemes
             ApplicationButtonShape = RibbonApplicationButtonShape.Orb,
             ApplicationButtonAppearance = new()
             {
+                CurvedHighlight = true,
                 Background = orbIdle, HoverBackground = orbHover,
                 PressedBackground = orbPressed, OpenBackground = orbPressed,
                 BorderColor = C(0xA2B8CF), HoverBorderColor = C(0xC88C27), PressedBorderColor = C(0xA76B20), OpenBorderColor = C(0xA76B20),
