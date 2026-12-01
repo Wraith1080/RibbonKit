@@ -60,6 +60,8 @@ internal sealed class RibbonBackstageMotion : IDisposable
             byte alpha = closing ? policy.PaneOpacity(0, closing: true) : (byte)1;
             surface.AcquireMotionOpacity(alpha);
             surface.SetMotionAlpha(alpha);
+            if (!closing && ribbon.UsesMaterialBackstage)
+                surface.MoveForMotion(new(motion._origin.X - motion._travel, motion._origin.Y));
             return motion;
         }
         catch (Win32Exception error) { Trace.WriteLine("Backstage motion skipped: " + error.Message); motion.Cancel(); return null; }
