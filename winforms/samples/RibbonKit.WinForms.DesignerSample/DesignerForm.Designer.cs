@@ -76,34 +76,6 @@ partial class DesignerForm
         bindingValueLabel = new ToolStripStatusLabel();
         fontField = new RibbonKit.WinForms.RibbonComboBoxItem();
         galleryTab = new RibbonKit.WinForms.RibbonTab();
-        viewTab = new RibbonKit.WinForms.RibbonTab();
-        controlSamplesTab = new RibbonKit.WinForms.RibbonTab();
-        controlSamplesGroup = new RibbonKit.WinForms.RibbonGroup();
-        openControlSamplesButton = new RibbonKit.WinForms.RibbonButtonItem();
-        themesGroup = new RibbonKit.WinForms.RibbonGroup();
-        accentGroup = new RibbonKit.WinForms.RibbonGroup();
-        accentGallery = new RibbonKit.WinForms.RibbonGalleryItem();
-        colorTitleBarToggle = new RibbonKit.WinForms.RibbonToggleItem();
-        darkModeToggle = new RibbonKit.WinForms.RibbonToggleItem();
-        qatIconSelector = new RibbonKit.WinForms.RibbonDropDownItem();
-        aeroFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
-        acrylicBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
-        defaultAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        blueAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        tealAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        greenAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        purpleAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        redAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        orangeAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        themeGallery = new RibbonKit.WinForms.RibbonGalleryItem();
-        office2007ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        office2010ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        applicationThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        office2013ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        office2019ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        office2021ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        office2024ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
-        office2024FlatThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         galleryGroup = new RibbonKit.WinForms.RibbonGroup();
         documentStylesGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         documentStyle1 = new RibbonKit.WinForms.RibbonGalleryTile();
@@ -124,6 +96,34 @@ partial class DesignerForm
         documentStyle16 = new RibbonKit.WinForms.RibbonGalleryTile();
         documentStyle17 = new RibbonKit.WinForms.RibbonGalleryTile();
         documentStyle18 = new RibbonKit.WinForms.RibbonGalleryTile();
+        viewTab = new RibbonKit.WinForms.RibbonTab();
+        themesGroup = new RibbonKit.WinForms.RibbonGroup();
+        themeGallery = new RibbonKit.WinForms.RibbonGalleryItem();
+        applicationThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2007ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2010ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2013ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2019ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2021ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2024ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        office2024FlatThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        aeroFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        acrylicBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        accentGroup = new RibbonKit.WinForms.RibbonGroup();
+        accentGallery = new RibbonKit.WinForms.RibbonGalleryItem();
+        defaultAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        blueAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        tealAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        greenAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        purpleAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        redAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        orangeAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        colorTitleBarToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        darkModeToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        qatIconSelector = new RibbonKit.WinForms.RibbonDropDownItem();
+        controlSamplesTab = new RibbonKit.WinForms.RibbonTab();
+        controlSamplesGroup = new RibbonKit.WinForms.RibbonGroup();
+        openControlSamplesButton = new RibbonKit.WinForms.RibbonButtonItem();
         infoPage = new RibbonKit.WinForms.RibbonBackstagePageItem();
         printPage = new RibbonKit.WinForms.RibbonBackstagePageItem();
         backstageSaveCommand = new RibbonKit.WinForms.RibbonButtonItem();
@@ -138,11 +138,12 @@ partial class DesignerForm
         inputModeQatReference = new RibbonKit.WinForms.RibbonQuickAccessDropDownReference();
         documentStylesQatReference = new RibbonKit.WinForms.RibbonQuickAccessDropDownReference();
         statusStrip = new StatusStrip();
-        backdropContent = new RibbonKit.WinForms.RibbonBackdropPanel();
         statusLabel = new ToolStripStatusLabel();
         bindingCaptionLabel = new ToolStripStatusLabel();
+        backdropContent = new RibbonKit.WinForms.RibbonBackdropPanel();
         ((System.ComponentModel.ISupportInitialize)ribbon).BeginInit();
         statusStrip.SuspendLayout();
+        backdropContent.SuspendLayout();
         SuspendLayout();
         // 
         // applicationNew
@@ -637,7 +638,7 @@ partial class DesignerForm
         bindingValueLabel.AutoSize = false;
         bindingValueLabel.AutoToolTip = true;
         bindingValueLabel.Name = "bindingValueLabel";
-        bindingValueLabel.Size = new Size(260, 20);
+        bindingValueLabel.Size = new Size(260, 24);
         bindingValueLabel.Text = "Initial value";
         bindingValueLabel.TextAlign = ContentAlignment.MiddleLeft;
         // 
@@ -651,234 +652,6 @@ partial class DesignerForm
         fontField.Text = "Font";
         fontField.Value = "Segoe UI";
         // 
-        // viewTab
-        //
-        viewTab.Groups.AddRange(new RibbonKit.WinForms.RibbonGroup[] { themesGroup, accentGroup });
-        viewTab.Id = "view";
-        viewTab.KeyTip = "V";
-        viewTab.Text = "View";
-        //
-        // controlSamplesTab
-        //
-        controlSamplesTab.Groups.Add(controlSamplesGroup);
-        controlSamplesTab.Id = "demo.controlSamples";
-        controlSamplesTab.KeyTip = "CS";
-        controlSamplesTab.Text = "Control Samples";
-        //
-        // controlSamplesGroup
-        //
-        controlSamplesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        controlSamplesGroup.Id = "demo.controlSamples.appearance";
-        controlSamplesGroup.Text = "WinForms controls";
-        controlSamplesGroup.Items.Add(openControlSamplesButton);
-        //
-        // openControlSamplesButton
-        //
-        openControlSamplesButton.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        openControlSamplesButton.Id = "demo.controlSamples.open";
-        openControlSamplesButton.KeyTip = "T";
-        openControlSamplesButton.Text = "Themed Controls";
-        openControlSamplesButton.Click += OpenControlSamples_Click;
-        //
-        // themesGroup
-        //
-        themesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        themesGroup.Id = "view.themes";
-        themesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle });
-        themesGroup.Text = "Themes";
-        //
-        // themeGallery
-        //
-        themeGallery.ColumnCount = 4;
-        themeGallery.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        themeGallery.Id = "view.themeGallery";
-        themeGallery.InRibbonColumnCount = 4;
-        themeGallery.IsInRibbon = true;
-        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
-        themeGallery.KeyTip = "T";
-        themeGallery.MaxVisibleRows = 1;
-        themeGallery.ScreenTipDescription = "Choose the ribbon theme. Application theme restores the application's settings.";
-        themeGallery.SelectedItem = office2024ThemeTile;
-        themeGallery.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        themeGallery.Text = "Themes";
-        themeGallery.TileHeight = 78;
-        themeGallery.TileWidth = 120;
-        themeGallery.SelectionCommitted += ThemeGallery_SelectionCommitted;
-        themeGallery.DropDownOpening += ThemeGallery_DropDownOpening;
-        //
-        // applicationThemeTile
-        //
-        applicationThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Application theme</title><rect x='1' y='1' width='158' height='62' rx='4' fill='#ffffff' stroke='#8a8886'/><path d='M2 17h156' stroke='#c8c6c4'/><path d='M65 29a15 15 0 1 1-1 19M65 29v12H53' fill='none' stroke='#605e5c' stroke-width='4'/><path d='M10 9h26m102 0h12' stroke='#8a8886' stroke-width='3'/></svg>", false);
-        applicationThemeTile.Id = "view.theme.application";
-        applicationThemeTile.ScreenTipDescription = "Reset to the application's theme, retaining its authored settings.";
-        applicationThemeTile.Text = "Application theme";
-        //
-        // office2007ThemeTile
-        //
-        office2007ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2007 Blue</title><rect x='1' y='1' width='158' height='62' fill='#d9e8f6' stroke='#8db2e3'/><path d='M2 2h156v29H2z' fill='#bfdbff'/><path d='M31 18h35v14H31z' fill='#dbE6f5' stroke='#8db2e3'/><circle cx='16' cy='18' r='13' fill='#dde4ec' stroke='#f0f4f9'/><path d='M10 12h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm7 0h5v5h-5z' fill='#15428b'/><path d='M37 24h19m20 0h16' stroke='#15428b' stroke-width='2'/><path d='M5 35h46v25H5zm51 0h46v25H56zm51 0h46v25h-46z' fill='#dee8f5' stroke='#a8bfd4'/><path d='M6 54h44v5H6zm51 0h44v5H57zm51 0h44v5h-44z' fill='#c1d9f1'/><path d='M12 39h17v12H12z' fill='#ffd758'/></svg>", false);
-        office2007ThemeTile.Id = "view.theme.office2007";
-        office2007ThemeTile.ScreenTipDescription = "Opaque Blue valley surfaces, creased gold commands, framed groups and the application Orb.";
-        office2007ThemeTile.Text = "Office 2007 Blue";
-        //
-        // office2010ThemeTile
-        //
-        office2010ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2010 Blue</title><rect x='1' y='1' width='158' height='62' fill='#dae5f1' stroke='#8da5c4'/><path d='M2 2h156v29H2z' fill='#d8e5f3'/><path d='M29 18h35v14H29z' fill='#f6f9fc' stroke='#8da5c4'/><path d='M2 17h23v14H2z' fill='#2470b2'/><path d='M8 10h35m94 0h14' stroke='#5c6b7f' stroke-width='3'/><path d='M7 24h12' stroke='#ffffff' stroke-width='2'/><path d='M36 24h18m20 0h16' stroke='#15428b' stroke-width='2'/><path d='M2 57h156M50 35v16m50-16v16' stroke='#b4c9e1'/><path d='M10 37h17v15H10z' fill='#ffdc8c' stroke='#e9c25e'/><path d='M59 37h17v15H59zM109 37h17v15h-17z' fill='#ffffff'/></svg>", false);
-        office2010ThemeTile.Id = "view.theme.office2010";
-        office2010ThemeTile.ScreenTipDescription = "Blue gradients, gold command states and rounded chrome. Below-tabs Backstage follows in the next slice.";
-        office2010ThemeTile.Text = "Office 2010 Blue";
-        //
-        // office2013ThemeTile
-        //
-        office2013ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2013 Light</title><rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#919191'/><path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/><path d='M2 17h23v14H2z' fill='#2b579a'/><path d='M7 24h12' stroke='#ffffff' stroke-width='2'/><path d='M36 24h18' stroke='#2b579a' stroke-width='2'/><path d='M70 24h18' stroke='#605e5c' stroke-width='2'/><path d='M2 57h156M50 35v16m50-16v16' stroke='#c8c6c4'/><path d='M10 37h17v15H10zM59 37h17v15H59zM109 37h17v15h-17z' fill='#dae5f2'/></svg>", false);
-        office2013ThemeTile.Id = "view.theme.office2013";
-        office2013ThemeTile.ScreenTipDescription = "Accent-based command states and a colored File button.";
-        office2013ThemeTile.Text = "Office 2013 Light";
-        //
-        // office2019ThemeTile
-        //
-        office2019ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2019 Light</title><rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#8a8886'/><path d='M2 2h156v28H2z' fill='#e6e6e6'/><path d='M29 18h35v13H29z' fill='#ffffff'/><path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/><path d='M8 24h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M2 57h156M50 35v16m50-16v16' stroke='#c8c6c4'/><path d='M10 37h17v15H10zM59 37h17v15H59zM109 37h17v15h-17z' fill='#dae5f2'/></svg>", false);
-        office2019ThemeTile.Id = "view.theme.office2019";
-        office2019ThemeTile.ScreenTipDescription = "Flat light ribbon with filled tabs and square native window preference.";
-        office2019ThemeTile.Text = "Office 2019 Light";
-        //
-        // office2021ThemeTile
-        //
-        office2021ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2021 Light</title><rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#8a8886'/><path d='M2 2h156v14H2z' fill='#ededed'/><path d='M2 16h156v42H2z' fill='#f4f4f4'/><path d='M2 58h156' stroke='#d6d6d6'/><path d='M8 10h35m94 0h14M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M34 28h24' stroke='#2b579a' stroke-width='3'/><path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/></svg>", false);
-        office2021ThemeTile.Id = "view.theme.office2021";
-        office2021ThemeTile.ScreenTipDescription = "Square ribbon, underlined tabs and Classic Backstage.";
-        office2021ThemeTile.Text = "Office 2021 Light";
-        //
-        // office2024ThemeTile
-        //
-        office2024ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2024 Light</title><rect x='1' y='1' width='158' height='62' rx='5' fill='#f3f3f3' stroke='#8a8886'/><path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/><path d='M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M34 28h24' stroke='#2b579a' stroke-width='3'/><rect x='5' y='33' width='150' height='25' rx='5' fill='#ffffff' stroke='#dddddd'/><path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/><path d='M51 38v14m49-14v14' stroke='#e6e6e6'/></svg>", false);
-        office2024ThemeTile.Id = "view.theme.office2024";
-        office2024ThemeTile.ScreenTipDescription = "Light ribbon with underlined tabs and system-default native window corners.";
-        office2024ThemeTile.Text = "Office 2024";
-        //
-        // office2024FlatThemeTile
-        //
-        office2024FlatThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'><title>Office 2024 Flat</title><rect x='1' y='1' width='158' height='62' rx='5' fill='#f3f3f3' stroke='#8a8886'/><path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/><path d='M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/><path d='M34 28h24' stroke='#2b579a' stroke-width='3'/><rect x='5' y='33' width='150' height='25' rx='4' fill='#ffffff' stroke='#a6a6a6'/><path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/><path d='M51 38v14m49-14v14' stroke='#e6e6e6'/></svg>", false);
-        office2024FlatThemeTile.Id = "view.theme.office2024flat";
-        office2024FlatThemeTile.ScreenTipDescription = "Underlined tabs, stronger outlines and softer body shadows.";
-        office2024FlatThemeTile.Text = "Office 2024 Flat";
-        //
-        // accentGroup
-        //
-        accentGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        accentGroup.Id = "view.accent";
-        accentGroup.Text = "Colors";
-        accentGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { accentGallery, colorTitleBarToggle, darkModeToggle, qatIconSelector });
-        //
-        // accentGallery
-        //
-        accentGallery.Id = "view.accentGallery";
-        accentGallery.Text = "Accent colors";
-        accentGallery.KeyTip = "A";
-        accentGallery.IsInRibbon = true;
-        accentGallery.InRibbonColumnCount = 2;
-        accentGallery.ColumnCount = 3;
-        accentGallery.MaxVisibleRows = 3;
-        accentGallery.TileWidth = 60;
-        accentGallery.TileHeight = 78;
-        accentGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { defaultAccentTile, blueAccentTile, tealAccentTile, greenAccentTile, purpleAccentTile, redAccentTile, orangeAccentTile });
-        accentGallery.SelectedItem = defaultAccentTile;
-        accentGallery.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        accentGallery.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        accentGallery.ScreenTipDescription = "Choose an accent, or restore the current theme's default accent.";
-        accentGallery.SelectionCommitted += AccentGallery_SelectionCommitted;
-        accentGallery.DropDownOpening += ThemeGallery_DropDownOpening;
-        //
-        // colorTitleBarToggle
-        //
-        colorTitleBarToggle.Id = "view.colorTitleBar";
-        colorTitleBarToggle.Text = "Color title bar";
-        colorTitleBarToggle.KeyTip = "C";
-        colorTitleBarToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        colorTitleBarToggle.ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame.";
-        colorTitleBarToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        colorTitleBarToggle.Click += ColorTitleBarToggle_Click;
-        //
-        // darkModeToggle
-        //
-        darkModeToggle.Id = "view.darkMode";
-        darkModeToggle.Text = "Dark Mode";
-        darkModeToggle.KeyTip = "DM";
-        darkModeToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        darkModeToggle.ScreenTipDescription = "Switch the selected theme between its light and dark palettes.";
-        darkModeToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        darkModeToggle.Click += DarkModeToggle_Click;
-        //
-        // qatIconSelector
-        //
-        qatIconSelector.Id = "view.qatIcons";
-        qatIconSelector.Text = "QAT icons";
-        qatIconSelector.KeyTip = "Q";
-        qatIconSelector.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        qatIconSelector.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        qatIconSelector.ScreenTipDescription = "Choose how icons look on a colored Quick Access Toolbar in the title bar or tab row.";
-        //
-        // aeroFrameToggle
-        //
-        aeroFrameToggle.Id = "view.frame.aero";
-        aeroFrameToggle.Text = "Aero frame";
-        aeroFrameToggle.KeyTip = "F";
-        aeroFrameToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        aeroFrameToggle.ScreenTipDescription = "Use the selected theme's Aero frame. Choose the Acrylic backdrop separately.";
-        aeroFrameToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        aeroFrameToggle.Click += AeroFrameToggle_Click;
-        //
-        // acrylicBackdropToggle
-        //
-        acrylicBackdropToggle.Id = "view.frame.acrylic";
-        acrylicBackdropToggle.Text = "Acrylic backdrop";
-        acrylicBackdropToggle.KeyTip = "B";
-        acrylicBackdropToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
-        acrylicBackdropToggle.ScreenTipDescription = "Request Acrylic from Windows.";
-        acrylicBackdropToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
-        acrylicBackdropToggle.Click += AcrylicBackdropToggle_Click;
-        //
-        // defaultAccentTile
-        //
-        defaultAccentTile.Id = "view.accent.default";
-        defaultAccentTile.Text = "Default";
-        defaultAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Default accent</title><path d='M2 2h22v12H2z' fill='#2b579a'/><path d='M24 2h22v12H24z' fill='#007070'/><path d='M2 14h22v12H2z' fill='#80397b'/><path d='M24 14h22v12H24z' fill='#217346'/></svg>", false);
-        //
-        // blueAccentTile
-        //
-        blueAccentTile.Id = "view.accent.blue";
-        blueAccentTile.Text = "Blue";
-        blueAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Blue accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#0F6CBD'/></svg>", false);
-        //
-        // tealAccentTile
-        //
-        tealAccentTile.Id = "view.accent.teal";
-        tealAccentTile.Text = "Teal";
-        tealAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Teal accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#007070'/></svg>", false);
-        //
-        // greenAccentTile
-        //
-        greenAccentTile.Id = "view.accent.green";
-        greenAccentTile.Text = "Green";
-        greenAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Green accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#217346'/></svg>", false);
-        //
-        // purpleAccentTile
-        //
-        purpleAccentTile.Id = "view.accent.purple";
-        purpleAccentTile.Text = "Purple";
-        purpleAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Purple accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#80397B'/></svg>", false);
-        //
-        // redAccentTile
-        //
-        redAccentTile.Id = "view.accent.red";
-        redAccentTile.Text = "Red";
-        redAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Red accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#B42840'/></svg>", false);
-        //
-        // orangeAccentTile
-        //
-        orangeAccentTile.Id = "view.accent.orange";
-        orangeAccentTile.Text = "Orange";
-        orangeAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Orange accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#A84B00'/></svg>", false);
-        //
         // galleryTab
         // 
         galleryTab.Groups.AddRange(new RibbonKit.WinForms.RibbonGroup[] { galleryGroup });
@@ -1005,6 +778,236 @@ partial class DesignerForm
         documentStyle18.Id = "gallery.style.18";
         documentStyle18.Text = "Body 18";
         // 
+        // viewTab
+        // 
+        viewTab.Groups.AddRange(new RibbonKit.WinForms.RibbonGroup[] { themesGroup, accentGroup });
+        viewTab.Id = "view";
+        viewTab.KeyTip = "V";
+        viewTab.Text = "View";
+        // 
+        // themesGroup
+        // 
+        themesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        themesGroup.Id = "view.themes";
+        themesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle });
+        themesGroup.Text = "Themes";
+        // 
+        // themeGallery
+        // 
+        themeGallery.ColumnCount = 2;
+        themeGallery.Content = null;
+        themeGallery.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        themeGallery.Id = "view.themeGallery";
+        themeGallery.InRibbonColumnCount = 2;
+        themeGallery.IsInRibbon = true;
+        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
+        themeGallery.KeyTip = "T";
+        themeGallery.MaxVisibleRows = 1;
+        themeGallery.ScreenTipDescription = "Choose the ribbon theme. Application theme restores the application's settings.";
+        themeGallery.SelectedItem = office2024ThemeTile;
+        themeGallery.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        themeGallery.Text = "Themes";
+        themeGallery.TileHeight = 78;
+        themeGallery.TileWidth = 120;
+        themeGallery.SelectionCommitted += ThemeGallery_SelectionCommitted;
+        themeGallery.DropDownOpening += ThemeGallery_DropDownOpening;
+        // 
+        // applicationThemeTile
+        // 
+        applicationThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("applicationThemeTile.Icon"), false);
+        applicationThemeTile.Id = "view.theme.application";
+        applicationThemeTile.ScreenTipDescription = "Reset to the application's theme, retaining its authored settings.";
+        applicationThemeTile.Text = "Application theme";
+        // 
+        // office2007ThemeTile
+        // 
+        office2007ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2007ThemeTile.Icon"), false);
+        office2007ThemeTile.Id = "view.theme.office2007";
+        office2007ThemeTile.ScreenTipDescription = "Opaque Blue valley surfaces, creased gold commands, framed groups and the application Orb.";
+        office2007ThemeTile.Text = "Office 2007 Blue";
+        // 
+        // office2010ThemeTile
+        // 
+        office2010ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2010ThemeTile.Icon"), false);
+        office2010ThemeTile.Id = "view.theme.office2010";
+        office2010ThemeTile.ScreenTipDescription = "Blue gradients, gold command states and rounded chrome. Below-tabs Backstage follows in the next slice.";
+        office2010ThemeTile.Text = "Office 2010 Blue";
+        // 
+        // office2013ThemeTile
+        // 
+        office2013ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2013ThemeTile.Icon"), false);
+        office2013ThemeTile.Id = "view.theme.office2013";
+        office2013ThemeTile.ScreenTipDescription = "Accent-based command states and a colored File button.";
+        office2013ThemeTile.Text = "Office 2013 Light";
+        // 
+        // office2019ThemeTile
+        // 
+        office2019ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2019ThemeTile.Icon"), false);
+        office2019ThemeTile.Id = "view.theme.office2019";
+        office2019ThemeTile.ScreenTipDescription = "Flat light ribbon with filled tabs and square native window preference.";
+        office2019ThemeTile.Text = "Office 2019 Light";
+        // 
+        // office2021ThemeTile
+        // 
+        office2021ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2021ThemeTile.Icon"), false);
+        office2021ThemeTile.Id = "view.theme.office2021";
+        office2021ThemeTile.ScreenTipDescription = "Square ribbon, underlined tabs and Classic Backstage.";
+        office2021ThemeTile.Text = "Office 2021 Light";
+        // 
+        // office2024ThemeTile
+        // 
+        office2024ThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2024ThemeTile.Icon"), false);
+        office2024ThemeTile.Id = "view.theme.office2024";
+        office2024ThemeTile.ScreenTipDescription = "Light ribbon with underlined tabs and system-default native window corners.";
+        office2024ThemeTile.Text = "Office 2024";
+        // 
+        // office2024FlatThemeTile
+        // 
+        office2024FlatThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("office2024FlatThemeTile.Icon"), false);
+        office2024FlatThemeTile.Id = "view.theme.office2024flat";
+        office2024FlatThemeTile.ScreenTipDescription = "Underlined tabs, stronger outlines and softer body shadows.";
+        office2024FlatThemeTile.Text = "Office 2024 Flat";
+        // 
+        // aeroFrameToggle
+        // 
+        aeroFrameToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        aeroFrameToggle.Id = "view.frame.aero";
+        aeroFrameToggle.KeyTip = "F";
+        aeroFrameToggle.ScreenTipDescription = "Use the selected theme's Aero frame. Choose the Acrylic backdrop separately.";
+        aeroFrameToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        aeroFrameToggle.Text = "Aero frame";
+        aeroFrameToggle.Click += AeroFrameToggle_Click;
+        // 
+        // acrylicBackdropToggle
+        // 
+        acrylicBackdropToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        acrylicBackdropToggle.Id = "view.frame.acrylic";
+        acrylicBackdropToggle.KeyTip = "B";
+        acrylicBackdropToggle.ScreenTipDescription = "Request Acrylic from Windows.";
+        acrylicBackdropToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        acrylicBackdropToggle.Text = "Acrylic backdrop";
+        acrylicBackdropToggle.Click += AcrylicBackdropToggle_Click;
+        // 
+        // accentGroup
+        // 
+        accentGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        accentGroup.Id = "view.accent";
+        accentGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { accentGallery, colorTitleBarToggle, darkModeToggle, qatIconSelector });
+        accentGroup.Text = "Colors";
+        // 
+        // accentGallery
+        // 
+        accentGallery.ColumnCount = 3;
+        accentGallery.Content = null;
+        accentGallery.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        accentGallery.Id = "view.accentGallery";
+        accentGallery.InRibbonColumnCount = 2;
+        accentGallery.IsInRibbon = true;
+        accentGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { defaultAccentTile, blueAccentTile, tealAccentTile, greenAccentTile, purpleAccentTile, redAccentTile, orangeAccentTile });
+        accentGallery.KeyTip = "A";
+        accentGallery.MaxVisibleRows = 3;
+        accentGallery.ScreenTipDescription = "Choose an accent, or restore the current theme's default accent.";
+        accentGallery.SelectedItem = defaultAccentTile;
+        accentGallery.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        accentGallery.Text = "Accent colors";
+        accentGallery.TileHeight = 78;
+        accentGallery.TileWidth = 60;
+        accentGallery.SelectionCommitted += AccentGallery_SelectionCommitted;
+        accentGallery.DropDownOpening += ThemeGallery_DropDownOpening;
+        // 
+        // defaultAccentTile
+        // 
+        defaultAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("defaultAccentTile.Icon"), false);
+        defaultAccentTile.Id = "view.accent.default";
+        defaultAccentTile.Text = "Default";
+        // 
+        // blueAccentTile
+        // 
+        blueAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Blue accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#0F6CBD'/></svg>", false);
+        blueAccentTile.Id = "view.accent.blue";
+        blueAccentTile.Text = "Blue";
+        // 
+        // tealAccentTile
+        // 
+        tealAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Teal accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#007070'/></svg>", false);
+        tealAccentTile.Id = "view.accent.teal";
+        tealAccentTile.Text = "Teal";
+        // 
+        // greenAccentTile
+        // 
+        greenAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Green accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#217346'/></svg>", false);
+        greenAccentTile.Id = "view.accent.green";
+        greenAccentTile.Text = "Green";
+        // 
+        // purpleAccentTile
+        // 
+        purpleAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Purple accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#80397B'/></svg>", false);
+        purpleAccentTile.Id = "view.accent.purple";
+        purpleAccentTile.Text = "Purple";
+        // 
+        // redAccentTile
+        // 
+        redAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Red accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#B42840'/></svg>", false);
+        redAccentTile.Id = "view.accent.red";
+        redAccentTile.Text = "Red";
+        // 
+        // orangeAccentTile
+        // 
+        orangeAccentTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'><title>Orange accent</title><rect x='2' y='2' width='44' height='24' rx='2' fill='#A84B00'/></svg>", false);
+        orangeAccentTile.Id = "view.accent.orange";
+        orangeAccentTile.Text = "Orange";
+        // 
+        // colorTitleBarToggle
+        // 
+        colorTitleBarToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        colorTitleBarToggle.Id = "view.colorTitleBar";
+        colorTitleBarToggle.KeyTip = "C";
+        colorTitleBarToggle.ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame.";
+        colorTitleBarToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        colorTitleBarToggle.Text = "Color title bar";
+        colorTitleBarToggle.Click += ColorTitleBarToggle_Click;
+        // 
+        // darkModeToggle
+        // 
+        darkModeToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        darkModeToggle.Id = "view.darkMode";
+        darkModeToggle.KeyTip = "DM";
+        darkModeToggle.ScreenTipDescription = "Switch the selected theme between its light and dark palettes.";
+        darkModeToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        darkModeToggle.Text = "Dark Mode";
+        darkModeToggle.Click += DarkModeToggle_Click;
+        // 
+        // qatIconSelector
+        // 
+        qatIconSelector.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        qatIconSelector.Id = "view.qatIcons";
+        qatIconSelector.KeyTip = "Q";
+        qatIconSelector.ScreenTipDescription = "Choose how icons look on a colored Quick Access Toolbar in the title bar or tab row.";
+        qatIconSelector.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        qatIconSelector.Text = "QAT icons";
+        // 
+        // controlSamplesTab
+        // 
+        controlSamplesTab.Groups.AddRange(new RibbonKit.WinForms.RibbonGroup[] { controlSamplesGroup });
+        controlSamplesTab.Id = "demo.controlSamples";
+        controlSamplesTab.KeyTip = "CS";
+        controlSamplesTab.Text = "Control Samples";
+        // 
+        // controlSamplesGroup
+        // 
+        controlSamplesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        controlSamplesGroup.Id = "demo.controlSamples.appearance";
+        controlSamplesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { openControlSamplesButton });
+        controlSamplesGroup.Text = "WinForms controls";
+        // 
+        // openControlSamplesButton
+        // 
+        openControlSamplesButton.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
+        openControlSamplesButton.Id = "demo.controlSamples.open";
+        openControlSamplesButton.KeyTip = "T";
+        openControlSamplesButton.Text = "Themed Controls";
+        openControlSamplesButton.Click += OpenControlSamples_Click;
+        // 
         // infoPage
         // 
         infoPage.ContentType = typeof(BackstageInfoControl);
@@ -1089,12 +1092,12 @@ partial class DesignerForm
         ribbon.Name = "ribbon";
         ribbon.QuickAccessItems.AddRange(new RibbonKit.WinForms.RibbonElement[] { ribbonQatReference1, ribbonQatReference2, inputModeQatReference, documentStylesQatReference });
         ribbon.QuickAccessPosition = RibbonKit.WinForms.RibbonQuickAccessPosition.BelowRibbon;
-        ribbon.Size = new Size(1029, 287);
+        ribbon.Size = new Size(764, 287);
         ribbon.TabContentAnimation = RibbonKit.WinForms.RibbonTabContentAnimation.SlideDown;
         ribbon.TabIndex = 0;
         ribbon.Tabs.AddRange(new RibbonKit.WinForms.RibbonTab[] { homeTab, editTab, galleryTab, viewTab, controlSamplesTab });
-        ribbon.DensityChanged += Ribbon_DensityChanged;
         ribbon.SelectedTabChanged += Ribbon_ThemeGallerySelectedTabChanged;
+        ribbon.DensityChanged += Ribbon_DensityChanged;
         // 
         // backstageCommand1
         // 
@@ -1136,52 +1139,60 @@ partial class DesignerForm
         // 
         // statusStrip
         // 
-        statusStrip.Dock = DockStyle.Bottom;
+        statusStrip.ImageScalingSize = new Size(20, 20);
         statusStrip.Items.AddRange(new ToolStripItem[] { statusLabel, bindingCaptionLabel, bindingValueLabel });
+        statusStrip.Location = new Point(0, 350);
         statusStrip.Name = "statusStrip";
+        statusStrip.Size = new Size(764, 30);
         statusStrip.SizingGrip = false;
         statusStrip.TabIndex = 1;
         statusStrip.Text = "Status";
-        //
+        // 
         // statusLabel
-        //
+        // 
         statusLabel.AutoToolTip = true;
         statusLabel.Name = "statusLabel";
+        statusLabel.Size = new Size(433, 24);
         statusLabel.Spring = true;
         statusLabel.Text = "Designer consumer";
         statusLabel.TextAlign = ContentAlignment.MiddleLeft;
-        //
+        // 
         // bindingCaptionLabel
-        //
+        // 
         bindingCaptionLabel.BorderSides = ToolStripStatusLabelBorderSides.Left;
         bindingCaptionLabel.Name = "bindingCaptionLabel";
+        bindingCaptionLabel.Size = new Size(56, 24);
         bindingCaptionLabel.Text = "Name:";
         // 
         // backdropContent
-        //
+        // 
         backdropContent.BackColor = Color.White;
         backdropContent.Controls.Add(statusStrip);
         backdropContent.Dock = DockStyle.Fill;
+        backdropContent.Location = new Point(0, 287);
         backdropContent.Name = "backdropContent";
+        backdropContent.Size = new Size(764, 380);
         backdropContent.TabIndex = 1;
-        //
+        // 
         // DesignerForm
         // 
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.White;
-        ClientSize = new Size(1029, 667);
+        ClientSize = new Size(764, 667);
         Controls.Add(backdropContent);
         Controls.Add(ribbon);
         Margin = new Padding(3, 4, 3, 4);
         Name = "DesignerForm";
         Ribbon = ribbon;
+        StartPosition = FormStartPosition.CenterScreen;
         Text = "RibbonKit independent designer consumer";
         ((System.ComponentModel.ISupportInitialize)ribbon).EndInit();
         statusStrip.ResumeLayout(false);
         statusStrip.PerformLayout();
+        backdropContent.ResumeLayout(false);
+        backdropContent.PerformLayout();
         ResumeLayout(false);
-        PerformLayout();
     }
 
     private RibbonKit.WinForms.RibbonControl ribbon = null!;
