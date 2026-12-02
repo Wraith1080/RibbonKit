@@ -26,6 +26,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private RibbonMotionWindow? _materialBlend;
     private RibbonMotionWindow? _applicationButton;
     internal bool OwnsApplicationButton => !_disposed && _applicationButton is not null;
+    internal bool BlendsFromOwner => !_disposed && _materialBlend is not null;
     internal Bitmap? CaptureApplicationButton() => _applicationButton?.CaptureFrame();
     internal Rectangle ApplicationButtonPlaneBounds => _applicationButton?.Bounds ?? Rectangle.Empty;
     internal nint ApplicationButtonPlaneHandle => _applicationButton?.Handle ?? 0;
@@ -130,7 +131,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
         // owner view before it has actually faded in.
         try
         {
-            _materialBlend = new RibbonMotionWindow(_form, clipToOwner: true);
+            _materialBlend = new RibbonMotionWindow(_form, clipToOwner: true, name: "Ribbon Backstage background");
             background.PrepareBlend(_materialBlend);
             if (!IsClosing)
                 _materialBlend.PresentBackstageBackground(_surface.RectangleToScreen(_surface.ClientRectangle), 255);

@@ -18,12 +18,12 @@ internal sealed class RibbonMotionWindow : NativeWindow, IDisposable
     private byte[]? _publishedPixels, _pendingPixels;
     internal int PublicationCount { get; private set; }
     private readonly Control? _clipOwner;
-    internal RibbonMotionWindow(Control owner, bool clipToOwner = false)
+    internal RibbonMotionWindow(Control owner, bool clipToOwner = false, string name = "Ribbon motion")
     {
         // In-window drawings share the native frame's clip. An owned popup can
         // otherwise paint square pixels over RibbonForm's rounded caption edge.
         _clipOwner = clipToOwner ? owner : null;
-        CreateHandle(new CreateParams { Caption = "Ribbon motion", Style = clipToOwner ? 0x40000000 : unchecked((int)0x80000000), ExStyle = 0x080800A0, Parent = owner.Handle });
+        CreateHandle(new CreateParams { Caption = name, Style = clipToOwner ? 0x40000000 : unchecked((int)0x80000000), ExStyle = 0x080800A0, Parent = owner.Handle });
     }
     internal void Render(RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to, double progress)
     {

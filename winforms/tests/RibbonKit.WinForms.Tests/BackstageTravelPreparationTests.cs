@@ -136,7 +136,10 @@ public sealed class BackstageTravelPreparationTests
             {
                 motion.SetProgress(progress);
                 Assert.True(GetLayeredWindowAttributes(surface.PageArea.Handle, out _, out byte alpha, out _));
-                Assert.Equal(surface.MotionAlpha, alpha);
+                // With the owner blend, the live page and rail remain fully
+                // painted while the original alpha drives the composed frame.
+                Assert.Equal(ribbon.BackstageMotionPolicy.PaneOpacity(progress, motion.IsClosing), surface.MotionAlpha);
+                Assert.Equal(motion.BlendsFromOwner ? (byte)255 : surface.MotionAlpha, alpha);
             }
             ribbon.Paint -= countPaint;
             Assert.Equal(railPaints, renderer.RailPaints);

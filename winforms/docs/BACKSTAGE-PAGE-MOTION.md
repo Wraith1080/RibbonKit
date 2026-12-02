@@ -501,3 +501,24 @@ cases confirm that the editor receives `WM_PAINT` after a value/color change,
 including after minimize/restore, and that the original handle and selected
 page are retained. The refreshed package passed the Info/Print content and
 real-timer Fade/SlideDown checks. Desktop compositor review remains open.
+
+## Ribbon and document during the pane fade
+
+**2026-12-03.** The Office 2024 Mica recording showed the ribbon and document
+disappearing as soon as the native pane covered them. The page then faded over
+bare Mica. On close, the page reached bare Mica before the owner controls
+painted again.
+
+The pane uses its original slide distance, timing and fade settings. On a
+material host, the closed ribbon and document are captured before the pane
+covers them. The compositor blends those stationary pixels over the live pane
+at the inverse fade opacity. The blend follows the moving pane clip and leaves
+the caption's own paint path in charge. The closing handoff paints the owner
+before retiring the frame. If the saved view is unavailable or the window
+geometry, theme or backdrop has changed, the native fade path is used.
+
+At 120 DPI on .NET 10, desktop captures exercised Office 2024 with Solid,
+Mica and Acrylic, and Office 2010 Aero with Solid and Acrylic. In the Mica
+reproduction, both ribbon markers and the document faded through intermediate
+colors in both directions. Before the correction their pixels switched first
+to the bare backdrop. The capture exercised a stationary foreground window.
