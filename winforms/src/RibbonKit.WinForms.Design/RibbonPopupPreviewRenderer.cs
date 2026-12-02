@@ -26,7 +26,7 @@ internal static class RibbonPopupPreviewRenderer
         {
             buffer.Paint(destination, image.Size, 0, ribbon.Theme.Surface, graphics =>
             {
-                var context = new RibbonPaintContext(graphics, new(Point.Empty, image.Size), ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density, CompositedText = true };
+                var context = new RibbonPaintContext(graphics, new(Point.Empty, image.Size), ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density, CompositedText = true, RightToLeft = ribbon.IsRtl };
                 ribbon.Painter.DrawSurface(context, true);
                 if (custom)
                 {
@@ -49,13 +49,14 @@ internal static class RibbonPopupPreviewRenderer
                         if (item is IRibbonEditorItem editor)
                         {
                             var content = RibbonEditorLayout.ContentBounds(target.Bounds, item, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme, surface.UsesMenuEditorGutter);
-                            row = row with { Bounds = content };
-                            var field = RibbonEditorLayout.Field(content, item, target.LabelWidth, ribbon.Font, ribbon.DeviceDpi, menu: surface.UsesMenuEditorGutter);
+                            var field = row.Directional(RibbonEditorLayout.Field(content, item, target.LabelWidth, ribbon.Font, ribbon.DeviceDpi, menu: surface.UsesMenuEditorGutter));
+                            row = row with { Bounds = row.Directional(content) };
                             if (item is RibbonComboBoxItem combo) ribbon.Painter.DrawComboBox(row, combo, field);
                             else ribbon.Painter.DrawTextBox(row, (RibbonTextBoxItem)item, field);
                             var text = item is RibbonComboBoxItem ? RibbonEditorLayout.ComboText(field, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme)
                                 : RibbonEditorLayout.TextBounds(field, ribbon.DeviceDpi, ribbon.Theme);
-                            ribbon.Painter.DrawText(context with { Bounds = text }, editor.Value,
+                            var fieldContext = context with { Bounds = field };
+                            ribbon.Painter.DrawText(fieldContext with { Bounds = fieldContext.Directional(text) }, editor.Value,
                                 item.EffectiveEnabled ? ribbon.Theme.Foreground : ribbon.Theme.DisabledColor,
                                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
                         }
@@ -71,7 +72,7 @@ internal static class RibbonPopupPreviewRenderer
                         {
                             var arrow = item is RibbonSplitButtonItem
                                 ? targets.Single(t => ReferenceEquals(t.Element, item) && t.DropDownPart).VisibleBounds
-                                : RibbonMenuLayout.ArrowColumn(target.Bounds, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme);
+                                : row.Directional(RibbonMenuLayout.ArrowColumn(target.Bounds, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme));
                             Hit(itemKey, arrow, true);
                         }
                     }

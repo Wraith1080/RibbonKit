@@ -45,6 +45,7 @@ internal static partial class RibbonDesignCommitter
         var backdropHost = BackdropHost(ribbon, host);
         var snapshot = new RibbonDesignSnapshot
         {
+            PreviewRightToLeft = ribbon.IsRtl,
             ComponentName = ribbon.Site?.Name ?? ribbon.Name,
             BuiltInTheme = ribbon.BuiltInTheme?.ToString() ?? "",
             ThemeRevision = ribbon.Theme + "\n" + ribbon.ApplicationTheme,

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Drawing.Imaging;
+using System.Drawing.Text;
 using RibbonKit.WinForms.Design.Protocol;
 
 namespace RibbonKit.WinForms.Design;
@@ -26,9 +27,10 @@ internal static class RibbonThemePreviewRenderer
         probe.Site = new PreviewSite(probe);
         probe.Theme = ribbon.ApplicationTheme; probe.BuiltInTheme = theme; probe.DarkMode = ribbon.DarkMode;
         probe.Renderer = ribbon.Renderer; probe.Font = ribbon.Font;
+        probe.RightToLeft = (draft.PreviewRightToLeft ?? ribbon.IsRtl) ? RightToLeft.Yes : RightToLeft.No;
         probe.Density = ribbon.Density; probe.LayoutMode = ribbon.LayoutMode;
         probe.AnimationLevel = RibbonAnimationLevel.None;
-        probe.Width = Math.Clamp(ribbon.Width, 640, 1600);
+        probe.Width = Math.Clamp(ribbon.Width, Layout.RibbonLayoutEngine.Scale(800, probe.DeviceDpi), 2000);
         probe.FileMenu.Text = ribbon.FileMenu.Text; probe.FileMenu.KeyTip = ribbon.FileMenu.KeyTip;
         probe.FileMenu.Visible = ribbon.FileMenu.Visible; probe.FileMenu.Enabled = ribbon.FileMenu.Enabled;
         probe.FileMenuMode = ribbon.FileMenuMode;
@@ -82,19 +84,39 @@ internal static class RibbonThemePreviewRenderer
         probe.QuickAccessPosition = RibbonDesignCommitter.ParseQuickAccessPosition(draft.QuickAccessPosition); probe.QuickAccessVisible = draft.QuickAccessVisible;
         if (ribbon.SelectedTab is { } selected && draft.Tabs.FindIndex(node => node.Key == RibbonDesignCommitter.Key(selected)) is var index && index >= 0)
             probe.SetDesignPreviewTab(probe.Tabs[index]);
-        using var pixels = new Bitmap(probe.Width, probe.Height);
-        using (var graphics = Graphics.FromImage(pixels)) probe.PaintPreview(graphics);
+        using var pixels = new Bitmap(probe.Width, probe.Height, PixelFormat.Format24bppRgb);
+        pixels.SetResolution(probe.DeviceDpi, probe.DeviceDpi);
+        PaintBitmap(pixels, probe.Theme.Background, probe.PaintPreview);
         using var stream = new MemoryStream(); pixels.Save(stream, ImageFormat.Png);
         var backstage = RibbonBackstageCommitter.Read(ribbon, host);
         if ((ribbon.Backstage.SelectedPage ?? ribbon.Backstage.NavigationItems.OfType<RibbonBackstagePageItem>().FirstOrDefault(page => page.Visible && page.EffectiveEnabled)) is { } page)
             backstage.SelectionKey = RibbonDesignCommitter.Key(page);
         backstage.PreviewWidth = probe.Width; backstage.PreviewHeight = 420; backstage.PreviewDpi = probe.DeviceDpi;
+        backstage.PreviewRightToLeft = probe.IsRtl;
         var popupOwner = draft.CommandNodes.FirstOrDefault(node => node.Key == draft.SelectionKey && node.Kind is "DropDown" or "SplitButton");
         var parent = popupOwner is null ? null : draft.CommandNodes.FirstOrDefault(node => node.Children.Contains(popupOwner) && node.Kind is "DropDown" or "SplitButton");
         return new() { RibbonPng = Convert.ToBase64String(stream.ToArray()), BackstagePng = RibbonBackstagePreviewRenderer.Render(ribbon, host, backstage, probe.Theme).Png,
             Popup = popupOwner is not null && models.GetValueOrDefault(popupOwner.Key) is RibbonDropDownItem popup
                 ? RibbonPopupPreviewRenderer.Render(probe, popup, popupOwner.Key, parent?.Key ?? "", models.ToDictionary(pair => pair.Value, pair => pair.Key),
                     components.GetValueOrDefault(popupOwner.Key) is RibbonDropDownItem { ContentType: null, Content: not null }) : null };
+    }
+    internal static void PaintBitmap(Bitmap pixels, Color background, Action<Graphics> paint)
+    {
+        using var destination = Graphics.FromImage(pixels);
+        // Keep very tall Backstage drafts within the native buffer limit.
+        if ((long)pixels.Width * pixels.Height > 4_194_304)
+        {
+            destination.Clear(background);
+            paint(destination);
+            return;
+        }
+        using var buffer = new RibbonBackdropBuffer();
+        buffer.Paint(destination, pixels.Size, 0, background, graphics =>
+        {
+            // Preserve the display DC's glyph smoothing in the exported PNG.
+            graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            paint(graphics);
+        });
     }
     private sealed class PreviewRibbon : RibbonControl
     {

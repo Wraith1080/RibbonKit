@@ -133,3 +133,27 @@ rendered authored read-only fields first, then exercises editable mode.
 Follow-up verification used .NET 10 only. The Debug build, 37 direct STA
 assertions, and packaged localization and combo layout checks at 120 DPI passed.
 VSTest timed out connecting to its test host.
+
+## Visual review follow-up on 2026-12-03
+
+The user reviewed localization, RTL and dark mode in both native samples.
+Illustrated Mouse/Touch titles now mirror with their description and icon.
+The Designer Sample's Paste popup uses the existing localization callback
+with table and flow layout. Showcase Backstage uses the shared themed editor
+frames and scroll host. The Application Menu's inner frame follows the
+leading edge, and the default heading in modern dark palettes uses the
+pane's fill.
+
+The Edit Ribbon theme preview, Edit Application Menu and Edit Backstage
+have a **Preview right-to-left** checkbox. This only affects the detached
+preview. Ribbon and Backstage preview text uses a display-compatible drawing
+surface for glyph smoothing. Edit Application Menu has a larger framed layout
+and corrected labels. Edit Backstage starts with a wider tree pane.
+
+The .NET 10 Debug build and 245 focused checks passed. The refreshed Designer
+Sample passed its package localization and Application Menu checks at 120 DPI.
+The captures show the Mouse/Touch title beside its icon and the Paste layout
+mirrored in RTL. The custom-dropdown QAT keyboard check failed at the same
+inactive-tab assertion on the baseline and the refreshed package. The older
+input-mode check's typed SVG resource assertion predates the sample's string
+resources. Live Visual Studio review of the updated designer dialogs remains open.

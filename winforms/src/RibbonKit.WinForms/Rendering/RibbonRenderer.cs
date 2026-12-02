@@ -474,8 +474,9 @@ public partial class RibbonRenderer : IDisposable
             finally { context.Graphics.Restore(saved); }
         }
         using var titleFont = new Font(context.Font, context.Font.Style | FontStyle.Bold);
-        DrawText(context with { Bounds = content.Text, Font = titleFont }, item.Text, item.EffectiveEnabled ? context.Theme.Foreground : context.Theme.DisabledColor, content.Flags);
-        DrawMenuDescription(context, item, context.Directional(content.Text), illustrated: true);
+        var text = context.Directional(content.Text);
+        DrawText(context with { Bounds = text, Font = titleFont }, item.Text, item.EffectiveEnabled ? context.Theme.Foreground : context.Theme.DisabledColor, content.Flags);
+        DrawMenuDescription(context, item, text, illustrated: true);
         if (context.Focused) DrawFocus(context);
     }
     /// <summary>Paints a check indicator in its measured compact slot. The flat foundation uses square corners.</summary>

@@ -55,16 +55,65 @@ internal static class LocalizationDirectionCheck
             lab.Close();
             VerifyAuthoredContent(form, ribbon);
             Directory.CreateDirectory(output);
+            VerifyPastePopup(form, ribbon, output);
+            CaptureRtlInputMode(ribbon, output);
             int dpi = form.DeviceDpi;
             form.Close();
             VerifyComboText(output);
             File.WriteAllText(Path.Combine(output, "result.log"),
-                $"PASS: package-only Designer Sample at {dpi} DPI. English/Arabic satellites and independent ribbon direction across seven light/dark families. Retained mixed-direction native fields. Authored Backstage page and gallery card order follow direction. Read-only and editable combo text survives live direction changes in Compact and Touch.");
+                $"PASS: package-only Designer Sample at {dpi} DPI. English/Arabic satellites and independent ribbon direction across seven light/dark families. Retained mixed-direction native fields. Authored Backstage page, gallery card order and Paste popup layout follow direction. Read-only and editable combo text survives live direction changes in Compact and Touch.");
         }
         finally
         {
             CultureInfo.CurrentUICulture = previous;
             RibbonLocalization.Refresh();
+        }
+    }
+
+    private static void CaptureRtlInputMode(RibbonControl ribbon, string output)
+    {
+        var tab = ribbon.Tabs.Single(tab => tab.Groups.Any(group => group.Items.Any(item => item.Id == "inputMode.selector")));
+        var selector = (RibbonDropDownItem)tab.Groups.SelectMany(group => group.Items).Single(item => item.Id == "inputMode.selector");
+        ribbon.SelectedTab = tab;
+        ribbon.RightToLeft = RightToLeft.Yes;
+        Application.DoEvents();
+        try
+        {
+            selector.ShowDropDown();
+            Application.DoEvents();
+            Require(selector.IsDropDownOpen && Control.FromHandle(GetForegroundWindow()) is ToolStripDropDown, "The RTL input-mode popup must open visibly.");
+            var popup = Control.FromHandle(GetForegroundWindow())!;
+            using var image = new Bitmap(popup.Width, popup.Height);
+            using (var graphics = Graphics.FromImage(image)) graphics.CopyFromScreen(popup.PointToScreen(Point.Empty), Point.Empty, popup.Size);
+            image.Save(Path.Combine(output, "input-mode-rtl.png"));
+        }
+        finally { selector.CloseDropDown(); }
+    }
+
+    private static void VerifyPastePopup(DesignerForm form, RibbonControl ribbon, string output)
+    {
+        var paste = form.PopupContentExample.Split;
+        var popup = (PopupOptionsControl)paste.Content!;
+        var cancel = Descendants(popup).OfType<Button>().Single(button => button.Text == "Cancel");
+        ribbon.SelectedTab = ribbon.Tabs.Single(tab => tab.Groups.Any(group => group.Items.Contains(paste)));
+        var editor = popup.ValueEditor;
+        editor.Text = "Retained Paste value";
+        popup.ModeEditor.SelectedIndex = 1;
+        foreach (bool rtl in new[] { false, true, false })
+        {
+            ribbon.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+            Application.DoEvents();
+            paste.ShowDropDown();
+            Application.DoEvents();
+            Require(paste.IsDropDownOpen && popup.Visible && popup.RightToLeft == ribbon.RightToLeft, "The retained Paste popup must receive direction.");
+            int x = popup.ApplyButton.PointToScreen(Point.Empty).X;
+            Require((x > cancel.PointToScreen(Point.Empty).X) == rtl, "The Paste action buttons must mirror as a group.");
+            Require(ReferenceEquals(popup.ValueEditor, editor) && editor.Text == "Retained Paste value" && popup.ModeEditor.SelectedIndex == 1,
+                "Changing direction must retain the Paste content and editor values.");
+            using var image = new Bitmap(popup.Width, popup.Height);
+            popup.DrawToBitmap(image, popup.ClientRectangle);
+            image.Save(Path.Combine(output, rtl ? "paste-rtl.png" : "paste-ltr.png"));
+            paste.CloseDropDown();
         }
     }
 
@@ -151,6 +200,7 @@ internal static class LocalizationDirectionCheck
     }
 
     [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint command);
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool PrintWindow(nint window, nint dc, uint flags);
 
     private static void VerifyAuthoredContent(Form form, RibbonControl ribbon)

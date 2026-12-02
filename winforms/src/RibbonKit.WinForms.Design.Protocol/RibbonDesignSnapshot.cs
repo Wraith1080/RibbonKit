@@ -13,6 +13,7 @@ public sealed class RibbonDesignSnapshot
 {
     [DataMember] public string Revision { get; set; } = "";
     [DataMember] public string SelectionKey { get; set; } = "";
+    [DataMember(EmitDefaultValue = false)] public bool? PreviewRightToLeft { get; set; }
     [DataMember] public string ComponentName { get; set; } = "";
     [DataMember] public string BuiltInTheme { get; set; } = "";
     [DataMember] public string ThemeRevision { get; set; } = "";

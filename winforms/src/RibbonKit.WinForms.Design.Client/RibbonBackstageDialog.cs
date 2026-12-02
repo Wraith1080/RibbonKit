@@ -25,7 +25,7 @@ internal sealed class RibbonBackstageDialog : Form
     private readonly PictureBox _picture = new() { Name = "BackstagePreviewImage", Location = Point.Empty, SizeMode = PictureBoxSizeMode.Normal };
     private readonly ToolStrip _tools = new() { Name = "BackstageTools", Dock = DockStyle.Fill, GripStyle = ToolStripGripStyle.Hidden, CanOverflow = true };
     private readonly ToolStripButton _up = new("Move &up") { Name = "MoveUp" }, _down = new("Move &down") { Name = "MoveDown" }, _remove = new("&Remove") { Name = "Remove" };
-    private readonly SplitContainer _split = new() { Dock = DockStyle.Fill, Size = new Size(930, 560), SplitterDistance = 250, FixedPanel = FixedPanel.Panel1 };
+    private readonly SplitContainer _split = new() { Name = "BackstageSplit", Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
     private readonly System.Windows.Forms.Timer _timer;
     private RibbonBackstagePreview? _frame;
     private bool _showing;
@@ -51,7 +51,11 @@ internal sealed class RibbonBackstageDialog : Form
         var choose = new Button { Name = "ChooseBackstageIcon", Text = "Choose &icon…", AutoSize = true };
         var clear = new Button { Name = "ClearBackstageIcon", Text = "Clear vector icon", AutoSize = true };
         icons.Controls.AddRange(new Control[] { choose, clear }); details.Controls.Add(icons, 0, 0); details.Controls.Add(_content, 0, 1);
-        details.Controls.Add(_properties, 0, 2); details.Controls.Add(_previewStatus, 0, 3); details.Controls.Add(_previewPanel, 0, 4);
+        var previewTools = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
+        var rtl = new CheckBox { Name = "BackstagePreviewRtl", Text = "Preview right-to-left", Checked = draft.PreviewRightToLeft == true, AutoSize = true };
+        rtl.CheckedChanged += (_, _) => { _draft.PreviewRightToLeft = rtl.Checked; QueuePreview(); };
+        previewTools.Controls.Add(rtl, 0, 0); previewTools.Controls.Add(_previewStatus, 0, 1);
+        details.Controls.Add(_properties, 0, 2); details.Controls.Add(previewTools, 0, 3); details.Controls.Add(_previewPanel, 0, 4);
         _previewPanel.Controls.Add(_picture); _split.Panel2.Controls.Add(details);
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 10, 0, 0) };
         var cancel = new Button { Text = "Cancel", Name = "CancelBackstage", AutoSize = true, MinimumSize = new Size(88, 30), DialogResult = DialogResult.Cancel };
@@ -94,7 +98,12 @@ internal sealed class RibbonBackstageDialog : Form
     private static ToolStripMenuItem Action(string text, string name, Action action) { var item = new ToolStripMenuItem(text) { Name = name }; item.Click += (_, _) => action(); return item; }
     private static string Label(RibbonDesignNode node) => (node.Kind == "Separator" ? "Separator" : node.Caption) + "  [" + (node.Kind == "Page" ? "Page" : node.Kind == "Separator" ? "Separator" : "Command") + "]"
         + (node.Properties.Single(property => property.Name == "Visible").Value == "False" ? " (hidden)" : "");
-    protected override void OnLoad(EventArgs e) { base.OnLoad(e); FitToScreen(); QueuePreview(); }
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e); FitToScreen(); PerformLayout();
+        _split.SplitterDistance = Math.Max(_split.Panel1MinSize, Math.Min(320 * DeviceDpi / 96, _split.ClientSize.Width / 2));
+        QueuePreview();
+    }
     protected override void OnDpiChanged(DpiChangedEventArgs e) { base.OnDpiChanged(e); FitToScreen(); QueuePreview(); }
     private void FitToScreen()
     {

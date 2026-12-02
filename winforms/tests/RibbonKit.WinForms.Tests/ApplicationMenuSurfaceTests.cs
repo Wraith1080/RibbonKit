@@ -7,6 +7,44 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class ApplicationMenuSurfaceTests
 {
     [Theory] [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
+    public void Mirrored_menu_keeps_all_four_inner_frame_corners(int dpi) => FoundationTests.Sta(() =>
+    {
+        int S(int n) => RibbonLayoutEngine.Scale(n, dpi);
+        using var painter = new RibbonOffice2024Renderer();
+        using var ltr = new Bitmap(S(510), S(360)); using var rtl = new Bitmap(ltr.Width, ltr.Height);
+        var bounds = new Rectangle(Point.Empty, ltr.Size);
+        var navigation = new Rectangle(S(5) + 1, S(5) + 1, S(150), S(320));
+        var pane = new Rectangle(navigation.Right + 1 + S(10), navigation.Top + S(32), S(320), S(270));
+        var theme = RibbonThemes.Office2024Light with { ApplicationMenuAppearance = new() { InnerFrameBorderColor = Color.Navy } };
+        using (var graphics = Graphics.FromImage(ltr))
+            painter.DrawApplicationMenuBackground(new(graphics, bounds, theme, Control.DefaultFont, dpi), navigation, pane, Rectangle.Empty);
+        using (var graphics = Graphics.FromImage(rtl))
+            painter.DrawApplicationMenuBackground(new RibbonPaintContext(graphics, bounds, theme, Control.DefaultFont, dpi) { RightToLeft = true },
+                RibbonDirection.Mirror(navigation, bounds), RibbonDirection.Mirror(pane, bounds), Rectangle.Empty);
+        var ltrBorder = Ink(ltr, Color.Navy);
+        Assert.False(ltrBorder.IsEmpty);
+        Assert.Equal(ltrBorder, Ink(rtl, Color.Navy));
+        for (int y = ltrBorder.Top; y < ltrBorder.Bottom; y++)
+        for (int x = ltrBorder.Left; x < ltrBorder.Right; x++)
+            Assert.Equal(ltr.GetPixel(x, y).ToArgb() == Color.Navy.ToArgb(), rtl.GetPixel(x, y).ToArgb() == Color.Navy.ToArgb());
+    });
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2013Light)] [InlineData(RibbonBuiltInTheme.Office2019Light)] [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)] [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    public void Modern_dark_default_heading_reveals_the_pane_while_active_heading_keeps_its_fill(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
+    {
+        using var painter = new Probe(); using var pixels = new Bitmap(240, 50); using var graphics = Graphics.FromImage(pixels);
+        var theme = RibbonThemes.GetPalette(family, darkMode: true);
+        var context = new RibbonPaintContext(graphics, new(5, 5, 200, 32), theme, Control.DefaultFont, 120) { ApplicationMenuPart = RibbonApplicationMenuPart.Pane };
+        graphics.Clear(theme.PopupColor);
+        painter.DrawMenuHeader(context with { ApplicationMenuDefaultPane = true }, "Recent documents");
+        Assert.Equal(theme.PopupColor.ToArgb(), pixels.GetPixel(100, 18).ToArgb());
+        painter.DrawMenuHeader(context, "Active pane");
+        Assert.NotEqual(theme.PopupColor.ToArgb(), pixels.GetPixel(100, 18).ToArgb());
+    });
+
+    [Theory] [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
     public void Independent_backgrounds_frame_divider_alpha_and_safe_clips_preserve_paint_slots(int dpi) => FoundationTests.Sta(() =>
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);

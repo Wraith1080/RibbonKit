@@ -21,6 +21,7 @@ public sealed class RibbonBackstageSnapshot
     [DataMember] public int PreviewWidth { get; set; } = 700;
     [DataMember] public int PreviewHeight { get; set; } = 260;
     [DataMember] public int PreviewDpi { get; set; } = 96;
+    [DataMember(EmitDefaultValue = false)] public bool? PreviewRightToLeft { get; set; }
     public string Serialize() => Json(this);
     public static RibbonBackstageSnapshot Deserialize(string json) => FromJson<RibbonBackstageSnapshot>(json);
     public static string Json<T>(T value)

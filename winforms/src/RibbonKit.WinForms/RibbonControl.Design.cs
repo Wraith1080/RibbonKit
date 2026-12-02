@@ -46,8 +46,8 @@ public partial class RibbonControl
             try
             {
                 graphics.SetClip(target.Clip, System.Drawing.Drawing2D.CombineMode.Intersect);
-                var context = new RibbonPaintContext(graphics, target.Bounds, Theme, Font, DeviceDpi) { Density = Density };
-                var field = RibbonEditorLayout.Field(target.Bounds, item, target.LabelWidth, Font, DeviceDpi, LayoutMode == RibbonLayoutMode.Simplified);
+                var context = new RibbonPaintContext(graphics, target.Bounds, Theme, Font, DeviceDpi) { Density = Density, RightToLeft = IsRtl };
+                var field = context.Directional(RibbonEditorLayout.Field(target.Bounds, item, target.LabelWidth, Font, DeviceDpi, LayoutMode == RibbonLayoutMode.Simplified));
                 string text; Rectangle textBounds;
                 if (item is RibbonComboBoxItem combo)
                 {
@@ -62,7 +62,8 @@ public partial class RibbonControl
                 else continue;
                 if (textBounds.Width <= 0 || textBounds.Height <= 0) continue;
                 graphics.SetClip(field, System.Drawing.Drawing2D.CombineMode.Intersect);
-                TextRenderer.DrawText(graphics, text, Font, textBounds, item.EffectiveEnabled ? Theme.Foreground : Theme.DisabledColor,
+                var fieldContext = context with { Bounds = field };
+                Painter.DrawText(fieldContext with { Bounds = fieldContext.Directional(textBounds) }, text, item.EffectiveEnabled ? Theme.EditorTextColor : Theme.DisabledColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix
                     | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping);
             }

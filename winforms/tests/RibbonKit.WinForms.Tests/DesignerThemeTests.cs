@@ -211,6 +211,12 @@ public sealed class DesignerThemeTests
         var tabs = Assert.IsType<TabControl>(preview.Controls.Find("ThemePreviewTabs", true).Single());
         Assert.Equal(new[] { "Ribbon", "Backstage" }, tabs.TabPages.Cast<TabPage>().Select(page => page.Text));
         Assert.All(tabs.TabPages.Cast<TabPage>(), page => { Assert.True(page.AutoScroll); Assert.IsType<PictureBox>(Assert.Single(page.Controls.Cast<Control>())); });
+        var direction = Assert.IsType<CheckBox>(preview.Controls.Find("ThemePreviewRtl", true).Single());
+        var picture = Assert.IsType<PictureBox>(tabs.TabPages[0].Controls[0]);
+        var initialImage = picture.Image;
+        direction.Checked = true;
+        Assert.NotSame(initialImage, picture.Image);
+        Assert.False(ribbon.IsRtl);
         if (Environment.GetEnvironmentVariable("RIBBONKIT_THEME_CAPTURE") is { Length: > 0 } directory)
         {
             preview.Show(); Application.DoEvents();

@@ -563,23 +563,56 @@ internal sealed partial class RibbonEditorDialog : Form
     }
     internal Form CreateThemePreview()
     {
-        var result = (_render ?? throw new InvalidOperationException("Theme preview is unavailable."))(_draft);
+        var render = _render ?? throw new InvalidOperationException("Theme preview is unavailable.");
         var dialog = new Form { Text = "Ribbon theme preview", StartPosition = FormStartPosition.CenterParent,
-                Size = new Size(980, 600), MinimumSize = new Size(640, 400), ShowInTaskbar = false, MinimizeBox = false,
-                Font = Font, AutoScaleMode = AutoScaleMode.Dpi };
+            ClientSize = new Size(1120, 680), MinimumSize = new Size(660, 420), ShowInTaskbar = false, MinimizeBox = false,
+            Font = Font, AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi };
         try
         {
+            var rtl = new CheckBox { Name = "ThemePreviewRtl", Text = "Preview right-to-left", AutoSize = true,
+                Checked = _draft.PreviewRightToLeft == true, Margin = new Padding(10, 6, 6, 6) };
+            var tools = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true };
+            tools.Controls.Add(rtl);
             var views = new TabControl { Name = "ThemePreviewTabs", Dock = DockStyle.Fill };
-            void Add(string caption, string png)
+            PictureBox Add(string caption)
             {
-                using var stream = new MemoryStream(Convert.FromBase64String(png)); using var decoded = Image.FromStream(stream);
-                var picture = new PictureBox { Image = new Bitmap(decoded), SizeMode = PictureBoxSizeMode.AutoSize };
+                var picture = new PictureBox { SizeMode = PictureBoxSizeMode.Normal };
                 picture.Disposed += (_, _) => picture.Image?.Dispose();
                 var page = new TabPage(caption) { AutoScroll = true }; page.Controls.Add(picture); views.TabPages.Add(page);
+                return picture;
             }
-            Add("Ribbon", result.RibbonPng); Add("Backstage", result.BackstagePng);
+            var ribbon = Add("Ribbon"); var backstage = Add("Backstage");
+            void UpdatePreview()
+            {
+                bool? originalDirection = _draft.PreviewRightToLeft;
+                try
+                {
+                    _draft.PreviewRightToLeft = rtl.Checked;
+                    var result = render(_draft);
+                    UpdateImage(ribbon, result.RibbonPng); UpdateImage(backstage, result.BackstagePng);
+                }
+                finally { _draft.PreviewRightToLeft = originalDirection; }
+            }
+            static void UpdateImage(PictureBox picture, string png)
+            {
+                using var stream = new MemoryStream(Convert.FromBase64String(png)); using var decoded = Image.FromStream(stream);
+                var old = picture.Image; picture.Image = new Bitmap(decoded); picture.Size = picture.Image.Size; old?.Dispose();
+            }
+            UpdatePreview();
+            rtl.CheckedChanged += (_, _) =>
+            {
+                try { UpdatePreview(); }
+                catch (Exception error) { MessageBox.Show(dialog, error.Message, dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            };
             dialog.Controls.Add(views);
+            dialog.Controls.Add(tools);
             dialog.Controls.Add(new Label { Text = "Static draft preview. Native page content keeps its application styling.", Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(8) });
+            dialog.Load += (_, _) =>
+            {
+                var area = Screen.FromControl(this).WorkingArea;
+                dialog.MinimumSize = new Size(Math.Min(dialog.MinimumSize.Width, area.Width), Math.Min(dialog.MinimumSize.Height, area.Height));
+                dialog.Size = new Size(Math.Min(dialog.Width, area.Width), Math.Min(dialog.Height, area.Height));
+            };
             return dialog;
         }
         catch { dialog.Dispose(); throw; }

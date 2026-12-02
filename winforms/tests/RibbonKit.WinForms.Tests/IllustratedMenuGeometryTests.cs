@@ -6,6 +6,23 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class IllustratedMenuGeometryTests
 {
+    [Fact]
+    public void Illustrated_title_and_description_mirror_together_clear_of_the_icon() => FoundationTests.Sta(() =>
+    {
+        using var fixture = new Fixture();
+        using var bitmap = new Bitmap(440, 120); using var graphics = Graphics.FromImage(bitmap);
+        var row = new Rectangle(8, 8, 412, 104);
+        var record = new Record(); using var painter = new Flat(record);
+        var context = new RibbonPaintContext(graphics, row, RibbonThemes.Office2024Light, fixture.Ribbon.Font, 120);
+        painter.DrawItem(context, fixture.Choice, RibbonItemSize.Medium, menu: true);
+        var title = record.Text[fixture.Choice.Text]; var description = record.Text[fixture.Choice.MenuDescription]; var icon = record.Image;
+        painter.DrawItem(context with { RightToLeft = true }, fixture.Choice, RibbonItemSize.Medium, menu: true);
+        Assert.Equal(RibbonDirection.Mirror(title, row), record.Text[fixture.Choice.Text]);
+        Assert.Equal(RibbonDirection.Mirror(description, row), record.Text[fixture.Choice.MenuDescription]);
+        Assert.Equal(RibbonDirection.Mirror(icon, row), record.Image);
+        Assert.False(record.Text[fixture.Choice.Text].IntersectsWith(record.Image));
+    });
+
     private static RibbonTheme Roomier => RibbonThemes.Office2024Light with
     { IllustratedMenuMinimumWidth = 540, IllustratedMenuMinimumRowHeight = 88, IllustratedMenuIconSize = 48,
         IllustratedMenuLeadingPadding = 18, IllustratedMenuTrailingPadding = 22, IllustratedMenuIconTextGap = 20, IllustratedMenuDescriptionGap = 8 };

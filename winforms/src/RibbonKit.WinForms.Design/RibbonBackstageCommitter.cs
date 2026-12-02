@@ -29,6 +29,7 @@ internal static class RibbonBackstageCommitter
         }
         var snapshot = new RibbonBackstageSnapshot
         {
+            PreviewRightToLeft = ribbon.IsRtl,
             ReservedNames = host.Container.Components.Cast<IComponent>().Where(component => !entries.Contains(component)).Select(component => component.Site?.Name ?? "").Where(name => name.Length != 0).ToList(),
             ReservedIds = ribbon.AllElements.Except(entries).Select(element => element.Id).Distinct().ToList(),
             ContentRevision = string.Join("|", entries.OfType<RibbonBackstagePageItem>().Select(page => RibbonDesignCommitter.Key(page) + ":" + (page.Content is { } content ? RuntimeHelpers.GetHashCode(content) : 0))),

@@ -28,6 +28,7 @@ internal static partial class RibbonDesignCommitter
             Properties = Properties(item, types), Icon = ReadIcon(item), Choices = item is RibbonComboBoxItem combo ? combo.Items.ToList() : [], Children = ChildElements(item).Select(Map).ToList() };
         var snapshot = new RibbonBackstageSnapshot
         {
+            PreviewRightToLeft = ribbon.IsRtl,
             ReservedNames = host.Container.Components.Cast<IComponent>().Where(c => !elements.Contains(c)).Select(c => c.Site?.Name ?? "").Where(n => n.Length > 0).ToList(),
             ReservedIds = ribbon.AllElements.Except(elements).Select(e => e.Id).ToList(),
             ContentRevision = string.Join("|", elements.Append(ribbon.FileMenu).Append(ribbon.ApplicationMenu.DefaultPane).OfType<RibbonDropDownItem>()
@@ -222,6 +223,7 @@ internal static partial class RibbonDesignCommitter
     internal static RibbonBackstagePreview PreviewApplicationMenu(RibbonControl ribbon, IDesignerHost host, RibbonBackstageSnapshot draft)
     {
         using var probe = ProbeApplicationMenu(ribbon, host, draft, true);
+        probe.RightToLeft = (draft.PreviewRightToLeft ?? ribbon.IsRtl) ? RightToLeft.Yes : RightToLeft.No;
         var preparedMenus = ApplicationElements(probe).OfType<RibbonDropDownItem>().ToDictionary(d => d.Id);
         foreach (var section in draft.Entries.Where(s => s.Key != "footer"))
             if (draft.ContentNames.ContainsKey(section.Key) && ApplicationSource(probe, section.Key).ContentType is null) ApplicationSource(probe, section.Key).ContentType = typeof(UserControl);

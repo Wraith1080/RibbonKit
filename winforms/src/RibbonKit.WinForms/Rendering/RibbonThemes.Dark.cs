@@ -136,6 +136,10 @@ public static partial class RibbonThemes
             BackstageNavigationSelected = new(border), BackstageSelectedForeground = foreground,
             GalleryHeadingBackground = new(elevated), GalleryHeadingForeground = foreground,
             MenuHeadingBackground = new(C(0x303030)), MenuHeadingForeground = accent,
+            ApplicationMenuAppearance = (light.ApplicationMenuAppearance ?? new()) with
+            {
+                DefaultHeaderBackground = light.ApplicationMenuAppearance?.DefaultHeaderBackground ?? new(Color.Transparent)
+            },
             KeyTipBackground = new(C(0x383838)), KeyTipForeground = foreground, KeyTipBorder = C(0x707070),
             TipAppearance = (light.TipAppearance ?? new()) with { ScreenTipBackground = new(elevated) },
             MessageBackground = new(C(0x433A19)), MessageBorder = C(0x7A681F),

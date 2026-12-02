@@ -17,10 +17,11 @@ internal sealed class RibbonApplicationMenuDialog : Form
     private readonly Func<RibbonBackstageSnapshot, RibbonBackstagePreview> _render;
     private readonly TreeView _tree = new() { Name = "ApplicationMenuTree", Dock = DockStyle.Fill, HideSelection = false, AccessibleName = "Application Menu sections and commands" };
     private readonly PropertyGrid _properties = new() { Name = "ApplicationMenuProperties", Dock = DockStyle.Fill };
-    private readonly Panel _preview = new() { Dock = DockStyle.Fill, AutoScroll = true };
+    private readonly Panel _preview = new() { Dock = DockStyle.Fill, AutoScroll = true, BorderStyle = BorderStyle.FixedSingle };
+    private readonly SplitContainer _split = new() { Name = "ApplicationMenuSplit", Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
     private readonly PictureBox _picture = new() { Name = "ApplicationMenuPreview", SizeMode = PictureBoxSizeMode.Normal };
     private readonly Label _status = new() { AutoSize = true, Dock = DockStyle.Fill };
-    private readonly ToolStripDropDownButton _add = new("Addâ€¦");
+    private readonly ToolStripDropDownButton _add = new("&Add") { Name = "ApplicationMenuAdd" };
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 200 };
     private RibbonBackstagePreview? _frame;
     private bool _showing;
@@ -29,28 +30,39 @@ internal sealed class RibbonApplicationMenuDialog : Form
         _draft = draft; _commit = commit; _render = render;
         Text = "Edit Application Menu"; Name = "RibbonApplicationMenuDialog"; StartPosition = FormStartPosition.CenterParent;
         Font = SystemFonts.MessageBoxFont; AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1000, 760); MinimumSize = new Size(720, 540); ShowInTaskbar = false;
+        ClientSize = new Size(1120, 760); MinimumSize = new Size(800, 600); ShowInTaskbar = false; MinimizeBox = false;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize)); layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.Controls.Add(new Label { AutoSize = true, Dock = DockStyle.Fill, Text = "File commands â†’ right panes â†’ footer. Select a dropdown to edit its pane; design native bodies separately as UserControls. Changes apply on OK." }, 0, 0);
+        layout.Controls.Add(new Label { AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 8), Text = "Arrange File commands, panes and footer actions. Edit custom pane controls in their UserControl designer." }, 0, 0);
         var tools = new ToolStrip { Dock = DockStyle.Fill, GripStyle = ToolStripGripStyle.Hidden };
-        tools.Items.Add(_add);
+        ((ToolStripDropDownMenu)_add.DropDown).ShowImageMargin = false;
+        tools.Items.Add(_add); tools.Items.Add(new ToolStripSeparator());
         void Tool(string text, Action action) { var button = new ToolStripButton(text); button.Click += (_, _) => action(); tools.Items.Add(button); }
-        Tool("Move up", () => MoveNode(-1)); Tool("Move down", () => MoveNode(1)); Tool("Remove", Remove);
-        Tool("Choose iconâ€¦", () => { if (Selected is { Kind: not "Section" } node) { using var picker = new RibbonIconPickerDialog(All.Select(n => n.Icon), node.Icon); if (picker.ShowDialog(this) == DialogResult.OK && picker.Selection is { } icon) { node.Icon = icon; QueuePreview(); } } });
+        Tool("Move up", () => MoveNode(-1)); Tool("Move down", () => MoveNode(1));
+        tools.Items.Add(new ToolStripSeparator()); Tool("Remove", Remove); tools.Items.Add(new ToolStripSeparator());
+        Tool("Choose icon\u2026", () => { if (Selected is { Kind: not "Section" } node) { using var picker = new RibbonIconPickerDialog(All.Select(n => n.Icon), node.Icon); if (picker.ShowDialog(this) == DialogResult.OK && picker.Selection is { } icon) { node.Icon = icon; QueuePreview(); } } });
         Tool("Clear icon", () => { if (Selected is { Kind: not "Section" } node) { node.Icon = new RibbonDesignIcon { HasRasterImage = node.Icon.HasRasterImage }; QueuePreview(); } });
         layout.Controls.Add(tools, 0, 1);
-        var split = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(970, 650), SplitterDistance = 280 };
-        split.Panel1.Controls.Add(_tree);
+        _split.Panel1.Controls.Add(Frame("Menu structure", _tree));
         var details = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-        details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); details.RowStyles.Add(new RowStyle(SizeType.Percent, 50)); details.RowStyles.Add(new RowStyle(SizeType.AutoSize)); details.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        details.Controls.Add(_properties, 0, 0); details.Controls.Add(_status, 0, 1); details.Controls.Add(_preview, 0, 2); _preview.Controls.Add(_picture);
-        split.Panel2.Controls.Add(details); layout.Controls.Add(split, 0, 2);
-        var footer = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-        var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
-        var ok = new Button { Text = "OK", AutoSize = true };
+        details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        details.RowStyles.Add(new RowStyle(SizeType.Percent, 44)); details.RowStyles.Add(new RowStyle(SizeType.AutoSize)); details.RowStyles.Add(new RowStyle(SizeType.Percent, 56));
+        details.Controls.Add(Frame("Properties", _properties), 0, 0);
+        var previewTools = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true };
+        var rtl = new CheckBox { Name = "ApplicationMenuPreviewRtl", Text = "Preview right-to-left", Checked = draft.PreviewRightToLeft == true, AutoSize = true };
+        rtl.CheckedChanged += (_, _) => { _draft.PreviewRightToLeft = rtl.Checked; QueuePreview(); };
+        previewTools.Controls.Add(rtl);
+        details.Controls.Add(previewTools, 0, 1);
+        var previewContents = new Panel { Dock = DockStyle.Fill };
+        _status.Dock = DockStyle.Bottom; _status.Padding = new Padding(0, 4, 0, 0);
+        previewContents.Controls.Add(_preview); previewContents.Controls.Add(_status); _preview.Controls.Add(_picture);
+        details.Controls.Add(Frame("Preview", previewContents), 0, 2);
+        _split.Panel2.Controls.Add(details); layout.Controls.Add(_split, 0, 2);
+        var footer = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 8, 0, 0) };
+        var cancel = new Button { Text = "Cancel", MinimumSize = new Size(88, 30), AutoSize = true, DialogResult = DialogResult.Cancel };
+        var ok = new Button { Text = "OK", MinimumSize = new Size(88, 30), AutoSize = true };
         footer.Controls.AddRange(new Control[] { cancel, ok }); layout.Controls.Add(footer, 0, 3); Controls.Add(layout); AcceptButton = ok; CancelButton = cancel;
         _tree.AfterSelect += (_, _) => SelectionChanged();
         _tree.KeyDown += (_, e) => { if (e.KeyCode == Keys.Delete) { Remove(); e.SuppressKeyPress = true; } else if (e.Control && e.KeyCode is Keys.Up or Keys.Down) { MoveNode(e.KeyCode == Keys.Up ? -1 : 1); e.SuppressKeyPress = true; } };
@@ -60,6 +72,12 @@ internal sealed class RibbonApplicationMenuDialog : Form
         _preview.SizeChanged += (_, _) => QueuePreview();
         ok.Click += (_, _) => { _properties.Refresh(); var error = _commit(_draft); if (error is null) { DialogResult = DialogResult.OK; Close(); } else MessageBox.Show(this, error, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); };
         Rebuild(draft.SelectionKey);
+    }
+    private static GroupBox Frame(string caption, Control content)
+    {
+        var frame = new GroupBox { Text = caption, Dock = DockStyle.Fill, Padding = new Padding(8) };
+        frame.Controls.Add(content);
+        return frame;
     }
     private IEnumerable<RibbonDesignNode> All => RibbonDesignSnapshot.Flatten(_draft.Entries);
     private RibbonDesignNode? Selected => _tree.SelectedNode?.Tag as RibbonDesignNode;
@@ -130,7 +148,10 @@ internal sealed class RibbonApplicationMenuDialog : Form
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e); var area = Screen.FromControl(this).WorkingArea; MinimumSize = new Size(Math.Min(MinimumSize.Width, area.Width), Math.Min(MinimumSize.Height, area.Height));
-        Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height)); QueuePreview();
+        Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+        PerformLayout();
+        _split.SplitterDistance = Math.Max(_split.Panel1MinSize, Math.Min(320 * DeviceDpi / 96, _split.ClientSize.Width / 2));
+        QueuePreview();
     }
     protected override void Dispose(bool disposing) { if (disposing) { _timer.Dispose(); _picture.Image?.Dispose(); } base.Dispose(disposing); }
 }
