@@ -34,6 +34,7 @@ internal static class RibbonBackstagePreviewRenderer
             {
                 Density = ribbon.Density,
                 RightToLeft = probe.IsRtl,
+                BackstageCompactNavigation = layout.CompactNavigation,
                 BackstageDocumentName = probe.Backstage.DocumentName,
                 BackstageDocumentStatus = probe.Backstage.DocumentStatus
             };

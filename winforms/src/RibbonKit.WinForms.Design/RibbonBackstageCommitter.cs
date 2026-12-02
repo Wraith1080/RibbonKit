@@ -64,6 +64,10 @@ internal static class RibbonBackstageCommitter
         var properties = RibbonDesignCommitter.Properties(item).Where(property => wanted.Contains(property.Name)).ToList();
         properties.Add(new() { Name = "Placement", Category = "Navigation", Type = "String", Value = footer ? "Bottom" : "Main", Options = ["Main", "Bottom"],
             Description = "Place this entry in the main navigation or the bottom-aligned section. Order is preserved within each section." });
+        if (item is not RibbonMenuSeparatorItem)
+            properties.Add(new() { Name = nameof(item.BackstageNavigationLayout), Category = "Navigation", Type = nameof(RibbonBackstageEntryLayout),
+                Value = item.BackstageNavigationLayout.ToString(), Options = Enum.GetNames<RibbonBackstageEntryLayout>(),
+                Description = TypeDescriptor.GetProperties(item)[nameof(item.BackstageNavigationLayout)]!.Description });
         if (item is RibbonBackstagePageItem page)
             properties.Add(new() { Name = nameof(page.ContentType), Category = "Page content", Type = "String",
                 Description = "Choose a UserControl class; build your project to refresh this list. It is created during runtime form initialization and owned by this page. Existing application-owned Content must be cleared first.",

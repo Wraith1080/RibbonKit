@@ -5,6 +5,49 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class BackstageSquareNavigationTests
 {
+    [Theory] [InlineData(96, false)] [InlineData(120, true)] [InlineData(192, false)]
+    public void Individual_entries_override_both_rail_defaults_and_reset_to_auto(int dpi, bool rtl) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No };
+        var backstage = ribbon.Backstage;
+        backstage.NavigationWidth = 137;
+        backstage.MinimumNavigationWidth = 80;
+        var page = new RibbonBackstagePageItem { Text = "Info", Icon = new RecordingIcon() };
+        var square = new RibbonButtonItem { Text = "Text tile", BackstageNavigationLayout = RibbonBackstageEntryLayout.IconAboveText };
+        var exit = new RibbonButtonItem { Text = "Exit", Icon = new RecordingIcon(), BackstageNavigationLayout = RibbonBackstageEntryLayout.Row };
+        var divider = new RibbonMenuSeparatorItem { BackstageNavigationLayout = RibbonBackstageEntryLayout.IconAboveText };
+        backstage.Items.AddRange(page, divider, square); backstage.FooterItems.Add(exit);
+        int S(int value) => RibbonLayoutEngine.Scale(value, dpi);
+        var size = new Size(S(900), S(800));
+        RibbonBackstageLayout Measure() => RibbonBackstageLayout.Build(size, ribbon.Font, dpi, backstage);
+        foreach (var rail in Enum.GetValues<RibbonBackstageNavigationItemLayout>())
+        {
+            backstage.NavigationItemLayout = rail;
+            var layout = Measure();
+            var entries = layout.Arrange(backstage).ToDictionary(slot => slot.Item);
+            Assert.Equal(rail == RibbonBackstageNavigationItemLayout.Row ? layout.RowHeight : layout.TileModeEntryWidth, entries[page].Bounds.Height);
+            Assert.Equal(entries[square].Bounds.Width, entries[square].Bounds.Height);
+            Assert.Equal(layout.SeparatorHeight, entries[divider].Bounds.Height);
+            Assert.Equal(layout.RowHeight, entries[exit].Bounds.Height);
+            Assert.Equal(rtl, layout.IsRtl);
+            Assert.True(entries[exit].Clip.Contains(entries[exit].Bounds));
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => exit.BackstageNavigationLayout = (RibbonBackstageEntryLayout)42);
+        var property = System.ComponentModel.TypeDescriptor.GetProperties(exit)[nameof(exit.BackstageNavigationLayout)]!;
+        Assert.True(property.ShouldSerializeValue(exit));
+        property.ResetValue(exit);
+        Assert.False(property.ShouldSerializeValue(exit));
+        Assert.Equal(RibbonBackstageEntryLayout.Auto, exit.BackstageNavigationLayout);
+        var reset = Measure().Arrange(backstage).Single(slot => slot.Item == exit).Bounds;
+        Assert.Equal(reset.Width, reset.Height);
+
+        page.BackstageNavigationLayout = exit.BackstageNavigationLayout = RibbonBackstageEntryLayout.Row;
+        square.BackstageNavigationLayout = RibbonBackstageEntryLayout.Auto;
+        var rowsOnly = Measure();
+        Assert.Null(rowsOnly.TileModeEntryWidth);
+        Assert.False(rowsOnly.CompactNavigation);
+    });
+
     [Theory]
     [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
     public void Square_entries_follow_the_rail_while_text_rows_and_separators_keep_their_heights(int dpi) => FoundationTests.Sta(() =>
@@ -172,6 +215,8 @@ public sealed class BackstageSquareNavigationTests
         Assert.Contains(popup.Targets, target => ReferenceEquals(target.Element, open));
         Assert.Contains(popup.Targets, target => target.Element?.Text == "Save" && !target.Enabled);
         Assert.Same(backstage.SectionDivider, Assert.Single(popup.Targets, target => target.Element is RibbonMenuSeparatorItem).Element);
+        using (var pixels = new Bitmap(popup.Width, popup.Height)) popup.DrawToBitmap(pixels, popup.ClientRectangle);
+        Assert.False(painter.TextFlags[options.Text].HasFlag(TextFormatFlags.HorizontalCenter));
         Assert.Same(home, backstage.SelectedPage);
         AssertMorePressed(true);
         Assert.True(ribbon.ProcessBackstageKey(Keys.Escape));
@@ -215,6 +260,10 @@ public sealed class BackstageSquareNavigationTests
         home.Icon = icon;
         backstage.NavigationWidth = 126;
         Application.DoEvents();
+        Assert.Equal(button.Width, button.Height);
+        home.BackstageNavigationLayout = RibbonBackstageEntryLayout.Row;
+        Assert.Equal(rowHeight, button.Height);
+        home.BackstageNavigationLayout = RibbonBackstageEntryLayout.Auto;
         Assert.Equal(button.Width, button.Height);
         Assert.Equal(buttonHandle, button.Handle);
         Assert.Equal(editorHandle, editor.Handle);
@@ -294,7 +343,20 @@ public sealed class BackstageSquareNavigationTests
         page.Icon = null;
         painter.DrawBackstageEntry(row, page, selected: false);
         Assert.Equal(row.Bounds.Top, painter.Label.Top);
-        Assert.False(painter.Flags.HasFlag(TextFormatFlags.HorizontalCenter));
+        Assert.True(painter.Flags.HasFlag(TextFormatFlags.HorizontalCenter));
+        Assert.Equal(painter.Label.Left - row.Bounds.Left, row.Bounds.Right - painter.Label.Right);
+
+        page.Icon = icon;
+        page.BackstageNavigationLayout = RibbonBackstageEntryLayout.Row;
+        foreach (bool rtl in new[] { false, true })
+        {
+            painter.DrawBackstageEntry(row with { RightToLeft = rtl }, page, selected: false);
+            Assert.True(painter.Flags.HasFlag(TextFormatFlags.HorizontalCenter));
+            Assert.Equal(painter.Label.Left - row.Bounds.Left, row.Bounds.Right - painter.Label.Right);
+            Assert.Equal(row.Bounds.Height, painter.Label.Height);
+            Assert.False(icon.Bounds.IsEmpty);
+            Assert.True(rtl ? icon.Bounds.Left >= painter.Label.Right : icon.Bounds.Right <= painter.Label.Left);
+        }
     });
 
     private sealed class RecordingIcon : IRibbonIcon
@@ -307,6 +369,7 @@ public sealed class BackstageSquareNavigationTests
     {
         internal Rectangle Label;
         internal TextFormatFlags Flags;
+        internal readonly Dictionary<string, TextFormatFlags> TextFlags = [];
         internal (bool Pressed, bool Selected)? MoreState;
         public override void DrawBackstageEntry(RibbonPaintContext context, RibbonItem? item, bool selected)
         {
@@ -317,6 +380,7 @@ public sealed class BackstageSquareNavigationTests
         {
             Label = context.Bounds;
             Flags = flags;
+            TextFlags[text] = flags;
             base.DrawText(context, text, color, flags);
         }
     }

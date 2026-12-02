@@ -40,8 +40,16 @@ public partial class DesignerForm
         ClientSize = new(900, 850);
         Application.DoEvents();
         var textButton = ChildControls(this).Single(control => control is IButtonControl && control.Text == textOnly.Text);
+        var exit = ChildControls(this).Single(control => control is IButtonControl && control.Text == backstageCommand1.Text);
         Require(info.Width == info.Height && options.Width == options.Height, "Icon entries are square in main and bottom navigation");
         Require(textButton.Height < textButton.Width, "An entry without artwork remains a row");
+        Require(backstageCommand1.BackstageNavigationLayout == RibbonBackstageEntryLayout.Row && exit.Height < exit.Width,
+            "The designer-authored Exit entry stays a row in the square rail");
+        var exitHandle = exit.Handle;
+        backstageCommand1.BackstageNavigationLayout = RibbonBackstageEntryLayout.IconAboveText;
+        Require(exit.Width == exit.Height && exit.Handle == exitHandle, "A live square override reflows the same navigation button");
+        backstageCommand1.BackstageNavigationLayout = RibbonBackstageEntryLayout.Row;
+        Require(exit.Height < exit.Width, "Restoring the row override restores the short Exit entry");
         var squareRail = info.Parent!;
         int twoTileHeight = ClientSize.Height - squareRail.Parent!.Height + squareRail.Top + 2 * info.Height + textButton.Height;
         ribbon.Backstage.MinimumVisibleSquareItems = 2;

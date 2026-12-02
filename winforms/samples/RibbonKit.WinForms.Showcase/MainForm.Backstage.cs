@@ -6,6 +6,7 @@ public partial class MainForm
     {
         ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
         // Backstage Layout properties support designer-authored widths; null keeps Auto.
+        ribbon.Backstage.NavigationWidth = 120;
         ribbon.FileMenu.ScreenTipDescription = "Open document information, print settings and commands.";
         var info = Page("Document information", "These native fields and their data belong to this application.");
         var nameLabel = new Label { Text = "Document name", AutoSize = true, Location = new(28, 115) };

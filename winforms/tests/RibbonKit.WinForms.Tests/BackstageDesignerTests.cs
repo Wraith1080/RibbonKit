@@ -23,18 +23,22 @@ public sealed class BackstageDesignerTests
         Assert.Equal("2", minimum.Value);
         Assert.Equal("Layout", minimum.Category);
         minimum.Value = "3";
+        var overrideLayout = Value(draft.Entries[1], nameof(RibbonItem.BackstageNavigationLayout));
+        Assert.Equal(new[] { "Auto", "Row", "IconAboveText" }, overrideLayout.Options);
+        overrideLayout.Value = "IconAboveText";
         var preview = RibbonBackstagePreviewRenderer.Render(fixture.Ribbon, fixture.Host, draft);
         var page = preview.Regions.Single(region => region.Key == draft.Entries[0].Key);
         var command = preview.Regions.Single(region => region.Key == draft.Entries[1].Key);
         Assert.Equal(page.Width, page.Height);
         Assert.Equal(page.Width, command.Width);
-        Assert.True(command.Height < command.Width);
+        Assert.Equal(command.Width, command.Height);
         Assert.Equal(RibbonBackstageNavigationItemLayout.Row, fixture.Ribbon.Backstage.NavigationItemLayout);
         Assert.Equal(2, fixture.Ribbon.Backstage.MinimumVisibleSquareItems);
         Assert.Equal(0, fixture.Content.Paints);
         Assert.True(RibbonBackstageCommitter.Apply(fixture.Ribbon, fixture.Host, draft));
         Assert.Equal(RibbonBackstageNavigationItemLayout.IconAboveText, fixture.Ribbon.Backstage.NavigationItemLayout);
         Assert.Equal(3, fixture.Ribbon.Backstage.MinimumVisibleSquareItems);
+        Assert.Equal(RibbonBackstageEntryLayout.IconAboveText, fixture.Command.BackstageNavigationLayout);
         Assert.Equal(1, fixture.Host.Committed);
     });
 
@@ -89,7 +93,7 @@ public sealed class BackstageDesignerTests
     [Theory]
     [InlineData("stale")] [InlineData("content")] [InlineData("schema")] [InlineData("id")] [InlineData("outside-id")]
     [InlineData("name")] [InlineData("kind")] [InlineData("children")] [InlineData("width")] [InlineData("tile minimum")]
-    [InlineData("opacity")] [InlineData("custom-icon")] [InlineData("bad-svg")] [InlineData("qat")]
+    [InlineData("opacity")] [InlineData("custom-icon")] [InlineData("bad-svg")] [InlineData("qat")] [InlineData("entry layout")]
     public void Invalid_drafts_are_rejected_before_live_changes(string failure) => FoundationTests.Sta(() =>
     {
         using var fixture = new Fixture(); var draft = fixture.Read(); var page = draft.Entries[0];
@@ -105,6 +109,7 @@ public sealed class BackstageDesignerTests
             case "children": page.Children.Add(new()); break;
             case "width": Setting(draft, "NavigationWidth").Value = "-1"; break;
             case "tile minimum": Setting(draft, "MinimumVisibleSquareItems").Value = "0"; break;
+            case "entry layout": Value(page, nameof(RibbonItem.BackstageNavigationLayout)).Value = "42"; break;
             case "opacity": Setting(draft, "NavigationBackgroundOpacity").Value = "2"; break;
             case "custom-icon": page.Icon = new() { Kind = "Custom", Name = "Unknown" }; break;
             case "bad-svg": page.Icon = new() { Kind = "Svg", Source = "<svg" }; break;

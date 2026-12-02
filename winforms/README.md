@@ -1475,7 +1475,13 @@ a full-color information image; Print and the commands use vector icons.
 
 Set `Backstage.NavigationItemLayout` to `IconAboveText` for square entries with
 the icon centered above the label. Each tile is as tall as its available width
-after rail padding. An entry without artwork keeps its regular row.
+after rail padding. An entry without artwork keeps its regular row by default.
+To override an individual page or command, set `BackstageNavigationLayout` in
+**Edit Backstage** or on its component. `Auto` follows the rail's layout and
+artwork rule. `Row` uses a horizontal row. `IconAboveText` uses a square tile,
+including a centered text-only tile when the entry has no artwork. For example,
+`exit.BackstageNavigationLayout = RibbonBackstageEntryLayout.Row;` keeps Exit
+short in a square rail.
 Tile artwork defaults to about 30% of the entry width, with a preferred
 size of 32 to 80 logical pixels. `RibbonTheme.BackstageNavigationIconSize`
 overrides that preferred size.
@@ -1486,7 +1492,8 @@ in the **View** tab's **Window** group under **Backdrop**.
 In either layout, **More…** opens the remaining pages and commands when the
 entries exceed the rail height. With `IconAboveText`, square entries remain
 visible as long as `MinimumVisibleSquareItems` of them fit with **More…**.
-The **More…** label is centered under the square entries. When
+Row labels and **More…** are centered on a square rail. The **More…** popup
+uses standard command-menu alignment. When
 fewer can fit, the rail switches to rows and shows **More…** if the rows still
 overflow. A selected overflow page appears directly above **More…** when there
 is room. The **More…** button uses the theme's pressed appearance while its

@@ -169,6 +169,23 @@ public sealed class RibbonGroup : RibbonElement
 /// <summary>The base for ribbon commands and popup rows.</summary>
 public abstract class RibbonItem : RibbonElement
 {
+    private RibbonBackstageEntryLayout _backstageNavigationLayout;
+    /// <summary>Gets or sets the layout of this entry in the Backstage navigation rail. Auto follows the Backstage default. Separators and the More popup keep their own layout.</summary>
+    [Category("Backstage"), DefaultValue(RibbonBackstageEntryLayout.Auto)]
+    [Description("Auto follows the Backstage navigation layout. Choose Row or IconAboveText to override it for this entry.")]
+    public RibbonBackstageEntryLayout BackstageNavigationLayout
+    {
+        get => _backstageNavigationLayout;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            if (_backstageNavigationLayout == value) return;
+            _backstageNavigationLayout = value;
+            if (Parent is RibbonBackstage) Changed();
+        }
+    }
+
     private RibbonItemRow _row;
     /// <summary>Gets or sets the explicit row in a TwoRows or ThreeRows group. Commands flow in collection order within each row. Third uses the final row in TwoRows. Ignored by Large commands, separators, menus and Simplified inline presentations.</summary>
     [Category("Layout"), DefaultValue(RibbonItemRow.First), Description("First, Second or Third row within a TwoRows/ThreeRows group. Third uses the final row in TwoRows. Use a Small or Medium SizePolicy; Large items span all rows. Ignored by automatic column layouts and menus.")]

@@ -20,6 +20,17 @@ public enum RibbonBackstageNavigationItemLayout
     IconAboveText
 }
 
+/// <summary>Chooses the arrangement of an individual Backstage navigation entry.</summary>
+public enum RibbonBackstageEntryLayout
+{
+    /// <summary>Follows the navigation layout. A text-only entry uses a row.</summary>
+    Auto,
+    /// <summary>Uses a horizontal row, with any icon beside its label.</summary>
+    Row,
+    /// <summary>Uses a square entry, with any icon above its label.</summary>
+    IconAboveText
+}
+
 /// <summary>Owns main and bottom Backstage navigation models. Explicit page Content remains borrowed; ContentType-created controls are page-owned.</summary>
 public sealed class RibbonBackstage : RibbonElement
 {
@@ -137,7 +148,7 @@ public sealed class RibbonBackstage : RibbonElement
     public event EventHandler? MinimumNavigationWidthChanged;
     /// <summary>Occurs after MaximumNavigationWidth changes.</summary>
     public event EventHandler? MaximumNavigationWidthChanged;
-    /// <summary>Gets or sets how Backstage lays out navigation entries. In IconAboveText, square entries use the available width after rail padding.</summary>
+    /// <summary>Gets or sets the default arrangement for Backstage navigation entries. In IconAboveText, square entries use the available width after rail padding.</summary>
     [Category("Layout"), Bindable(true), DefaultValue(RibbonBackstageNavigationItemLayout.Row)]
     public RibbonBackstageNavigationItemLayout NavigationItemLayout
     {
@@ -154,7 +165,7 @@ public sealed class RibbonBackstage : RibbonElement
     }
     /// <summary>Occurs after <see cref="NavigationItemLayout"/> changes.</summary>
     public event EventHandler? NavigationItemLayoutChanged;
-    /// <summary>Gets or sets how many square entries must fit beside More to keep the square layout during overflow. Defaults to 2 and must be at least 1. When fewer entries have artwork, the available number is used.</summary>
+    /// <summary>Gets or sets how many square entries must fit beside More to keep the square layout during overflow. Defaults to 2 and must be at least 1. When fewer entries request square layout, the available number is used.</summary>
     [Category("Layout"), Bindable(true), DefaultValue(2)]
     [Description("Minimum square entries visible alongside More before square navigation switches to rows. Enter 1 or more.")]
     public int MinimumVisibleSquareItems

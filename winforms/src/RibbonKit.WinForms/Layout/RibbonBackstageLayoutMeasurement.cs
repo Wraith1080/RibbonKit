@@ -24,13 +24,16 @@ internal static class RibbonBackstageLayoutMeasurement
             AdaptiveNavigation = allowNavigationOverflow
         };
         var layout = presentation.Layout.Build(size, input);
+        int requestedTiles = input.MainTiles + input.FooterTiles;
+        bool squareRail = backstage?.NavigationItemLayout == RibbonBackstageNavigationItemLayout.IconAboveText;
+        layout = layout with { CompactNavigation = layout.TileModeEntryWidth is null && (!squareRail || requestedTiles > 0) };
         if (backstage is null || layout.TileModeEntryWidth is null || !layout.HasNavigationOverflow)
             return layout;
 
         // Count the entries that can actually be shown with More, including the
         // selected page's placement, mixed row heights and authored separators.
-        int minimum = Math.Min(backstage.MinimumVisibleSquareItems, input.MainTiles + input.FooterTiles);
-        int visible = layout.ArrangeNavigation(backstage, reveal: reveal).Entries.Count(slot => RibbonBackstageLayout.HasTileArtwork(slot.Item));
+        int minimum = Math.Min(backstage.MinimumVisibleSquareItems, requestedTiles);
+        int visible = layout.ArrangeNavigation(backstage, reveal: reveal).Entries.Count(slot => RibbonBackstageLayout.WantsSquare(slot.Item));
         return visible >= minimum ? layout : presentation.Layout.Build(size, input with { MainTiles = 0, FooterTiles = 0 });
     }
 
@@ -39,7 +42,6 @@ internal static class RibbonBackstageLayoutMeasurement
     {
         int mainRows = 0, mainSeparators = 0, footerRows = 0, footerSeparators = 0;
         int mainTiles = 0, footerTiles = 0;
-        bool square = backstage?.NavigationItemLayout == RibbonBackstageNavigationItemLayout.IconAboveText;
         int? maximumLabel = null;
         RibbonItem? lastMain = null, firstFooter = null;
         void Add(IEnumerable<RibbonItem> items, bool footer)
@@ -55,7 +57,7 @@ internal static class RibbonBackstageLayoutMeasurement
                 else
                 {
                     if (footer) footerRows++; else mainRows++;
-                    if (square && RibbonBackstageLayout.HasTileArtwork(item))
+                    if (RibbonBackstageLayout.WantsSquare(item))
                     {
                         if (footer) footerTiles++; else mainTiles++;
                     }

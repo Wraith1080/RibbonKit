@@ -122,10 +122,12 @@ public partial class RibbonRenderer
             }
             var metrics = presentation.ResolveMetrics(context.Theme, context.Density);
             bool tileMode = item.Parent is RibbonBackstage { NavigationItemLayout: RibbonBackstageNavigationItemLayout.IconAboveText };
-            bool stacked = tileMode && !context.BackstageCompactNavigation && RibbonBackstageLayout.HasTileArtwork(item);
-            bool centerLabel = stacked || item is RibbonBackstageOverflow && !context.BackstageCompactNavigation;
+            bool square = !context.BackstageCompactNavigation && RibbonBackstageLayout.WantsSquare(item);
+            bool centerLabel = !context.BackstageCompactNavigation && (square || tileMode || item is RibbonBackstageOverflow);
+            var image = item.Image ?? (tileMode || item.BackstageNavigationLayout == RibbonBackstageEntryLayout.IconAboveText ? item.LargeImage : null);
+            bool hasArtwork = item.Icon is not null || image is not null;
             Rectangle icon, text;
-            if (stacked)
+            if (square && hasArtwork)
             {
                 var bounds = context.Bounds;
                 int padding = Math.Min(S(metrics.TrailingPadding), bounds.Width / 2);
@@ -140,25 +142,29 @@ public partial class RibbonRenderer
                 icon = new(bounds.Left + (bounds.Width - iconSize) / 2, top, iconSize, iconSize);
                 text = new(bounds.Left + padding, icon.Bottom + gap, bounds.Width - 2 * padding, textHeight);
             }
-            else if (centerLabel)
-            {
-                icon = Rectangle.Empty;
-                int padding = Math.Min(S(metrics.TrailingPadding), context.Bounds.Width / 2);
-                text = Rectangle.Inflate(context.Bounds, -padding, 0);
-            }
             else
             {
-                int iconInset = Math.Min(S(metrics.IconInset), context.Bounds.Width);
-                int iconSize = Math.Min(S(metrics.IconSize), Math.Min(Math.Max(0, context.Bounds.Width - iconInset), context.Bounds.Height));
-                icon = new(context.Bounds.Left + iconInset, context.Bounds.Top + (context.Bounds.Height - iconSize) / 2, iconSize, iconSize);
-                int right = Math.Max(context.Bounds.Left, context.Bounds.Right - S(metrics.TrailingPadding));
-                text = Rectangle.FromLTRB(Math.Min(right, context.Bounds.Left + S(metrics.TextOffset)), context.Bounds.Top, right, context.Bounds.Bottom);
+                var bounds = context.Bounds;
+                int iconInset = Math.Min(S(metrics.IconInset), bounds.Width);
+                int iconSize = Math.Min(S(metrics.IconSize), Math.Min(Math.Max(0, bounds.Width - iconInset), bounds.Height));
+                int trailing = S(metrics.TrailingPadding), leading = S(metrics.TextOffset);
+                if (centerLabel)
+                {
+                    // Equal gutters center the label in the rail while the
+                    // icon stays at the leading edge of an authored row.
+                    int reserved = hasArtwork ? Math.Max(leading, iconInset + iconSize) : 0;
+                    int padding = Math.Min(Math.Max(trailing, reserved), Math.Max(0, (bounds.Width - context.Font.Height) / 2));
+                    iconSize = Math.Min(iconSize, Math.Max(0, padding - iconInset));
+                    leading = trailing = padding;
+                }
+                icon = new(bounds.Left + iconInset, bounds.Top + (bounds.Height - iconSize) / 2, iconSize, iconSize);
+                int right = Math.Max(bounds.Left, bounds.Right - trailing);
+                text = Rectangle.FromLTRB(Math.Min(right, bounds.Left + leading), bounds.Top, right, bounds.Bottom);
             }
             icon = context.Directional(icon);
             text = context.Directional(text);
-            var image = item.Image ?? (tileMode ? item.LargeImage : null);
             if (context.Theme.BackstageMonochromeIcons) DrawBackstageSilhouette(context, item.Icon, image, icon, color, enabled);
-            else if (!stacked || icon.Width > 0)
+            else if (icon.Width > 0 && icon.Height > 0)
             {
                 if (item.Icon is { } vector) vector.Draw(context.Graphics, icon, new(context.DeviceDpi, color, enabled));
                 else if (image is not null) context.Graphics.DrawImage(image, icon);

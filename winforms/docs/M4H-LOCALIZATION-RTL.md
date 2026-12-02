@@ -156,4 +156,5 @@ The captures show the Mouse/Touch title beside its icon and the Paste layout
 mirrored in RTL. The custom-dropdown QAT keyboard check failed at the same
 inactive-tab assertion on the baseline and the refreshed package. The older
 input-mode check's typed SVG resource assertion predates the sample's string
-resources. Live Visual Studio review of the updated designer dialogs remains open.
+resources. On 2026-12-03 the user confirmed the updated visuals and keyboard
+focus passed their review.

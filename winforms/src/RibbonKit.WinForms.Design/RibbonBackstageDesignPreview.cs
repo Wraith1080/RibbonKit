@@ -147,7 +147,7 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
         {
             var bounds = Bounds; bounds.Offset(origin); graphics.SetClip(bounds, CombineMode.Intersect);
             var layout = Layout;
-            var context = new RibbonPaintContext(graphics, bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density };
+            var context = new RibbonPaintContext(graphics, bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density, BackstageCompactNavigation = layout.CompactNavigation };
             ribbon.Painter.DrawBackstageBackground(context, layout.Page.Left);
             var back = BackBounds; back.Offset(origin); if (back.Width > 0 && back.Height > 0) ribbon.Painter.DrawBackstageEntry(context with { Bounds = back }, null, false);
             foreach (var row in Rows())

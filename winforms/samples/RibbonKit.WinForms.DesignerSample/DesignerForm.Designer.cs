@@ -1101,6 +1101,7 @@ partial class DesignerForm
         // 
         // backstageCommand1
         // 
+        backstageCommand1.BackstageNavigationLayout = RibbonKit.WinForms.RibbonBackstageEntryLayout.Row;
         backstageCommand1.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:arrow-exit", true);
         backstageCommand1.Id = "backstage.exit";
         backstageCommand1.Text = "Exit";

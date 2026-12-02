@@ -24,12 +24,17 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
     internal int NavigationContentHeight { get; init; }
     internal int PagePadding { get; init; }
     internal int? TileModeEntryWidth { get; init; }
+    internal bool CompactNavigation { get; init; } = true;
     internal bool HasNavigationOverflow { get; init; }
     internal bool HasSectionDivider { get; init; }
     internal static bool HasTileArtwork(RibbonItem item) => item is not RibbonMenuSeparatorItem
         && (item.Icon is not null || item.Image is not null || item.LargeImage is not null);
+    internal static bool WantsSquare(RibbonItem item) => item is not RibbonMenuSeparatorItem &&
+        (item.BackstageNavigationLayout == RibbonBackstageEntryLayout.IconAboveText ||
+         item.BackstageNavigationLayout == RibbonBackstageEntryLayout.Auto &&
+         item.Parent is RibbonBackstage { NavigationItemLayout: RibbonBackstageNavigationItemLayout.IconAboveText } && HasTileArtwork(item));
     internal int EntryHeight(RibbonItem item) => item is RibbonMenuSeparatorItem ? SeparatorHeight
-        : TileModeEntryWidth is { } width && HasTileArtwork(item) ? Math.Max(1, width) : RowHeight;
+        : TileModeEntryWidth is { } width && WantsSquare(item) ? width : RowHeight;
     internal IReadOnlyList<RibbonBackstageEntrySlot> Arrange(RibbonBackstage backstage, int scrollOffset = 0, RibbonItem? reveal = null)
         => ArrangeNavigation(backstage, scrollOffset, reveal).Entries;
 

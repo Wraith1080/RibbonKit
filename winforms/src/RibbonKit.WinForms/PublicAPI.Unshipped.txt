@@ -398,6 +398,12 @@ RibbonKit.WinForms.RibbonBackstage.NavigationItemLayoutChanged -> System.EventHa
 RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
 RibbonKit.WinForms.RibbonBackstageNavigationItemLayout.Row = 0 -> RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
 RibbonKit.WinForms.RibbonBackstageNavigationItemLayout.IconAboveText = 1 -> RibbonKit.WinForms.RibbonBackstageNavigationItemLayout
+RibbonKit.WinForms.RibbonBackstageEntryLayout
+RibbonKit.WinForms.RibbonBackstageEntryLayout.Auto = 0 -> RibbonKit.WinForms.RibbonBackstageEntryLayout
+RibbonKit.WinForms.RibbonBackstageEntryLayout.Row = 1 -> RibbonKit.WinForms.RibbonBackstageEntryLayout
+RibbonKit.WinForms.RibbonBackstageEntryLayout.IconAboveText = 2 -> RibbonKit.WinForms.RibbonBackstageEntryLayout
+RibbonKit.WinForms.RibbonItem.BackstageNavigationLayout.get -> RibbonKit.WinForms.RibbonBackstageEntryLayout
+RibbonKit.WinForms.RibbonItem.BackstageNavigationLayout.set -> void
 RibbonKit.WinForms.RibbonBackstage.SelectedPage.get -> RibbonKit.WinForms.RibbonBackstagePageItem?
 RibbonKit.WinForms.RibbonBackstage.SelectedPage.set -> void
 RibbonKit.WinForms.RibbonBackstage.SelectedPageChanged -> System.EventHandler?

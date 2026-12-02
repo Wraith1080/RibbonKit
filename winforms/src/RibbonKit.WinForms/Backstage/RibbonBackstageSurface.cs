@@ -592,8 +592,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private void ArrangeNavigation(RibbonBackstageLayout layout)
     {
         bool hadNavigationFocus = _navigation.ContainsFocus || _footer.ContainsFocus || _ribbon.Popups.IsExpanded(_overflow);
-        bool tilesChanged = _compactNavigation != (layout.TileModeEntryWidth is null);
-        _compactNavigation = layout.TileModeEntryWidth is null;
+        bool tilesChanged = _compactNavigation != layout.CompactNavigation;
+        _compactNavigation = layout.CompactNavigation;
         bool directionChanged = _layoutRtl != layout.IsRtl;
         _layoutRtl = layout.IsRtl;
         bool navigationMoved = _navigation.Bounds != layout.Navigation;
