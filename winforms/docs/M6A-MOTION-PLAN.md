@@ -855,3 +855,5 @@ On .NET 10, all four reused-frame material cases reproduced the trail before
 the fix. All 62 focused motion and icon cases passed afterward. The desktop
 check saw no trails in either direction between the title bar and the tab row
 or below-ribbon row with Solid, Mica, and Acrylic.
+
+The user confirmed the toolbar trail was gone on December 2, 2026.

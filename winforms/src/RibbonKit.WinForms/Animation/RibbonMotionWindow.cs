@@ -48,6 +48,18 @@ internal sealed class RibbonMotionWindow : NativeWindow, IDisposable
         Prepare(bounds); _graphics!.Clear(Color.Transparent); _alpha.SetColorMatrix(new ColorMatrix { Matrix33 = (float)opacity });
         _graphics.DrawImage(image, new Rectangle(0, offset, image.Width, image.Height), 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, _alpha); Present();
     }
+    internal void PrepareBackstageBackground(Bitmap image, Rectangle bounds)
+    {
+        Prepare(bounds);
+        _graphics!.DrawImageUnscaled(image, Point.Empty);
+        _graphics.Flush();
+    }
+    internal void PresentBackstageBackground(Rectangle pane, byte opacity)
+    {
+        var clip = Rectangle.Intersect(_bounds, pane);
+        if (clip.Width > 0 && clip.Height > 0)
+            Publish(clip, new Point(clip.X - _bounds.X, clip.Y - _bounds.Y), opacity, position: true);
+    }
     internal void RenderCaption(RibbonForm form, RibbonControl ribbon)
     {
         Prepare(form.RectangleToScreen(form.CaptionHostBounds));
@@ -90,15 +102,19 @@ internal sealed class RibbonMotionWindow : NativeWindow, IDisposable
             // stationary layer and raising its native window on every pane tick.
             if (_publishedBounds == bounds && _publishedPixels is not null && _pendingPixels.AsSpan().SequenceEqual(_publishedPixels)) return;
         }
+        Publish(bounds, Point.Empty, 255, position: !stationary || _publishedBounds != bounds);
+        if (stationary) { (_publishedPixels, _pendingPixels) = (_pendingPixels, _publishedPixels); _publishedBounds = bounds; }
+    }
+    private void Publish(Rectangle bounds, Point source, byte opacity, bool position)
+    {
         // Keep the child bitmap's compositor origin and HWND placement in the
         // same parent-client space. Correct HWND rectangles alone do not catch
         // a screen-space bitmap being composited over sibling controls.
-        var size = bounds.Size; var location = _clipOwner?.PointToClient(bounds.Location) ?? bounds.Location; Point source = Point.Empty; var blend = new Blend { Alpha = 255, Format = 1 };
+        var size = bounds.Size; var location = _clipOwner?.PointToClient(bounds.Location) ?? bounds.Location; var blend = new Blend { Alpha = opacity, Format = 1 };
         if (!UpdateLayeredWindow(Handle, 0, ref location, ref size, _dc, ref source, 0, ref blend, 2)) { int error = Marshal.GetLastWin32Error(); throw new Win32Exception(error, "Native drawing plane failed: " + error); }
-        if (!stationary || _publishedBounds != bounds)
+        if (position)
             SetWindowPos(Handle, 0, location.X, location.Y, bounds.Width, bounds.Height, 0x0050); // NOACTIVATE | SHOWWINDOW
         PublicationCount++;
-        if (stationary) { (_publishedPixels, _pendingPixels) = (_pendingPixels, _publishedPixels); _publishedBounds = bounds; }
     }
     private void Allocate(Size size)
     {

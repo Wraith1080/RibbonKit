@@ -4,34 +4,57 @@ using System.Drawing.Imaging;
 
 namespace RibbonKit.WinForms;
 
-// Hold the composed document below a fading opaque Backstage pane.
-// The application's controls remain untouched.
+// Hold the composed document for opaque Backstage motion, or the closed
+// ribbon and document view for a fade over native material.
 internal sealed class RibbonBackstageBackground : IDisposable
 {
     private readonly Form _form;
     private readonly Rectangle _bounds;
     private readonly Bitmap _image;
     private Drawing? _drawing;
-    private RibbonBackstageBackground(Form form, Rectangle bounds, Bitmap image) => (_form, _bounds, _image) = (form, bounds, image);
-    internal static RibbonBackstageBackground? Capture(RibbonControl ribbon, Form form)
+    private readonly Rectangle _clientBounds;
+    private readonly Rectangle _pane;
+    private readonly RibbonTheme _theme;
+    private readonly RibbonWindowBackdrop _backdrop;
+    internal bool IsMaterial { get; }
+
+    private RibbonBackstageBackground(RibbonControl ribbon, Form form, Rectangle pane, Rectangle bounds, Bitmap image)
     {
-        if (!form.ContainsFocus || ribbon.UsesMaterialBackstage || ribbon.AnimationLevel == RibbonAnimationLevel.None || ribbon.BackstageMotionPolicy.PaneDuration == 0 || !ribbon.CanAnimatePopupOpening || !ribbon.Motion.SystemEnabled ||
+        (_form, _bounds, _image) = (form, bounds, image);
+        _clientBounds = form.RectangleToScreen(form.ClientRectangle);
+        _pane = pane;
+        _theme = ribbon.Theme;
+        _backdrop = ribbon.WindowHost?.EffectiveBackdrop ?? RibbonWindowBackdrop.None;
+        IsMaterial = ribbon.UsesMaterialBackstage;
+    }
+    internal static RibbonBackstageBackground? Capture(RibbonControl ribbon, Form form, Rectangle pane)
+    {
+        if (!form.ContainsFocus || ribbon.AnimationLevel == RibbonAnimationLevel.None || ribbon.BackstageMotionPolicy.PaneDuration == 0 || !ribbon.CanAnimatePopupOpening || !ribbon.Motion.SystemEnabled ||
             form.Opacity != 1 || form.TransparencyKey != Color.Empty || form.WindowState == FormWindowState.Minimized) return null;
         var content = form is RibbonForm host ? host.AeroContentBounds : form.ClientRectangle;
         var client = form.RectangleToScreen(content);
-        int top = Math.Clamp(ribbon.PointToScreen(new(0, ribbon.Height)).Y, client.Top, client.Bottom);
+        int top = ribbon.UsesMaterialBackstage && form is RibbonForm material
+            ? form.PointToScreen(new(0, Math.Max(pane.Top, material.CaptionHeight))).Y
+            : ribbon.PointToScreen(new(0, ribbon.Height)).Y;
+        top = Math.Clamp(top, client.Top, client.Bottom);
         var bounds = Rectangle.FromLTRB(client.Left, top, client.Right, client.Bottom);
         if (bounds.Width < 1 || bounds.Height < 1 || (long)bounds.Width * bounds.Height > 4_194_304 || !SystemInformation.VirtualScreen.Contains(bounds)) return null;
         Bitmap? image = null;
         try
         {
+            if (ribbon.UsesMaterialBackstage) RibbonDrawingHold.UpdatePending(form.Handle);
             image = new(bounds.Width, bounds.Height, PixelFormat.Format24bppRgb);
             using (var graphics = Graphics.FromImage(image)) graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
-            return new(form, bounds, image);
+            return new(ribbon, form, pane, bounds, image);
         }
         catch (Win32Exception error) { image?.Dispose(); Trace.WriteLine("Backstage background unavailable: " + error.Message); return null; }
         catch { image?.Dispose(); throw; }
     }
+    internal bool Matches(RibbonControl ribbon, Form form, Rectangle pane) =>
+        ReferenceEquals(_form, form) && _clientBounds == form.RectangleToScreen(form.ClientRectangle)
+        && _pane == pane && ReferenceEquals(_theme, ribbon.Theme) && _backdrop == ribbon.WindowHost?.EffectiveBackdrop;
+
+    internal void PrepareBlend(RibbonMotionWindow window) => window.PrepareBackstageBackground(_image, _bounds);
     internal void ShowBehind(Control surface)
     {
         _drawing = new(_image) { Visible = false, Bounds = new(_form.PointToClient(_bounds.Location), _bounds.Size) };

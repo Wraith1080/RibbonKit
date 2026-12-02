@@ -21,6 +21,7 @@ public partial class RibbonControl
     private bool BackstageHeadersUnselected => BackstageKeepsHeaders && (IsBackstageOpen || DesignPreviewBackstage);
     private bool _backstageContentInitialized, _initializingBackstageContent;
     private RibbonBackstageMotion? _backstageMotion;
+    private RibbonBackstageBackground? _backstageMaterialBackground;
     private RibbonMotionWindow? _backstageCaption;
     internal RibbonBackstageMotion? BackstageOpeningMotion => _backstageMotion;
     internal RibbonBackstageCaptionPolicy BackstageCaptionPolicy
@@ -147,10 +148,10 @@ public partial class RibbonControl
             _galleryStrips.CancelPreviews();
             _editors.CloseLists();
             _popups.CloseAll(false);
-            openingBackground = RibbonBackstageBackground.Capture(this, form);
+            var bounds = BackstageHostBounds(form);
+            openingBackground = RibbonBackstageBackground.Capture(this, form, bounds);
             bool tips = _keyTips;
             ExitKeyTips(false);
-            var bounds = BackstageHostBounds(form);
             if (_backstageSurface is null || !ReferenceEquals(_backstageForm, form))
             {
                 ReleaseBackstageSurface();
@@ -167,7 +168,10 @@ public partial class RibbonControl
             _backstageSurface.BringToFront();
             _backstageMotion?.Dispose();
             _backstageMotion = RibbonBackstageMotion.Prepare(this, _backstageSurface, form);
-            if (_backstageMotion is { } opening) { opening.HoldBackground(openingBackground); openingBackground = null; }
+            if (_backstageMotion is { } opening && openingBackground?.IsMaterial != true)
+            {
+                opening.HoldBackground(openingBackground); openingBackground = null;
+            }
             WindowHost?.BeginBackstageTitle(this, opening: true);
             _backstageOpen = true;
             WindowHost?.InvalidateBackstageAeroEdges();
@@ -181,8 +185,15 @@ public partial class RibbonControl
                 if (_backstageSurface is not { IsDisposed: false } || !_backstageOpen) return;
             }
             if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _backstageSurface.Invalidate(true);
+            if (_backstageMotion is { } materialMotion && openingBackground is { IsMaterial: true } &&
+                materialMotion.UseMaterialBackground(openingBackground))
+            {
+                ReleaseBackstageMaterialBackground();
+                _backstageMaterialBackground = openingBackground;
+                openingBackground = null;
+            }
             _backstageSurface.Visible = true;
-            _backstageSurface.BringToFront();
+            if (_backstageMaterialBackground is null) _backstageSurface.BringToFront();
             _backstageSurface.FocusInitial(tips);
             UpdateBackstageCaption();
             _backstageMotion?.Start();
@@ -190,7 +201,7 @@ public partial class RibbonControl
             IsBackstageOpenChanged?.Invoke(this, EventArgs.Empty);
             if (_backstageOpen) Backstage.OnOpened();
         }
-        catch { _backstageMotion?.Dispose(); _backstageMotion = null; throw; }
+        catch { _backstageMotion?.Dispose(); _backstageMotion = null; ReleaseBackstageMaterialBackground(); throw; }
         finally { openingBackground?.Dispose(); _backstageChanging = false; }
     }
     private void BackstageHostResized(object? sender, EventArgs e)
@@ -257,6 +268,8 @@ public partial class RibbonControl
                 if (_backstageMotion is { } closing)
                 {
                     _backstageClosing = true;
+                    if (_backstageMaterialBackground is { } background && background.Matches(this, form, closingSurface.Bounds))
+                        closing.UseMaterialBackground(background);
                     closing.Start();
                     return true;
                 }
@@ -294,6 +307,7 @@ public partial class RibbonControl
                 }
             }
             _backstageClosing = false; _backstageMotion = null; _backstageOpen = false;
+            ReleaseBackstageMaterialBackground();
             WindowHost?.InvalidateBackstageAeroEdges();
             if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _screenTips.Cancel();
             _layoutDirty = true;
@@ -337,10 +351,16 @@ public partial class RibbonControl
         finally { _backstageRefreshing = false; }
     }
     internal void DetachBackstageContent(Control content) => _backstageSurface?.DetachContent(content);
+    private void ReleaseBackstageMaterialBackground()
+    {
+        _backstageMaterialBackground?.Dispose();
+        _backstageMaterialBackground = null;
+    }
     private void ReleaseBackstageSurface()
     {
         _backstageMotion?.Dispose(); _backstageMotion = null;
         CloseBackstage(false, true);
+        ReleaseBackstageMaterialBackground();
         WindowHost?.SnapCaptionTitle();
         _backstageCaption?.Dispose(); _backstageCaption = null;
         if (_backstageForm is { } form) { form.ClientSizeChanged -= BackstageHostResized; form.Layout -= BackstageHostLayout; }

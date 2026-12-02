@@ -23,6 +23,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private long _start;
     private bool _disposed, _subscribed;
     private RibbonBackstageBackground? _background;
+    private RibbonMotionWindow? _materialBlend;
     private RibbonMotionWindow? _applicationButton;
     internal bool OwnsApplicationButton => !_disposed && _applicationButton is not null;
     internal Bitmap? CaptureApplicationButton() => _applicationButton?.CaptureFrame();
@@ -121,16 +122,49 @@ internal sealed class RibbonBackstageMotion : IDisposable
         catch (Win32Exception error) { Trace.WriteLine("Backstage background skipped: " + error.Message); Dispose(); }
         catch { Dispose(); throw; }
     }
+    internal bool UseMaterialBackground(RibbonBackstageBackground background)
+    {
+        if (_disposed) return false;
+        // The stationary closed view is composited over the native pane at
+        // the inverse alpha. The material inside the pane never replaces the
+        // owner view before it has actually faded in.
+        try
+        {
+            _materialBlend = new RibbonMotionWindow(_form, clipToOwner: true);
+            background.PrepareBlend(_materialBlend);
+            if (!IsClosing)
+                _materialBlend.PresentBackstageBackground(_surface.RectangleToScreen(_surface.ClientRectangle), 255);
+            _surface.SetMotionAlpha(Opacity, blendFromOwner: true);
+            return true;
+        }
+        catch (Win32Exception error)
+        {
+            Trace.WriteLine("Backstage blend unavailable: " + error.Message);
+            _materialBlend?.Dispose();
+            _materialBlend = null;
+            return false;
+        }
+        catch { Dispose(); throw; }
+    }
     internal void SetProgress(double progress)
     {
         if (_disposed) return;
         double p = _policy.PaneProgress(progress);
-        _surface.SetMotionAlpha(_policy.PaneOpacity(progress, IsClosing));
+        _surface.SetMotionAlpha(_policy.PaneOpacity(progress, IsClosing), blendFromOwner: _materialBlend is not null);
         int offset = (int)Math.Round(_travel * (IsClosing ? p : 1 - p));
+        if (!IsClosing && _materialBlend is { } blend)
+        {
+            // Opening gains coverage. Publish the blend over the new strip
+            // before the live pane covers those owner pixels.
+            var pane = Bounds;
+            pane.Offset(HorizontalOffset(offset), 0);
+            blend.PresentBackstageBackground(pane, (byte)(255 - Opacity));
+        }
         MovePane(offset);
         PaintFrame(retainPage: true);
     }
-    private void MovePane(int offset) => _surface.MoveForMotion(new(_origin.X + (_ribbon.IsRtl ? offset : -offset), _origin.Y));
+    private int HorizontalOffset(int offset) => _ribbon.IsRtl ? offset : -offset;
+    private void MovePane(int offset) => _surface.MoveForMotion(new(_origin.X + HorizontalOffset(offset), _origin.Y));
     private void PaintFrame(bool retainPage = false)
     {
         _surface.RepaintBackdrop(retainPage, publishOpacity: false);
@@ -144,6 +178,8 @@ internal sealed class RibbonBackstageMotion : IDisposable
         }
         else if (!_ribbon.BackstageCaptionTintBounds.IsEmpty) _ribbon.InvalidateBackstageCaption();
         _applicationButton?.RenderBackstageApplicationButton(_ribbon, IsClosing);
+        if (IsClosing)
+            _materialBlend?.PresentBackstageBackground(_surface.RectangleToScreen(_surface.ClientRectangle), (byte)(255 - Opacity));
     }
     private void Tick(object? sender, EventArgs e)
     {
@@ -208,8 +244,15 @@ internal sealed class RibbonBackstageMotion : IDisposable
                     finally
                     {
                         _applicationButton = null;
-                        try { _ribbon.InvalidateBackstageCaption(); }
-                        finally { _timer.Dispose(); }
+                        try
+                        {
+                            // Paint the uncovered ribbon and document before removing
+                            // the last animation frame, including on solid windows.
+                            if (IsClosing && _form is { IsDisposed: false, IsHandleCreated: true, Visible: true })
+                                RibbonDrawingHold.UpdatePending(_form.Handle);
+                            _ribbon.InvalidateBackstageCaption();
+                        }
+                        finally { _materialBlend?.Dispose(); _timer.Dispose(); }
                     }
                 }
             }
