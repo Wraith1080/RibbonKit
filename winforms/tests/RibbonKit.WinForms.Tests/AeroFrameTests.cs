@@ -345,6 +345,45 @@ public sealed class AeroFrameTests
     });
 
     [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void Active_material_follows_the_effective_palette_in_place(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Bounds = new(-16000, -16000, 900, 680), Backdrop = backdrop };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2024Light, DarkMode = true, FileMenuMode = RibbonFileMenuMode.Backstage };
+        using var page = new TextBox { Text = "Retained page" };
+        ribbon.FileMenu.Visible = true;
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        form.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        nint host = form.Handle;
+        AssertBackdropDark(1);
+        ribbon.IsBackstageOpen = true;
+        nint editor = page.Handle;
+        ribbon.DarkMode = false;
+        AssertBackdropDark(0);
+        ribbon.DarkMode = true;
+        AssertBackdropDark(1);
+        Assert.True(ribbon.IsBackstageOpen);
+        Assert.Equal(host, form.Handle);
+        Assert.Equal(editor, page.Handle);
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        form.Backdrop = RibbonWindowBackdrop.None;
+        AssertBackdropDark(0);
+
+        void AssertBackdropDark(int expected)
+        {
+            const int useImmersiveDarkMode = 20;
+            Assert.Equal(0, DwmGetWindowAttribute(host, useImmersiveDarkMode, out int actual, sizeof(int)));
+            Assert.Equal(expected, actual);
+        }
+    });
+
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, int attribute, out int value, int size);
+
+    [Theory]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2010Blue)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2010Blue)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonBuiltInTheme.Office2007Blue)]

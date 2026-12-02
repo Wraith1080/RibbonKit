@@ -1,0 +1,143 @@
+using System.Runtime.InteropServices;
+
+namespace RibbonKit.WinForms;
+
+internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRibbonContentChrome
+{
+    private readonly ComboBox _combo;
+    private RibbonTheme _theme = RibbonThemes.Office2024Light;
+    private NativeListPlacement? _listPlacement;
+
+    internal RibbonContentComboChrome(ComboBox combo) : base(combo)
+    {
+        _combo = combo;
+        combo.DrawItem += DrawItem;
+        combo.DropDown += OpenList;
+        combo.DropDownClosed += CloseList;
+        combo.HandleDestroyed += CloseList;
+        combo.SelectedIndexChanged += Invalidate;
+        combo.GotFocus += Invalidate;
+        combo.LostFocus += Invalidate;
+        combo.DrawMode = DrawMode.OwnerDrawFixed;
+    }
+
+    public void SetAppearance(RibbonContentAppearance appearance)
+    {
+        _theme = appearance.Theme;
+        _combo.Invalidate();
+    }
+
+    protected override bool HandlesPaint => base.HandlesPaint &&
+        _combo is { DropDownStyle: ComboBoxStyle.DropDownList, DrawMode: DrawMode.OwnerDrawFixed };
+
+    private bool DrawFieldBorder => _combo.Parent is not RibbonContentFrame;
+    private int ButtonWidth => Math.Min(_combo.ClientSize.Width, SystemInformation.GetVerticalScrollBarWidthForDpi(_combo.DeviceDpi));
+
+    private void Invalidate(object? sender, EventArgs e) => _combo.Invalidate();
+
+    protected override void Draw(Graphics graphics, Rectangle bounds)
+    {
+        graphics.Clear(_combo.BackColor);
+        if (DrawFieldBorder)
+        {
+            using var border = new Pen(_combo.Focused ? _combo.ForeColor : _theme.EditorBorderColor);
+            graphics.DrawRectangle(border, 0, 0, bounds.Width - 1, bounds.Height - 1);
+        }
+
+        bool rtl = _combo.RightToLeft == RightToLeft.Yes;
+        int x = rtl ? ButtonWidth / 2 : bounds.Width - (ButtonWidth + 1) / 2;
+        int y = bounds.Height / 2;
+        int halfChevron = Math.Max(2, _combo.DeviceDpi * 3 / 96);
+        var color = _combo.Enabled ? _combo.ForeColor : _theme.DisabledForeground;
+        using var arrow = new Pen(color);
+        graphics.DrawLines(arrow, new Point[] { new(x - halfChevron, y - 1), new(x, y + 2), new(x + halfChevron, y - 1) });
+        DrawChoice(graphics, _combo.GetItemText(_combo.SelectedItem), FieldTextBounds(), color, padded: DrawFieldBorder);
+    }
+
+    private void DrawItem(object? sender, DrawItemEventArgs e)
+    {
+        bool highContrast = SystemInformation.HighContrast;
+        bool hasValue = e.Index >= 0 && e.Index < _combo.Items.Count;
+        if (HandlesPaint && e.State.HasFlag(DrawItemState.ComboBoxEdit) && e.Bounds.Width > 0 && e.Bounds.Height > 0)
+        {
+            // The native combo can send this outside WM_PAINT while opening.
+            using var buffer = BufferedGraphicsManager.Current.Allocate(e.Graphics, e.Bounds);
+            var graphics = buffer.Graphics;
+            graphics.ResetTransform();
+            graphics.Clear(_combo.BackColor);
+            var text = FieldTextBounds();
+            text.Offset(-e.Bounds.X, -e.Bounds.Y);
+            var item = hasValue ? _combo.Items[e.Index] : _combo.SelectedItem;
+            DrawChoice(graphics, _combo.GetItemText(item), text, _combo.Enabled ? _combo.ForeColor : _theme.DisabledForeground, padded: DrawFieldBorder);
+            buffer.Render(e.Graphics);
+            return;
+        }
+
+        bool selected = e.State.HasFlag(DrawItemState.Selected);
+        using var background = new SolidBrush(selected ? SystemColors.Highlight : highContrast ? SystemColors.Window : _combo.BackColor);
+        e.Graphics.FillRectangle(background, e.Bounds);
+        if (hasValue)
+            DrawChoice(e.Graphics, _combo.GetItemText(_combo.Items[e.Index]), e.Bounds,
+                selected ? SystemColors.HighlightText : highContrast ? SystemColors.WindowText : _combo.ForeColor);
+        e.DrawFocusRectangle();
+    }
+
+    private Rectangle FieldTextBounds()
+    {
+        int inset = DrawFieldBorder ? 1 : 0;
+        return new(_combo.RightToLeft == RightToLeft.Yes ? ButtonWidth : inset, 1,
+            Math.Max(0, _combo.ClientSize.Width - ButtonWidth - inset), Math.Max(0, _combo.ClientSize.Height - 2));
+    }
+
+    private void DrawChoice(Graphics graphics, string? text, Rectangle bounds, Color ink, bool padded = true)
+    {
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
+            TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping;
+        if (!padded) flags |= TextFormatFlags.NoPadding;
+        if (_combo.RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.Right | TextFormatFlags.RightToLeft;
+        TextRenderer.DrawText(graphics, text, _combo.Font, bounds, ink, flags);
+    }
+
+    private void OpenList(object? sender, EventArgs e)
+    {
+        if (!HandlesPaint || _combo.Parent is not RibbonContentFrame frame) return;
+        nint list = ComboBoxNative.ListHandle(_combo);
+        if (list == 0) return;
+        _listPlacement ??= new(_combo);
+        _listPlacement.Attach(list, frame.RectangleToScreen(frame.ClientRectangle));
+    }
+
+    private void CloseList(object? sender, EventArgs e) => _listPlacement?.ReleaseHandle();
+
+    private sealed class NativeListPlacement(ComboBox combo) : NativeWindow
+    {
+        private Rectangle _frame;
+
+        internal void Attach(nint list, Rectangle frame)
+        {
+            if (Handle != list) { ReleaseHandle(); AssignHandle(list); }
+            _frame = frame;
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0046) // WM_WINDOWPOSCHANGING
+            {
+                var position = Marshal.PtrToStructure<RibbonContentWindowPosition>(m.LParam);
+                if ((position.Flags & 0x0002) == 0 && position.Height > 0) // SWP_NOMOVE
+                {
+                    var workArea = Screen.FromControl(combo).WorkingArea;
+                    int origin = combo.PointToScreen(Point.Empty).Y;
+                    int y = position.Y >= origin ? Math.Max(position.Y, _frame.Bottom) : Math.Min(position.Y, _frame.Top - position.Height);
+                    if (y != position.Y && y >= workArea.Top && y + position.Height <= workArea.Bottom)
+                    {
+                        position.Y = y;
+                        Marshal.StructureToPtr(position, m.LParam, false);
+                    }
+                }
+            }
+            base.WndProc(ref m);
+        }
+    }
+
+}

@@ -7,13 +7,15 @@ namespace RibbonKit.WinForms;
 
 public partial class RibbonForm
 {
+    private const int DwmUseImmersiveDarkMode = 20;
     private RibbonWindowBackdrop _backdrop, _effectiveBackdrop;
     private int _backdropHeight;
     private bool _backdropOwned, _applyingBackdrop, _backdropPaintFailed, _disposingBackdrop;
     private bool _backdropBitmapAlpha;
     private bool _backdropEverShown, _backdropStartupPrepared;
+    private bool? _backdropDark;
     private RibbonBackdropBuffer? _captionBackdrop;
-    /// <summary>Gets or sets optional native material behind the form and ribbon. Default is None. Host native GDI application controls inside RibbonBackdropPanel to retain opaque text/content. Windows 11 build 22621 or later is required; unsupported, high-contrast, layered or borderless windows retain the preference with a solid fallback. Document controls, Opacity, TransparencyKey and the authored ribbon theme are not modified.</summary>
+    /// <summary>Gets or sets optional native material behind the form and ribbon. Default is None. The material follows the associated ribbon's effective light or dark palette. Host native GDI application controls inside RibbonBackdropPanel to retain opaque text/content. Windows 11 build 22621 or later is required; unsupported, high-contrast, layered or borderless windows retain the preference with a solid fallback. Document controls, Opacity, TransparencyKey and the authored ribbon theme are not modified.</summary>
     [Category("Appearance"), DefaultValue(RibbonWindowBackdrop.None)]
     public RibbonWindowBackdrop Backdrop
     {
@@ -46,6 +48,7 @@ public partial class RibbonForm
             var requested = CanUseBackdrop(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) && LicenseManager.UsageMode != LicenseUsageMode.Designtime && !DesignMode, SystemInformation.HighContrast,
                 CustomCaption, TopLevel, Opacity, TransparencyKey, _backdropPaintFailed || RibbonDrawingHold.HasOpacity(Handle)) ? _backdrop : RibbonWindowBackdrop.None;
             int height = requested == RibbonWindowBackdrop.None ? 0 : -1;
+            if (requested != RibbonWindowBackdrop.None) ApplyBackdropPalette(_ribbon?.Theme.IsDarkPalette == true);
             if (!force && requested == _effectiveBackdrop && height == _backdropHeight) return;
             _ribbon?.SettleMotion();
             if (requested != RibbonWindowBackdrop.None)
@@ -75,6 +78,17 @@ public partial class RibbonForm
             _applyingBackdrop = false;
             RefreshAeroBorder();
         }
+    }
+    internal void RefreshBackdropPalette()
+    {
+        if (HasWindowBackdrop && IsHandleCreated) ApplyBackdropPalette(_ribbon?.Theme.IsDarkPalette == true);
+    }
+    private void ApplyBackdropPalette(bool dark)
+    {
+        if (_backdropDark == dark) return;
+        int enabled = dark ? 1 : 0;
+        if (DwmSetWindowAttribute(Handle, DwmUseImmersiveDarkMode, ref enabled, sizeof(int)) >= 0)
+            _backdropDark = dark;
     }
     private static void RefreshOpaquePanels(Control parent)
     {
@@ -121,6 +135,8 @@ public partial class RibbonForm
             int none = 1; var margins = new BackdropMargins();
             DwmSetWindowAttribute(Handle, 38, ref none, sizeof(int)); DwmExtendFrameIntoClientArea(Handle, ref margins);
         }
+        if (_backdropDark == true && IsHandleCreated) ApplyBackdropPalette(false);
+        _backdropDark = null;
         SetMaterialCaptionStyle(false, updateFrame);
         _ribbon?.PrepareBackdropEditors(false);
         _captionBackdrop?.Dispose(); _captionBackdrop = null;
@@ -155,7 +171,7 @@ public partial class RibbonForm
         // release/repaint child composition while DWM takes the closing frame.
         // Recreated handles reapply the retained preference in OnHandleCreated.
         _backdropOwned = false; _effectiveBackdrop = RibbonWindowBackdrop.None; _backdropHeight = 0;
-        _backdropBitmapAlpha = false; _backdropPaintFailed = false;
+        _backdropBitmapAlpha = false; _backdropPaintFailed = false; _backdropDark = null;
         _aeroBorder = null;
         SetMaterialCaptionStyle(false, update: false);
         _captionBackdrop?.Dispose(); _captionBackdrop = null;

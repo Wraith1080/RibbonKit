@@ -4,8 +4,8 @@ using System.Drawing.Imaging;
 
 namespace RibbonKit.WinForms;
 
-// Keep the already composed document drawing stable while a Solid opening fade
-// changes native sibling clipping. The application's controls remain untouched.
+// Hold the composed document below a fading opaque Backstage pane.
+// The application's controls remain untouched.
 internal sealed class RibbonBackstageBackground : IDisposable
 {
     private readonly Form _form;
@@ -45,7 +45,9 @@ internal sealed class RibbonBackstageBackground : IDisposable
         finally { _form.ResumeLayout(false); }
     }
     public void Dispose() { _drawing?.Dispose(); _drawing = null; _image.Dispose(); }
-    private sealed class Drawing : Control
+    // Office 2007 uses the hold over native material too. Redirect the
+    // snapshot as an opaque child, just like the live document it covers.
+    private sealed class Drawing : RibbonBackdropPanel
     {
         private readonly Bitmap _image;
         internal Drawing(Bitmap image)
@@ -54,6 +56,7 @@ internal sealed class RibbonBackstageBackground : IDisposable
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             SetStyle(ControlStyles.Selectable, false);
         }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
         protected override void OnPaint(PaintEventArgs e) => e.Graphics.DrawImageUnscaled(_image, Point.Empty);
         protected override void WndProc(ref Message message)
         {

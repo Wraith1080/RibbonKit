@@ -60,9 +60,10 @@ internal sealed class RibbonBackstageMotion : IDisposable
             byte alpha = closing ? policy.PaneOpacity(0, closing: true) : (byte)1;
             surface.AcquireMotionOpacity(alpha);
             surface.SetMotionAlpha(alpha);
-            // Seed the material pane at frame zero before Visible can expose
-            // its settled geometry. The solid pane still seeds at the origin.
-            if (!closing && ribbon.UsesMaterialBackstage)
+            // Native material needs the first frame's actual clipping before
+            // the pane can change sibling coverage. This also applies to the
+            // opaque Office 2007 pane on a material-backed host.
+            if (!closing && ribbon.HasWindowBackdrop)
                 motion.MovePane(motion._travel);
             return motion;
         }

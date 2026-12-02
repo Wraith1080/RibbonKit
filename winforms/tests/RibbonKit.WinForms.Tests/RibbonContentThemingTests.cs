@@ -5,6 +5,38 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class RibbonContentThemingTests
 {
     [Fact]
+    public void Chrome_applies_to_existing_controls_and_reuses_their_state_when_reapplied() => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false };
+        using var group = new GroupBox { Dock = DockStyle.Fill };
+        using var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 10, Top = 20 };
+        using var excluded = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 10, Top = 100 };
+        using var number = new NumericUpDown { Left = 10, Top = 60, Value = 7 };
+        using var source = new BindingSource { DataSource = new[] { "Draft", "Final" } };
+        combo.DataSource = source;
+        group.Controls.AddRange([combo, number, excluded]);
+        form.Controls.Add(group);
+        form.Show();
+        combo.SelectedIndex = 1;
+
+        var dark = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, darkMode: true);
+        var light = RibbonThemes.Office2024Light;
+        RibbonContentTheming.ApplyChrome(form, new(dark, RibbonContentSurface.OptionsDialog, new(dark.Surface)), control => control == excluded);
+        var handles = (combo.Handle, number.Handle);
+        RibbonContentTheming.ApplyChrome(form, new(light, RibbonContentSurface.OptionsDialog, new(light.Surface)), control => control == excluded);
+
+        Assert.Same(group, combo.Parent);
+        Assert.Same(source, combo.DataSource);
+        Assert.Equal((1, "Final"), (combo.SelectedIndex, combo.Text));
+        Assert.Equal(7m, number.Value);
+        Assert.Equal(handles, (combo.Handle, number.Handle));
+        Assert.Equal(DrawMode.OwnerDrawFixed, combo.DrawMode);
+        Assert.Equal(DrawMode.Normal, excluded.DrawMode);
+        Assert.Equal(light.EditorColor, combo.BackColor);
+        Assert.Equal(light.EditorColor, number.BackColor);
+    });
+
+    [Fact]
     public void Hosted_colors_reach_nested_controls_before_handle_creation_and_preserve_authored_exclusions() => FoundationTests.Sta(() =>
     {
         using var ribbon = new RibbonControl();

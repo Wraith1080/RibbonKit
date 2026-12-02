@@ -5,6 +5,8 @@ namespace RibbonKitDesignerConsumer;
 // The ribbon passes its palette to this designer-editable UserControl.
 public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware, IRibbonLocalizationAware
 {
+    private Color _editorBorder = SystemColors.ControlDark;
+
     public PopupOptionsControl()
     {
         InitializeComponent();
@@ -21,12 +23,11 @@ public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware, 
 
     public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
     {
-        RibbonContentTheming.Apply(this, appearance, control => ReferenceEquals(control, validationLabel));
+        RibbonContentTheming.ApplyChrome(this, appearance, control => ReferenceEquals(control, validationLabel));
         var theme = appearance.Theme;
         // The application still owns the custom editor outlines and validation ink.
         valueEditorFrame.BackColor = valueEditor.BackColor;
-        modeEditor.BorderColor = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
-        modeEditor.Invalidate();
+        _editorBorder = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
         valueEditorFrame.Invalidate();
         validationLabel.ForeColor = appearance.IsDarkBackground ? Color.LightSalmon : Color.Firebrick;
     }
@@ -40,7 +41,7 @@ public partial class PopupOptionsControl : UserControl, IRibbonAppearanceAware, 
 
     private void DrawValueEditorFrame(object? sender, PaintEventArgs e)
     {
-        using var border = new Pen(modeEditor.BorderColor);
+        using var border = new Pen(_editorBorder);
         e.Graphics.DrawRectangle(border, 0, 0, valueEditorFrame.ClientSize.Width - 1, valueEditorFrame.ClientSize.Height - 1);
     }
 

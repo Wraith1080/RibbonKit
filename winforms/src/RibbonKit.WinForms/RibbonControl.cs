@@ -195,6 +195,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 ? RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, darkMode: true) : _applicationTheme;
         if (Equals(_theme, next)) return;
         CancelApplicationButtonPress(); _theme = next;
+        WindowHost?.RefreshBackdropPalette();
         WindowHost?.RefreshWindowCornerPreference();
         WindowHost?.RefreshAeroBorder();
         ModelChanged();

@@ -10,7 +10,7 @@ public sealed class RibbonContentFrame : Panel, IRibbonAppearanceAware
     public RibbonContentFrame()
     {
         Padding = new(3);
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
     }
 
     /// <inheritdoc />
@@ -38,10 +38,18 @@ public sealed class RibbonContentFrame : Panel, IRibbonAppearanceAware
     }
 
     /// <inheritdoc />
-    protected override void OnEnter(EventArgs e) { base.OnEnter(e); Invalidate(); }
+    protected override void OnEnter(EventArgs e) { base.OnEnter(e); InvalidateFocusBorder(); }
 
     /// <inheritdoc />
-    protected override void OnLeave(EventArgs e) { base.OnLeave(e); Invalidate(); }
+    protected override void OnLeave(EventArgs e) { base.OnLeave(e); InvalidateFocusBorder(); }
+
+    private void InvalidateFocusBorder()
+    {
+        if (SystemInformation.HighContrast || _theme.EditorAppearance is not { ActiveBorderColor.IsEmpty: false }) return;
+        using var border = new Region(ClientRectangle);
+        foreach (Control child in Controls) border.Exclude(child.Bounds);
+        Invalidate(border);
+    }
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing)

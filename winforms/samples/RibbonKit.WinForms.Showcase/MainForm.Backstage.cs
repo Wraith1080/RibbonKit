@@ -1,5 +1,3 @@
-using RibbonKit.WinForms.Samples;
-
 namespace RibbonKit.WinForms.Showcase;
 
 public partial class MainForm
@@ -20,7 +18,7 @@ public partial class MainForm
         print.Controls.Add(new Label { Text = "Copies", AutoSize = true, Location = new(28, 115) });
         var copies = new NumericUpDown { Minimum = 1, Maximum = 99, Value = 1, Location = new(28, 143), Width = 110 };
         print.Controls.Add(new Label { Text = "Paper size", AutoSize = true, Location = new(28, 190) });
-        var paper = new SampleThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new(28, 218), Width = 240 };
+        var paper = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new(28, 218), Width = 240 };
         paper.Items.AddRange(["A4", "Letter", "Legal"]); paper.SelectedIndex = 0;
         var preview = new Button { Text = "Preview settings", Location = new(28, 275), AutoSize = true, FlatStyle = FlatStyle.Flat };
         var summary = new Label { Text = "No print job has been submitted.", AutoSize = true, Location = new(28, 320) };
@@ -65,16 +63,6 @@ public partial class MainForm
     {
         public void OnRibbonLocalizationChanged(RibbonContentLocalization localization) => RightToLeft = localization.RightToLeft;
 
-        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
-        {
-            RibbonContentTheming.Apply(this, appearance);
-            var theme = appearance.Theme;
-            var editorBorder = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
-            foreach (var choice in Controls.OfType<SampleThemedComboBox>())
-            {
-                choice.BorderColor = editorBorder;
-                choice.Invalidate();
-            }
-        }
+        public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance) => RibbonContentTheming.ApplyChrome(this, appearance);
     }
 }

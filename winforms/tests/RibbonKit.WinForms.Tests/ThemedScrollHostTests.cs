@@ -25,7 +25,7 @@ public sealed class ThemedScrollHostTests
         Assert.True(rail.Visible);
         Assert.InRange(rail.Width, 1, 40);
         Assert.True(rail.Right <= content.Parent!.Left || rail.Left >= content.Parent.Right);
-        if (content is ListBox) Assert.Equal(rtl, rail.Left == 0);
+        if (content is ListBox or TreeView or ListView) Assert.Equal(rtl, rail.Left == 0);
 
         var handle = content.Handle;
         var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, darkMode: true);
@@ -74,8 +74,8 @@ public sealed class ThemedScrollHostTests
         {
             "list" => new ListBox(),
             "checked" => new CheckedListBox(),
-            "tree" => new TreeView(),
-            "details" => new ListView { View = View.Details, ShowGroups = false },
+            "tree" => new TreeView { RightToLeftLayout = true },
+            "details" => new ListView { RightToLeftLayout = true, View = View.Details, ShowGroups = false },
             "text" => new TextBox { Multiline = true, ScrollBars = ScrollBars.Vertical },
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };

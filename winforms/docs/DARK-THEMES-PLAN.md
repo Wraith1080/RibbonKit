@@ -162,6 +162,40 @@ passed. On 2026-11-30, the user confirmed that Themed Controls worked in live
 review after the numeric, radio and RTL tab paint fixes. Manual review in Visual
 Studio remains open.
 
+The December 2 follow-up buffers the selection paint that Windows sends while
+opening a combo list, keeps that list clear of the field outline when it fits,
+and limits focus repaints to the outline. The sample paints the spinner child
+once per update and buffers mirrored tab painting in physical coordinates.
+TreeView and ListView opt into native mirroring for nodes and columns. The
+scroll host continues to position its themed rail from the native scrollbar.
+The .NET 10 Debug build, 19 focused assertions, and packaged Control Samples
+checks passed at 120 DPI. Repeated combo opening and closing matched the
+settled field in all 216 sampled desktop frames across both directions.
+
+`RibbonContentTheming.ApplyChrome` now exposes the sample chrome to applications.
+Both samples apply it to their existing controls. It paints standard buttons,
+radio indicators, group outlines, standard top-aligned tabs, selection-only
+combo boxes and numeric spinners. `Apply` remains the palette-only entry point.
+`RibbonContentFrame` and `RibbonThemedScrollHost` provide opt-in field outlines
+and vertical scrollbars. The packaged Control Samples passed offscreen and on
+the desktop at 120 DPI on .NET 10. The checks cover repainting, native input,
+retained values, tab joins and mirrored list and tree content.
+
+### Planned hover states for themed controls
+
+Review closed combo boxes, text-field frames, spinner halves, tab headers,
+list and tree rows, and Details-view column headers in the Control Samples
+window. Keep native selection and input behavior. Give hover, focus, pressed,
+selected and disabled states distinct treatment where they share a surface.
+
+Review Office 2007 Blue and Office 2010 Blue with their gradient chrome, Office
+2013, 2019 and 2021 with their square chrome, and Office 2024 Light and Office
+2024 Flat with their own border and corner treatments. Check each family's
+light and dark palettes, accent colors, and both directions. Use the existing
+palette roles where they provide the required contrast. Include mouse entry and
+exit, open combo lists, scrolling under a stationary pointer, and high contrast
+in the review.
+
 ## Implementation order
 
 | Slice | Review focus |
@@ -185,12 +219,11 @@ Studio remains open.
    contrast, choose a readable disabled-field background. Check read-only and
    enabled colors, focus, selection, caret and IME. Preserve the editor HWND,
    value and selection through palette changes. [Microsoft EDIT color behavior](https://learn.microsoft.com/en-us/windows/win32/controls/wm-ctlcolorstatic)
-3. Keep Solid, Mica and Acrylic independent of the palette. Start with Solid
-   and check effective material composition and fallback in Windows light and
-   dark settings. Review caption/QAT readability and Backstage transitions.
-   The documented DWM dark-frame setting follows Windows as a per-window opt-in.
-   WinForms `Application.SetColorMode` sets the application's startup preference.
-   Keep those settings separate from RibbonKit's live per-ribbon selection.
+3. Keep the Solid, Mica and Acrylic preference independent of palette selection.
+   Check effective material composition and fallback in Windows light and dark
+   settings, including caption/QAT readability and Backstage transitions.
+   RibbonForm uses a per-window DWM setting for its active material. WinForms
+   `Application.SetColorMode` controls the application's startup preference.
    [DWM window attributes](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute), [WinForms color mode](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.setcolormode?view=windowsdesktop-10.0)
 4. Connect both permanent samples and the designer after the preset works in
    an independent consumer. Verify designer preview and generated code use the
@@ -314,6 +347,26 @@ retrieve audit data during the Designer Sample restore. Captures and logs are
 under `artifacts/legacy-office-black/20261129T145430192Z/`.
 
 Live desktop, Visual Studio and mixed-monitor review remain open.
+
+## Native material palette and Office 2007 opening
+
+RibbonForm applies the effective ribbon palette to its active Mica or Acrylic
+backdrop through a per-window DWM attribute. Changing the palette keeps the same
+window, material and open Backstage page. Office 2007 prepares the first pane
+position before publishing it over native material and presents the captured
+document as an opaque child during the opening fade.
+
+On December 2, the .NET 10 desktop check observed light, dark and restored
+light material in an already-open Backstage for both Mica and Acrylic. Twenty-four
+Office 2007 Acrylic plus Aero openings immediately following a Home tab change
+ran across the light and dark palettes. No white frame was sampled in that run.
+The intermittent flash was also absent in the initial reproduction attempt,
+so its original cause remains unconfirmed.
+
+All 57 focused .NET 10 tests passed, along with the packaged localization/RTL
+and Office 2007 Backstage checks. The broader appearance-color and Designer
+Sample Aero checks reproduced their QAT-contrast and theme-tile failures on
+the starting commit, `b703c74`.
 
 ## Verification for each slice
 

@@ -14,6 +14,27 @@ internal static class ControlSamplesChecks
     [DllImport("user32.dll")]
     private static extern nint GetAncestor(nint handle, uint flags);
 
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint handle, int index);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetComboBoxInfo(nint handle, ref ComboInfo info);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint handle, out NativeRectangle rectangle);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRectangle { internal int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ComboInfo
+    {
+        internal int Size;
+        internal NativeRectangle Item, Button;
+        internal int State;
+        internal nint Combo, Edit, List;
+    }
+
     internal static int Verify(RibbonForm owner, string output, bool desktop = false)
     {
         Directory.CreateDirectory(output);
@@ -115,6 +136,7 @@ internal static class ControlSamplesChecks
             Application.DoEvents();
             if (desktop) Capture("lists-rtl");
             VerifyTabJoin();
+            VerifyMirroredLists();
             var listHost = controls.OfType<RibbonThemedScrollHost>().Single(host => host.Content.GetType() == typeof(ListBox));
             if (listHost.Content.RightToLeft != RightToLeft.Yes || listHost.Content.Parent!.Left <= 0)
                 throw new InvalidOperationException("The ListBox and its vertical scrollbar should follow the RTL toggle.");
@@ -123,7 +145,7 @@ internal static class ControlSamplesChecks
             if (((ListBox)listHost.Content).Items.Count != 3 || listHost.Content.Parent.Left > 0)
                 throw new InvalidOperationException("The scrollbar should disappear when the list fits.");
             string paint = desktop ? " and the desktop repaint" : "";
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, the tab join, five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, native combo and spinner input, the tab join, mirrored tree and Details content, and five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
             return 0;
 
             void VerifyFields(bool rtl)
@@ -148,6 +170,22 @@ internal static class ControlSamplesChecks
                 ClickSpinner(3 * spinner.Height / 4);
                 if (number.Value != value) throw new InvalidOperationException("The expanded lower spinner area should decrease the value.");
                 nameField.Focus();
+                int selected = choice.SelectedIndex;
+                nint arrow = (choice.Height / 2 << 16) | (rtl ? 5 : choice.Width - 5);
+                SendMessage(choice.Handle, 0x0201, 1, arrow);
+                SendMessage(choice.Handle, 0x0202, 0, arrow);
+                if (!choice.DroppedDown) throw new InvalidOperationException("Clicking the themed combo must open its native list.");
+                if (desktop)
+                {
+                    var frame = choice.Parent!.RectangleToScreen(choice.Parent.ClientRectangle);
+                    var info = new ComboInfo { Size = Marshal.SizeOf<ComboInfo>() };
+                    if (!GetComboBoxInfo(choice.Handle, ref info) || !GetWindowRect(info.List, out var list) ||
+                        list.Top < frame.Bottom && list.Bottom > frame.Top)
+                        throw new InvalidOperationException("The open list must clear the outer themed combo frame.");
+                }
+                choice.DroppedDown = false;
+                if (choice.SelectedIndex != selected) throw new InvalidOperationException("Opening and dismissing the combo must retain its selection.");
+                nameField.Focus();
 
                 void ClickSpinner(int y)
                 {
@@ -155,6 +193,26 @@ internal static class ControlSamplesChecks
                     SendMessage(spinner.Handle, 0x0201, 1, point);
                     SendMessage(spinner.Handle, 0x0202, 0, point);
                 }
+            }
+
+            void VerifyMirroredLists()
+            {
+                var tree = controls.OfType<TreeView>().Single();
+                var details = controls.OfType<ListView>().Single();
+                const int extendedStyle = -20, mirroredLayout = 0x00400000; // WS_EX_LAYOUTRTL
+                foreach (var control in new Control[] { tree, details })
+                {
+                    if ((GetWindowLong(control.Handle, extendedStyle) & mirroredLayout) == 0 || control.Parent!.Left <= 0)
+                        throw new InvalidOperationException($"{control.GetType().Name} must mirror both its native content and themed scrollbar.");
+                }
+                var node = tree.Nodes[0].Bounds;
+                var columns = details.Items[0].SubItems;
+                if (ScreenRight(tree, node) < tree.RectangleToScreen(tree.ClientRectangle).Right - tree.Width / 2 ||
+                    ScreenRight(details, columns[0].Bounds) <= ScreenRight(details, columns[1].Bounds))
+                    throw new InvalidOperationException("The root node and first Details column should start at the right edge in RTL.");
+
+                static int ScreenRight(Control control, Rectangle bounds) => Math.Max(
+                    control.PointToScreen(bounds.Location).X, control.PointToScreen(new(bounds.Right, bounds.Top)).X);
             }
 
             void VerifyTabJoin()

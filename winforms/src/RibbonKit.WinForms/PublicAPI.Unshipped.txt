@@ -2725,6 +2725,7 @@ RibbonKit.WinForms.RibbonQuickAccessIconAppearance.ColorWithGlow = 3 -> RibbonKi
 RibbonKit.WinForms.RibbonQuickAccessIconAppearance.AdaptiveColor = 4 -> RibbonKit.WinForms.RibbonQuickAccessIconAppearance
 RibbonKit.WinForms.RibbonContentTheming
 static RibbonKit.WinForms.RibbonContentTheming.Apply(System.Windows.Forms.Control! root, RibbonKit.WinForms.RibbonContentAppearance! appearance, System.Func<System.Windows.Forms.Control!, bool>? excludeSubtree = null) -> void
+static RibbonKit.WinForms.RibbonContentTheming.ApplyChrome(System.Windows.Forms.Control! root, RibbonKit.WinForms.RibbonContentAppearance! appearance, System.Func<System.Windows.Forms.Control!, bool>? excludeSubtree = null) -> void
 RibbonKit.WinForms.RibbonContentAppearance.RibbonContentAppearance(RibbonKit.WinForms.RibbonTheme! theme, RibbonKit.WinForms.RibbonContentSurface surface, RibbonKit.WinForms.RibbonFill background) -> void
 RibbonKit.WinForms.RibbonThemedScrollHost
 RibbonKit.WinForms.RibbonThemedScrollHost.RibbonThemedScrollHost(System.Windows.Forms.Control! content) -> void

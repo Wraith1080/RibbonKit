@@ -46,7 +46,17 @@ public static class RibbonContentTheming
     /// <param name="root">The root of the control tree to style.</param>
     /// <param name="appearance">The effective appearance supplied by <see cref="IRibbonAppearanceAware"/>.</param>
     /// <param name="excludeSubtree">An optional predicate that skips direct color changes on a control and its descendants. WinForms color inheritance still applies.</param>
-    public static void Apply(Control root, RibbonContentAppearance appearance, Func<Control, bool>? excludeSubtree = null)
+    public static void Apply(Control root, RibbonContentAppearance appearance, Func<Control, bool>? excludeSubtree = null) =>
+        Apply(root, appearance, excludeSubtree, useChrome: false);
+
+    /// <summary>Applies ribbon colors and opts supported native controls in to themed painting on the supplied control tree.</summary>
+    /// <param name="root">The existing control, container or form to style on its UI thread.</param>
+    /// <param name="appearance">The effective ribbon appearance. Reapply when the theme or control tree changes.</param>
+    /// <param name="excludeSubtree">An optional predicate that skips a control and its descendants.</param>
+    public static void ApplyChrome(Control root, RibbonContentAppearance appearance, Func<Control, bool>? excludeSubtree = null) =>
+        Apply(root, appearance, excludeSubtree, useChrome: true);
+
+    private static void Apply(Control root, RibbonContentAppearance appearance, Func<Control, bool>? excludeSubtree, bool useChrome)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -56,6 +66,7 @@ public static class RibbonContentTheming
         void ApplyTo(Control control)
         {
             if (control.IsDisposed || control.Disposing || excludeSubtree?.Invoke(control) == true) return;
+            if (useChrome) RibbonContentChrome.Apply(control, appearance);
 
             switch (control)
             {

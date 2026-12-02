@@ -1386,13 +1386,21 @@ well for lists and trees. Pass
 an `excludeSubtree` predicate to keep the helper from writing colors on custom
 artwork or self-theming controls. Ordinary WinForms inheritance still applies.
 The helper preserves native selection, scrollbars, text direction and bindings.
-Tab pages opt into the supplied client background. Tab headers keep their
-existing renderer by default. Add a `RibbonContentFrame` around a borderless,
-inset editor or scroll host for an outline that follows the theme radius. For
-other application-owned chrome, `RibbonContentTheming.DrawFrame` uses the
-same radius and painter and can join a selected tab to its page. Use
-`DrawRadioIndicator` and `DrawSpinButton` to paint those glyphs on controls
-that provide their own drawing.
+Tab pages opt into the supplied client background. To use the themed painting
+from Control Samples with your own existing WinForms controls, call
+`RibbonContentTheming.ApplyChrome(this, appearance)` in the same callback.
+Pass an individual control, a container or an entire form. This paints standard
+buttons, radio indicators, group outlines, top-aligned standard tab headers,
+numeric spinners and selection-only combo boxes. The helper keeps native input,
+data binding and events. It leaves custom owner-drawn combo boxes, other tab
+styles and high-contrast chrome to their owners. Setting up native combo owner
+drawing can recreate the combo window on the first application. Reapply when
+the palette changes or you add controls. The `excludeSubtree` predicate also
+works with `ApplyChrome`.
+
+Add a `RibbonContentFrame` around a borderless, inset editor or scroll host for
+an outline that follows the theme radius. Application painters can also call
+`RibbonContentTheming.DrawFrame`, `DrawRadioIndicator` and `DrawSpinButton`.
 
 Use `RibbonThemedScrollHost` to opt into a painted vertical scrollbar for a
 native `ListBox`, `CheckedListBox`, `TreeView`, ungrouped Details-view `ListView`

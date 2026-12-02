@@ -2,7 +2,6 @@
   <PropertyGroup><OutputType>WinExe</OutputType><ApplicationManifest>app.manifest</ApplicationManifest><DefineConstants>$(DefineConstants);RKWF_F4;RKWF_REVIEW;RKWF_F6</DefineConstants></PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/SampleAppearance.cs" Link="Appearance/SampleAppearance.cs" />
-    <Compile Include="../Shared/SampleThemedComboBox.cs" Link="Appearance/SampleThemedComboBox.cs" />
     <Compile Include="../Shared/ControlSamplesWindow.cs" Link="Appearance/ControlSamplesWindow.cs" />
     <Compile Include="../../tests/RibbonKit.WinForms.Consumer/ControlSamplesChecks.cs" Link="Diagnostics/ControlSamplesChecks.cs" />
     <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2013CompositionChecks.cs" Link="Diagnostics/Office2013CompositionChecks.cs" />

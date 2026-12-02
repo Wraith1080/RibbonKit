@@ -8,11 +8,5 @@ public partial class BackstagePrintControl : UserControl, IRibbonAppearanceAware
 
     public void OnRibbonLocalizationChanged(RibbonContentLocalization localization) => RightToLeft = localization.RightToLeft;
 
-    public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance)
-    {
-        RibbonContentTheming.Apply(this, appearance);
-        var theme = appearance.Theme;
-        orientationComboBox.BorderColor = theme.EditorBorder.IsEmpty ? theme.Border : theme.EditorBorder;
-        orientationComboBox.Invalidate();
-    }
+    public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance) => RibbonContentTheming.ApplyChrome(this, appearance);
 }

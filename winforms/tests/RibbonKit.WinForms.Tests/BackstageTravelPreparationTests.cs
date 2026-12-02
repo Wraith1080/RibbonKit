@@ -53,6 +53,8 @@ public sealed class BackstageTravelPreparationTests
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, true, false)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true, false)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, RibbonWindowBackdrop.Acrylic, true, false)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, RibbonWindowBackdrop.Acrylic, true, true)]
     public void Opening_seeds_the_native_pane_before_publishing_frame_zero(RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop, bool aero, bool rtl) => FoundationTests.Sta(() =>
     {
         if ((backdrop != RibbonWindowBackdrop.None && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) || SystemInformation.HighContrast) return;
@@ -75,7 +77,7 @@ public sealed class BackstageTravelPreparationTests
         var surface = ribbon.BackstageSurface!; var motion = ribbon.BackstageOpeningMotion!;
         int settled = host.AeroContentBounds.Left;
         int start = settled + (rtl ? 1 : -1) * ribbon.BackstageMotionPolicy.PaneTravel(surface.Width);
-        Assert.Equal(ribbon.UsesMaterialBackstage ? start : settled, renderer.FirstPaintLeft);
+        Assert.Equal(ribbon.HasWindowBackdrop ? start : settled, renderer.FirstPaintLeft);
         Assert.Equal(1, renderer.FirstPaintAlpha);
         Assert.Equal(start, surface.Left);
         int movingLeft = surface.Left;
