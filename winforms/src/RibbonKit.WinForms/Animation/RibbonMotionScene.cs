@@ -140,6 +140,11 @@ internal sealed class RibbonMotionScene : IDisposable
         var state = graphics.Save();
         try
         {
+            // Clear the previous frame before clipping out the live material
+            // header. The moving toolbar can paint into that band.
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.Clear(Color.Transparent);
+            graphics.CompositingMode = CompositingMode.SourceOver;
             if (ribbon.HasWindowBackdrop)
             {
                 var origin = to.Bounds.Location; origin.Offset(-canvas.X, -canvas.Y);
@@ -177,7 +182,6 @@ internal sealed class RibbonMotionScene : IDisposable
     }
     private static void RenderCore(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to, double progress, ImageAttributes alpha)
     {
-        graphics.CompositingMode = CompositingMode.SourceCopy; graphics.Clear(Color.Transparent); graphics.CompositingMode = CompositingMode.SourceOver;
         double remaining = 1 - Math.Clamp(progress, 0, 1);
         double p = 1 - remaining * remaining * remaining;
         bool slideTab = ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown && from.ActiveTab is not null && to.ActiveTab is not null && !ReferenceEquals(from.ActiveTab, to.ActiveTab);

@@ -10,7 +10,10 @@ public sealed class GeometryMotionTests
 {
     [Theory]
     [InlineData(RibbonWindowBackdrop.None, RibbonQuickAccessPosition.TabRow)]
+    [InlineData(RibbonWindowBackdrop.None, RibbonQuickAccessPosition.BelowRibbon)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonQuickAccessPosition.TabRow)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonQuickAccessPosition.BelowRibbon)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonQuickAccessPosition.TabRow)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonQuickAccessPosition.BelowRibbon)]
     public void Caption_toolbar_uses_one_moving_strip_in_both_directions(RibbonWindowBackdrop backdrop, RibbonQuickAccessPosition row) => FoundationTests.Sta(() =>
     {
@@ -50,12 +53,37 @@ public sealed class GeometryMotionTests
         Assert.Equal(Color.Magenta.ToArgb(), glyph.ToArgb());
         var moved = frame.GetPixel(midway.Left + glyphOffset.X, midway.Top + glyphOffset.Y);
         Assert.True(moved.R > 150 && moved.B > 150 && moved.G < 120, $"Expected the moving glyph at {midway}, got {moved}.");
+
+        // The animation reuses one bitmap. In each direction, the frame
+        // at the destination must match a fresh render with no prior strip.
+        AssertNoTrail(from, to, .2, 1);
+        AssertNoTrail(to, from, 0, 1);
+
         ribbon.SettleMotion();
         ribbon.QuickAccessPosition = row;
         Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
         ribbon.SettleMotion();
         Assert.False(ribbon.Motion.HidesCaptionQuickAccess);
         Assert.False(ribbon.IsAnimating);
+
+        void AssertNoTrail(RibbonMotionScene departure, RibbonMotionScene arrival, double first, double last)
+        {
+            using var expected = new Bitmap(canvas.Width, canvas.Height, PixelFormat.Format32bppPArgb);
+            using var fresh = Graphics.FromImage(expected);
+            RibbonMotionScene.Render(fresh, canvas, ribbon, departure, arrival, last, alpha);
+            RibbonMotionScene.Render(graphics, canvas, ribbon, departure, arrival, first, alpha);
+            RibbonMotionScene.Render(graphics, canvas, ribbon, departure, arrival, last, alpha);
+
+            // Clear the previous position across the caption and tab row,
+            // including the part of the frame supplied by native material.
+            var header = Rectangle.Union(RibbonMotionScene.At(from.Strip, from.Bounds), RibbonMotionScene.At(to.Strip, to.Bounds));
+            header.Offset(-canvas.X, -canvas.Y);
+            var region = Rectangle.Intersect(header, new(0, 0, canvas.Width, Math.Max(from.Header.Bottom, to.Header.Bottom)));
+            for (int y = region.Top; y < region.Bottom; y++)
+                for (int x = region.Left; x < region.Right; x++)
+                    Assert.True(expected.GetPixel(x, y).ToArgb() == frame.GetPixel(x, y).ToArgb(),
+                        $"Reused animation frame retained pixels at ({x}, {y}) after {departure.Placement} → {arrival.Placement}.");
+        }
     });
 
     private sealed class Fixture : IDisposable

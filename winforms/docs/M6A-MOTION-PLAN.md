@@ -843,3 +843,15 @@ User review, 2026-10-29: positive response to the group motion and shared Fade/S
 selector, followed by authorization to continue to M6B. Performance, physical
 display/DPI and broader native acceptance gates remain pending. M6B is the next
 slice; its implementation has not started.
+
+## Quick Access title bar motion
+
+On December 2, 2026, the title bar transition was leaving toolbar pixels in
+the reused animation bitmap over Mica and Acrylic. The shared renderer now
+clears the bitmap before it clips out the live material header. The moving
+toolbar can still draw across that header.
+
+On .NET 10, all four reused-frame material cases reproduced the trail before
+the fix. All 62 focused motion and icon cases passed afterward. The desktop
+check saw no trails in either direction between the title bar and the tab row
+or below-ribbon row with Solid, Mica, and Acrylic.
