@@ -651,8 +651,8 @@ internal static class Program
             Directory.CreateDirectory(args[1]);
             try
             {
-                form.VerifyPageContent(); form.VerifyPageContentDisposal();
-                File.WriteAllText(Path.Combine(args[1], "result.log"), "PASS: package-only Info/Print instances exist after InitializeComponent and in Form.Load before File clicks; Load-assigned values and native handles/text/selection retained across page switches and reopen; owned controls disposed with Form.");
+                form.VerifyPageContent(); DesignerForm.VerifyPageContentLayout(); form.VerifyPageContentDisposal();
+                File.WriteAllText(Path.Combine(args[1], "result.log"), "PASS: Package-only Info and Print retain native handles, values, selection, and themed frames. Both pages wrap without overlap and scroll at narrow sizes in LTR and RTL with simulated 96, 120, 144, and 192 DPI scaling. The form disposes both owned pages.");
             }
             catch (Exception error) { File.WriteAllText(Path.Combine(args[1], "result.log"), "FAIL: " + error); Environment.ExitCode = 1; }
             return;

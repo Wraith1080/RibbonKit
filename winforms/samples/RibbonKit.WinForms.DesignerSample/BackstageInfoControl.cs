@@ -4,12 +4,7 @@ namespace RibbonKitDesignerConsumer;
 
 public partial class BackstageInfoControl : UserControl, IRibbonAppearanceAware, IRibbonLocalizationAware
 {
-    public BackstageInfoControl()
-    {
-        InitializeComponent();
-        titleTextBox.BorderStyle = ownerTextBox.BorderStyle = notesTextBox.BorderStyle = BorderStyle.FixedSingle;
-        clearNotesButton.FlatStyle = resetNotesButton.FlatStyle = FlatStyle.Flat;
-    }
+    public BackstageInfoControl() => InitializeComponent();
     public void OnRibbonLocalizationChanged(RibbonContentLocalization localization)
     {
         pageLayout.RightToLeft = localization.RightToLeft;
@@ -24,5 +19,5 @@ public partial class BackstageInfoControl : UserControl, IRibbonAppearanceAware,
     private void ClearNotesButton_Click(object? sender, EventArgs e) => notesTextBox.Clear();
     private void ResetNotesButton_Click(object? sender, EventArgs e) => notesTextBox.Text = "Application page notes";
 
-    public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance) => RibbonContentTheming.Apply(this, appearance);
+    public void OnRibbonAppearanceChanged(RibbonContentAppearance appearance) => RibbonContentTheming.ApplyChrome(this, appearance);
 }

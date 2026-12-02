@@ -167,9 +167,9 @@ internal static class LocalizationDirectionCheck
         var heading = page.Controls.Find("headingLabel", true).Single();
         var document = page.Controls.Find("titleLabel", true).Single();
         var title = page.Controls.Find("titleTextBox", true).Single();
-        Require(heading.Text == "معلومات المستند" && document.Left < title.Left, "Arabic Backstage content should support LTR independently.");
+        Require(heading.Text == "معلومات المستند" && IsLeftOf(document, title), "Arabic Backstage content should support LTR independently.");
         ribbon.RightToLeft = RightToLeft.Yes;
-        Require(document.Left > title.Left && title.RightToLeft == RightToLeft.Yes, "The authored Backstage table and editor must follow its localization callback.");
+        Require(IsLeftOf(title, document) && title.RightToLeft == RightToLeft.Yes, "The authored Backstage table and editor must follow its localization callback.");
         ribbon.IsBackstageOpen = false;
 
         var galleryTab = ribbon.Tabs.First(tab => tab.Groups.SelectMany(group => group.Items).OfType<RibbonGalleryItem>()
@@ -183,6 +183,9 @@ internal static class LocalizationDirectionCheck
         ribbon.RightToLeft = RightToLeft.No;
         Require(strip.GetItemBounds(tiles[0]).Left < strip.GetItemBounds(tiles[1]).Left, "Gallery card order did not return to LTR.");
         Require(strip.Handle == handle, "Changing direction replaced the inline presenter HWND.");
+
+        static bool IsLeftOf(Control left, Control right) =>
+            left.RectangleToScreen(left.ClientRectangle).Right <= right.PointToScreen(Point.Empty).X;
     }
 
     private sealed class SampleText { public string Value { get; set; } = ""; }

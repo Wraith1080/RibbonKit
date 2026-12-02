@@ -181,6 +181,10 @@ and vertical scrollbars. The packaged Control Samples passed offscreen and on
 the desktop at 120 DPI on .NET 10. The checks cover repainting, native input,
 retained values, tab joins and mirrored list and tree content.
 
+On 2026-12-02, the user approved the appearance of the Designer Sample's
+updated Info and Print Backstage pages, including their themed fields and
+scrollable layouts.
+
 ### Planned hover states for themed controls
 
 Review closed combo boxes, text-field frames, spinner halves, tab headers,
