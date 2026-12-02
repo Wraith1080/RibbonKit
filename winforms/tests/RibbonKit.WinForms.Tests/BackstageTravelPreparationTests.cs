@@ -46,18 +46,21 @@ public sealed class BackstageTravelPreparationTests
     });
 
     [Theory]
-    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, false)]
-    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false)]
-    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, false)]
-    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, true)]
-    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true)]
-    public void Opening_seeds_the_full_native_pane_before_travel_without_repainting_unexposed_fields(RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop, bool aero) => FoundationTests.Sta(() =>
+    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, false, false)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false, false)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, false, false)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, true, false)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true, false)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true, true)]
+    public void Opening_seeds_the_native_pane_before_publishing_frame_zero(RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop, bool aero, bool rtl) => FoundationTests.Sta(() =>
     {
         if ((backdrop != RibbonWindowBackdrop.None && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) || SystemInformation.HighContrast) return;
         Application.EnableVisualStyles();
         using var host = new RibbonForm { Bounds = new(80, 80, 1050, 750), StartPosition = FormStartPosition.Manual, ShowInTaskbar = false,
             Backdrop = backdrop, FrameAppearance = aero ? RibbonWindowFrameAppearance.Office2010Aero : RibbonWindowFrameAppearance.Standard };
         var ribbon = new RibbonControl { BuiltInTheme = theme, FileMenuMode = RibbonFileMenuMode.Backstage, AnimationLevel = RibbonAnimationLevel.Expressive };
+        ribbon.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
         using var renderer = new PreparationProbe(ribbon); ribbon.Renderer = renderer;
         using var page = new Panel { BackColor = Color.White };
         var field = new FieldProbe { Text = "Retained native field", Bounds = new(350, 160, 200, 30) };
@@ -70,9 +73,11 @@ public sealed class BackstageTravelPreparationTests
         ribbon.Motion.SystemPolicyOverride = true;
         ribbon.IsBackstageOpen = true;
         var surface = ribbon.BackstageSurface!; var motion = ribbon.BackstageOpeningMotion!;
-        Assert.Equal(host.AeroContentBounds.Left, renderer.FirstPaintLeft);
+        int settled = host.AeroContentBounds.Left;
+        int start = settled + (rtl ? 1 : -1) * ribbon.BackstageMotionPolicy.PaneTravel(surface.Width);
+        Assert.Equal(ribbon.UsesMaterialBackstage ? start : settled, renderer.FirstPaintLeft);
         Assert.Equal(1, renderer.FirstPaintAlpha);
-        Assert.True(surface.Left < motion.Origin.X, "Preparation must retain the authored slide.");
+        Assert.Equal(start, surface.Left);
         int movingLeft = surface.Left;
         host.PerformLayout(ribbon, nameof(ribbon.Height));
         Assert.Equal(movingLeft, surface.Left);
@@ -82,7 +87,7 @@ public sealed class BackstageTravelPreparationTests
         Assert.Equal(0, field.Paints); Assert.Equal(0, field.Erases);
         Assert.Same(parent, field.Parent); Assert.Equal(handle, field.Handle);
         Assert.Equal("Retained native field", field.Text); Assert.Equal(2, field.SelectionStart); Assert.Equal(4, field.SelectionLength);
-        ribbon.SettleMotion(); Assert.Equal(host.AeroContentBounds.Left, surface.Left);
+        ribbon.SettleMotion(); Assert.Equal(settled, surface.Left);
     });
 
     [Theory]

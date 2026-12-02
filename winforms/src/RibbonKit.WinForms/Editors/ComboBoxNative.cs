@@ -4,6 +4,9 @@ namespace RibbonKit.WinForms;
 
 internal static class ComboBoxNative
 {
+    private const int ExtendedStyle = -20;
+    private const int RightToLeftStyles = 0x3000; // WS_EX_RIGHT | WS_EX_RTLREADING
+
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { internal int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)]
@@ -15,13 +18,22 @@ internal static class ComboBoxNative
         internal nint Combo, Edit, List;
     }
     internal static void SetEditableText(ComboBox combo, string value) => SetWindowText(combo.Handle, value);
+    internal static void SetSelectionDirection(ComboBox combo, bool rtl)
+    {
+        if (!combo.IsHandleCreated || combo.DropDownStyle != ComboBoxStyle.DropDownList) return;
+
+        // Move the native button out of the text region without reapplying the
+        // WinForms styles that add a scrollbar gutter and change the client origin.
+        SetStyle(combo.Handle, ExtendedStyle, RightToLeftStyles, rtl ? RightToLeftStyles : 0);
+    }
+
     internal static void PlaceEdit(ComboBox combo, Rectangle bounds, bool rtl = false)
     {
         if (!combo.IsHandleCreated || combo.DropDownStyle != ComboBoxStyle.DropDown) return;
         var info = new Info { Size = Marshal.SizeOf<Info>() };
         if (GetComboBoxInfo(combo.Handle, ref info) && info.Edit != 0)
         {
-            SetStyle(info.Edit, -20, 0x3000, rtl ? 0x3000 : 0); // WS_EX_RIGHT | WS_EX_RTLREADING
+            SetStyle(info.Edit, ExtendedStyle, RightToLeftStyles, rtl ? RightToLeftStyles : 0);
             SetStyle(info.Edit, -16, 3, rtl ? 2 : 0); // ES_LEFT / ES_RIGHT
             if (GetWindowRect(info.Edit, out var current))
             {

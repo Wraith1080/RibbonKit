@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using RibbonKit.WinForms.Layout;
 using Xunit;
 
 namespace RibbonKit.WinForms.Tests;
@@ -9,6 +10,78 @@ public sealed class ComboAlignmentTests
     [StructLayout(LayoutKind.Sequential)] private struct ComboInfo { internal int Size; internal Rect Item, Button; internal int State; internal nint Combo, Edit, List; }
     [DllImport("user32.dll")] private static extern bool GetComboBoxInfo(nint handle, ref ComboInfo info);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint handle, out Rect rect);
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern nint SendMessage(nint handle, uint message, nint wParam, nint lParam);
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public void Native_combo_keeps_its_text_slot_after_startup_and_live_direction_changes(bool startRtl, bool editable) => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { ClientSize = new(950, 520) };
+        using var ribbon = new RibbonControl { RightToLeft = startRtl ? RightToLeft.Yes : RightToLeft.No };
+        var tab = new RibbonTab { Text = "Home" };
+        var group = new RibbonGroup { Text = "Font" };
+        var font = new RibbonComboBoxItem { IsEditable = editable, ShowLabel = false, InputWidth = 118 };
+        font.Items.AddRange("Aptos", "Segoe UI");
+        font.SelectedIndex = 0;
+        var size = new RibbonComboBoxItem { IsEditable = editable, ShowLabel = false, InputWidth = 48 };
+        size.Items.Add("10");
+        size.SelectedIndex = 0;
+        group.Items.AddRange(font, size);
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+        form.Controls.Add(ribbon);
+        form.Show();
+        Application.DoEvents();
+
+        var fields = new[] { font, size }.Select(item => Assert.IsAssignableFrom<ComboBox>(ribbon.Editors.EditorFor(item))).ToArray();
+        var handles = fields.Select(combo => (combo.Handle, ReadComboInfo(combo).Edit)).ToArray();
+        if (editable) fields[0].Select(1, 2);
+        foreach (var density in new[] { RibbonDensity.Compact, RibbonDensity.Touch, RibbonDensity.Compact })
+        {
+            ribbon.Density = density;
+            foreach (var rtl in new[] { startRtl, !startRtl, startRtl })
+            {
+                ribbon.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+                Application.DoEvents();
+                for (int i = 0; i < fields.Length; i++)
+                {
+                    var combo = fields[i];
+                    var info = ReadComboInfo(combo);
+                    Assert.Equal(handles[i], (combo.Handle, info.Edit));
+                    Assert.Equal(i == 0 ? "Aptos" : "10", combo.Text);
+                    Assert.Equal(combo.Size, combo.ClientSize);
+                    var logical = RibbonEditorLayout.ComboText(combo.ClientRectangle, ribbon.DeviceDpi, density, ribbon.Theme);
+                    using var graphics = combo.CreateGraphics();
+                    var clip = Rectangle.Round(combo.Region!.GetBounds(graphics));
+                    Assert.True(clip.Width > 0);
+                    Assert.Equal(logical.Width, clip.Width);
+                    Assert.Equal(rtl ? combo.Width - logical.Right : logical.Left, clip.Left);
+                    if (!editable)
+                    {
+                        Assert.True(rtl ? info.Button.Right <= clip.Left : info.Button.Left >= clip.Right);
+                        continue;
+                    }
+                    Assert.NotEqual(nint.Zero, info.Edit);
+                    Assert.True(GetWindowRect(info.Edit, out var child));
+                    Assert.Equal(combo.RectangleToScreen(clip), Rectangle.FromLTRB(child.Left, child.Top, child.Right, child.Bottom));
+                    const uint characterPosition = 0xD6; // EM_POSFROMCHAR
+                    int first = unchecked((short)SendMessage(info.Edit, characterPosition, 0, 0));
+                    Assert.InRange(first, rtl ? 1 : 0, rtl ? clip.Width - 1 : 0);
+                }
+                if (editable) Assert.Equal((1, 2), (fields[0].SelectionStart, fields[0].SelectionLength));
+            }
+        }
+
+        static ComboInfo ReadComboInfo(ComboBox combo)
+        {
+            var info = new ComboInfo { Size = Marshal.SizeOf<ComboInfo>() };
+            Assert.True(GetComboBoxInfo(combo.Handle, ref info));
+            return info;
+        }
+    });
 
     [Fact]
     public void Native_combo_text_and_edit_windows_center_in_the_painted_field_across_density_font_and_popup_reparenting() => FoundationTests.Sta(() =>

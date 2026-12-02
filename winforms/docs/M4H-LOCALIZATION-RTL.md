@@ -106,3 +106,30 @@ Designer Sample with `-IncludeNet11`.
   tree ownership` on both runtimes. The same failure reproduced with the
   pre-follow-up package. Physical focus and IME input, interactive theme review,
   mixed-monitor DPI and Visual Studio designer review remain open.
+
+## Combo boxes and material opening on 2026-12-02
+
+An editable combo follows RibbonKit's measured text slot. The outer combo
+keeps its physical client coordinates while its native EDIT handles reading
+order and alignment. This avoids reserving a second button gutter on an RTL
+flip. The ribbon retains the editor subtree through its native handle rebuild.
+Simplified More Commands takes its arrow color from the body palette when the
+caption is colored. [Material Backstage preparation](BACKSTAGE-PAGE-MOTION.md#office-2010-aero-with-a-material-backdrop---2026-11-27)
+now uses the same directional offset as the first animated frame.
+
+The dual-target Debug build and 53 focused STA assertions per runtime passed.
+The 120 DPI package-only Designer Sample passed localization and combo layout
+on .NET 10 and .NET 11. Native EDIT renders showed `Aptos` and `10` aligned to
+the right in RTL and restored to the left in Compact and Touch with stable
+handles. The Backstage checks verified positions and paint timing at frame zero.
+Continuous desktop compositor capture remains separate.
+
+The authored Designer Sample Home font and size fields are read-only. A check
+that switched them to editable missed a separate direction-change regression.
+Read-only fields now set the native button and reading direction directly. This
+keeps the client origin and width stable instead of adding a native scrollbar
+gutter beside the painted ribbon gutter. The package check now verifies the
+rendered authored read-only fields first, then exercises editable mode.
+Follow-up verification used .NET 10 only. The Debug build, 37 direct STA
+assertions, and packaged localization and combo layout checks at 120 DPI passed.
+VSTest timed out connecting to its test host.

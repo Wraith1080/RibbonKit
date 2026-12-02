@@ -290,7 +290,6 @@ public sealed class LocalizationDirectionTests
         ribbon.RightToLeft = RightToLeft.Yes;
         Assert.Equal(handles, (text.Handle, combo.Handle, GetWindow(combo.Handle, 5)));
         Assert.Equal(RightToLeft.Yes, text.RightToLeft);
-        Assert.Equal(RightToLeft.Yes, combo.RightToLeft);
         Assert.Equal(2, GetWindowLong(text.Handle, -16) & 3); // ES_RIGHT
         Assert.Equal(2, GetWindowLong(edit, -16) & 3);
         Assert.NotEqual(0, GetWindowLong(edit, -20) & 0x2000); // WS_EX_RTLREADING

@@ -457,14 +457,17 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         _changingDirection = true;
         Control? galleryFocus = null;
+        Action? restoreEditorFocus = null;
         try
         {
+            restoreEditorFocus = _editors?.ParkInlineHandlesForDirectionChange();
             galleryFocus = _galleryStrips?.ParkInlineHandlesForDirectionChange();
             base.OnRightToLeftChanged(e);
         }
         finally { _changingDirection = false; }
         if (_popups is null || _disposing) return;
         OnLocalizationChanged(this, e);
+        restoreEditorFocus?.Invoke();
         if (galleryFocus is { CanFocus: true }) galleryFocus.Focus();
         WindowHost?.InvalidateCaption();
     }
@@ -748,7 +751,8 @@ public partial class RibbonControl : Control, ISupportInitialize
             // Caption/title animation must not rerender every command and SVG
             // in the body. Keep the native invalidation and caller clip intact.
             if (!target.Clip.IntersectsWith(e.ClipRectangle)) continue;
-            if (hideToolbar && IsQuickAccessMotionTarget(target)) continue;
+            bool quickAccess = IsQuickAccessMotionTarget(target);
+            if (hideToolbar && quickAccess) continue;
             if (maskContent && IsBodyContent(target) || target.DropDownPart || target.Element is RibbonItem field && RibbonEditorLayout.IsField(field, target.Size))
                 continue;
             var arrow = SplitArrow(target);
@@ -760,7 +764,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 e.Graphics.SetClip(target.Clip, System.Drawing.Drawing2D.CombineMode.Intersect);
                 var ctx = TargetPaintContext(context with
                 {
-                    Theme = target.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow ? qatTheme
+                    Theme = quickAccess ? qatTheme
                         : target.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.TabBack or TargetKind.TabNext ? headerTheme
                         : target.Kind is TargetKind.Minimize or TargetKind.ModalClose ? headerChromeTheme : context.Theme,
                     BackgroundBounds = target.Kind == TargetKind.Minimize ? headerBackgroundBounds : context.BackgroundBounds

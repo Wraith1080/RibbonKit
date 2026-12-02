@@ -60,8 +60,10 @@ internal sealed class RibbonBackstageMotion : IDisposable
             byte alpha = closing ? policy.PaneOpacity(0, closing: true) : (byte)1;
             surface.AcquireMotionOpacity(alpha);
             surface.SetMotionAlpha(alpha);
+            // Seed the material pane at frame zero before Visible can expose
+            // its settled geometry. The solid pane still seeds at the origin.
             if (!closing && ribbon.UsesMaterialBackstage)
-                surface.MoveForMotion(new(motion._origin.X - motion._travel, motion._origin.Y));
+                motion.MovePane(motion._travel);
             return motion;
         }
         catch (Win32Exception error) { Trace.WriteLine("Backstage motion skipped: " + error.Message); motion.Cancel(); return null; }
@@ -94,9 +96,8 @@ internal sealed class RibbonBackstageMotion : IDisposable
             }
             if (!IsClosing)
             {
-                // Seed every native child at the settled origin. Material
-                // keeps its own alpha rail and separately redirected page,
-                // but both must draw before travel can expose their pixels.
+                // Seed every native child before publishing frame zero.
+                // Material keeps its own alpha rail and redirected page.
                 _surface.RepaintBackdrop(retainPage: _workspace, publishOpacity: false);
                 if (_disposed) return;
                 if (_workspace) _ribbon.InvalidateBackstageCaption();
@@ -125,9 +126,10 @@ internal sealed class RibbonBackstageMotion : IDisposable
         double p = _policy.PaneProgress(progress);
         _surface.SetMotionAlpha(_policy.PaneOpacity(progress, IsClosing));
         int offset = (int)Math.Round(_travel * (IsClosing ? p : 1 - p));
-        _surface.MoveForMotion(new(_origin.X + (_ribbon.IsRtl ? offset : -offset), _origin.Y));
+        MovePane(offset);
         PaintFrame(retainPage: true);
     }
+    private void MovePane(int offset) => _surface.MoveForMotion(new(_origin.X + (_ribbon.IsRtl ? offset : -offset), _origin.Y));
     private void PaintFrame(bool retainPage = false)
     {
         _surface.RepaintBackdrop(retainPage, publishOpacity: false);

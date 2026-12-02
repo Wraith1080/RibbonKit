@@ -416,9 +416,12 @@ belongs in the [themes ledger](THEMES-PLAN.md#current-status-and-review-ledger).
 
 ## Office 2010 Aero with a material backdrop — 2026-11-27
 
-Solid and material openings paint the native pane at its final origin before
-starting travel. Aero host layout compares the settled bounds, so a layout that
-leaves those bounds in place does not move the pane back mid-animation.
+Solid openings paint the native pane at its final origin before starting travel.
+The 2026-12-02 material correction prepares the hidden pane at frame zero,
+before the window becomes visible, avoiding a transient settled body frame on
+Mica and Acrylic. The hidden and animated positions share the same direction,
+with the starting position on the right in RTL. Aero host layout compares the
+settled bounds and leaves a pane in flight alone when its anchor is unchanged.
 
 The Office 2010 Aero material path commits the exposed tabs before the opening
 clock starts. It reuses the rail and seam's unfaded pixels during travel and

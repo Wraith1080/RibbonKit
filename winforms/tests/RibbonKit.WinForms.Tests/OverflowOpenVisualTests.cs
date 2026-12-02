@@ -6,6 +6,43 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class OverflowOpenVisualTests
 {
     [Theory]
+    [InlineData(RibbonQuickAccessPosition.TitleBar)]
+    [InlineData(RibbonQuickAccessPosition.TabRow)]
+    public void Simplified_overflow_glyph_uses_the_body_colors_when_the_title_bar_is_colored(RibbonQuickAccessPosition qatPosition) => FoundationTests.Sta(() =>
+    {
+        RibbonPaintContext? painted = null;
+        using var renderer = new OfficeProbe(context => painted = context);
+        using var form = new RibbonForm { ClientSize = new(1000, 650) };
+        using var ribbon = new RibbonControl { Renderer = renderer, AnimationLevel = RibbonAnimationLevel.None,
+            BuiltInTheme = RibbonBuiltInTheme.Office2019Light, LayoutMode = RibbonLayoutMode.Simplified, QuickAccessPosition = qatPosition };
+        var tab = new RibbonTab { Text = "Home" };
+        var group = new RibbonGroup { Text = "Commands" };
+        group.Items.Add(new RibbonButtonItem { Text = "Action" });
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+        using var image = new Bitmap(ribbon.Width, ribbon.Height);
+        var plain = GlyphPixels();
+        Assert.True(plain.Distinct().Count() > 1);
+        form.TitleBarColor = Color.FromArgb(21, 49, 91);
+        Assert.NotEqual(ribbon.Theme.Foreground, ribbon.HeaderPaintTheme(false, chrome: true).Foreground);
+        Assert.Equal(plain, GlyphPixels());
+
+        int[] GlyphPixels()
+        {
+            ribbon.DrawToBitmap(image, ribbon.ClientRectangle);
+            Assert.True(painted.HasValue);
+            Assert.Equal(ribbon.Theme.Foreground, painted.Value.Theme.Foreground);
+            var bounds = painted.Value.Bounds;
+            return Enumerable.Range(bounds.Top, bounds.Height)
+                .SelectMany(y => Enumerable.Range(bounds.Left, bounds.Width).Select(x => image.GetPixel(x, y).ToArgb())).ToArray();
+        }
+    });
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]

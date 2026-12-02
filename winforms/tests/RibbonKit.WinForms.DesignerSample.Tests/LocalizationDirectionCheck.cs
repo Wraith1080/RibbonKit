@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using RibbonKit.WinForms;
 using RibbonKit.WinForms.Samples;
 
@@ -54,8 +55,11 @@ internal static class LocalizationDirectionCheck
             lab.Close();
             VerifyAuthoredContent(form, ribbon);
             Directory.CreateDirectory(output);
+            int dpi = form.DeviceDpi;
+            form.Close();
+            VerifyComboText(output);
             File.WriteAllText(Path.Combine(output, "result.log"),
-                $"PASS: package-only Designer Sample at {form.DeviceDpi} DPI. English/Arabic satellites and independent ribbon direction across seven light/dark families. Retained mixed-direction native fields. Authored Backstage page and gallery card order follow direction.");
+                $"PASS: package-only Designer Sample at {dpi} DPI. English/Arabic satellites and independent ribbon direction across seven light/dark families. Retained mixed-direction native fields. Authored Backstage page and gallery card order follow direction. Read-only and editable combo text survives live direction changes in Compact and Touch.");
         }
         finally
         {
@@ -63,6 +67,91 @@ internal static class LocalizationDirectionCheck
             RibbonLocalization.Refresh();
         }
     }
+
+    private static void VerifyComboText(string output)
+    {
+        var origin = Screen.FromPoint(Point.Empty).WorkingArea.Location;
+        using var form = new DesignerForm { Backdrop = RibbonWindowBackdrop.None, ShowInTaskbar = false,
+            StartPosition = FormStartPosition.Manual, Location = origin + new Size(20, 60) };
+        var ribbon = form.Ribbon!;
+        ribbon.AnimationLevel = RibbonAnimationLevel.None;
+        var tab = ribbon.Tabs.Single(tab => tab.Groups.SelectMany(group => group.Items).Any(item => item.Text == "Font Size :"));
+        ribbon.SelectedTab = tab;
+        form.Show();
+        form.Activate();
+        Application.DoEvents();
+        var originalSize = form.ClientSize;
+        var combos = tab.Groups.SelectMany(group => group.Items).OfType<RibbonComboBoxItem>()
+            .Where(item => item.Text is "Font :" or "Font Size :").ToArray();
+        Require(combos.Length == 2 && combos.All(combo => !combo.IsEditable), "Expected the authored read-only font and size combo boxes.");
+        foreach (var combo in combos)
+        foreach (bool editable in new[] { false, true })
+        {
+            combo.IsEditable = editable;
+            combo.Value = combo.Text == "Font :" ? "Aptos" : "10";
+            Application.DoEvents();
+            var native = Descendants(ribbon).OfType<ComboBox>().Single(control => control.Name == combo.Id);
+            nint handle = native.Handle;
+            nint edit = GetWindow(handle, 5); // GW_CHILD
+            foreach (var density in new[] { RibbonDensity.Compact, RibbonDensity.Touch, RibbonDensity.Compact })
+            {
+                // The authored window keeps the font group inline in Compact.
+                // Touch needs room for the wider fields and surrounding groups.
+                form.ClientSize = density == RibbonDensity.Touch ? new(Math.Max(1400, originalSize.Width), originalSize.Height) : originalSize;
+                ribbon.Density = density;
+                var before = ReadInk("initial");
+                ribbon.RightToLeft = RightToLeft.Yes;
+                var mirrored = ReadInk("rtl");
+                ribbon.RightToLeft = RightToLeft.No;
+                var restored = ReadInk("restored");
+                Require(before.Width > 3 && before.SlotWidth == mirrored.SlotWidth && Math.Abs(mirrored.Width - before.Width) <= 2 &&
+                    mirrored.Right >= mirrored.SlotWidth - 3 && before == restored,
+                    $"The {combo.Text} value was clipped or moved after changing direction. Editable={editable}, density={density}, before={before}, RTL={mirrored}, restored={restored}.");
+
+                (int Width, int Right, int SlotWidth) ReadInk(string stage)
+                {
+                    Application.DoEvents();
+                    Require(native.Visible, $"The {combo.Text} field must stay inline in {density}.");
+                    Require(handle == native.Handle && GetWindow(handle, 5) == edit, $"Changing direction replaced the {combo.Text} HWND.");
+                    Require(native.ClientSize == native.Size, $"A native border or scrollbar changed the {combo.Text} client area in {stage}.");
+                    using var measure = native.CreateGraphics();
+                    var slot = Rectangle.Round(native.Region!.GetBounds(measure));
+                    Require(slot.Width > 0 && slot.Height > 0, $"The {combo.Text} text slot is empty.");
+                    using var image = RenderComboField(form, native);
+                    image.Save(Path.Combine(output, $"{(editable ? "editable" : "read-only")}-{(combo.Text == "Font :" ? "font" : "size")}-{density}-{stage}.png"));
+                    int left = slot.Width, right = 0, ink = 0;
+                    for (int x = 0; x < slot.Width; x++)
+                    for (int y = 0; y < slot.Height; y++)
+                    {
+                        var pixel = image.GetPixel(slot.X + x, slot.Y + y);
+                        if (pixel.R >= 128 || pixel.G >= 128 || pixel.B >= 128) continue;
+                        left = Math.Min(left, x);
+                        right = Math.Max(right, x + 1);
+                        ink++;
+                    }
+                    Require(ink > 5 && ink < slot.Width * slot.Height / 2,
+                        $"Missing text ink for {combo.Text} in {stage}. Editable={editable}, density={density}.");
+                    return (right - left, right, slot.Width);
+                }
+            }
+        }
+    }
+
+    private static Bitmap RenderComboField(Form form, ComboBox combo)
+    {
+        var area = combo.Parent!.RectangleToScreen(combo.Bounds);
+        using var client = new Bitmap(form.ClientSize.Width, form.ClientSize.Height);
+        using (var graphics = Graphics.FromImage(client))
+        {
+            nint dc = graphics.GetHdc();
+            try { Require(PrintWindow(form.Handle, dc, 1), "Could not render the Designer Sample client area."); }
+            finally { graphics.ReleaseHdc(dc); }
+        }
+        return client.Clone(form.RectangleToClient(area), client.PixelFormat);
+    }
+
+    [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint command);
+    [DllImport("user32.dll")] private static extern bool PrintWindow(nint window, nint dc, uint flags);
 
     private static void VerifyAuthoredContent(Form form, RibbonControl ribbon)
     {

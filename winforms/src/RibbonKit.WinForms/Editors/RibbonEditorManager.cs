@@ -17,6 +17,19 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
     private bool _syncing, _disposed;
     internal bool HasOpenList => _editors.Values.Any(p => p.ListOpen);
     internal bool ContainsFocus => _editors.Values.Any(p => p.Editor.ContainsFocus || p.ListOpen);
+    internal Action? ParkInlineHandlesForDirectionChange()
+    {
+        Action? restoreFocus = null;
+        foreach (var presenter in _editors.Values.ToArray())
+        {
+            if (!presenter.IsHandleCreated || !ReferenceEquals(presenter.Parent, ribbon)) continue;
+            if (presenter.Editor.ContainsFocus) restoreFocus = () => presenter.FocusEditor();
+            // Keep the native EDIT and ComboBox together if WinForms rebuilds
+            // the ribbon HWND. A reflected child can otherwise be recreated.
+            presenter.Parent = null;
+        }
+        return restoreFocus;
+    }
     internal TextBox? EditorFor(RibbonTextBoxItem item) => _editors.GetValueOrDefault(item)?.Editor as TextBox;
     internal ComboBox? EditorFor(RibbonComboBoxItem item) => _editors.GetValueOrDefault(item)?.Editor as ComboBox;
     internal bool CommitFocused() => _editors.Values.FirstOrDefault(p => p.Editor.ContainsFocus || p.ListOpen)?.CommitAndCloseList() ?? true;
@@ -361,7 +374,6 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                     Region = _ownedRegion = new Region(clip);
                     previous?.Dispose();
                 }
-                _editor.RightToLeft = _ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No;
                 var field = _field = EditorFieldBounds;
                 if (_editor is NativeComboBox nativeCombo)
                 {
@@ -375,6 +387,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 }
                 else
                 {
+                    _editor.RightToLeft = _ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No;
                     var text = RibbonEditorLayout.TextBounds(field, _ribbon.DeviceDpi, _ribbon.Theme);
                     _editor.Bounds = new(text.Left, field.Top + (field.Height - Font.Height) / 2,
                         text.Width, Font.Height);
@@ -795,8 +808,6 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 }
                 finally { presenter._applying = applying; }
             }
-            protected override void OnRightToLeftChanged(EventArgs e) { if (IsHandleCreated) UpdateStyles(); }
-
             private Rectangle TextSlot
             {
                 get
@@ -809,6 +820,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
 
             internal void ClipToText()
             {
+                ComboBoxNative.SetSelectionDirection(this, presenter._ribbon.IsRtl);
                 var text = TextSlot;
                 text.Y = (Height - Font.Height) / 2; text.Height = Font.Height;
                 if (_textClip != text)
@@ -857,6 +869,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 try
                 {
                     base.OnHandleCreated(e);
+                    ComboBoxNative.SetSelectionDirection(this, presenter._ribbon.IsRtl);
                     var model = (RibbonComboBoxItem)presenter._item;
                     // Handle creation can precede population of the native Items.
                     // Present applies positive indices after copying the choices.
