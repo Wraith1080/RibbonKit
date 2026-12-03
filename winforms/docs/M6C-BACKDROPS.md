@@ -924,6 +924,70 @@ Forms, application opacity/key and drawing failures use solid fallback.
 Drawing is bounded to 4,194,304 pixels; a failed paint retries after a new
 preference or handle. Full native OS-policy/contrast-theme compatibility is not claimed.
 
+## Package consumer compatibility
+
+**2026-12-03.** A .NET 10 VB WinForms package consumer without a Windows
+compatibility declaration applied Mica successfully, then hit Win32 error 87
+when Backstage needed a layered child for its opaque page. The same executable
+project rebuilt with the Designer Sample's manifest opened and closed Backstage
+with Mica active.
+
+`RibbonForm` now checks layered-child support with a hidden native child before
+applying Mica or Acrylic. It caches the result for the current form handle.
+If Windows rejects the child layer, the requested preference is retained,
+`EffectiveBackdrop` reports `None`, and Backstage opens and switches pages
+immediately. The [consumer setup](../README.md#optional-native-window-backdrops)
+shows how to embed the compatibility manifest.
+
+The refreshed Debug package passed Backstage open, native page switch, close
+and backdrop changes in a copy of the VB consumer. With the manifest, Mica and
+Acrylic applied. Without it, both used Solid. Neither run reported first-chance
+drawing-hold errors. A direct STA run of 106 existing cases returned the same
+98 passes and eight failed assertions with both the original and refreshed
+packages. VSTest could not connect to its test host in this environment.
+
+The user confirmed the packaged control worked in their .NET 10 VB WinForms
+test app after the Mica and Backstage fix on 2026-12-03.
+
+## Themed control text over material
+
+**2026-12-03.** Native GDI text in the `ApplyChrome` buffer could lose alpha
+coverage over Mica or Acrylic. The helper now restores opacity after drawing
+buttons, checkboxes, radio buttons, group boxes, tabs, combo fields and numeric
+spinner chrome. The combo's direct selected-item paint uses the same alpha
+handling. A ribbon docked directly on a material form also keeps its toolbar
+paint opaque when the form's `Ribbon` property is unset. An associated ribbon
+continues to draw its transparent header and caption.
+
+The focused STA comparison returned 54 passes and two failures. Both failures
+also occurred with the previous package. Six cases that lost opaque label
+pixels with that package passed with the correction. The associated-ribbon
+case passed with both packages. A copy of the VB .NET 10 consumer verified the
+new package's button and ribbon label pixels in light and dark mode on Mica and
+Acrylic, with and without caption association. The button's Click event passed
+in both setups.
+
+The user confirmed the text fix in their VB WinForms test app on 2026-12-03.
+
+Themed group boxes placed directly on a material form now retain alpha above
+the caption rail and outside the rounded frame. The caption uses composited
+text, and the framed interior keeps its themed fill. The three focused cases
+cover direct Mica and Acrylic hosts and a group inside an opaque backdrop panel.
+The refreshed package's paint checks in the VB consumer passed at 120 DPI for
+both materials in light and dark mode, including all four corners and the
+nested button's Click event.
+
+The VB consumer's review confirmed the rounded-frame correction on 2026-12-03.
+The next change also exposes material through a themed group's interior while
+retaining its outline and composited caption. Themed standard panels, flow
+panels and table layout panels use their native background painting over
+material and restore the themed fill when the effective backdrop becomes
+Solid. An opaque backdrop panel still supplies a solid content surface.
+Six focused cases failed with the prior package and passed with the new
+paint. The two earlier backdrop assertions failed with both packages. The
+VB package probe at 120 DPI verified the clear group interior, frame, caption,
+and child button with both materials in light and dark mode.
+
 ## Native composition and motion decisions
 
 The header-only candidate was expanded at the user's request. Its acceptance

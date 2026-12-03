@@ -36,7 +36,7 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
     internal static RibbonBackstagePageMotion? Prepare(RibbonControl ribbon, RibbonBackstageSurface.PageSlot target, Control viewport, RibbonBackstageSurface.PageSlot outgoing)
     {
         var policy = ribbon.BackstageMotionPolicy;
-        if (!ribbon.IsBackstageOpen || ribbon.AnimationLevel == RibbonAnimationLevel.None || !ribbon.CanAnimatePopupOpening || !ribbon.Motion.SystemEnabled ||
+        if (!ribbon.IsBackstageOpen || ribbon.AnimationLevel == RibbonAnimationLevel.None || !ribbon.CanAnimateBackstage || !ribbon.Motion.SystemEnabled ||
             !viewport.Visible || target.IsDisposed || target.Width < 1 || target.Height < 1 ||
             ribbon.FindForm() is not { Visible: true, IsDisposed: false } form || form.WindowState == FormWindowState.Minimized ||
             form.Opacity != 1 || form.TransparencyKey != Color.Empty || policy.PageDuration == 0 || target.HasApplicationOpacity) return null;

@@ -15,9 +15,10 @@ internal sealed class RibbonBackdropBuffer : IDisposable
     private Bitmap? _image;
     private Graphics? _graphics;
     internal Bitmap Image => _image!;
+    internal static bool SupportsSize(Size size) => size.Width > 0 && size.Height > 0 && (long)size.Width * size.Height <= 4_194_304;
     internal void Paint(Graphics destination, Size size, int headerHeight, Color fallback, Action<Graphics> paint, bool opaque = false, byte opacity = 255, Point origin = default, bool copyToDestination = true, object? retainedSource = null)
     {
-        if (size.Width < 1 || size.Height < 1 || (long)size.Width * size.Height > 4_194_304) throw new Win32Exception("Backdrop drawing exceeds its bounded pixel budget.");
+        if (!SupportsSize(size)) throw new Win32Exception("Backdrop drawing exceeds its bounded pixel budget.");
         if (_image?.Size != size) Allocate(size);
         if (!ReferenceEquals(_retainedSource, retainedSource))
         {

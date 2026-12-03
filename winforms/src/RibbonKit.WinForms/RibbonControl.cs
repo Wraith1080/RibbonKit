@@ -635,24 +635,28 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnPaint(PaintEventArgs e)
     {
-        if (HasWindowBackdrop && Width > 0 && Height > 0)
+        var backdropHost = WindowHost ?? Parent as RibbonForm;
+        if (backdropHost is { HasWindowBackdrop: true } && Width > 0 && Height > 0)
         {
             try
             {
-                _editors.SetBackdrop(true);
-                (_backdropBuffer ??= new()).Paint(e.Graphics, Size, Height, Theme.Background, graphics =>
+                // An unassociated ribbon still paints an opaque toolbar on a
+                // material form. Keep its ordinary GDI text fully covered.
+                bool composited = HasWindowBackdrop;
+                if (composited) _editors.SetBackdrop(true);
+                (_backdropBuffer ??= new()).Paint(e.Graphics, Size, composited ? Height : 0, Theme.Background, graphics =>
                 {
-                    PaintRibbon(new(graphics, e.ClipRectangle), true);
-                    if (_backdropBodyMasked && !KeepsBackdropFrame && !CapturingBackdropScene)
+                    PaintRibbon(new(graphics, e.ClipRectangle), composited);
+                    if (composited && _backdropBodyMasked && !KeepsBackdropFrame && !CapturingBackdropScene)
                     {
                         graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
                         using var clear = new SolidBrush(Color.Transparent);
                         graphics.FillRectangle(clear, 0, BackdropHeaderHeight, Width, Math.Max(0, Height - BackdropHeaderHeight));
                     }
-                });
+                }, opaque: !composited);
                 return;
             }
-            catch (Exception error) when (error is System.ComponentModel.Win32Exception or System.Runtime.InteropServices.ExternalException) { WindowHost!.BackdropPaintFailed(error); }
+            catch (Exception error) when (error is System.ComponentModel.Win32Exception or System.Runtime.InteropServices.ExternalException) { backdropHost.BackdropPaintFailed(error); }
         }
         _backdropBuffer?.Dispose(); _backdropBuffer = null;
         PaintRibbon(e, false);

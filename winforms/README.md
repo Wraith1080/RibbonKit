@@ -1398,6 +1398,11 @@ drawing can recreate the combo window on the first application. Reapply when
 the palette changes or you add controls. The `excludeSubtree` predicate also
 works with `ApplyChrome`.
 
+Themed group boxes, standard panels, flow panels and table layout panels use
+transparent backgrounds where they sit over an active Mica or Acrylic backdrop
+on a `RibbonForm`. Group captions and outlines remain visible. Solid mode
+uses the themed fill. Choose a `RibbonBackdropPanel` for an opaque content area.
+
 Themed combo arrows highlight on hover and show the pressed fill while the
 native list is open. Unselected standard tab headers highlight on hover. The
 selected header stays connected to its page.
@@ -2141,11 +2146,13 @@ The following API describes the experimental implementation.
 
 `RibbonForm.Backdrop` defaults to `RibbonWindowBackdrop.None`. Opt into `Mica` or
 `Acrylic` to use native material across the form background and behind the ribbon.
-The host application must declare Windows 8-or-later compatibility in its
-application manifest for layered native child editors; PerMonitorV2 startup alone
-does not supply that declaration. See the permanent Designer Sample's
-[manifest](samples/RibbonKit.WinForms.DesignerSample/app.manifest). The isolated
-designer consumer carries the same compatibility declaration.
+The executable's application manifest must declare Windows 8-or-later support
+for layered child windows. Use the permanent Designer Sample's
+[manifest](samples/RibbonKit.WinForms.DesignerSample/app.manifest) as a template
+and add `<ApplicationManifest>app.manifest</ApplicationManifest>` to the host
+project's property group. This applies to C# and VB WinForms projects that install
+the NuGet package. If Windows rejects layered child windows, the form uses Solid
+and opens Backstage without pane or page animation.
 The ribbon's main body remains opaque:
 
 ```csharp
@@ -3816,7 +3823,11 @@ directory outside the checkout, builds the independent consumer and drives it
 through the external UIA/input client. Its folder is printed and retained.
 The consumer has no Showcase reference, copied helper or internal-access grant.
 
-Build the solution before `dotnet pack src/RibbonKit.WinForms -c Release --no-build`.
+Build the solution before running
+`dotnet pack winforms/src/RibbonKit.WinForms -c Release --no-build` from the
+repository root. Packing the runtime project directly writes the `.nupkg` to
+`winforms/src/RibbonKit.WinForms/bin/Release/` (or `bin/Debug/` for Debug).
+Use `-o <folder>` to specify a different package directory.
 The runtime package includes XML docs, license/notices and design support under
 `lib/net10.0-windows7.0/Design/WinForms` (NuGet's canonical moniker for the target
 alias). That folder contains the .NET Framework client/protocol; its `Server`
@@ -3900,9 +3911,12 @@ remain application-owned. The permanent
 [Designer Sample](samples/RibbonKit.WinForms.DesignerSample/README.md) contains the
 reviewed forms and has its own solution in `samples/RibbonKit.WinForms.DesignerSample`.
 Run `./winforms/eng/Update-DesignerSample.ps1` from the repository root to rebuild
-the local designer package and update that same project. Authored files are never
-recopied by the refresh. `Prepare-DesignerConsumer.ps1` without a destination also
-refreshes it; an explicit destination remains an optional independent fixture.
+the local designer package and update that same project. The script prints the
+full path to the versioned `.nupkg` in `winforms/artifacts/designer-sample/feed/`.
+Use that directory as a local NuGet source for a separate test project.
+Authored files are never recopied by the refresh. `Prepare-DesignerConsumer.ps1`
+without a destination also refreshes it; an explicit destination remains an
+optional independent fixture.
 See [the authoring checkpoint and manual steps](docs/DESIGNER-AUTHORING.md)
 for current evidence, actual-VS OK/Cancel, Undo/Redo and save/reopen review steps,
 and acceptance limits.

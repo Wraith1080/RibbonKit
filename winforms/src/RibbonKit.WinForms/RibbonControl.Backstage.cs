@@ -17,6 +17,7 @@ public partial class RibbonControl
     private bool _backstageClosing;
     private bool _backstagePositioning;
     internal bool UsesMaterialBackstage => HasWindowBackdrop && Theme.BackstageStyle != RibbonBackstageStyle.Office2007;
+    internal bool CanAnimateBackstage => CanAnimatePopupOpening && WindowHost?.LayeredChildrenUnavailable != true;
     internal bool BackstageKeepsHeaders => RibbonPresentationResolver.Backstage(Theme).Placement == RibbonBackstagePlacement.BelowTabs;
     private bool BackstageHeadersUnselected => BackstageKeepsHeaders && (IsBackstageOpen || DesignPreviewBackstage);
     private bool _backstageContentInitialized, _initializingBackstageContent;

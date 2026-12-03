@@ -109,10 +109,24 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         tabs.Invalidate(new Rectangle(0, 0, tabs.ClientSize.Width, Math.Max(0, tabs.DisplayRectangle.Top)));
     }
 
-    protected override void Draw(Graphics graphics, Rectangle bounds)
+    protected override Action<Graphics>? GetTransparentMaterialPaint(Rectangle bounds) =>
+        Control is (GroupBox or ButtonBase) && HasExposedMaterial(Control.Parent)
+            ? graphics => Draw(graphics, bounds, composited: true) : null;
+
+    private static bool HasExposedMaterial(Control? parent) => parent switch
+    {
+        GroupBox group when Installed.TryGetValue(group, out var chrome) && chrome is RibbonContentChrome { HandlesPaint: true } &&
+            RibbonBackdropBuffer.SupportsSize(group.ClientSize) => HasExposedMaterial(group.Parent),
+        _ => RibbonContentMaterialPanel.HasMaterialBehind(parent)
+    };
+
+    protected override void Draw(Graphics graphics, Rectangle bounds) => Draw(graphics, bounds, composited: false);
+
+    private void Draw(Graphics graphics, Rectangle bounds, bool composited)
     {
         var theme = _appearance.Theme;
-        var context = new RibbonPaintContext(graphics, bounds, theme, Control.Font, Control.DeviceDpi) { RightToLeft = Control.RightToLeft == RightToLeft.Yes };
+        var context = new RibbonPaintContext(graphics, bounds, theme, Control.Font, Control.DeviceDpi)
+            { RightToLeft = Control.RightToLeft == RightToLeft.Yes, CompositedText = composited };
         switch (Control)
         {
             case TabControl tabs: DrawTabs(context, tabs); break;
@@ -167,22 +181,39 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
 
     private void DrawGroup(RibbonPaintContext context, GroupBox group)
     {
-        context.Graphics.Clear(group.BackColor.A == 255 ? group.BackColor : _appearance.BackgroundColor);
-        var frame = Rectangle.FromLTRB(0, group.Font.Height / 2, group.Width, group.Height);
-        RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = frame }, new(Color.Transparent), context.Theme.Border);
-        if (group.Text.Length == 0) return;
+        var color = group.BackColor.A == 255 ? group.BackColor : _appearance.BackgroundColor;
+        var graphics = context.Graphics;
+        if (!context.CompositedText) graphics.Clear(color);
+        var frame = context with { Bounds = Rectangle.FromLTRB(0, group.Font.Height / 2, group.Width, group.Height) };
         var flags = TextFlags(group, context.RightToLeft);
         int inset = RibbonLayoutEngine.Scale(8, group.DeviceDpi);
-        int width = Math.Clamp(TextRenderer.MeasureText(group.Text, group.Font, Size.Empty, flags).Width, 0, Math.Max(0, group.Width - 2 * inset));
+        int width = group.Text.Length == 0 ? 0 : Math.Clamp(TextRenderer.MeasureText(group.Text, group.Font, Size.Empty, flags).Width, 0, Math.Max(0, group.Width - 2 * inset));
         var title = context.Directional(new(inset, 0, width, group.Font.Height));
-        using var background = new SolidBrush(group.BackColor.A == 255 ? group.BackColor : _appearance.BackgroundColor);
-        context.Graphics.FillRectangle(background, title);
-        TextRenderer.DrawText(context.Graphics, group.Text, group.Font, title, group.Enabled ? group.ForeColor : context.Theme.DisabledForeground, flags);
+        var ink = group.Enabled ? group.ForeColor : context.Theme.DisabledForeground;
+        if (context.CompositedText)
+        {
+            // Leave a gap in the outline for the composited caption.
+            var state = graphics.Save();
+            try
+            {
+                if (width > 0) graphics.ExcludeClip(title);
+                RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), context.Theme.Border);
+            }
+            finally { graphics.Restore(state); }
+            _renderer.DrawText(context with { Bounds = title }, group.Text, ink, flags);
+            return;
+        }
+
+        RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), context.Theme.Border);
+        if (width == 0) return;
+        using var background = new SolidBrush(color);
+        graphics.FillRectangle(background, title);
+        TextRenderer.DrawText(graphics, group.Text, group.Font, title, ink, flags);
     }
 
     private void DrawToggle(RibbonPaintContext context, ButtonBase toggle)
     {
-        context.Graphics.Clear(toggle.BackColor.A == 255 ? toggle.BackColor : _appearance.BackgroundColor);
+        if (!context.CompositedText) context.Graphics.Clear(toggle.BackColor.A == 255 ? toggle.BackColor : _appearance.BackgroundColor);
         var flags = TextFlags(toggle, context.RightToLeft) | TextFormatFlags.NoPadding;
         int labelWidth = TextRenderer.MeasureText(toggle.Text, toggle.Font, Size.Empty, flags).Width;
         int S(int logical) => RibbonLayoutEngine.Scale(logical, context.DeviceDpi);
@@ -206,25 +237,35 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
             else if (toggle is RadioButton radio)
                 RibbonContentTheming.DrawRadioIndicator(_renderer, indicator, radio.Checked, radio.Enabled);
         }
-        if (context.RightToLeft) flags |= TextFormatFlags.Right;
         if (checkbox && toggle.AutoEllipsis) flags |= TextFormatFlags.EndEllipsis;
-        TextRenderer.DrawText(context.Graphics, toggle.Text, toggle.Font, text, toggle.Enabled ? toggle.ForeColor : context.Theme.DisabledForeground, flags);
-        if (toggle.Focused && KeyboardCuesVisible(toggle, focus: true) && text is { Width: > 0, Height: > 0 }) ControlPaint.DrawFocusRectangle(context.Graphics, text);
+        var ink = toggle.Enabled ? toggle.ForeColor : context.Theme.DisabledForeground;
+        if (context.CompositedText) _renderer.DrawText(context with { Bounds = text }, toggle.Text, ink, flags);
+        else TextRenderer.DrawText(context.Graphics, toggle.Text, toggle.Font, text, ink, context.RightToLeft ? flags | TextFormatFlags.Right : flags);
+        if (toggle.Focused && KeyboardCuesVisible(toggle, focus: true) && text is { Width: > 0, Height: > 0 })
+            DrawFocus(context, text);
     }
 
     private void DrawButton(RibbonPaintContext context, Button button)
     {
-        context.Graphics.Clear(_appearance.BackgroundColor);
+        if (!context.CompositedText) context.Graphics.Clear(_appearance.BackgroundColor);
         var theme = context.Theme;
         var options = theme.OptionsAppearance;
         var fill = !button.Enabled ? options?.ButtonDisabledBackground : _pressed ? options?.ButtonPressedBackground ?? theme.Pressed
             : _hot ? options?.ButtonHoverBackground ?? theme.Hover : options?.ButtonBackground;
         var border = options is { ButtonBorderColor.IsEmpty: false } ? options.ButtonBorderColor : theme.EditorBorderColor;
         RibbonContentTheming.DrawFrame(_renderer, context, fill ?? new(theme.EditorColor), border, theme.OptionsButtonCornerRadius);
-        TextRenderer.DrawText(context.Graphics, button.Text, button.Font, context.Bounds,
-            button.Enabled ? _appearance.Foreground : theme.DisabledForeground, TextFlags(button, context.RightToLeft) | TextFormatFlags.HorizontalCenter);
+        var ink = button.Enabled ? _appearance.Foreground : theme.DisabledForeground;
+        var flags = TextFlags(button, context.RightToLeft) | TextFormatFlags.HorizontalCenter;
+        if (context.CompositedText) _renderer.DrawText(context, button.Text, ink, flags);
+        else TextRenderer.DrawText(context.Graphics, button.Text, button.Font, context.Bounds, ink, flags);
         if (button.Focused && KeyboardCuesVisible(button, focus: true))
-            ControlPaint.DrawFocusRectangle(context.Graphics, Rectangle.Inflate(context.Bounds, -3, -3));
+            DrawFocus(context, Rectangle.Inflate(context.Bounds, -3, -3));
+    }
+
+    private void DrawFocus(RibbonPaintContext context, Rectangle bounds)
+    {
+        if (context.CompositedText) _renderer.DrawFocus(context with { Bounds = bounds });
+        else ControlPaint.DrawFocusRectangle(context.Graphics, bounds);
     }
 
     private static TextFormatFlags TextFlags(Control control, bool rtl)

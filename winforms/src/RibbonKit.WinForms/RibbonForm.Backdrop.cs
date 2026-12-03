@@ -14,8 +14,9 @@ public partial class RibbonForm
     private bool _backdropBitmapAlpha;
     private bool _backdropEverShown, _backdropStartupPrepared;
     private bool? _backdropDark;
+    private bool? _supportsLayeredChildren;
     private RibbonBackdropBuffer? _captionBackdrop;
-    /// <summary>Gets or sets optional native material behind the form and ribbon. Default is None. The material follows the associated ribbon's effective light or dark palette. Host native GDI application controls inside RibbonBackdropPanel to retain opaque text/content. Windows 11 build 22621 or later is required; unsupported, high-contrast, layered or borderless windows retain the preference with a solid fallback. Document controls, Opacity, TransparencyKey and the authored ribbon theme are not modified.</summary>
+    /// <summary>Gets or sets optional native material behind the form and ribbon. Default is None. The material follows the associated ribbon's effective light or dark palette. Host native GDI application controls inside RibbonBackdropPanel to retain opaque text/content. Requires Windows 11 build 22621 or later and layered child window support in the executable's compatibility manifest. Unsupported, high-contrast, layered or borderless windows retain the preference with a solid fallback. Document controls, Opacity, TransparencyKey and the authored ribbon theme are not modified.</summary>
     [Category("Appearance"), DefaultValue(RibbonWindowBackdrop.None)]
     public RibbonWindowBackdrop Backdrop
     {
@@ -36,6 +37,7 @@ public partial class RibbonForm
     internal int BackdropHeaderHeight => _ribbon is { HasWindowCaption: true } ribbon
         ? CaptionHeight + RibbonLayoutEngine.Scale(ribbon.LayoutTheme.TabHeight, DeviceDpi) : CaptionHeight;
     internal bool HasWindowBackdrop => _effectiveBackdrop != RibbonWindowBackdrop.None;
+    internal bool LayeredChildrenUnavailable => _supportsLayeredChildren == false;
     internal bool UsesBackdropBitmapAlpha => _backdropBitmapAlpha;
     internal static bool CanUseBackdrop(bool supported, bool highContrast, bool customCaption, bool topLevel, double opacity, Color transparencyKey, bool paintFailed)
         => supported && !highContrast && customCaption && topLevel && opacity == 1 && transparencyKey == Color.Empty && !paintFailed;
@@ -47,6 +49,11 @@ public partial class RibbonForm
         {
             var requested = CanUseBackdrop(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) && LicenseManager.UsageMode != LicenseUsageMode.Designtime && !DesignMode, SystemInformation.HighContrast,
                 CustomCaption, TopLevel, Opacity, TransparencyKey, _backdropPaintFailed || RibbonDrawingHold.HasOpacity(Handle)) ? _backdrop : RibbonWindowBackdrop.None;
+            if (requested != RibbonWindowBackdrop.None)
+            {
+                _supportsLayeredChildren ??= RibbonDrawingHold.SupportsLayeredChildren(Handle);
+                if (LayeredChildrenUnavailable) requested = RibbonWindowBackdrop.None;
+            }
             int height = requested == RibbonWindowBackdrop.None ? 0 : -1;
             if (requested != RibbonWindowBackdrop.None) ApplyBackdropPalette(_ribbon?.Theme.IsDarkPalette == true);
             if (!force && requested == _effectiveBackdrop && height == _backdropHeight) return;
@@ -61,7 +68,14 @@ public partial class RibbonForm
                     && DwmSetWindowAttribute(Handle, 39, ref alpha, sizeof(int)) >= 0;
                 SetMaterialCaptionStyle(!_backdropBitmapAlpha);
                 try { _ribbon?.PrepareBackdropEditors(true); }
-                catch (Win32Exception error) { _backdropPaintFailed = true; ReleaseNativeBackdrop(); Trace.WriteLine("Native editor backdrop fallback: " + error.Message); return; }
+                catch (Win32Exception error)
+                {
+                    _backdropPaintFailed = true;
+                    ReleaseNativeBackdrop();
+                    if (!RecreatingHandle) RefreshBackdropPanels(this);
+                    Trace.WriteLine("Native editor backdrop fallback: " + error.Message);
+                    return;
+                }
                 int native = requested == RibbonWindowBackdrop.Mica ? 2 : 3;
                 var margins = new BackdropMargins { Left = _backdropBitmapAlpha ? 0 : -1 };
                 if (DwmSetWindowAttribute(Handle, 38, ref native, sizeof(int)) >= 0 && DwmExtendFrameIntoClientArea(Handle, ref margins) >= 0)
@@ -71,7 +85,7 @@ public partial class RibbonForm
             else ReleaseNativeBackdrop();
             _ribbon?.RefreshBackstage(); // Material and Solid pages use different frame geometry/clips.
             Invalidate(true); _ribbon?.Invalidate(true);
-            if (!RecreatingHandle) RefreshOpaquePanels(this);
+            if (!RecreatingHandle) RefreshBackdropPanels(this);
         }
         finally
         {
@@ -90,12 +104,13 @@ public partial class RibbonForm
         if (DwmSetWindowAttribute(Handle, DwmUseImmersiveDarkMode, ref enabled, sizeof(int)) >= 0)
             _backdropDark = dark;
     }
-    private static void RefreshOpaquePanels(Control parent)
+    private static void RefreshBackdropPanels(Control parent)
     {
         foreach (Control child in parent.Controls)
         {
+            RibbonContentMaterialPanel.Refresh(child);
             if (child is RibbonBackdropPanel panel && panel.IsHandleCreated && panel.Visible) { panel.EnsureOpaque(); panel.Refresh(); }
-            else RefreshOpaquePanels(child);
+            else RefreshBackdropPanels(child);
         }
     }
     /// <inheritdoc />
@@ -113,7 +128,7 @@ public partial class RibbonForm
         // Finish native child redirection synchronously in the original show
         // transaction, after Load sizing and before returning to the pump.
         // Do not hide/cloak/re-show the window or consume its DWM animation.
-        RefreshOpaquePanels(this); RibbonDrawingHold.Repaint(Handle);
+        RefreshBackdropPanels(this); RibbonDrawingHold.Repaint(Handle);
         FlushBackdropDrawing();
     }
     private void ReleaseNativeBackdrop(bool updateFrame = true)
@@ -171,7 +186,7 @@ public partial class RibbonForm
         // release/repaint child composition while DWM takes the closing frame.
         // Recreated handles reapply the retained preference in OnHandleCreated.
         _backdropOwned = false; _effectiveBackdrop = RibbonWindowBackdrop.None; _backdropHeight = 0;
-        _backdropBitmapAlpha = false; _backdropPaintFailed = false; _backdropDark = null;
+        _backdropBitmapAlpha = false; _backdropPaintFailed = false; _backdropDark = null; _supportsLayeredChildren = null;
         _aeroBorder = null;
         SetMaterialCaptionStyle(false, update: false);
         _captionBackdrop?.Dispose(); _captionBackdrop = null;

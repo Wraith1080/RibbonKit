@@ -130,6 +130,9 @@ public static class RibbonContentTheming
                     // Opting into a page fill also selects that fill over the native tab backing.
                     SetColors(page, page.UseVisualStyleBackColor || page.BackColor.A == 255 ? appearance.BackgroundColor : null, appearance.Foreground);
                     break;
+                case Panel panel when useChrome && RibbonContentMaterialPanel.Apply(panel, appearance.BackgroundColor):
+                    SetColors(panel, null, appearance.Foreground);
+                    break;
                 case Form or UserControl or Panel or GroupBox or (Label and not LinkLabel):
                     SetColors(control, control.BackColor.A == 255 ? appearance.BackgroundColor : null, appearance.Foreground);
                     break;

@@ -51,7 +51,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     internal static RibbonBackstageMotion? Prepare(RibbonControl ribbon, RibbonBackstageSurface surface, Form form, bool closing = false, Action? completed = null)
     {
         var policy = ribbon.BackstageMotionPolicy;
-        if (ribbon.AnimationLevel == RibbonAnimationLevel.None || !ribbon.CanAnimatePopupOpening || !ribbon.Motion.SystemEnabled ||
+        if (ribbon.AnimationLevel == RibbonAnimationLevel.None || !ribbon.CanAnimateBackstage || !ribbon.Motion.SystemEnabled ||
             form.WindowState == FormWindowState.Minimized || form.Opacity != 1 || form.TransparencyKey != Color.Empty ||
             surface.Width < 1 || surface.Height < 1 || policy.PaneDuration == 0 || surface.HasApplicationOpacity) return null;
         var motion = new RibbonBackstageMotion(ribbon, surface, form, closing, completed, policy);

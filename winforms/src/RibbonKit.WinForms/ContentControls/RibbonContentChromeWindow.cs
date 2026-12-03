@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms;
@@ -6,6 +7,7 @@ namespace RibbonKit.WinForms;
 // native messages, input and application event handlers in place.
 internal abstract class RibbonContentChromeWindow : NativeWindow
 {
+    private RibbonBackdropBuffer? _materialBuffer;
     protected Control Control { get; }
     protected bool MirrorDeviceContext { get; init; }
     protected virtual bool HandlesPaint => !SystemInformation.HighContrast;
@@ -19,7 +21,17 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     }
 
     private void Attach(object? sender, EventArgs e) => AssignHandle(Control.Handle);
-    private void Detach(object? sender, EventArgs e) => ReleaseHandle();
+    private void Detach(object? sender, EventArgs e)
+    {
+        ReleaseMaterialBuffer();
+        ReleaseHandle();
+    }
+
+    private void ReleaseMaterialBuffer()
+    {
+        _materialBuffer?.Dispose();
+        _materialBuffer = null;
+    }
 
     protected override void WndProc(ref Message message)
     {
@@ -74,6 +86,21 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
                     ExcludeClipRect(dc, area.Left, area.Top, area.Right, area.Bottom);
                 }
             }
+            if (Control.FindForm() is RibbonForm { HasWindowBackdrop: true } host && RibbonBackdropBuffer.SupportsSize(bounds.Size))
+            {
+                try
+                {
+                    // Ordinary chrome restores coverage erased by native GDI.
+                    // Shaped chrome supplies its own coverage and composited text.
+                    var transparentPaint = GetTransparentMaterialPaint(bounds);
+                    using var destination = Graphics.FromHdc(dc);
+                    (_materialBuffer ??= new()).Paint(destination, bounds.Size, bounds.Height, Color.Transparent,
+                        transparentPaint ?? (graphics => Draw(graphics, bounds)), opaque: transparentPaint is null);
+                    return;
+                }
+                catch (Exception error) when (error is Win32Exception or ExternalException) { host.BackdropPaintFailed(error); }
+            }
+            ReleaseMaterialBuffer();
             using var buffer = BufferedGraphicsManager.Current.Allocate(dc, bounds);
             Draw(buffer.Graphics, bounds);
             buffer.Render(dc);
@@ -82,6 +109,7 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     }
 
     protected abstract void Draw(Graphics graphics, Rectangle bounds);
+    protected virtual Action<Graphics>? GetTransparentMaterialPaint(Rectangle bounds) => null;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PaintState

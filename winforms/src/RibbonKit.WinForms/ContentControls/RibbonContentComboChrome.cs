@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms;
@@ -8,6 +9,7 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
     private readonly RibbonRenderer _renderer = new();
     private RibbonTheme _theme = RibbonThemes.Office2024Light;
     private NativeListPlacement? _listPlacement;
+    private RibbonBackdropBuffer? _materialEditBuffer;
     private bool _hot;
 
     internal RibbonContentComboChrome(ComboBox combo) : base(combo)
@@ -17,7 +19,7 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         combo.DropDown += OpenList;
         combo.DropDownClosed += CloseList;
         combo.HandleDestroyed += CloseList;
-        combo.HandleDestroyed += (_, _) => _hot = false;
+        combo.HandleDestroyed += (_, _) => { _hot = false; ReleaseMaterialEditBuffer(); };
         combo.Disposed += (_, _) => _renderer.Dispose();
         combo.SelectedIndexChanged += Invalidate;
         combo.GotFocus += Invalidate;
@@ -86,14 +88,30 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         if (HandlesPaint && e.State.HasFlag(DrawItemState.ComboBoxEdit) && e.Bounds.Width > 0 && e.Bounds.Height > 0)
         {
             // The native combo can send this outside WM_PAINT while opening.
-            using var buffer = BufferedGraphicsManager.Current.Allocate(e.Graphics, e.Bounds);
-            var graphics = buffer.Graphics;
-            graphics.ResetTransform();
-            graphics.Clear(_combo.BackColor);
             var text = FieldTextBounds();
             text.Offset(-e.Bounds.X, -e.Bounds.Y);
             var item = hasValue ? _combo.Items[e.Index] : _combo.SelectedItem;
-            DrawChoice(graphics, _combo.GetItemText(item), text, _combo.Enabled ? _combo.ForeColor : _theme.DisabledForeground, padded: DrawFieldBorder);
+            var ink = _combo.Enabled ? _combo.ForeColor : _theme.DisabledForeground;
+            void DrawSelection(Graphics graphics)
+            {
+                graphics.ResetTransform();
+                graphics.Clear(_combo.BackColor);
+                DrawChoice(graphics, _combo.GetItemText(item), text, ink, padded: DrawFieldBorder);
+            }
+
+            if (_combo.FindForm() is RibbonForm { HasWindowBackdrop: true } host && RibbonBackdropBuffer.SupportsSize(e.Bounds.Size))
+            {
+                try
+                {
+                    (_materialEditBuffer ??= new()).Paint(e.Graphics, e.Bounds.Size, e.Bounds.Height, Color.Transparent,
+                        DrawSelection, opaque: true, origin: e.Bounds.Location);
+                    return;
+                }
+                catch (Exception error) when (error is Win32Exception or ExternalException) { host.BackdropPaintFailed(error); }
+            }
+            ReleaseMaterialEditBuffer();
+            using var buffer = BufferedGraphicsManager.Current.Allocate(e.Graphics, e.Bounds);
+            DrawSelection(buffer.Graphics);
             buffer.Render(e.Graphics);
             return;
         }
@@ -105,6 +123,12 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
             DrawChoice(e.Graphics, _combo.GetItemText(_combo.Items[e.Index]), e.Bounds,
                 selected ? SystemColors.HighlightText : highContrast ? SystemColors.WindowText : _combo.ForeColor);
         e.DrawFocusRectangle();
+    }
+
+    private void ReleaseMaterialEditBuffer()
+    {
+        _materialEditBuffer?.Dispose();
+        _materialEditBuffer = null;
     }
 
     private Rectangle FieldTextBounds()

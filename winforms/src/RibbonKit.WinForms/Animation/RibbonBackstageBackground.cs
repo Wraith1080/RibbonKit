@@ -29,7 +29,7 @@ internal sealed class RibbonBackstageBackground : IDisposable
     }
     internal static RibbonBackstageBackground? Capture(RibbonControl ribbon, Form form, Rectangle pane)
     {
-        if (!form.ContainsFocus || ribbon.AnimationLevel == RibbonAnimationLevel.None || ribbon.BackstageMotionPolicy.PaneDuration == 0 || !ribbon.CanAnimatePopupOpening || !ribbon.Motion.SystemEnabled ||
+        if (!form.ContainsFocus || ribbon.AnimationLevel == RibbonAnimationLevel.None || ribbon.BackstageMotionPolicy.PaneDuration == 0 || !ribbon.CanAnimateBackstage || !ribbon.Motion.SystemEnabled ||
             form.Opacity != 1 || form.TransparencyKey != Color.Empty || form.WindowState == FormWindowState.Minimized) return null;
         var content = form is RibbonForm host ? host.AeroContentBounds : form.ClientRectangle;
         var client = form.RectangleToScreen(content);

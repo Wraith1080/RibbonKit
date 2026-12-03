@@ -68,5 +68,5 @@ foreach ($framework in $frameworks) {
    PackageFeed = $feed; PackageCache = (Join-Path $nativeRoot 'artifacts/designer-sample/packages') } |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stateRoot 'last-refresh.json')
 Write-Host "Designer Sample updated: $(Join-Path $sampleRoot 'RibbonKit.WinForms.DesignerSample.sln')"
-Write-Host "Local package: RibbonKit.WinForms $packageVersion"
+Write-Host "Local package: $(Join-Path $feed "RibbonKit.WinForms.$packageVersion.nupkg")"
 Write-Host 'Reopen the solution in Visual Studio to load the refreshed designer. Authored files were not replaced.'

@@ -9,6 +9,18 @@ internal sealed class RibbonDrawingHold(nint window, long addedStyle = 0x80000) 
 {
     private bool _disposed;
     internal static bool HasOpacity(nint window) => (GetStyle(window) & 0x80000) != 0;
+    internal static bool SupportsLayeredChildren(nint parent)
+    {
+        // Windows can support DWM backdrops while the executable's compatibility
+        // context still disallows layered child windows. Probe without changing
+        // an application's control or exposing a visible pixel.
+        const uint layeredNoParentNotify = 0x00080004;
+        const uint child = 0x40000000;
+        nint probe = CreateWindowEx(layeredNoParentNotify, "STATIC", null, child, 0, 0, 1, 1, parent, 0, 0, 0);
+        if (probe == 0) return false;
+        try { return SetLayeredWindowAttributes(probe, 0, 255, 2); }
+        finally { DestroyWindow(probe); }
+    }
     internal static RibbonDrawingHold Create(nint window, byte alpha = 1, bool compositeChildren = false)
     {
         if (HasOpacity(window)) throw new InvalidOperationException("Application-owned opacity cannot be borrowed.");
@@ -48,6 +60,10 @@ internal sealed class RibbonDrawingHold(nint window, long addedStyle = 0x80000) 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern nint SetWindowLongPtr(nint window, int index, nint value);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern nint SetWindowLong(nint window, int index, nint value);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetLayeredWindowAttributes(nint window, uint color, byte alpha, uint flags);
+    [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern nint CreateWindowEx(uint extendedStyle, string className, string? name, uint style,
+        int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
+    [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint window);
     [DllImport("user32.dll")] private static extern bool RedrawWindow(nint window, nint rectangle, nint region, uint flags);
 }

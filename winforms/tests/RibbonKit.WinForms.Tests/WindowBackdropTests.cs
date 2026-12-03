@@ -6,6 +6,200 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class WindowBackdropTests
 {
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, "Form")]
+    [InlineData(RibbonWindowBackdrop.Acrylic, "Form")]
+    [InlineData(RibbonWindowBackdrop.Mica, "Transparent panel")]
+    [InlineData(RibbonWindowBackdrop.Mica, "Opaque panel")]
+    public void Themed_group_exposes_material_through_its_interior(RibbonWindowBackdrop backdrop, string host) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Size = new(500, 300), Backdrop = backdrop };
+        using Panel panel = host == "Opaque panel" ? new RibbonBackdropPanel() : new Panel();
+        panel.Dock = DockStyle.Fill;
+        using var group = new GroupBox { Text = "Details", Bounds = new(24, 70, 210, 95) };
+        bool direct = host == "Form";
+        bool transparent = host != "Opaque panel";
+        if (!direct) form.Controls.Add(panel);
+        Control parent = direct ? form : panel;
+        parent.Controls.Add(group);
+        var theme = RibbonThemes.Office2024Flat;
+        RibbonContentTheming.ApplyChrome(direct ? group : panel, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Show();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+
+        using var output = new Bitmap(1, 1);
+        using var destination = Graphics.FromImage(output);
+        using var buffer = new RibbonBackdropBuffer();
+        buffer.Paint(destination, group.Size, group.Height, Color.Transparent, graphics =>
+        {
+            var dc = graphics.GetHdc();
+            try { SendMessage(group.Handle, 0x0318, dc, 0); } // WM_PRINTCLIENT
+            finally { graphics.ReleaseHdc(dc); }
+        }, copyToDestination: false);
+
+        var image = buffer.Image;
+        int top = group.Font.Height / 2, right = image.Width - 1, bottom = image.Height - 1;
+        Assert.Equal(transparent ? 0 : 255, image.GetPixel(image.Width / 2, top - 1).A);
+        foreach (var corner in new Point[] { new(0, top), new(right, top), new(0, bottom), new(right, bottom) })
+            Assert.Equal(transparent ? 0 : 255, image.GetPixel(corner.X, corner.Y).A);
+        Assert.Equal(transparent ? 0 : theme.Surface.ToArgb(), image.GetPixel(image.Width / 2, image.Height / 2).ToArgb());
+        Assert.Equal(theme.Border.ToArgb(), image.GetPixel(image.Width / 2, bottom).ToArgb());
+        Assert.True(CountOpaqueInk(image, new(8, 1, 60, group.Font.Height - 1)) > 20, "The caption must retain its ink over material.");
+    });
+
+    [Theory]
+    [InlineData("Panel")]
+    [InlineData("FlowLayoutPanel")]
+    [InlineData("TableLayoutPanel")]
+    public void Themed_layout_panels_follow_effective_backdrop_and_keep_custom_paint(string kind) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Size = new(500, 300) };
+        using Panel panel = kind switch
+        {
+            "FlowLayoutPanel" => new FlowLayoutPanel(),
+            "TableLayoutPanel" => new TableLayoutPanel(),
+            _ => new Panel()
+        };
+        panel.Bounds = new(24, 70, 210, 95);
+        form.Controls.Add(panel);
+        panel.Paint += (_, e) => e.Graphics.FillRectangle(Brushes.Lime, 12, 12, 18, 18);
+        var theme = RibbonThemes.Office2024Flat;
+        RibbonContentTheming.ApplyChrome(panel, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Show();
+        Assert.Equal(theme.Surface.ToArgb(), panel.BackColor.ToArgb());
+
+        foreach (var material in new[] { RibbonWindowBackdrop.Mica, RibbonWindowBackdrop.Acrylic })
+        {
+            form.Backdrop = material;
+            Assert.Equal(material, form.EffectiveBackdrop);
+            Assert.Equal(0, panel.BackColor.A);
+            using var output = new Bitmap(1, 1);
+            using var destination = Graphics.FromImage(output);
+            using var buffer = new RibbonBackdropBuffer();
+            buffer.Paint(destination, panel.Size, 0, Color.Magenta, graphics =>
+            {
+                var dc = graphics.GetHdc();
+                try { SendMessage(panel.Handle, 0x0318, dc, 0); } // WM_PRINTCLIENT
+                finally { graphics.ReleaseHdc(dc); }
+            }, copyToDestination: false);
+            Assert.Equal(0, buffer.Image.GetPixel(panel.Width / 2, panel.Height / 2).A);
+            Assert.Equal(Color.Lime.ToArgb(), buffer.Image.GetPixel(16, 16).ToArgb());
+        }
+        form.Backdrop = RibbonWindowBackdrop.None;
+        Assert.Equal(theme.Surface.ToArgb(), panel.BackColor.ToArgb());
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, "Button")]
+    [InlineData(RibbonWindowBackdrop.Acrylic, "Button")]
+    [InlineData(RibbonWindowBackdrop.Mica, "CheckBox")]
+    [InlineData(RibbonWindowBackdrop.Mica, "RadioButton")]
+    public void Themed_controls_over_material_keep_their_labels_opaque(RibbonWindowBackdrop backdrop, string controlType) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Size = new(500, 300), Backdrop = backdrop };
+        using ButtonBase button = controlType switch
+        {
+            "CheckBox" => new CheckBox(),
+            "RadioButton" => new RadioButton(),
+            _ => new Button()
+        };
+        button.Text = "Save changes";
+        button.Bounds = new(24, 70, 160, 44);
+        form.Controls.Add(button);
+        var theme = RibbonThemes.Office2024Flat;
+        RibbonContentTheming.ApplyChrome(button, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Show();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+
+        using var output = new Bitmap(1, 1);
+        using var destination = Graphics.FromImage(output);
+        using var buffer = new RibbonBackdropBuffer();
+        buffer.Paint(destination, button.Size, button.Height, Color.Transparent, graphics =>
+        {
+            var dc = graphics.GetHdc();
+            try { SendMessage(button.Handle, 0x0318, dc, 0); } // WM_PRINTCLIENT
+            finally { graphics.ReleaseHdc(dc); }
+        }, copyToDestination: false);
+
+        Assert.True(CountOpaqueInk(buffer.Image, new(34, 8, 86, 28)) > 20, "The control label must survive the material alpha channel.");
+    });
+
+    [Fact]
+    public void Themed_combo_direct_selection_paint_keeps_its_text_opaque() => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Size = new(500, 300), Backdrop = RibbonWindowBackdrop.Mica };
+        using var combo = new MaterialComboProbe { DropDownStyle = ComboBoxStyle.DropDownList, Location = new(24, 70), Width = 160 };
+        combo.Items.Add("Selected value");
+        combo.SelectedIndex = 0;
+        form.Controls.Add(combo);
+        var theme = RibbonThemes.Office2024Flat;
+        RibbonContentTheming.ApplyChrome(combo, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Show();
+        Assert.Equal(RibbonWindowBackdrop.Mica, form.EffectiveBackdrop);
+        using var output = new Bitmap(1, 1);
+        using var destination = Graphics.FromImage(output);
+        using var buffer = new RibbonBackdropBuffer();
+        buffer.Paint(destination, combo.Size, combo.Height, Color.Transparent, combo.PaintSelection, copyToDestination: false);
+        Assert.True(CountOpaqueInk(buffer.Image, new(8, 2, 88, combo.Height - 4)) > 20);
+        Assert.Equal(0, buffer.Image.GetPixel(0, 0).A);
+    });
+
+    private sealed class MaterialComboProbe : ComboBox
+    {
+        internal void PaintSelection(Graphics graphics) =>
+            OnDrawItem(new(graphics, Font, new(2, 2, Width - 20, Height - 4), SelectedIndex, DrawItemState.ComboBoxEdit));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ribbon_text_is_opaque_over_material_with_or_without_caption_association(bool associate) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Size = new(500, 300), Backdrop = RibbonWindowBackdrop.Mica };
+        using var ribbon = new MaterialPaintProbe { BuiltInTheme = RibbonBuiltInTheme.Office2024Flat };
+        using var button = new Button { Text = "Save", Bounds = new(24, 190, 160, 44) };
+        var tab = new RibbonTab { Text = "Home" };
+        var group = new RibbonGroup { Text = "Data" };
+        var command = new RibbonButtonItem { Text = "Save" };
+        group.Items.Add(command);
+        tab.Groups.Add(group);
+        ribbon.Tabs.Add(tab);
+        form.Controls.AddRange([ribbon, button]);
+        if (associate) form.Ribbon = ribbon;
+        RibbonContentTheming.ApplyChrome(button, new(ribbon.Theme, RibbonContentSurface.OptionsDialog, new(ribbon.Theme.Surface)));
+        form.Show();
+        Assert.Equal(RibbonWindowBackdrop.Mica, form.EffectiveBackdrop);
+
+        using var output = new Bitmap(1, 1);
+        using var destination = Graphics.FromImage(output);
+        using var buffer = new RibbonBackdropBuffer();
+        buffer.Paint(destination, ribbon.Size, ribbon.Height, Color.Transparent, ribbon.PaintTo, copyToDestination: false);
+        var bounds = ribbon.Snapshot.Targets.Single(t => ReferenceEquals(t.Element, command)).VisibleBounds;
+        Assert.True(CountOpaqueInk(buffer.Image, Rectangle.Inflate(bounds, -3, -3)) > 20, "The command label must survive the material alpha channel.");
+    });
+
+    private static int CountOpaqueInk(Bitmap image, Rectangle bounds)
+    {
+        int count = 0;
+        for (int y = bounds.Top; y < bounds.Bottom; y++)
+        for (int x = bounds.Left; x < bounds.Right; x++)
+        {
+            var pixel = image.GetPixel(x, y);
+            if (pixel.A >= 200 && pixel.R < 110 && pixel.G < 110 && pixel.B < 110) count++;
+        }
+        return count;
+    }
+
+    private sealed class MaterialPaintProbe : RibbonControl
+    {
+        internal void PaintTo(Graphics graphics) => base.OnPaint(new(graphics, ClientRectangle));
+    }
+
     [Fact]
     public void Opaque_material_surface_keeps_GDI_artwork_and_gallery_label_ink_opaque() => FoundationTests.Sta(() =>
     {
