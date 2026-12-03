@@ -7,6 +7,49 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class BackdropAppearanceTests
 {
     [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2013Light)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat)]
+    public void Modal_close_matches_the_minimize_button_background(RibbonBuiltInTheme preset) => FoundationTests.Sta(() =>
+    {
+        using var renderer = new RibbonOffice2024Renderer();
+        foreach (bool dark in new[] { false, true })
+        foreach (bool material in new[] { false, true })
+        foreach (int dpi in new[] { 96, 120, 144, 192 })
+        {
+            var theme = RibbonThemes.GetPalette(preset, dark);
+            if (material) theme = theme with { Background = theme.BackdropHeaderTint.IsEmpty ? Color.Transparent : theme.BackdropHeaderTint };
+            int S(int value) => (int)Math.Round(value * dpi / 96d);
+            using var buffer = new RibbonBackdropBuffer();
+            using var image = new Bitmap(S(220), S(36));
+            using var graphics = Graphics.FromImage(image);
+            var point = new Point(image.Width - S(32), image.Height / 2);
+            foreach (var (hot, pressed) in new[] { (false, false), (true, false), (true, true) })
+            {
+                var minimize = Paint(modal: false);
+                var close = Paint(modal: true);
+                Assert.True(minimize.ToArgb() == close.ToArgb(),
+                    $"{preset}, dark={dark}, material={material}, DPI={dpi}, hot={hot}, pressed={pressed}: expected {minimize}, got {close}.");
+
+                Color Paint(bool modal)
+                {
+                    buffer.Paint(graphics, image.Size, image.Height, Color.Transparent, canvas =>
+                    {
+                        var context = new RibbonPaintContext(canvas, new(Point.Empty, image.Size), theme, SystemFonts.MessageBoxFont!, dpi,
+                            Hot: hot, Pressed: pressed) { CompositedText = material };
+                        renderer.PaintFill(context, theme.SurroundFill);
+                        if (modal) renderer.DrawModalClose(context, "Close Print Preview");
+                        else renderer.DrawMinimizeButton(context, minimized: false);
+                    });
+                    return buffer.Image.GetPixel(point.X, point.Y);
+                }
+            }
+        }
+    });
+
+    [Theory]
     [InlineData("qat", false)] [InlineData("qat", true)]
     [InlineData("split", false)] [InlineData("split", true)]
     [InlineData("overflow", false)] [InlineData("overflow", true)]

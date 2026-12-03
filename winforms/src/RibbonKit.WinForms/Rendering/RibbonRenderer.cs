@@ -75,7 +75,7 @@ public partial class RibbonRenderer : IDisposable
         try
         {
             context.Graphics.SetClip(context.Bounds, System.Drawing.Drawing2D.CombineMode.Intersect);
-            if (context.Hot || context.Pressed) DrawHeaderUtilityState(context, QuickAccessFill(context, context.Pressed ? context.Theme.Pressed : context.Theme.Hover, false, useOverrides: false));
+            DrawHeaderUtilityState(context);
             RibbonArrowPainter.DrawVertical(context.Graphics, context.Bounds, context.DeviceDpi, context.Theme.Foreground, !minimized, context.Theme.Chevrons);
         }
         finally { context.Graphics.Restore(state); }

@@ -2,10 +2,13 @@ namespace RibbonKit.WinForms;
 
 public partial class RibbonRenderer
 {
-    private void DrawHeaderUtilityState(RibbonPaintContext c, RibbonFill fallback)
+    private void DrawHeaderUtilityState(RibbonPaintContext c)
     {
+        if (!c.Hot && !c.Pressed) return;
         var a = c.Theme.HeaderAppearance;
-        DrawChrome(c with { IsHeaderUtilityState = true }, (c.Pressed ? a?.UtilityPressedBackground : a?.UtilityHoverBackground) ?? fallback, Color.Transparent);
+        var fill = (c.Pressed ? a?.UtilityPressedBackground : a?.UtilityHoverBackground)
+            ?? QuickAccessFill(c, c.Pressed ? c.Theme.Pressed : c.Theme.Hover, menu: false, useOverrides: false);
+        DrawChrome(c with { IsHeaderUtilityState = true }, fill, Color.Transparent);
     }
     private bool TryPaintHeaderUtility(RibbonPaintContext c, RibbonFill fill, Color border, int radius)
     {
