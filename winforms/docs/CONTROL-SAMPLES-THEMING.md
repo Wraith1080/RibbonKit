@@ -6,6 +6,9 @@ uses `RibbonContentFrame` for padding and a shared outline, and
 `RibbonThemedScrollHost` for painted vertical scrollbars. The examples below
 use VB.NET and the public `RibbonKit.WinForms` package.
 
+The sample puts **Lists and trees** and **Fields and buttons** in two
+side-by-side group boxes beneath a shared toolbar.
+
 ## Apply the ribbon palette
 
 Call `ApplyChrome` on your form or the container that holds the controls you
@@ -42,7 +45,7 @@ the palette alone.
 
 ## Lists, trees, and multiline editors
 
-![The Lists and trees tab with Office 2024 Flat in light mode](images/control-samples-lists.png)
+![The Lists and trees group with Office 2024 Flat in light mode](images/control-samples-lists.png)
 
 `ApplyChrome` gives a standard `ListBox`, `CheckedListBox`, `TreeView`, or
 `ListView` the ribbon palette and outlines existing native borders. Their
@@ -94,7 +97,7 @@ affects the thumb.
 
 ## Fields and buttons
 
-![The Fields and buttons tab with Office 2024 Flat in light mode](images/control-samples-fields.png)
+![The Fields and buttons group with Office 2024 Flat in light mode](images/control-samples-fields.png)
 
 The sample's single-line editors sit in their own 34-logical-pixel-high
 `RibbonContentFrame`, with `Padding(8, 3, 8, 3)`. The smaller toolbar combo
@@ -111,8 +114,10 @@ frame paints the outer border, hover, and focus states.
 | `CheckBox` and `RadioButton` | Use their standard appearance, left-aligned indicators, and `AutoSize = True`. Put related radio buttons in the same containing control. |
 | `Label` | Use `AutoSize = True`, `TextAlign = MiddleLeft`, and a minimum height matching the neighboring field frame. |
 | `GroupBox` | Add it around related fields or list frames. The sample uses an 8-logical-pixel padding. Themed group boxes and standard panels can expose Mica or Acrylic on a `RibbonForm`. |
-| `TabControl` | Use top-aligned tabs, normal appearance and draw mode, a single header row, and no image list for the sample tab chrome. |
 | `Panel`, `UserControl`, `TableLayoutPanel`, and `FlowLayoutPanel` | Arrange each group or editor with normal WinForms docking and autosizing. Use `RibbonBackdropPanel` where you want an opaque surface over Mica or Acrylic. |
+
+For forms with a `TabControl`, `ApplyChrome` styles top-aligned tabs with
+normal appearance and draw mode, a single header row, and no image list.
 
 Use this helper when constructing framed fields in code. Add the returned
 frame to your layout rather than adding the editor separately.
@@ -143,8 +148,9 @@ End Function
 ## Open the sample in Visual Studio
 
 In the Designer Sample project, choose **View Designer** on
-**Appearance → ControlSamplesWindow.cs**. Its editable layout contains the
-native controls and `RibbonContentFrame` instances. Run the sample and open
+**Appearance → ControlSamplesWindow.cs**. Both groups are visible on the
+design surface with their native controls and `RibbonContentFrame` instances.
+Run the sample and open
 **Control Samples → Themed Controls** for the scrollbar, live palette switches,
 and hover and focus behavior. The main sample window is
 `DesignerForm.cs`.

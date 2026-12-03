@@ -66,8 +66,9 @@ internal sealed partial class ControlSamplesWindow : Form
         _apply.Click += (_, _) => _notes.AppendText($"{Environment.NewLine}{_field.Text}   {_choice.Text}   {_copies.Value} copies   {(_compact.Checked ? "Compact" : "Detailed")}{(_check.Checked ? "   Include notes" : "")}");
         _rtl.CheckedChanged += (_, _) =>
         {
-            _tabs.RightToLeft = _rtl.Checked ? RightToLeft.Yes : RightToLeft.No;
-            _tabs.RightToLeftLayout = _rtl.Checked;
+            var direction = _rtl.Checked ? RightToLeft.Yes : RightToLeft.No;
+            _listsSection.RightToLeft = direction;
+            _fieldsSection.RightToLeft = direction;
         };
         _short.CheckedChanged += (_, _) => PopulateLists();
 

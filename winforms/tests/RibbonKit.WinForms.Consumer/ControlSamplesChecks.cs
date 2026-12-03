@@ -51,7 +51,11 @@ internal static class ControlSamplesChecks
             var open = tab.Groups.SelectMany(group => group.Items).Single(item => item.Id == "demo.controlSamples.open");
             open.PerformClick();
             using var window = owner.OwnedForms.Single(form => form.Name == "RibbonControlSamplesWindow");
-            if (!desktop) window.Location = owner.Location;
+            var workArea = Screen.FromControl(owner).WorkingArea;
+            window.Location = desktop
+                ? new(workArea.Left + Math.Max(0, (workArea.Width - window.Width) / 2),
+                    workArea.Top + Math.Max(0, (workArea.Height - window.Height) / 2))
+                : owner.Location;
             Application.DoEvents();
 
             var controls = Descendants(window).ToArray();
@@ -66,9 +70,11 @@ internal static class ControlSamplesChecks
             Type[] expected = [typeof(UserControl), typeof(Panel), typeof(FlowLayoutPanel), typeof(TableLayoutPanel),
                 typeof(GroupBox), typeof(Label), typeof(TextBox), typeof(ComboBox), typeof(NumericUpDown),
                 typeof(Button), typeof(CheckBox), typeof(RadioButton), typeof(ListBox), typeof(CheckedListBox),
-                typeof(ListView), typeof(TreeView), typeof(TabPage), typeof(TabControl)];
+                typeof(ListView), typeof(TreeView)];
             foreach (var type in expected)
                 if (!controls.Any(type.IsInstanceOfType)) throw new InvalidOperationException($"Missing {type.Name} sample.");
+            var lists = FindSection(controls, "Lists and trees");
+            var fields = FindSection(controls, "Fields and buttons");
 
             using (var designWindow = (Form)Activator.CreateInstance(window.GetType())!)
             {
@@ -76,29 +82,37 @@ internal static class ControlSamplesChecks
                 using var resources = formType.Assembly.GetManifestResourceStream(formType, "ControlSamplesWindow.resources");
                 if (resources is null) throw new InvalidOperationException("Control Samples must carry the form's designer resource.");
                 var designControls = Descendants(designWindow).ToArray();
-                if (designControls.OfType<TabControl>().Single().TabCount != 2 ||
-                    designControls.OfType<RibbonThemedScrollHost>().Any() || designControls.OfType<TreeView>().Count() != 1)
-                    throw new InvalidOperationException("Opening the sample layout without a ribbon should show the editable native controls.");
+                var designLists = FindSection(designControls, "Lists and trees");
+                var designFields = FindSection(designControls, "Fields and buttons");
+                if (designLists.Parent is not TableLayoutPanel layout || designFields.Parent != layout ||
+                    layout.GetRow(designLists) != layout.GetRow(designFields) ||
+                    layout.GetColumn(designLists) >= layout.GetColumn(designFields) ||
+                    designControls.Any(control => control is TabControl or TabPage or RibbonThemedScrollHost))
+                    throw new InvalidOperationException("The designer should expose both groups in the same row with their native controls.");
             }
 
-            var pages = controls.OfType<TabControl>().Single();
             var number = controls.OfType<NumericUpDown>().Single();
             var nameField = controls.OfType<TextBox>().Single(field => field.Name == "InheritedDirectionEditor");
             var choice = controls.OfType<ComboBox>().Single(field => field.Name == "ControlSampleStatus");
             var language = controls.OfType<ComboBox>().Single(field => field.Name == "RibbonLanguage");
             if (language.DrawMode != DrawMode.OwnerDrawFixed || language.Parent is not RibbonContentFrame languageFrame ||
                 !languageFrame.DisplayRectangle.Contains(language.Bounds))
-                throw new InvalidOperationException("The language chooser should use the same framed combo chrome as the fields tab.");
+                throw new InvalidOperationException("The language chooser should use the same framed combo chrome as the fields group.");
             var radios = controls.OfType<RadioButton>().ToArray();
             ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2024Flat;
             ribbon.DarkMode = false;
             var theme = ribbon.Theme;
-            Capture("lists-2024-flat-light");
-            pages.SelectedIndex = 1;
             Application.DoEvents();
-            Capture("fields-2024-flat-light");
-            VerifyEditorRows();
-            pages.SelectedIndex = 0;
+            VerifyLayout();
+            Capture("controls-2024-flat-light");
+            CaptureSection(lists, "lists-2024-flat-light");
+            CaptureSection(fields, "fields-2024-flat-light");
+            var defaultSize = window.Size;
+            window.Size = window.MinimumSize;
+            Application.DoEvents();
+            VerifyLayout();
+            window.Size = defaultSize;
+            Application.DoEvents();
 
             ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
             ribbon.DarkMode = true;
@@ -107,9 +121,6 @@ internal static class ControlSamplesChecks
                 throw new InvalidOperationException("The open sample window did not follow the parent's dark mode change.");
             open.PerformClick();
             if (!ReferenceEquals(window, owner.OwnedForms.Single())) throw new InvalidOperationException("Reopening should bring the same window forward.");
-            if (desktop) Capture("lists-ltr");
-            pages.SelectedIndex = 1;
-            if (desktop) Capture("fields-initial");
             radios[1].PerformClick();
             if (radios[0].Checked || !radios[1].Checked) throw new InvalidOperationException("The themed radio buttons should retain native selection.");
             radios[0].PerformClick();
@@ -117,17 +128,9 @@ internal static class ControlSamplesChecks
             number.UpButton();
             nameField.Text = "Current report";
             choice.SelectedIndex = 1;
-            foreach (TabPage page in pages.TabPages)
-            {
-                pages.SelectedTab = page;
-                Application.DoEvents();
-                var scrollHosts = Descendants(page).OfType<RibbonThemedScrollHost>().ToArray();
-                if (scrollHosts.Length != (page == pages.TabPages[0] ? 4 : 1) || scrollHosts.Any(host =>
-                    !ReferenceEquals(host.Theme, theme) || !host.Controls.Cast<Control>().Any(child => child != host.Content.Parent && child.Visible)))
-                    throw new InvalidOperationException($"Expected active themed scrollbars on {page.Text}.");
-                VerifyTabJoin();
-                Capture(page == pages.TabPages[0] ? "lists" : "fields");
-            }
+            Application.DoEvents();
+            VerifyLayout();
+            Capture("controls-dark");
             VerifyFields(rtl: false);
             VerifyHover(rtl: false);
             ribbon.DarkMode = false;
@@ -143,35 +146,26 @@ internal static class ControlSamplesChecks
                     throw new InvalidOperationException($"The open sample window did not adopt the Office {name} palette.");
                 if (number.Value != 3 || nameField.Text != "Current report" || choice.SelectedIndex != 1)
                     throw new InvalidOperationException("Changing the palette should preserve the native editors' values.");
-                pages.SelectedIndex = 0;
                 Application.DoEvents();
-                Capture("lists-" + name);
-                pages.SelectedIndex = 1;
-                Application.DoEvents();
-                VerifyTabJoin();
+                VerifyLayout();
                 VerifyHover(rtl: false);
-                Capture("fields-" + name);
+                Capture("controls-" + name);
             }
             ribbon.Theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, darkMode: true, accent: Color.Teal);
             theme = ribbon.Theme;
             if (window.BackColor.ToArgb() != theme.Surface.ToArgb() || controls.OfType<RibbonThemedScrollHost>().Any(host => host.Theme != theme))
                 throw new InvalidOperationException("The open sample window did not adopt the accented Office 2024 Flat palette.");
             Application.DoEvents();
-            VerifyTabJoin();
             VerifyHover(rtl: false);
-            Capture("fields-2024-flat");
+            Capture("controls-2024-flat-dark");
             ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
             theme = ribbon.Theme;
             controls.OfType<CheckBox>().Single(check => check.Text == "Right-to-left").Checked = true;
             Application.DoEvents();
             VerifyFields(rtl: true);
             VerifyHover(rtl: true);
-            Capture("fields-rtl");
-            VerifyTabJoin();
-            pages.SelectedIndex = 0;
-            Application.DoEvents();
-            if (desktop) Capture("lists-rtl");
-            VerifyTabJoin();
+            VerifyLayout();
+            Capture("controls-rtl");
             VerifyMirroredLists();
             var listHost = controls.OfType<RibbonThemedScrollHost>().Single(host => host.Content.GetType() == typeof(ListBox));
             if (listHost.Content.RightToLeft != RightToLeft.Yes || listHost.Content.Parent!.Left <= 0)
@@ -181,17 +175,35 @@ internal static class ControlSamplesChecks
             if (((ListBox)listHost.Content).Items.Count != 3 || listHost.Content.Parent.Left > 0)
                 throw new InvalidOperationException("The scrollbar should disappear when the list fits.");
             string paint = desktop ? " and the desktop repaint" : "";
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, native combo and spinner input, editor and tab hover from native mouse messages in both directions, the tab join, mirrored tree and Details content, and five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified side-by-side groups at default and minimum sizes, live palettes, preserved values, aligned fields, native editor input and hover in both directions, mirrored tree and Details content, and five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
             return 0;
+
+            void VerifyLayout()
+            {
+                if (!lists.Visible || !fields.Visible || lists.Top != fields.Top || lists.Right > fields.Left ||
+                    !lists.Parent!.ClientRectangle.Contains(lists.Bounds) || !fields.Parent!.ClientRectangle.Contains(fields.Bounds))
+                    throw new InvalidOperationException("Both sample groups should fit side by side.");
+                VerifyEditorRows();
+                VerifyScrollHosts(lists, 4);
+                VerifyScrollHosts(fields, 1);
+            }
+
+            void VerifyScrollHosts(GroupBox section, int count)
+            {
+                var scrollHosts = Descendants(section).OfType<RibbonThemedScrollHost>().ToArray();
+                if (scrollHosts.Length != count || scrollHosts.Any(host =>
+                    !ReferenceEquals(host.Theme, theme) || !host.Controls.Cast<Control>().Any(child => child != host.Content.Parent && child.Visible)))
+                    throw new InvalidOperationException($"Expected active themed scrollbars in {section.Text}.");
+            }
 
             void VerifyEditorRows()
             {
-                var groups = Descendants(pages.SelectedTab!).OfType<GroupBox>().ToArray();
+                var groups = Descendants(fields).OfType<GroupBox>().ToArray();
                 var inputs = groups.Single(group => group.Text == "Editors and commands");
                 var notes = groups.Single(group => group.Text == "Multiline TextBox");
                 var rows = Descendants(inputs).OfType<FlowLayoutPanel>().ToArray();
                 if (rows.Length != 2 || rows[0].Bottom > rows[1].Top || inputs.Bottom > notes.Top || notes.ClientSize.Height <= notes.Padding.Vertical)
-                    throw new InvalidOperationException("The fields tab should stack two editor rows above the multiline text box.");
+                    throw new InvalidOperationException("The fields group should stack two editor rows above the multiline text box.");
                 foreach (var row in rows)
                 {
                     foreach (Control child in row.Controls)
@@ -256,22 +268,17 @@ internal static class ControlSamplesChecks
                 var comboWell = new Point(rtl ? 6 : choice.Width - 7, choice.Height / 4);
                 var up = new Point(spin.Width / 4, spin.Height / 4);
                 var down = new Point(spin.Width / 4, spin.Height * 3 / 4);
-                var otherTab = pages.GetTabRect(0);
-                var tabHit = new Point(otherTab.Left + 5, otherTab.Top + otherTab.Height / 2);
-                var tabPixel = rtl ? new Point(pages.Width - 1 - tabHit.X, tabHit.Y) : tabHit;
                 int selectedChoice = choice.SelectedIndex;
                 decimal copies = number.Value;
 
-                pages.Focus();
+                arrows.Focus();
                 Leave(nameField);
                 Leave(choice);
                 Leave(spin);
-                Leave(pages);
                 var fieldIdle = Pixel(textFrame, frameBorder);
                 var comboIdle = Pixel(choice, comboWell);
                 var upIdle = Pixel(spin, up);
                 var downIdle = Pixel(spin, down);
-                var tabIdle = Pixel(pages, tabPixel);
 
                 Move(nameField, new(nameField.Width / 2, nameField.Height / 2));
                 var fieldHot = Pixel(textFrame, frameBorder);
@@ -281,7 +288,7 @@ internal static class ControlSamplesChecks
                 Leave(nameField);
                 if (focused == fieldIdle || focused == fieldHot || Pixel(textFrame, frameBorder) != focused)
                     throw new InvalidOperationException("Focus should take precedence over editor hover.");
-                pages.Focus();
+                arrows.Focus();
                 if (Pixel(textFrame, frameBorder) != fieldIdle) throw new InvalidOperationException("Leaving the text field should restore its idle frame.");
 
                 Move(choice, comboWell);
@@ -325,13 +332,8 @@ internal static class ControlSamplesChecks
                     if (Pixel(radio, center) != idle) throw new InvalidOperationException("Leaving the legacy radio should clear its hover fill.");
                 }
 
-                Move(pages, tabHit);
-                if (Pixel(pages, tabPixel) == tabIdle)
-                    throw new InvalidOperationException($"Hovering a tab header should highlight the header. RTL {rtl}.");
-                VerifyTabJoin();
-                Leave(pages);
-                if (Pixel(pages, tabPixel) != tabIdle || pages.SelectedIndex != 1 || choice.SelectedIndex != selectedChoice || number.Value != copies)
-                    throw new InvalidOperationException("Leaving the tab header should restore its paint and preserve native values and selection.");
+                if (choice.SelectedIndex != selectedChoice || number.Value != copies)
+                    throw new InvalidOperationException("Hover should preserve the editor values.");
 
                 static Color Pixel(Control control, Point point)
                 {
@@ -364,19 +366,11 @@ internal static class ControlSamplesChecks
                     control.PointToScreen(bounds.Location).X, control.PointToScreen(new(bounds.Right, bounds.Top)).X);
             }
 
-            void VerifyTabJoin()
+            void CaptureSection(GroupBox section, string name)
             {
-                using var image = new Bitmap(pages.Width, pages.Height);
-                pages.DrawToBitmap(image, new(Point.Empty, image.Size));
-                var header = pages.GetTabRect(pages.SelectedIndex);
-                int join = pages.DisplayRectangle.Top - 3;
-                int x = header.Left + header.Width / 2;
-                // GetTabRect uses the native layout coordinates. The bitmap contains the mirrored output.
-                if (pages.RightToLeftLayout) x = pages.Width - 1 - x;
-                int surface = theme.Surface.ToArgb();
-                if (image.GetPixel(x, join - 1).ToArgb() != surface || image.GetPixel(x, join).ToArgb() != surface ||
-                    image.GetPixel(pages.Width / 2, join).ToArgb() == surface)
-                    throw new InvalidOperationException($"The selected tab should open into the page while the remaining border stays visible. Tab {header}, join {join}, RTL {pages.RightToLeftLayout}.");
+                using var image = new Bitmap(section.Width, section.Height);
+                section.DrawToBitmap(image, new(Point.Empty, image.Size));
+                image.Save(Path.Combine(output, name + ".png"));
             }
 
             void Capture(string name)
@@ -407,16 +401,19 @@ internal static class ControlSamplesChecks
             void VerifyDesktopPaint(Bitmap image)
             {
                 var origin = window.PointToScreen(Point.Empty);
-                var tabClient = pages.RectangleToScreen(pages.ClientRectangle);
-                var page = Rectangle.Inflate(pages.DisplayRectangle, 3, 3);
-                int left = pages.RightToLeftLayout ? pages.Width - page.Right : page.Left;
-                int right = left + page.Width - 1;
-                int y = tabClient.Top - origin.Y + page.Top + page.Height / 2;
-                int x = tabClient.Left - origin.X;
-                int border = theme.Border.ToArgb();
-                if (image.GetPixel(x + left, y).ToArgb() != border || image.GetPixel(x + right, y).ToArgb() != border ||
-                    image.GetPixel(x + left - 1, y).ToArgb() != theme.Surface.ToArgb() || image.GetPixel(x + right + 1, y).ToArgb() != theme.Surface.ToArgb())
-                    throw new InvalidOperationException($"Both desktop tab edges should use the palette border with a clear outer margin. RTL {pages.RightToLeftLayout}.");
+                foreach (var section in new[] { lists, fields })
+                {
+                    var bounds = section.RectangleToScreen(section.ClientRectangle);
+                    using var reference = new Bitmap(bounds.Width, bounds.Height);
+                    section.DrawToBitmap(reference, new(Point.Empty, reference.Size));
+                    int y = bounds.Height / 2;
+                    int left = bounds.Left - origin.X;
+                    int right = bounds.Right - origin.X - 1;
+                    int row = bounds.Top - origin.Y + y;
+                    if (image.GetPixel(left, row) != reference.GetPixel(0, y) ||
+                        image.GetPixel(right, row) != reference.GetPixel(bounds.Width - 1, y))
+                        throw new InvalidOperationException($"The desktop border should match the painted {section.Text} group.");
+                }
 
                 if (!number.Visible) return;
                 foreach (var control in radios.Cast<Control>().Append(number))
@@ -448,6 +445,9 @@ internal static class ControlSamplesChecks
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmFlush();
+
+    private static GroupBox FindSection(IEnumerable<Control> controls, string title) =>
+        controls.OfType<GroupBox>().Single(group => group.Text == title);
 
     private static IEnumerable<Control> Descendants(Control root)
     {
