@@ -54,7 +54,11 @@ public partial class MainForm
         Disposed += (_, _) => { info.Dispose(); print.Dispose(); infoImage.Dispose(); };
         static RibbonContentFrame FieldFrame(Control field, Point location, Size size)
         {
-            var frame = new RibbonContentFrame { Location = location, Size = size, Padding = new Padding(5, 3, 5, 3) };
+            var frame = new RibbonContentFrame
+            {
+                Location = location, Size = size, Padding = new Padding(5, 3, 5, 3),
+                AutoSize = field.Dock == DockStyle.Top
+            };
             frame.Controls.Add(field);
             return frame;
         }

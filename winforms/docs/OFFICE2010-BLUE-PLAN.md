@@ -704,6 +704,10 @@ native targets or diagnostic tabs were replaced.
 | R7: border around the complete custom presenter area | Shared DrawPopupContentFrame surrounds the whole gallery viewport or hosted custom UserControl, independently of the outer popup. PopupAppearance.ContentBorderColor follows EditorBorder then Border when Empty; ContentBorderWidth accepts 0..32 logical pixels (null one device pixel). Zero/Transparent hides it. Actual border clearance is reserved outside the native viewport; individual card borders remain separate. |
 | R8: 2024 overflow text leaking through the body edge | Shared DrawText now preserves the caller's Graphics clip for ordinary and composited text. Actual narrow Classic/Simplified ribbon commands and group labels stay inside their measured BodyViewport; paint, icon clips and hit targets retain the existing geometry. |
 
+On 2026-12-03, Office 2010 Backstage gained translucent hover fills and
+horizontal edges when Transparent Backstage exposes Mica or Acrylic. The
+opaque rail keeps its pale hover fill.
+
 ### Focused evidence and remaining gates
 
 - **155/155 focused Release cases pass**, plus **2/2** new whole-ribbon narrow-body

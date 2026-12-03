@@ -1,9 +1,126 @@
 using Xunit;
+using RibbonKit.WinForms.Layout;
 
 namespace RibbonKit.WinForms.Tests;
 
 public sealed class RibbonContentThemingTests
 {
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, false, true)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, false, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat, false, false)]
+    public void Hosted_radio_fills_the_enabled_hover_indicator_in_legacy_palettes(
+        RibbonBuiltInTheme family, bool dark, bool filled) => FoundationTests.Sta(() =>
+    {
+        var theme = RibbonThemes.GetPalette(family, dark);
+        using var painter = new RibbonRenderer();
+        using var image = new Bitmap(24, 24);
+        using var graphics = Graphics.FromImage(image);
+        var context = new RibbonPaintContext(graphics, new(2, 2, 20, 20), theme, Control.DefaultFont, 120);
+        var idle = Paint(hot: false, enabled: true);
+        Assert.Equal(filled, Paint(hot: true, enabled: true) != idle);
+        Assert.Equal(idle, Paint(hot: true, enabled: false));
+
+        Color Paint(bool hot, bool enabled)
+        {
+            graphics.Clear(theme.Surface);
+            RibbonContentTheming.DrawRadioIndicator(painter, context with { Hot = hot }, selected: false, enabled: enabled);
+            return image.GetPixel(12, 12);
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, true)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, true)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, true)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light, false)]
+    [InlineData(RibbonBuiltInTheme.Office2019Light, false)]
+    [InlineData(RibbonBuiltInTheme.Office2013Light, false)]
+    public void Hosted_checkbox_uses_the_family_corner_shape_and_updates_its_native_check_state(
+        RibbonBuiltInTheme family, bool rounded) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast) return;
+        var theme = RibbonThemes.GetPalette(family, darkMode: false);
+        using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false };
+        using var check = new CheckBox { Text = "Include notes", Size = new(180, 32), ThreeState = true };
+        using var radio = new RadioButton { Text = "Compact", Size = check.Size, Top = check.Bottom };
+        form.Controls.AddRange([check, radio]);
+        RibbonContentTheming.ApplyChrome(form, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Show();
+        nint handle = check.Handle;
+        check.RightToLeft = RightToLeft.No;
+        int size = RibbonLayoutEngine.Scale(16, check.DeviceDpi);
+        int left = RibbonLayoutEngine.Scale(2, check.DeviceDpi), top = (check.Height - size) / 2;
+        using var blank = Paint(check);
+        Color edge = blank.GetPixel(left + size / 2, top);
+        Assert.NotEqual(check.BackColor.ToArgb(), edge.ToArgb());
+        Assert.Equal(rounded, blank.GetPixel(left, top) != edge);
+        Assert.Equal(blank.GetPixel(left, top), blank.GetPixel(left + size - 1, top));
+        Assert.Equal(blank.GetPixel(left, top), blank.GetPixel(left, top + size - 1));
+        using var circle = Paint(radio);
+        foreach (var indicator in new[] { blank, circle })
+        {
+            int x = left + size / 2;
+            Assert.NotEqual(indicator.GetPixel(x, top - 1), indicator.GetPixel(x, top));
+            Assert.NotEqual(indicator.GetPixel(x, top + size), indicator.GetPixel(x, top + size - 1));
+        }
+
+        check.CheckState = CheckState.Indeterminate;
+        using var mixed = Paint(check);
+        Assert.NotEqual(blank.GetPixel(left + size / 2, top + size / 2), mixed.GetPixel(left + size / 2, top + size / 2));
+        RibbonContentTheming.ApplyChrome(form, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        Assert.Equal((CheckState.Indeterminate, handle), (check.CheckState, check.Handle));
+        check.RightToLeft = RightToLeft.Yes;
+        using var mirrored = Paint(check);
+        Assert.Equal(mixed.GetPixel(left + size / 2, top + size / 2),
+            mirrored.GetPixel(check.Width - 1 - left - size / 2, top + size / 2));
+
+        static Bitmap Paint(Control control)
+        {
+            var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new(Point.Empty, image.Size));
+            return image;
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, false, false, false, true)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat, true, true, false, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, false, true, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, true, true, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, false, true, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, true, true, true, true)]
+    [InlineData(RibbonBuiltInTheme.Office2021Light, false, false, false, false)]
+    public void Editor_buttons_follow_the_family_radius_outline_and_idle_fill(
+        RibbonBuiltInTheme family, bool dark, bool outlined, bool gradient, bool rounded) => FoundationTests.Sta(() =>
+    {
+        const int dpi = 144;
+        var theme = RibbonThemes.GetPalette(family, dark);
+        using var painter = new RibbonRenderer();
+        using var image = new Bitmap(30, 24);
+        using var graphics = Graphics.FromImage(image);
+        var context = new RibbonPaintContext(graphics, new(Point.Empty, image.Size), theme, Control.DefaultFont, dpi);
+        int inset = rounded ? RibbonLayoutEngine.Scale(1, dpi) : 0;
+        int x = image.Width / 2, y = image.Height / 2;
+        var background = theme.EditorColor;
+        Paint(false);
+        Assert.Equal(gradient, image.GetPixel(x, inset + 3) != image.GetPixel(x, image.Height - inset - 4));
+        Paint(true);
+        var edge = image.GetPixel(inset, y);
+        Assert.Equal(outlined, edge != image.GetPixel(x, y));
+        Assert.Equal(rounded, image.GetPixel(inset, inset) != image.GetPixel(x, inset));
+        Assert.Equal(edge, image.GetPixel(image.Width - inset - 1, y));
+
+        void Paint(bool hot)
+        {
+            graphics.Clear(background);
+            RibbonContentTheming.PaintEditorButton(painter, context with { Hot = hot }, background, theme.EditorTextColor, enabled: true);
+        }
+    });
+
     [Fact]
     public void Chrome_applies_to_existing_controls_and_reuses_their_state_when_reapplied() => FoundationTests.Sta(() =>
     {

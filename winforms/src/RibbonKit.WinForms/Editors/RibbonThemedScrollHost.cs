@@ -4,17 +4,29 @@ using RibbonKit.WinForms.Layout;
 
 namespace RibbonKit.WinForms;
 
+/// <summary>Controls whether a themed vertical scrollbar includes line-scroll arrows.</summary>
+public enum RibbonScrollButtonVisibility
+{
+    /// <summary>Shows arrows in the Office 2007 and 2010 palettes and hides them in newer palettes.</summary>
+    ThemeDefault,
+    /// <summary>Shows arrows whenever the themed scrollbar has room for them.</summary>
+    Visible,
+    /// <summary>Hides arrows on the themed scrollbar.</summary>
+    Hidden
+}
+
 /// <summary>Hosts a native list, tree or multiline editor with a palette-painted vertical scrollbar.</summary>
 public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
 {
     private const int VerticalBar = 1, VerticalScrollObject = -5, WindowStyleIndex = -16;
     private const int ScrollRangeAndPosition = 7, InvisibleBar = 0x8000;
-    private const int HorizontalScrollStyle = 0x00100000, EditLineScrollMessage = 0x00B6;
+    private const int HorizontalScrollStyle = 0x00100000, EditLineScrollMessage = 0x00B6, VerticalScrollMessage = 0x0115;
     private readonly Panel _viewport = new();
     private readonly Control _content;
     private readonly ScrollObserver _observer;
     private readonly ScrollRail _rail;
     private RibbonTheme _theme = RibbonThemes.Office2024Light;
+    private RibbonScrollButtonVisibility _scrollButtonVisibility;
     private bool _refreshPending;
     private bool _arranging;
 
@@ -39,6 +51,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         }
         content.HandleCreated += AttachObserver;
         content.HandleDestroyed += DetachObserver;
+        content.EnabledChanged += OnContentEnabledChanged;
         _viewport.Controls.Add(content);
         Controls.AddRange([_viewport, _rail]);
         if (content.IsHandleCreated) AttachObserver(content, EventArgs.Empty);
@@ -49,6 +62,25 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Control Content => _content;
 
+    /// <summary>Gets or sets the arrow visibility for the themed vertical scrollbar on this host.</summary>
+    [Category("Appearance"), DefaultValue(RibbonScrollButtonVisibility.ThemeDefault)]
+    public RibbonScrollButtonVisibility ScrollButtonVisibility
+    {
+        get => _scrollButtonVisibility;
+        set
+        {
+            if (!Enum.IsDefined(value))
+                throw new InvalidEnumArgumentException(nameof(value), (int)value, typeof(RibbonScrollButtonVisibility));
+            if (_scrollButtonVisibility == value) return;
+            bool showedButtons = ShowScrollButtons;
+            _scrollButtonVisibility = value;
+            if (showedButtons != ShowScrollButtons) _rail.ResetInteraction();
+        }
+    }
+
+    private bool ShowScrollButtons => _scrollButtonVisibility == RibbonScrollButtonVisibility.Visible ||
+        _scrollButtonVisibility == RibbonScrollButtonVisibility.ThemeDefault && _theme.ShowHostedScrollButtonsByDefault;
+
     /// <summary>Gets or sets the palette for the list and its scrollbar. Standard system chrome remains available in high contrast.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RibbonTheme Theme
@@ -58,7 +90,9 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         {
             ArgumentNullException.ThrowIfNull(value);
             if (ReferenceEquals(_theme, value)) return;
+            bool showedButtons = ShowScrollButtons;
             _theme = value;
+            if (showedButtons != ShowScrollButtons) _rail.ResetInteraction();
             ApplyColors();
         }
     }
@@ -198,6 +232,14 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         RefreshViewport();
     }
 
+    private void ScrollLine(bool up)
+    {
+        const nuint lineUp = 0, lineDown = 1;
+        if (!_content.IsHandleCreated) return;
+        SendMessage(_content.Handle, VerticalScrollMessage, up ? lineUp : lineDown, 0);
+        RefreshViewport();
+    }
+
     private readonly record struct ScrollRange(int Minimum, int Maximum, int Page, int Position)
     {
         internal int LastPosition => Math.Max(Minimum, Maximum - Math.Max(0, Page - 1));
@@ -210,7 +252,13 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         ScheduleRefresh();
     }
 
-    private void DetachObserver(object? sender, EventArgs e) => _observer.ReleaseHandle();
+    private void DetachObserver(object? sender, EventArgs e)
+    {
+        _observer.ReleaseHandle();
+        _rail.ResetInteraction();
+    }
+
+    private void OnContentEnabledChanged(object? sender, EventArgs e) => _rail.ResetInteraction();
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
@@ -219,6 +267,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         {
             _content.HandleCreated -= AttachObserver;
             _content.HandleDestroyed -= DetachObserver;
+            _content.EnabledChanged -= OnContentEnabledChanged;
             _observer.ReleaseHandle();
         }
         base.Dispose(disposing);
@@ -226,7 +275,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
 
     private sealed class ScrollObserver(RibbonThemedScrollHost owner) : NativeWindow
     {
-        private const int PaintMessage = 0x000F, KeyDownMessage = 0x0100, VerticalScrollMessage = 0x0115, WheelMessage = 0x020A;
+        private const int PaintMessage = 0x000F, KeyDownMessage = 0x0100, WheelMessage = 0x020A;
         private const int SetTopIndexMessage = 0x0197, SetCurrentSelectionMessage = 0x0186, SetSelectionMessage = 0x0185;
 
         protected override void WndProc(ref Message m)
@@ -241,12 +290,22 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
 
     private sealed class ScrollRail : Control
     {
+        private enum ScrollArrow { None, Up, Down }
+
+        private readonly record struct RailLayout(Rectangle Track, Rectangle Up, Rectangle Down)
+        {
+            internal ScrollArrow HitArrow(Point point) => Up.Contains(point) ? ScrollArrow.Up :
+                Down.Contains(point) ? ScrollArrow.Down : ScrollArrow.None;
+        }
+
         private readonly RibbonThemedScrollHost _owner;
-        private readonly RoundedPainter _thumbPainter = new();
+        private readonly RibbonRenderer _renderer = new();
         private ScrollRange _range;
-        private bool _hot;
+        private bool _hotThumb;
+        private ScrollArrow _hotArrow, _pressedArrow;
         private int? _dragOffset;
         private int _wheelDelta;
+        private System.Windows.Forms.Timer? _repeatTimer;
 
         internal ScrollRail(RibbonThemedScrollHost owner)
         {
@@ -263,26 +322,32 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
             Invalidate();
         }
 
-        private Rectangle Track
+        internal void ResetInteraction()
         {
-            get
-            {
-                int inset = RibbonLayoutEngine.Scale(3, DeviceDpi);
-                return Rectangle.Inflate(ClientRectangle, -Math.Min(inset, Width / 3), -Math.Min(inset, Height / 3));
-            }
+            _hotThumb = false;
+            _hotArrow = ScrollArrow.None;
+            EndGesture();
         }
 
-        private Rectangle Thumb
+        private RailLayout MeasureRail()
         {
-            get
-            {
-                var track = Track;
-                if (_range.Span == 0 || track.Height <= 0) return Rectangle.Empty;
-                int minimum = Math.Min(track.Height, RibbonLayoutEngine.Scale(18, DeviceDpi));
-                int height = Math.Clamp((int)Math.Round((double)track.Height * _range.Page / (_range.Maximum - _range.Minimum + 1)), minimum, track.Height);
-                double progress = Math.Clamp((double)(_range.Position - _range.Minimum) / _range.Span, 0, 1);
-                return new(track.X, track.Y + (int)Math.Round(progress * (track.Height - height)), track.Width, height);
-            }
+            int inset = RibbonLayoutEngine.Scale(3, DeviceDpi);
+            var track = Rectangle.Inflate(ClientRectangle, -Math.Min(inset, Width / 3), -Math.Min(inset, Height / 3));
+            int buttonHeight = Math.Min(Width, RibbonLayoutEngine.Scale(16, DeviceDpi));
+            if (!_owner.ShowScrollButtons || buttonHeight == 0 || track.Height < 2 * buttonHeight + RibbonLayoutEngine.Scale(18, DeviceDpi))
+                return new(track, Rectangle.Empty, Rectangle.Empty);
+            var up = new Rectangle(0, 0, Width, buttonHeight);
+            var down = new Rectangle(0, Height - buttonHeight, Width, buttonHeight);
+            return new(Rectangle.Inflate(track, 0, -buttonHeight), up, down);
+        }
+
+        private Rectangle MeasureThumb(Rectangle track)
+        {
+            if (_range.Span == 0 || track.Height <= 0) return Rectangle.Empty;
+            int minimum = Math.Min(track.Height, RibbonLayoutEngine.Scale(18, DeviceDpi));
+            int height = Math.Clamp((int)Math.Round((double)track.Height * _range.Page / (_range.Maximum - _range.Minimum + 1)), minimum, track.Height);
+            double progress = Math.Clamp((double)(_range.Position - _range.Minimum) / _range.Span, 0, 1);
+            return new(track.X, track.Y + (int)Math.Round(progress * (track.Height - height)), track.Width, height);
         }
 
         protected override void OnPaintBackground(PaintEventArgs e) => e.Graphics.Clear(_owner._content.BackColor);
@@ -290,26 +355,59 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            var thumb = Thumb;
-            if (thumb.IsEmpty || !Enabled) return;
+            var layout = MeasureRail();
             var theme = _owner.Theme;
-            var color = _dragOffset is not null || _hot ? theme.Accent
+            var context = new RibbonPaintContext(e.Graphics, ClientRectangle, theme, Font, DeviceDpi);
+            if (!layout.Up.IsEmpty)
+            {
+                PaintArrow(context with { Bounds = layout.Up }, ScrollArrow.Up);
+                PaintArrow(context with { Bounds = layout.Down }, ScrollArrow.Down);
+            }
+            var thumb = MeasureThumb(layout.Track);
+            if (thumb.IsEmpty || !Enabled) return;
+            var color = _dragOffset is not null || _hotThumb ? theme.Accent
                 : RibbonAccentStateSettings.Wash(_owner._content.ForeColor, _owner._content.BackColor, .48).Start;
             int radius = RibbonLayoutEngine.Scale(theme.CornerRadius, DeviceDpi);
-            _thumbPainter.Draw(e.Graphics, thumb, radius, new(color), Color.Transparent, 0);
+            _renderer.PaintRounded(context with { Bounds = thumb }, radius, new(color), Color.Transparent, 0);
+        }
+
+        private void PaintArrow(RibbonPaintContext context, ScrollArrow arrow)
+        {
+            bool enabled = CanScrollLine(arrow);
+            bool hot = enabled && _hotArrow == arrow;
+            var ink = RibbonContentTheming.PaintEditorButton(_renderer,
+                context with { Hot = hot, Pressed = hot && _pressedArrow == arrow },
+                _owner._content.BackColor, _owner._content.ForeColor, enabled);
+            if (!enabled)
+                ink = RibbonAccentStateSettings.Wash(_owner._content.ForeColor, _owner._content.BackColor, .42).Start;
+            RibbonArrowPainter.DrawVertical(context.Graphics, context.Bounds, context.DeviceDpi, ink,
+                arrow == ScrollArrow.Up, context.Theme.Chevrons);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) _thumbPainter.Dispose();
+            if (disposing)
+            {
+                _repeatTimer?.Dispose();
+                _repeatTimer = null;
+                _renderer.Dispose();
+            }
             base.Dispose(disposing);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            var thumb = Thumb;
-            if (e.Button != MouseButtons.Left || thumb.IsEmpty) return;
+            if (e.Button != MouseButtons.Left) return;
+            var layout = MeasureRail();
+            var arrow = layout.HitArrow(e.Location);
+            if (arrow != ScrollArrow.None)
+            {
+                if (CanScrollLine(arrow)) BeginArrowGesture(arrow);
+                return;
+            }
+            var thumb = MeasureThumb(layout.Track);
+            if (thumb.IsEmpty) return;
             _owner._content.Focus();
             if (thumb.Contains(e.Location))
             {
@@ -323,37 +421,45 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            var thumb = Thumb;
-            if (_dragOffset is { } offset && Track.Height > thumb.Height)
+            var layout = MeasureRail();
+            var thumb = MeasureThumb(layout.Track);
+            if (_dragOffset is { } offset && layout.Track.Height > thumb.Height)
             {
-                double ratio = Math.Clamp((double)(e.Y - Track.Top - offset) / (Track.Height - thumb.Height), 0, 1);
+                double ratio = Math.Clamp((double)(e.Y - layout.Track.Top - offset) / (layout.Track.Height - thumb.Height), 0, 1);
                 _owner.ScrollTo(_range.Minimum + (int)Math.Round(ratio * _range.Span), _range.Position);
             }
-            bool hot = thumb.Contains(e.Location);
-            if (_hot == hot) return;
-            _hot = hot;
+            bool hotThumb = thumb.Contains(e.Location);
+            var hotArrow = layout.HitArrow(e.Location);
+            if (_hotThumb == hotThumb && _hotArrow == hotArrow) return;
+            _hotThumb = hotThumb;
+            _hotArrow = hotArrow;
             Invalidate();
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button == MouseButtons.Left && _dragOffset is not null) Capture = false;
+            if (e.Button == MouseButtons.Left && (_dragOffset is not null || _pressedArrow != ScrollArrow.None)) EndGesture();
         }
 
         protected override void OnMouseCaptureChanged(EventArgs e)
         {
             base.OnMouseCaptureChanged(e);
-            if (_dragOffset is null) return;
-            _dragOffset = null;
-            Invalidate();
+            if (!Capture && (_dragOffset is not null || _pressedArrow != ScrollArrow.None)) EndGesture();
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            _hot = false;
+            _hotThumb = false;
+            _hotArrow = ScrollArrow.None;
             Invalidate();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) ResetInteraction();
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
@@ -368,6 +474,52 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         }
 
         private void ScrollBy(int amount) => _owner.ScrollTo(Math.Clamp(_range.Position + amount, _range.Minimum, _range.LastPosition), _range.Position);
+
+        private bool CanScrollLine(ScrollArrow arrow) => Enabled && _owner._content.Enabled && (arrow switch
+        {
+            ScrollArrow.Up => _range.Position > _range.Minimum,
+            ScrollArrow.Down => _range.Position < _range.LastPosition,
+            _ => false
+        });
+
+        private void BeginArrowGesture(ScrollArrow arrow)
+        {
+            _owner._content.Focus();
+            _hotArrow = _pressedArrow = arrow;
+            Capture = true;
+            _owner.ScrollLine(arrow == ScrollArrow.Up);
+            if (Capture && CanScrollLine(arrow))
+            {
+                if (_repeatTimer is null)
+                {
+                    _repeatTimer = new();
+                    _repeatTimer.Tick += RepeatArrow;
+                }
+                _repeatTimer.Interval = 350;
+                _repeatTimer.Start();
+            }
+            Invalidate();
+        }
+
+        private void RepeatArrow(object? sender, EventArgs e)
+        {
+            if (!Capture || !CanScrollLine(_pressedArrow) || MeasureRail().Up.IsEmpty)
+            {
+                _repeatTimer?.Stop();
+                return;
+            }
+            _repeatTimer!.Interval = 90;
+            if (_hotArrow == _pressedArrow) _owner.ScrollLine(_pressedArrow == ScrollArrow.Up);
+        }
+
+        private void EndGesture()
+        {
+            _repeatTimer?.Stop();
+            _pressedArrow = ScrollArrow.None;
+            _dragOffset = null;
+            if (Capture) Capture = false;
+            Invalidate();
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

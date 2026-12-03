@@ -58,23 +58,29 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var theme = _ribbon.Theme;
             if (_ribbon.TryGetBackstageHeaderJoin(false, out var joined, out _))
                 theme = theme with { BackstageAppearance = (theme.BackstageAppearance ?? new()) with { Workspace = (theme.BackstageAppearance?.Workspace ?? new()) with { HeaderBackground = joined } } };
-            if (!theme.BackstageNavigationUsesAccent && !TransparentNavigation && theme.BackstageNavigationColor.A == 255)
+            bool transparentNavigation = TransparentNavigation;
+            if (!theme.BackstageNavigationUsesAccent && !transparentNavigation && theme.BackstageNavigationColor.A == 255)
                 return theme;
             // Inset material rows keep generic backdrop defaults when no fill
             // was authored. Do not turn derived accent fills into overrides.
             bool derive = theme.BackstageNavigationUsesAccent && (!MaterialPaint || theme.BackstageFullWidthNavigation);
+            bool translucentHover = transparentNavigation && theme.BackstageStyle == RibbonBackstageStyle.Office2010;
             return theme with
             {
                 BackstageNavigationUsesAccent = false,
-                BackstageNavigationHover = derive ? theme.BackstageHoverFill : theme.BackstageNavigationHover,
+                BackstageNavigationHover = translucentHover ? RibbonFillColors.Map(theme.BackstageHoverFill, MaterialHoverInk) :
+                    derive ? theme.BackstageHoverFill : theme.BackstageNavigationHover,
                 BackstageNavigationSelected = derive ? theme.BackstageSelectedFill : theme.BackstageNavigationSelected,
-                BackstageNavigationBackground = Color.FromArgb(TransparentNavigation ? (int)Math.Round(255 * _ribbon.Backstage.NavigationBackgroundOpacity) : 255,
+                BackstageAppearance = translucentHover && theme.BackstageAppearance is { NavigationHoverEdgeColor.A: > 0 } appearance
+                    ? appearance with { NavigationHoverEdgeColor = MaterialHoverInk(appearance.NavigationHoverEdgeColor) } : theme.BackstageAppearance,
+                BackstageNavigationBackground = Color.FromArgb(transparentNavigation ? (int)Math.Round(255 * _ribbon.Backstage.NavigationBackgroundOpacity) : 255,
                     theme.BackstageNavigationColor),
                 BackstageNavigationBackgroundFill = theme.BackstageNavigationBackgroundFill is { } fill
-                    ? RibbonFillColors.Map(fill, color => Color.FromArgb(TransparentNavigation ? (int)Math.Round(color.A * _ribbon.Backstage.NavigationBackgroundOpacity) : color.A, color)) : null
+                    ? RibbonFillColors.Map(fill, color => Color.FromArgb(transparentNavigation ? (int)Math.Round(color.A * _ribbon.Backstage.NavigationBackgroundOpacity) : color.A, color)) : null
             };
         }
     }
+    private static Color MaterialHoverInk(Color color) => Color.FromArgb(Math.Min(144, (int)color.A), color);
     private Rectangle GradientBounds(Control child, Rectangle bounds)
     {
         var canvas = _navigationCanvas.IsEmpty ? ClientRectangle : _navigationCanvas;

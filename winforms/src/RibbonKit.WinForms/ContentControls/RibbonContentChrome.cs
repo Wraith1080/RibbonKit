@@ -14,6 +14,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
     private readonly RibbonRenderer _renderer = new();
     private RibbonContentAppearance _appearance;
     private bool _hot, _pressed;
+    private Point? _tabPointer;
 
     internal static void Apply(Control control, RibbonContentAppearance appearance)
     {
@@ -23,7 +24,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
             {
                 ComboBox { DropDownStyle: ComboBoxStyle.DropDownList, DrawMode: DrawMode.Normal } combo => new RibbonContentComboChrome(combo),
                 NumericUpDown number when RibbonContentNumericChrome.TryCreate(number, appearance) is { } spinner => spinner,
-                Button or RadioButton or GroupBox or TabControl => new RibbonContentChrome(control, appearance),
+                Button or CheckBox or RadioButton or GroupBox or TabControl => new RibbonContentChrome(control, appearance),
                 _ => null
             };
             if (chrome is null) return;
@@ -41,8 +42,17 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         control.Leave += Invalidate;
         control.TextChanged += Invalidate;
         control.RightToLeftChanged += Invalidate;
-        if (control is TabControl tabs) tabs.SelectedIndexChanged += Invalidate;
+        if (control is TabControl tabs)
+        {
+            tabs.SelectedIndexChanged += Invalidate;
+            tabs.MouseMove += (_, e) => UpdateTabPointer(tabs, e.Location);
+            tabs.MouseLeave += (_, _) => UpdateTabPointer(tabs, null);
+            tabs.VisibleChanged += (_, _) => { if (!tabs.Visible) _tabPointer = null; };
+            tabs.EnabledChanged += (_, _) => { if (!tabs.Enabled) _tabPointer = null; };
+            tabs.HandleDestroyed += (_, _) => _tabPointer = null;
+        }
         if (control is RadioButton radio) radio.CheckedChanged += Invalidate;
+        if (control is CheckBox check) check.CheckStateChanged += Invalidate;
         if (control is not ButtonBase) return;
         control.MouseEnter += (_, _) => { _hot = true; control.Invalidate(); };
         control.MouseLeave += (_, _) => { _hot = false; control.Invalidate(); };
@@ -66,6 +76,8 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
             tabs.DrawMode == TabDrawMode.Normal && !tabs.Multiline && tabs.ImageList is null,
         RadioButton radio => radio.Appearance == Appearance.Normal && radio.Image is null && radio.FlatStyle != FlatStyle.System &&
             radio.CheckAlign == ContentAlignment.MiddleLeft && radio.TextAlign == ContentAlignment.MiddleLeft,
+        CheckBox check => check.Appearance == Appearance.Normal && check.Image is null && check.FlatStyle != FlatStyle.System &&
+            check.CheckAlign == ContentAlignment.MiddleLeft && check.TextAlign == ContentAlignment.MiddleLeft,
         Button button => button.Image is null && button.FlatStyle != FlatStyle.System && button.TextAlign == ContentAlignment.MiddleCenter,
         GroupBox group => group.FlatStyle != FlatStyle.System,
         _ => false
@@ -79,6 +91,24 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         Control.Invalidate();
     }
 
+    private static int HotTabIndex(TabControl tabs, Point? pointer)
+    {
+        if (pointer is not { } location || !tabs.ClientRectangle.Contains(location)) return -1;
+        for (int index = 0; index < tabs.TabCount; index++)
+            if (tabs.GetTabRect(index).Contains(location)) return index;
+        return -1;
+    }
+
+    private void UpdateTabPointer(TabControl tabs, Point? pointer)
+    {
+        var previous = _tabPointer;
+        _tabPointer = pointer;
+        if (!tabs.Enabled || !HandlesPaint || HotTabIndex(tabs, previous) == HotTabIndex(tabs, pointer)) return;
+        // Both GetTabRect and the mouse coordinates are in the native layout's direction.
+        // The buffer is blitted in physical coordinates, so invalidate the entire header strip.
+        tabs.Invalidate(new Rectangle(0, 0, tabs.ClientSize.Width, Math.Max(0, tabs.DisplayRectangle.Top)));
+    }
+
     protected override void Draw(Graphics graphics, Rectangle bounds)
     {
         var theme = _appearance.Theme;
@@ -87,7 +117,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         {
             case TabControl tabs: DrawTabs(context, tabs); break;
             case GroupBox group: DrawGroup(context, group); break;
-            case RadioButton radio: DrawRadio(context, radio); break;
+            case ButtonBase toggle when toggle is CheckBox or RadioButton: DrawToggle(context, toggle); break;
             case Button button: DrawButton(context, button); break;
         }
     }
@@ -104,17 +134,23 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         var selected = tabs.SelectedIndex >= 0 ? HeaderBounds(tabs.SelectedIndex) : Rectangle.Empty;
         var connection = new Rectangle(selected.Left + 1, page.Top, Math.Max(0, selected.Width - 2), page.Height);
         var background = new RibbonFill(_appearance.BackgroundColor);
+        int hotIndex = tabs.Enabled ? HotTabIndex(tabs, _tabPointer) : -1;
         RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = page, HeaderBodyConnectionBounds = connection }, background, theme.Border);
         for (int index = 0; index < tabs.TabCount; index++)
         {
             var header = HeaderBounds(index);
             if (header.Width <= 0 || header.Height <= 0) continue;
             bool active = index == tabs.SelectedIndex;
-            RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = header, IsBottomEdgeConnected = active }, background, theme.Border);
+            bool hot = !active && index == hotIndex;
+            var fill = hot ? theme.HeaderHover ?? theme.Hover : background;
+            var border = hot && theme.HeaderAppearance is { FilledHoverBorderColor.IsEmpty: false } appearance ?
+                appearance.FilledHoverBorderColor : theme.Border;
+            RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = header, IsBottomEdgeConnected = active }, fill, border);
             var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
             if (context.RightToLeft) flags |= TextFormatFlags.RightToLeft;
-            TextRenderer.DrawText(graphics, tabs.TabPages[index].Text, tabs.Font, header,
-                active ? _appearance.Foreground : theme.SecondaryText, flags);
+            var ink = !tabs.Enabled ? theme.DisabledForeground : hot ? RibbonContentTheming.StateInk(fill, _appearance.BackgroundColor)
+                : active ? _appearance.Foreground : theme.SecondaryText;
+            TextRenderer.DrawText(graphics, tabs.TabPages[index].Text, tabs.Font, header, ink, flags);
             if (active && tabs.Focused && KeyboardCuesVisible(tabs, focus: true))
                 ControlPaint.DrawFocusRectangle(graphics, Rectangle.Inflate(header, -3, -3));
         }
@@ -144,22 +180,36 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         TextRenderer.DrawText(context.Graphics, group.Text, group.Font, title, group.Enabled ? group.ForeColor : context.Theme.DisabledForeground, flags);
     }
 
-    private void DrawRadio(RibbonPaintContext context, RadioButton radio)
+    private void DrawToggle(RibbonPaintContext context, ButtonBase toggle)
     {
-        context.Graphics.Clear(radio.BackColor.A == 255 ? radio.BackColor : _appearance.BackgroundColor);
-        var flags = TextFlags(radio, context.RightToLeft) | TextFormatFlags.NoPadding;
-        int labelWidth = TextRenderer.MeasureText(radio.Text, radio.Font, Size.Empty, flags).Width;
-        int preferredSize = Math.Min(context.Bounds.Height, RibbonLayoutEngine.Scale(16, radio.DeviceDpi));
-        int inset = RibbonLayoutEngine.Scale(2, radio.DeviceDpi);
-        int textStart = Math.Min(inset + preferredSize + RibbonLayoutEngine.Scale(7, radio.DeviceDpi), Math.Max(0, radio.Width - labelWidth));
-        int size = Math.Min(preferredSize, Math.Max(0, textStart - inset - RibbonLayoutEngine.Scale(3, radio.DeviceDpi)));
-        var glyph = context.Directional(new(inset, (radio.Height - size) / 2, size, size));
-        var text = context.Directional(new(textStart, 0, Math.Max(0, radio.Width - textStart), radio.Height));
+        context.Graphics.Clear(toggle.BackColor.A == 255 ? toggle.BackColor : _appearance.BackgroundColor);
+        var flags = TextFlags(toggle, context.RightToLeft) | TextFormatFlags.NoPadding;
+        int labelWidth = TextRenderer.MeasureText(toggle.Text, toggle.Font, Size.Empty, flags).Width;
+        int S(int logical) => RibbonLayoutEngine.Scale(logical, context.DeviceDpi);
+        bool checkbox = toggle is CheckBox;
+        var padding = checkbox ? toggle.Padding : Padding.Empty;
+        var content = new Rectangle(padding.Left, padding.Top, Math.Max(0, context.Bounds.Width - padding.Horizontal), Math.Max(0, context.Bounds.Height - padding.Vertical));
+        int preferredSize = Math.Min(content.Height, S(16));
+        int inset = S(2);
+        int available = content.Width - labelWidth;
+        if (checkbox) available = Math.Max(available, inset + preferredSize + S(3));
+        int textOffset = Math.Clamp(available, 0, Math.Min(content.Width, inset + preferredSize + S(checkbox ? 5 : 7)));
+        int size = Math.Min(preferredSize, Math.Max(0, textOffset - inset - S(3)));
+        var layout = context with { Bounds = content };
+        var glyph = layout.Directional(new(content.Left + inset, content.Top + (content.Height - size) / 2, size, size));
+        var text = layout.Directional(new(content.Left + textOffset, content.Top, content.Width - textOffset, content.Height));
         if (size > 0)
-            RibbonContentTheming.DrawRadioIndicator(_renderer, context with { Bounds = glyph, Hot = _hot, Focused = radio.Focused }, radio.Checked, radio.Enabled);
+        {
+            var indicator = context with { Bounds = glyph, Hot = _hot, Focused = toggle.Focused };
+            if (toggle is CheckBox check)
+                RibbonCommandContentRenderer.DrawHostedCheck(_renderer, indicator with { Pressed = _pressed }, check.CheckState, check.Enabled);
+            else if (toggle is RadioButton radio)
+                RibbonContentTheming.DrawRadioIndicator(_renderer, indicator, radio.Checked, radio.Enabled);
+        }
         if (context.RightToLeft) flags |= TextFormatFlags.Right;
-        TextRenderer.DrawText(context.Graphics, radio.Text, radio.Font, text, radio.Enabled ? radio.ForeColor : context.Theme.DisabledForeground, flags);
-        if (radio.Focused && KeyboardCuesVisible(radio, focus: true)) ControlPaint.DrawFocusRectangle(context.Graphics, text);
+        if (checkbox && toggle.AutoEllipsis) flags |= TextFormatFlags.EndEllipsis;
+        TextRenderer.DrawText(context.Graphics, toggle.Text, toggle.Font, text, toggle.Enabled ? toggle.ForeColor : context.Theme.DisabledForeground, flags);
+        if (toggle.Focused && KeyboardCuesVisible(toggle, focus: true) && text is { Width: > 0, Height: > 0 }) ControlPaint.DrawFocusRectangle(context.Graphics, text);
     }
 
     private void DrawButton(RibbonPaintContext context, Button button)

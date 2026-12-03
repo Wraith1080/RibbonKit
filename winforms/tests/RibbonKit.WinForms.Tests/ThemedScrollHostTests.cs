@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Xunit;
@@ -6,6 +7,91 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class ThemedScrollHostTests
 {
+    [Theory]
+    [InlineData("list", false)] [InlineData("list", true)]
+    [InlineData("checked", false)]
+    [InlineData("tree", true)]
+    [InlineData("details", false)] [InlineData("details", true)]
+    [InlineData("text", false)]
+    public void Arrow_clicks_scroll_one_native_line_and_keep_selection(string kind, bool rtl) => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false };
+        using var content = CreateContent(kind, 75);
+        content.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        using var host = new RibbonThemedScrollHost(content) { Size = new(250, 145), Theme = RibbonThemes.Office2007Blue };
+        form.Controls.Add(host);
+        form.Show();
+        Application.DoEvents();
+        var rail = host.Controls.Cast<Control>().Single(control => control != content.Parent);
+        Assert.True(rail.Visible);
+        var selection = Selection(content);
+        var handle = content.Handle;
+        int start = Position(content);
+
+        Click(rail, 1);
+        Assert.Equal(start, Position(content));
+        using var image = new Bitmap(rail.Width, rail.Height);
+        rail.DrawToBitmap(image, rail.ClientRectangle);
+        Assert.NotEqual(image.GetPixel(rail.Width / 2, rail.Width / 2),
+            image.GetPixel(rail.Width / 2, rail.Height - 1 - rail.Width / 2));
+        Click(rail, rail.Height - 1);
+        Assert.Equal(start + 1, Position(content));
+        Click(rail, 1);
+        Assert.Equal(start, Position(content));
+        Assert.Equal(selection, Selection(content));
+        Assert.Equal(handle, content.Handle);
+    });
+
+    [Fact]
+    public void Visibility_override_follows_themes_and_cancels_a_held_arrow() => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false };
+        using var list = (ListBox)CreateContent("list", 75);
+        using var host = new RibbonThemedScrollHost(list) { Size = new(250, 145) };
+        form.Controls.Add(host);
+        form.Show();
+        Application.DoEvents();
+        var rail = host.Controls.Cast<Control>().Single(control => control != list.Parent);
+        int down = rail.Height - 1;
+
+        Click(rail, down);
+        Assert.True(list.TopIndex > 1);
+        host.ScrollButtonVisibility = RibbonScrollButtonVisibility.Visible;
+        int start = list.TopIndex;
+        Mouse(rail, "OnMouseDown", MouseButtons.Left, down);
+        Assert.Equal(start + 1, list.TopIndex);
+        var deadline = Stopwatch.StartNew();
+        while (list.TopIndex == start + 1 && deadline.ElapsedMilliseconds < 2000)
+        {
+            Application.DoEvents();
+            Thread.Sleep(10);
+        }
+        Assert.True(list.TopIndex > start + 1, "Holding the arrow should repeat its line scroll.");
+
+        host.ScrollButtonVisibility = RibbonScrollButtonVisibility.Hidden;
+        Assert.False(rail.Capture);
+        start = list.TopIndex;
+        deadline.Restart();
+        while (deadline.ElapsedMilliseconds < 180)
+        {
+            Application.DoEvents();
+            Thread.Sleep(10);
+        }
+        Assert.Equal(start, list.TopIndex);
+
+        host.Theme = RibbonThemes.Office2010Blue;
+        Click(rail, down);
+        Assert.True(list.TopIndex > start + 1, "An explicit Hidden setting should retain track paging in Office 2010.");
+        host.ScrollButtonVisibility = RibbonScrollButtonVisibility.ThemeDefault;
+        start = list.TopIndex;
+        Click(rail, down);
+        Assert.Equal(start + 1, list.TopIndex);
+        host.Theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue, darkMode: true);
+        start = list.TopIndex;
+        Click(rail, down);
+        Assert.Equal(start + 1, list.TopIndex);
+    });
+
     [Theory]
     [InlineData("list", false)] [InlineData("list", true)]
     [InlineData("checked", false)] [InlineData("checked", true)]
@@ -112,6 +198,12 @@ public sealed class ThemedScrollHostTests
         TextBox text => text.SelectionLength,
         _ => throw new ArgumentException(nameof(control))
     };
+
+    private static void Click(Control control, int y)
+    {
+        Mouse(control, "OnMouseDown", MouseButtons.Left, y);
+        Mouse(control, "OnMouseUp", MouseButtons.Left, y);
+    }
 
     private static void Mouse(Control control, string method, MouseButtons buttons, int y)
         => typeof(Control).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(control,

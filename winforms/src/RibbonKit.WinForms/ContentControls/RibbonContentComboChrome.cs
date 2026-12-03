@@ -5,8 +5,10 @@ namespace RibbonKit.WinForms;
 internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRibbonContentChrome
 {
     private readonly ComboBox _combo;
+    private readonly RibbonRenderer _renderer = new();
     private RibbonTheme _theme = RibbonThemes.Office2024Light;
     private NativeListPlacement? _listPlacement;
+    private bool _hot;
 
     internal RibbonContentComboChrome(ComboBox combo) : base(combo)
     {
@@ -15,9 +17,15 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         combo.DropDown += OpenList;
         combo.DropDownClosed += CloseList;
         combo.HandleDestroyed += CloseList;
+        combo.HandleDestroyed += (_, _) => _hot = false;
+        combo.Disposed += (_, _) => _renderer.Dispose();
         combo.SelectedIndexChanged += Invalidate;
         combo.GotFocus += Invalidate;
         combo.LostFocus += Invalidate;
+        combo.MouseMove += (_, e) => SetHot(combo.ClientRectangle.Contains(e.Location));
+        combo.MouseLeave += (_, _) => SetHot(false);
+        combo.VisibleChanged += (_, _) => { if (!combo.Visible) SetHot(false); };
+        combo.EnabledChanged += (_, _) => { if (!combo.Enabled) SetHot(false); };
         combo.DrawMode = DrawMode.OwnerDrawFixed;
     }
 
@@ -35,21 +43,38 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
 
     private void Invalidate(object? sender, EventArgs e) => _combo.Invalidate();
 
+    private void SetHot(bool hot)
+    {
+        if (_hot == hot) return;
+        _hot = hot;
+        if (HandlesPaint) _combo.Invalidate();
+    }
+
     protected override void Draw(Graphics graphics, Rectangle bounds)
     {
         graphics.Clear(_combo.BackColor);
+        bool open = _combo.Enabled && _combo.DroppedDown;
+        bool hot = _combo.Enabled && _hot;
         if (DrawFieldBorder)
         {
-            using var border = new Pen(_combo.Focused ? _combo.ForeColor : _theme.EditorBorderColor);
+            using var border = new Pen(RibbonContentTheming.FieldBorder(_theme, _combo.ForeColor,
+                _combo.Enabled && (_combo.Focused || open), hot));
             graphics.DrawRectangle(border, 0, 0, bounds.Width - 1, bounds.Height - 1);
         }
 
         bool rtl = _combo.RightToLeft == RightToLeft.Yes;
-        int x = rtl ? ButtonWidth / 2 : bounds.Width - (ButtonWidth + 1) / 2;
+        int width = ButtonWidth;
+        int x = rtl ? width / 2 : bounds.Width - (width + 1) / 2;
         int y = bounds.Height / 2;
         int halfChevron = Math.Max(2, _combo.DeviceDpi * 3 / 96);
         var color = _combo.Enabled ? _combo.ForeColor : _theme.DisabledForeground;
-        using var arrow = new Pen(color);
+        int inset = DrawFieldBorder ? 1 : 0;
+        var slot = Rectangle.FromLTRB(rtl ? inset : bounds.Width - width, inset,
+            rtl ? width : bounds.Width - inset, bounds.Height - inset);
+        var arrowInk = RibbonContentTheming.PaintEditorButton(_renderer,
+            new(graphics, slot, _theme, _combo.Font, _combo.DeviceDpi, Hot: hot, Pressed: open),
+            _combo.BackColor, _combo.ForeColor, _combo.Enabled);
+        using var arrow = new Pen(arrowInk);
         graphics.DrawLines(arrow, new Point[] { new(x - halfChevron, y - 1), new(x, y + 2), new(x + halfChevron, y - 1) });
         DrawChoice(graphics, _combo.GetItemText(_combo.SelectedItem), FieldTextBounds(), color, padded: DrawFieldBorder);
     }
@@ -100,14 +125,20 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
 
     private void OpenList(object? sender, EventArgs e)
     {
-        if (!HandlesPaint || _combo.Parent is not RibbonContentFrame frame) return;
+        if (!HandlesPaint) return;
+        _combo.Invalidate();
+        if (_combo.Parent is not RibbonContentFrame frame) return;
         nint list = ComboBoxNative.ListHandle(_combo);
         if (list == 0) return;
         _listPlacement ??= new(_combo);
         _listPlacement.Attach(list, frame.RectangleToScreen(frame.ClientRectangle));
     }
 
-    private void CloseList(object? sender, EventArgs e) => _listPlacement?.ReleaseHandle();
+    private void CloseList(object? sender, EventArgs e)
+    {
+        _listPlacement?.ReleaseHandle();
+        _combo.Invalidate();
+    }
 
     private sealed class NativeListPlacement(ComboBox combo) : NativeWindow
     {

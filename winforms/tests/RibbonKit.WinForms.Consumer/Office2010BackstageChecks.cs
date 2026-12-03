@@ -81,8 +81,10 @@ internal static class Office2010BackstageChecks
             }
             if (ribbon.Backstage.Items.OfType<RibbonBackstagePageItem>().FirstOrDefault(p => !ReferenceEquals(p, page) && p.Content is not null && p.Visible && p.Enabled) is { } alternate)
             {
-                ribbon.Backstage.SelectedPage = alternate; Application.DoEvents(); ribbon.Backstage.SelectedPage = page; Application.DoEvents(); Retained();
+                ribbon.Backstage.SelectedPage = alternate; Application.DoEvents(); VerifyFramedFields(alternate.Content!);
+                ribbon.Backstage.SelectedPage = page; Application.DoEvents(); Retained();
             }
+            VerifyFramedFields(page.Content!);
             ribbon.LayoutMode = RibbonLayoutMode.Classic; ribbon.Density = RibbonDensity.Compact; ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
             CaptureForm("default");
             ribbon.Theme = ribbon.Theme with { Accent = Color.Purple }; Application.DoEvents();
@@ -116,6 +118,15 @@ internal static class Office2010BackstageChecks
         }
         finally { ribbon.AnimationLevel = RibbonAnimationLevel.None; ribbon.IsBackstageOpen = false; ribbon.Renderer = previousRenderer; probe.Dispose(); }
         _probe = null;
+        static void VerifyFramedFields(Control pageBody)
+        {
+            foreach (var field in Descendants(pageBody).Where(control => control is TextBox or ComboBox or NumericUpDown))
+            {
+                if (field.Parent is not RibbonContentFrame frame) continue;
+                Require(frame.DisplayRectangle.Contains(field.Bounds),
+                    $"{pageBody.GetType().Name}/{field.GetType().Name} must fit the padded Backstage frame. Field {field.Bounds}, interior {frame.DisplayRectangle} at {field.DeviceDpi} DPI.");
+            }
+        }
         void Retained()
         {
             foreach (var s in state) Require(s.Control.Handle == s.Handle && ReferenceEquals(s.Control.Parent, s.Parent) && s.Control.Text == s.Text && s.Control.SelectionStart == s.SelectionStart && s.Control.SelectionLength == s.SelectionLength && (s.Rtf is null || ((RichTextBox)s.Control).Rtf == s.Rtf), "Native content ownership retained");

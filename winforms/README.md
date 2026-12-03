@@ -1390,7 +1390,7 @@ Tab pages opt into the supplied client background. To use the themed painting
 from Control Samples with your own existing WinForms controls, call
 `RibbonContentTheming.ApplyChrome(this, appearance)` in the same callback.
 Pass an individual control, a container or an entire form. This paints standard
-buttons, radio indicators, group outlines, top-aligned standard tab headers,
+buttons, checkbox and radio indicators, group outlines, top-aligned standard tab headers,
 numeric spinners and selection-only combo boxes. The helper keeps native input,
 data binding and events. It leaves custom owner-drawn combo boxes, other tab
 styles and high-contrast chrome to their owners. Setting up native combo owner
@@ -1398,8 +1398,14 @@ drawing can recreate the combo window on the first application. Reapply when
 the palette changes or you add controls. The `excludeSubtree` predicate also
 works with `ApplyChrome`.
 
+Themed combo arrows highlight on hover and show the pressed fill while the
+native list is open. Unselected standard tab headers highlight on hover. The
+selected header stays connected to its page.
+
 Add a `RibbonContentFrame` around a borderless, inset editor or scroll host for
-an outline that follows the theme radius. Application painters can also call
+an outline that follows the theme radius. With a text box, combo box or numeric
+editor directly inside it, the outline distinguishes hover and focus.
+Application painters can also call
 `RibbonContentTheming.DrawFrame`, `DrawRadioIndicator` and `DrawSpinButton`.
 
 Use `RibbonThemedScrollHost` to opt into a painted vertical scrollbar for a
@@ -1407,9 +1413,20 @@ native `ListBox`, `CheckedListBox`, `TreeView`, ungrouped Details-view `ListView
 or multiline `TextBox` with vertical scrolling. Give the host an unparented
 control and use its `Content` to work with the native items or editor. The host
 owns the control and applies its palette through `RibbonContentTheming.Apply`.
+The host's `ScrollButtonVisibility` setting has three values.
+
+| Value | Vertical arrows |
+| --- | --- |
+| `ThemeDefault` | Shown with Office 2007 and 2010, hidden with Office 2013 and newer. Follows live theme changes. |
+| `Visible` | Shown whenever there is room for both arrows and the thumb track. |
+| `Hidden` | Hidden for this host. |
+
+Click an arrow to scroll one native line or hold it to repeat. The arrows dim at
+the ends of the scroll range.
 High contrast and layouts with horizontal scrolling use Windows scrollbars.
 Open **Control Samples → Themed Controls** in either WinForms sample to try
-the scrollbar with the controls covered by the helper. For an application-owned
+the scrollbar with the controls covered by the helper. The arrow menu at the top
+applies the selected mode to all scroll hosts in that window. For an application-owned
 window like this sample, subscribe to `RibbonControl.ThemeChanged` and reapply
 the appearance from `RibbonControl.Theme`. Unsubscribe when the window closes.
 

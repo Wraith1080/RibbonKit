@@ -21,6 +21,44 @@ public sealed class Office2010ReviewTests
         Assert.Equal(image.GetPixel(S(150), 0), image.GetPixel(S(150), S(10)));
     });
 
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.None)]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void Backstage_hover_and_its_edges_are_translucent_only_with_an_exposed_window_material(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { Backdrop = backdrop, Bounds = new(-16000, -16000, 900, 650), StartPosition = FormStartPosition.Manual };
+        using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, FileMenuMode = RibbonFileMenuMode.Backstage, AnimationLevel = RibbonAnimationLevel.None };
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info" });
+        ribbon.FileMenu.Visible = true;
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) && !SystemInformation.HighContrast)
+            Assert.Equal(backdrop, form.EffectiveBackdrop);
+        using var surface = new RibbonBackstageSurface(ribbon);
+        using var painter = new RibbonOffice2024Renderer();
+        using var image = new Bitmap(140, 50);
+        using var graphics = Graphics.FromImage(image);
+        using var row = new RibbonButtonItem();
+        foreach (float coverage in new[] { 0f, 1f })
+        {
+            ribbon.Backstage.NavigationBackgroundOpacity = coverage;
+            var theme = surface.PaintTheme;
+            bool material = form.EffectiveBackdrop != RibbonWindowBackdrop.None;
+            var context = new RibbonPaintContext(graphics, new(Point.Empty, image.Size), theme, Control.DefaultFont, form.DeviceDpi, Hot: true)
+            { WindowBackdrop = material, CompositedText = material };
+            painter.DrawBackstageEntry(context, row, selected: false);
+            bool translucent = material && coverage < 1;
+            Assert.Equal(translucent, image.GetPixel(100, 20).A < 255);
+            Assert.Equal(translucent, image.GetPixel(100, 0).A < 255);
+            painter.DrawBackstageEntry(context, row, selected: true);
+            Assert.Equal(255, image.GetPixel(100, 20).A);
+        }
+    });
+
     [Fact]
     public void Live_native_selected_row_rebases_after_accent_change_without_replacing_page() => FoundationTests.Sta(() =>
     {

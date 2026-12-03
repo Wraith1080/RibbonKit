@@ -2749,7 +2749,13 @@ RibbonKit.WinForms.RibbonThemedScrollHost.RibbonThemedScrollHost(System.Windows.
 RibbonKit.WinForms.RibbonThemedScrollHost.Content.get -> System.Windows.Forms.Control!
 RibbonKit.WinForms.RibbonThemedScrollHost.Theme.get -> RibbonKit.WinForms.RibbonTheme!
 RibbonKit.WinForms.RibbonThemedScrollHost.Theme.set -> void
+RibbonKit.WinForms.RibbonThemedScrollHost.ScrollButtonVisibility.get -> RibbonKit.WinForms.RibbonScrollButtonVisibility
+RibbonKit.WinForms.RibbonThemedScrollHost.ScrollButtonVisibility.set -> void
 RibbonKit.WinForms.RibbonThemedScrollHost.OnRibbonAppearanceChanged(RibbonKit.WinForms.RibbonContentAppearance! appearance) -> void
+RibbonKit.WinForms.RibbonScrollButtonVisibility
+RibbonKit.WinForms.RibbonScrollButtonVisibility.ThemeDefault = 0 -> RibbonKit.WinForms.RibbonScrollButtonVisibility
+RibbonKit.WinForms.RibbonScrollButtonVisibility.Visible = 1 -> RibbonKit.WinForms.RibbonScrollButtonVisibility
+RibbonKit.WinForms.RibbonScrollButtonVisibility.Hidden = 2 -> RibbonKit.WinForms.RibbonScrollButtonVisibility
 static RibbonKit.WinForms.RibbonContentTheming.DrawFrame(RibbonKit.WinForms.RibbonRenderer! renderer, RibbonKit.WinForms.RibbonPaintContext context, RibbonKit.WinForms.RibbonFill fill, System.Drawing.Color border, int? cornerRadius = null) -> void
 static RibbonKit.WinForms.RibbonContentTheming.DrawRadioIndicator(RibbonKit.WinForms.RibbonRenderer! renderer, RibbonKit.WinForms.RibbonPaintContext context, bool selected, bool enabled = true) -> void
 static RibbonKit.WinForms.RibbonContentTheming.DrawSpinButton(RibbonKit.WinForms.RibbonRenderer! renderer, RibbonKit.WinForms.RibbonPaintContext context, bool up, bool enabled = true) -> void

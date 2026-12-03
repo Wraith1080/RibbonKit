@@ -7,14 +7,15 @@ internal sealed class ControlSamplesWindow : Form
     private const int FieldHeight = 34;
 
     private readonly RibbonControl _ribbon;
+    private readonly List<RibbonThemedScrollHost> _scrollHosts = [];
     private readonly ListBox _list = new();
     private readonly CheckedListBox _checklist = new() { CheckOnClick = true };
     private readonly TreeView _tree = new() { RightToLeftLayout = true };
     private readonly ListView _details = new() { RightToLeftLayout = true, View = View.Details, ShowGroups = false, FullRowSelect = true };
     private readonly TextBox _notes = new() { Multiline = true, ScrollBars = ScrollBars.Vertical, WordWrap = true };
     private readonly TabControl _tabs;
-    private readonly CheckBox _rtl = new() { Text = "Right-to-left", AutoSize = true };
-    private readonly CheckBox _short = new() { Text = "Fewer items", AutoSize = true };
+    private readonly CheckBox _rtl = new() { Text = "Right-to-left", AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly CheckBox _short = new() { Text = "Fewer items", AutoSize = true, Anchor = AnchorStyles.Left };
 
     internal static void Open(Form owner, RibbonControl ribbon)
     {
@@ -48,7 +49,7 @@ internal sealed class ControlSamplesWindow : Form
         layout.RowStyles.Add(new(SizeType.AutoSize));
         layout.RowStyles.Add(new(SizeType.Percent, 100));
         var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false };
-        var ribbonRtl = new CheckBox { Name = "RibbonDirection", Text = "RTL ribbon", AutoSize = true, Checked = ribbon.RightToLeft == RightToLeft.Yes };
+        var ribbonRtl = new CheckBox { Name = "RibbonDirection", Text = "RTL ribbon", AutoSize = true, Anchor = AnchorStyles.Left, Checked = ribbon.RightToLeft == RightToLeft.Yes };
         var language = new ComboBox { Name = "RibbonLanguage", AccessibleName = "Ribbon language", DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
         language.Items.AddRange(["English", "العربية"]);
         language.SelectedIndex = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? 1 : 0;
@@ -58,7 +59,15 @@ internal sealed class ControlSamplesWindow : Form
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language.SelectedIndex == 1 ? "ar" : "en");
             RibbonLocalization.Refresh();
         };
-        tools.Controls.AddRange([_rtl, _short, ribbonRtl, language]);
+        var scrollArrows = new ComboBox { Name = "ScrollArrows", AccessibleName = "Scrollbar arrows", DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
+        scrollArrows.Items.AddRange(["Default arrows", "Show arrows", "Hide arrows"]);
+        scrollArrows.SelectedIndex = 0;
+        scrollArrows.SelectedIndexChanged += (_, _) =>
+        {
+            foreach (var host in _scrollHosts)
+                host.ScrollButtonVisibility = (RibbonScrollButtonVisibility)scrollArrows.SelectedIndex;
+        };
+        tools.Controls.AddRange([_rtl, _short, ribbonRtl, Frame(language, height: 30), Frame(scrollArrows, height: 30)]);
         layout.Controls.Add(tools, 0, 0);
         layout.Controls.Add(_tabs, 0, 1);
         Controls.Add(layout);
@@ -90,7 +99,7 @@ internal sealed class ControlSamplesWindow : Form
         choice.SelectedIndex = 0;
         var copies = new NumericUpDown { Width = 64, Minimum = 1, Maximum = 20, Value = 2, BorderStyle = BorderStyle.None };
         var apply = new Button { Text = "Apply", FlatStyle = FlatStyle.Flat, AutoSize = true, MinimumSize = new(0, FieldHeight) };
-        var check = new CheckBox { Text = "Include notes", AutoSize = true, FlatStyle = FlatStyle.Flat, Checked = true };
+        var check = new CheckBox { Text = "Include notes", AutoSize = true, Checked = true };
         var compact = new RadioButton { Text = "Compact", AutoSize = true, FlatStyle = FlatStyle.Flat, Checked = true };
         var detailed = new RadioButton { Text = "Detailed", AutoSize = true, FlatStyle = FlatStyle.Flat };
         _notes.Lines = Enumerable.Range(1, 54).Select(index => $"Note {index}   Sample document text").ToArray();
@@ -133,15 +142,15 @@ internal sealed class ControlSamplesWindow : Form
         Invalidate(invalidateChildren: true);
     }
 
-    private static RibbonContentFrame Frame(Control field)
+    private static RibbonContentFrame Frame(Control field, int height = FieldHeight)
     {
-        var frame = new RibbonContentFrame { Size = new(field.Width + 16, FieldHeight), Padding = new(8, 3, 8, 3) };
+        var frame = new RibbonContentFrame { Size = new(field.Width + 16, height), Padding = new(8, 3, 8, 3) };
         frame.Controls.Add(field);
         frame.Layout += (_, _) =>
         {
             var area = frame.DisplayRectangle;
-            int height = Math.Min(area.Height, field is NumericUpDown number ? number.PreferredHeight : field.PreferredSize.Height);
-            var bounds = new Rectangle(area.X, area.Y + (area.Height - height) / 2, Math.Max(0, area.Width), height);
+            int editorHeight = Math.Min(area.Height, field is NumericUpDown number ? number.PreferredHeight : field.PreferredSize.Height);
+            var bounds = new Rectangle(area.X, area.Y + (area.Height - editorHeight) / 2, Math.Max(0, area.Width), editorHeight);
             if (field.Bounds != bounds) field.Bounds = bounds;
         };
         frame.PerformLayout();
@@ -154,7 +163,9 @@ internal sealed class ControlSamplesWindow : Form
         var well = new Panel { Dock = DockStyle.Fill };
         control.AccessibleName = title;
         var frame = new RibbonContentFrame { Dock = DockStyle.Fill };
-        frame.Controls.Add(new RibbonThemedScrollHost(control) { Dock = DockStyle.Fill });
+        var host = new RibbonThemedScrollHost(control) { Dock = DockStyle.Fill };
+        _scrollHosts.Add(host);
+        frame.Controls.Add(host);
         well.Controls.Add(frame);
         group.Controls.Add(well);
         return group;

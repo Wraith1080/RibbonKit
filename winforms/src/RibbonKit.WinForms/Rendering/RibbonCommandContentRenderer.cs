@@ -12,11 +12,12 @@ internal static class RibbonCommandContentRenderer
     private static int Border(RibbonPaintContext c) => c.Theme.CommandContent?.IndicatorBorderWidth is { } value
         ? Math.Min(RibbonLayoutEngine.Scale(value, c.DeviceDpi), Math.Max(0, Math.Min(c.Bounds.Width, c.Bounds.Height) / 2)) : 1;
 
-    internal static void DrawRadio(RibbonRenderer owner, RibbonPaintContext c, bool selected, bool enabled)
+    internal static void DrawRadio(RibbonRenderer owner, RibbonPaintContext c, bool selected, bool enabled, RibbonFill? hoverFill = null)
     {
         var settings = c.Theme.CommandContent;
         var border = !enabled ? c.Theme.DisabledColor : c.Hot || c.Pressed || c.Focused || selected ? c.Theme.Accent : c.Theme.SecondaryText;
-        owner.PaintRounded(c, c.Bounds.Width / 2, c.Pressed ? c.Theme.Pressed : new(c.Theme.Surface), Ink(settings?.IndicatorBorderColor, border), Border(c));
+        var fill = c.Pressed ? c.Theme.Pressed : enabled && c.Hot && hoverFill is { } hover ? hover : new(c.Theme.Surface);
+        owner.PaintRounded(c, c.Bounds.Width / 2, fill, Ink(settings?.IndicatorBorderColor, border), Border(c));
         if (!selected) return;
         int inset = RibbonLayoutEngine.Scale(settings?.RadioDotInset ?? 4, c.DeviceDpi);
         if (inset * 2 >= Math.Min(c.Bounds.Width, c.Bounds.Height)) return;
@@ -31,7 +32,29 @@ internal static class RibbonCommandContentRenderer
         var border = !enabled ? c.Theme.DisabledColor : marked || c.Hot || c.Pressed || c.Focused ? c.Theme.Accent : c.Theme.SecondaryText;
         var fill = marked ? new RibbonFill(enabled ? c.Theme.Accent : c.Theme.DisabledColor) : c.Pressed ? c.Theme.Pressed : new(c.Theme.Surface);
         owner.PaintRounded(c, radius, fill, Ink(settings?.IndicatorBorderColor, border), Border(c));
-        if (!marked) return;
+        DrawCheckMark(c, check, c.Theme.Surface);
+    }
+
+    internal static void DrawHostedCheck(RibbonRenderer owner, RibbonPaintContext c, CheckState check, bool enabled)
+    {
+        var theme = c.Theme;
+        bool active = enabled && (c.Hot || c.Pressed);
+        var fill = !enabled ? new RibbonFill(theme.EditorBackgroundFor(false)) :
+            c.Pressed ? theme.Pressed : c.Hot ? theme.Hover : RibbonAccentStateSettings.Wash(theme.EditorTextColor, theme.EditorColor, .05);
+        var border = !enabled ? theme.EditorBorderColor : active || c.Focused || check != CheckState.Unchecked ? theme.Accent : theme.SecondaryText;
+        if (active && theme.OptionsAppearance?.StateChrome is { } chrome)
+            border = chrome.Border(c, border);
+        int radius = RibbonLayoutEngine.Scale(theme.CheckBoxCornerRadius ?? 2, c.DeviceDpi);
+        owner.PaintRounded(c, radius, fill, Ink(theme.CommandContent?.IndicatorBorderColor, border), Border(c));
+        var mark = !enabled ? theme.DisabledForeground :
+            active ? RibbonContentTheming.StateInk(fill, theme.EditorColor) : theme.EditorTextColor;
+        DrawCheckMark(c, check, mark);
+    }
+
+    private static void DrawCheckMark(RibbonPaintContext c, CheckState check, Color fallbackInk)
+    {
+        if (check == CheckState.Unchecked) return;
+        var settings = c.Theme.CommandContent;
         float stroke = settings?.CheckMarkStrokeWidth is { } width ? (float)(width * c.DeviceDpi / 96d) : Math.Max(1, 1.5f * c.DeviceDpi / 96);
         float scale = (float)(settings?.CheckMarkScale ?? 1);
         if (stroke <= 0 || scale <= 0) return;
@@ -45,7 +68,7 @@ internal static class RibbonCommandContentRenderer
         {
             if (settings?.CheckMarkStrokeWidth is not null || settings?.CheckMarkScale is not null) c.Graphics.SetClip(bounds, CombineMode.Intersect);
             c.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var pen = new Pen(Ink(settings?.CheckMarkColor, c.Theme.Surface), stroke) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            using var pen = new Pen(Ink(settings?.CheckMarkColor, fallbackInk), stroke) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             if (check == CheckState.Indeterminate) c.Graphics.DrawLine(pen, Scaled(centerX - bounds.Width * .25f, centerY), Scaled(centerX + bounds.Width * .25f, centerY));
             else c.Graphics.DrawLines(pen, [Scaled(left + bounds.Width * .22f, top + bounds.Height * .51f), Scaled(left + bounds.Width * .43f, top + bounds.Height * .72f), Scaled(left + bounds.Width * .79f, top + bounds.Height * .29f)]);
         }

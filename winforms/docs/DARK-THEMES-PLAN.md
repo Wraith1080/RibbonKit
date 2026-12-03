@@ -134,6 +134,15 @@ continues to own selection, binding, native wheel and keyboard input. High
 contrast and horizontal scrolling use the system bars. The companion is mouse
 operable and adds no tab stop. Dedicated scrollbar UI Automation and mixed-DPI
 desktop review remain open.
+
+`ScrollButtonVisibility` lets a host follow its theme or explicitly show or
+hide the vertical arrows. Office 2007 and 2010 show both buttons by default.
+Each button sends one native line-scroll action on press and repeats while held
+over its target. Track clicks and thumb travel use the space between the end
+buttons. The Control Samples toolbar lets reviewers switch all three modes.
+On 2026-12-03, the user confirmed that the scrollbar arrows and visibility
+selector worked as expected in Control Samples.
+
 [ShowScrollBar](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showscrollbar) ·
 [GetScrollInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getscrollinfo) ·
 [ListBox.TopIndex](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.listbox.topindex)
@@ -185,20 +194,44 @@ On 2026-12-02, the user approved the appearance of the Designer Sample's
 updated Info and Print Backstage pages, including their themed fields and
 scrollable layouts.
 
-### Planned hover states for themed controls
+### Hover states for themed controls
 
-Review closed combo boxes, text-field frames, spinner halves, tab headers,
-list and tree rows, and Details-view column headers in the Control Samples
-window. Keep native selection and input behavior. Give hover, focus, pressed,
-selected and disabled states distinct treatment where they share a surface.
+The first slice covers the editor and tab surfaces in Control Samples. An
+inset editor's frame highlights when the pointer crosses the frame or its
+native field. Focus takes precedence. Selection-only combo boxes use the
+palette's hover fill for the arrow and its pressed fill while the list is
+open. Unselected tab headers use the theme's header hover fill and keep
+native hit testing. The selected tab stays connected to the page. The
+spinner's existing upper and lower button states participate in the same
+review.
+
+On 2026-12-03, Showcase and the packaged Designer Sample passed the .NET 10
+Control Samples checks at 120 DPI. Native mouse messages verified hover entry
+and exit, focus precedence, open and disabled combo states, spinner halves,
+and tab paint in LTR and RTL. The checks preserved native values and the
+selected tab's connection to the page. Manual pointer and high-contrast
+review remain open.
+
+The combo arrow and spinner buttons use small rounded corners in Office 2024,
+2024 Flat, 2010 and 2007. The Flat and legacy presets outline each button, and
+the legacy presets reuse their Options button gradients at rest. Showcase's
+single-line Backstage frames grow to fit the native editor height and padding.
+
+The Control Samples toolbar and fields tab use the same hosted checkbox paint.
+The neutral checkbox plate has rounded corners in Office 2024, 2024 Flat, 2010
+and 2007, and square corners in 2021, 2019 and 2013. The toolbar's language
+chooser uses a compact version of the same combo frame. In Office 2007 and
+2010, hovering a radio button fills its circle with the theme's hover gradient.
+
+The next slice covers list and tree rows and Details-view column headers.
+Keep native selection and input behavior. Include scrolling under a
+stationary pointer when reviewing those surfaces.
 
 Review Office 2007 Blue and Office 2010 Blue with their gradient chrome, Office
 2013, 2019 and 2021 with their square chrome, and Office 2024 Light and Office
 2024 Flat with their own border and corner treatments. Check each family's
-light and dark palettes, accent colors, and both directions. Use the existing
-palette roles where they provide the required contrast. Include mouse entry and
-exit, open combo lists, scrolling under a stationary pointer, and high contrast
-in the review.
+light and dark palettes, accent colors, and both directions. Include mouse
+entry and exit, open combo lists, and high contrast in the review.
 
 ## Implementation order
 

@@ -55,6 +55,14 @@ internal static class ControlSamplesChecks
             Application.DoEvents();
 
             var controls = Descendants(window).ToArray();
+            var arrows = controls.OfType<ComboBox>().Single(combo => combo.Name == "ScrollArrows");
+            foreach (var mode in Enum.GetValues<RibbonScrollButtonVisibility>())
+            {
+                arrows.SelectedIndex = (int)mode;
+                if (controls.OfType<RibbonThemedScrollHost>().Any(host => host.ScrollButtonVisibility != mode))
+                    throw new InvalidOperationException("The arrow chooser should set the mode on every sample scrollbar.");
+            }
+            arrows.SelectedIndex = (int)RibbonScrollButtonVisibility.ThemeDefault;
             Type[] expected = [typeof(UserControl), typeof(Panel), typeof(FlowLayoutPanel), typeof(TableLayoutPanel),
                 typeof(GroupBox), typeof(Label), typeof(TextBox), typeof(ComboBox), typeof(NumericUpDown),
                 typeof(Button), typeof(CheckBox), typeof(RadioButton), typeof(ListBox), typeof(CheckedListBox),
@@ -74,6 +82,10 @@ internal static class ControlSamplesChecks
             var number = controls.OfType<NumericUpDown>().Single();
             var nameField = controls.OfType<TextBox>().Single(field => field.Name == "InheritedDirectionEditor");
             var choice = controls.OfType<ComboBox>().Single(field => field.Name == "ControlSampleStatus");
+            var language = controls.OfType<ComboBox>().Single(field => field.Name == "RibbonLanguage");
+            if (language.DrawMode != DrawMode.OwnerDrawFixed || language.Parent is not RibbonContentFrame languageFrame ||
+                !languageFrame.DisplayRectangle.Contains(language.Bounds))
+                throw new InvalidOperationException("The language chooser should use the same framed combo chrome as the fields tab.");
             var radios = controls.OfType<RadioButton>().ToArray();
             if (desktop) Capture("lists-ltr");
             pages.SelectedIndex = 1;
@@ -97,6 +109,7 @@ internal static class ControlSamplesChecks
                 Capture(page == pages.TabPages[0] ? "lists" : "fields");
             }
             VerifyFields(rtl: false);
+            VerifyHover(rtl: false);
             ribbon.DarkMode = false;
             foreach (var (family, name) in new[] { (RibbonBuiltInTheme.Office2010Blue, "2010"), (RibbonBuiltInTheme.Office2007Blue, "2007"), (RibbonBuiltInTheme.Office2021Light, "2021") })
             {
@@ -116,6 +129,7 @@ internal static class ControlSamplesChecks
                 pages.SelectedIndex = 1;
                 Application.DoEvents();
                 VerifyTabJoin();
+                VerifyHover(rtl: false);
                 Capture("fields-" + name);
             }
             ribbon.Theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, darkMode: true, accent: Color.Teal);
@@ -124,12 +138,14 @@ internal static class ControlSamplesChecks
                 throw new InvalidOperationException("The open sample window did not adopt the accented Office 2024 Flat palette.");
             Application.DoEvents();
             VerifyTabJoin();
+            VerifyHover(rtl: false);
             Capture("fields-2024-flat");
             ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2021Light;
             theme = ribbon.Theme;
             controls.OfType<CheckBox>().Single(check => check.Text == "Right-to-left").Checked = true;
             Application.DoEvents();
             VerifyFields(rtl: true);
+            VerifyHover(rtl: true);
             Capture("fields-rtl");
             VerifyTabJoin();
             pages.SelectedIndex = 0;
@@ -145,7 +161,7 @@ internal static class ControlSamplesChecks
             if (((ListBox)listHost.Content).Items.Count != 3 || listHost.Content.Parent.Left > 0)
                 throw new InvalidOperationException("The scrollbar should disappear when the list fits.");
             string paint = desktop ? " and the desktop repaint" : "";
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, native combo and spinner input, the tab join, mirrored tree and Details content, and five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, native combo and spinner input, editor and tab hover from native mouse messages in both directions, the tab join, mirrored tree and Details content, and five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
             return 0;
 
             void VerifyFields(bool rtl)
@@ -193,6 +209,102 @@ internal static class ControlSamplesChecks
                     SendMessage(spinner.Handle, 0x0201, 1, point);
                     SendMessage(spinner.Handle, 0x0202, 0, point);
                 }
+            }
+
+            void VerifyHover(bool rtl)
+            {
+                var textFrame = nameField.Parent!;
+                var spin = number.Controls.Cast<Control>().Single(child => child is not TextBox);
+                var frameBorder = new Point(textFrame.Width / 2, 0);
+                var comboWell = new Point(rtl ? 6 : choice.Width - 7, choice.Height / 4);
+                var up = new Point(spin.Width / 4, spin.Height / 4);
+                var down = new Point(spin.Width / 4, spin.Height * 3 / 4);
+                var otherTab = pages.GetTabRect(0);
+                var tabHit = new Point(otherTab.Left + 5, otherTab.Top + otherTab.Height / 2);
+                var tabPixel = rtl ? new Point(pages.Width - 1 - tabHit.X, tabHit.Y) : tabHit;
+                int selectedChoice = choice.SelectedIndex;
+                decimal copies = number.Value;
+
+                pages.Focus();
+                Leave(nameField);
+                Leave(choice);
+                Leave(spin);
+                Leave(pages);
+                var fieldIdle = Pixel(textFrame, frameBorder);
+                var comboIdle = Pixel(choice, comboWell);
+                var upIdle = Pixel(spin, up);
+                var downIdle = Pixel(spin, down);
+                var tabIdle = Pixel(pages, tabPixel);
+
+                Move(nameField, new(nameField.Width / 2, nameField.Height / 2));
+                var fieldHot = Pixel(textFrame, frameBorder);
+                if (fieldHot == fieldIdle) throw new InvalidOperationException("Hovering native text should highlight its frame.");
+                nameField.Focus();
+                var focused = Pixel(textFrame, frameBorder);
+                Leave(nameField);
+                if (focused == fieldIdle || focused == fieldHot || Pixel(textFrame, frameBorder) != focused)
+                    throw new InvalidOperationException("Focus should take precedence over editor hover.");
+                pages.Focus();
+                if (Pixel(textFrame, frameBorder) != fieldIdle) throw new InvalidOperationException("Leaving the text field should restore its idle frame.");
+
+                Move(choice, comboWell);
+                var comboHot = Pixel(choice, comboWell);
+                if (comboHot == comboIdle) throw new InvalidOperationException("Hovering a closed combo should highlight its arrow well.");
+                choice.DroppedDown = true;
+                var comboOpen = Pixel(choice, comboWell);
+                if (comboOpen == comboHot || comboOpen == comboIdle)
+                    throw new InvalidOperationException("The open combo should show a distinct arrow well.");
+                choice.DroppedDown = false;
+                Leave(choice);
+                if (Pixel(choice, comboWell) != comboIdle) throw new InvalidOperationException("Closing and leaving the combo should restore its idle arrow well.");
+                Move(choice, comboWell);
+                choice.Enabled = false;
+                var disabled = Pixel(choice, comboWell);
+                Leave(choice);
+                if (disabled == comboHot || Pixel(choice, comboWell) != disabled)
+                    throw new InvalidOperationException("Disabling a hovered combo should clear its highlight.");
+                choice.Enabled = true;
+
+                Move(spin, up);
+                if (Pixel(spin, up) == upIdle || Pixel(spin, down) != downIdle)
+                    throw new InvalidOperationException("Hovering the top spinner button should highlight only that half.");
+                Move(spin, down);
+                if (Pixel(spin, up) != upIdle || Pixel(spin, down) == downIdle)
+                    throw new InvalidOperationException("Moving down the spinner should transfer hover to the lower half.");
+                Leave(spin);
+                if (Pixel(spin, up) != upIdle || Pixel(spin, down) != downIdle)
+                    throw new InvalidOperationException("Leaving the spinner should restore both buttons.");
+
+                if (ribbon.BuiltInTheme is RibbonBuiltInTheme.Office2007Blue or RibbonBuiltInTheme.Office2010Blue)
+                {
+                    var radio = radios[1];
+                    var center = new Point((int)Math.Round(10 * radio.DeviceDpi / 96d), radio.Height / 2);
+                    Leave(radio);
+                    var idle = Pixel(radio, center);
+                    Move(radio, center);
+                    if (Pixel(radio, center) == idle || radio.Checked)
+                        throw new InvalidOperationException("Hovering the legacy radio should fill its circle while it remains unchecked.");
+                    Leave(radio);
+                    if (Pixel(radio, center) != idle) throw new InvalidOperationException("Leaving the legacy radio should clear its hover fill.");
+                }
+
+                Move(pages, tabHit);
+                if (Pixel(pages, tabPixel) == tabIdle)
+                    throw new InvalidOperationException($"Hovering a tab header should highlight the header. RTL {rtl}.");
+                VerifyTabJoin();
+                Leave(pages);
+                if (Pixel(pages, tabPixel) != tabIdle || pages.SelectedIndex != 1 || choice.SelectedIndex != selectedChoice || number.Value != copies)
+                    throw new InvalidOperationException("Leaving the tab header should restore its paint and preserve native values and selection.");
+
+                static Color Pixel(Control control, Point point)
+                {
+                    using var image = new Bitmap(control.Width, control.Height);
+                    control.DrawToBitmap(image, new(Point.Empty, image.Size));
+                    return image.GetPixel(point.X, point.Y);
+                }
+
+                static void Move(Control control, Point point) => SendMessage(control.Handle, 0x0200, 0, (point.Y << 16) | point.X);
+                static void Leave(Control control) => SendMessage(control.Handle, 0x02A3, 0, 0);
             }
 
             void VerifyMirroredLists()

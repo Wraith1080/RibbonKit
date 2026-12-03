@@ -134,6 +134,9 @@ public sealed record RibbonTheme
     public RibbonApplicationMenuContentSettings? ApplicationMenuContent { get; init; }
     /// <summary>Gets an optional library options-button radius in 96-DPI logical pixels, 0..64. Null retains the normal radius; native ordinary-button paint is restored when OptionsButtonAccentStates and other button overrides are also null. Native Button semantics remain.</summary>
     public int? OptionsButtonCornerRadius { get; init; }
+    internal bool OutlineContentEditorButtons { get; init; }
+    internal bool FillHostedRadioOnHover { get; init; }
+    internal bool ShowHostedScrollButtonsByDefault { get; init; }
     /// <summary>Gets the independent interaction palette for library configuration buttons. Primary OK uses an accent fill, darker hover/press and Surface ink throughout; ordinary buttons use Surface with light hover/darker pressed washes. Pressed borders use Accent. Explicit button/state fills, ink and border overrides win. Null restores legacy ordinary/system and primary treatment.</summary>
     public RibbonAccentStateSettings? OptionsButtonAccentStates { get; init; } = new();
     /// <summary>Gets whether message frames include side borders. Defaults to true. False keeps horizontal rules and existing connected-edge ownership.</summary>

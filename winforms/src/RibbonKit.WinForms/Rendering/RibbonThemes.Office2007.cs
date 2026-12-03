@@ -142,7 +142,9 @@ public static partial class RibbonThemes
             CornerRadius = 3, PopupCornerRadius = 3, FocusCornerRadius = 2, CheckBoxCornerRadius = 2, KeyTipCornerRadius = 2,
             KeyTipBackground = new(C(0xFDFEFF), C(0xDDE9F8)), KeyTipBorder = C(0x8DB2E3),
             TipAppearance = new() { ScreenTipBackground = new(C(0xFBFDFF)), ScreenTipBorderColor = C(0x8DB2E3), KeyTipBorderWidth = 1 },
-            OptionsButtonCornerRadius = 3,
+            OptionsButtonCornerRadius = 3, OutlineContentEditorButtons = true,
+            FillHostedRadioOnHover = true,
+            ShowHostedScrollButtonsByDefault = true,
             OptionsAppearance = new()
             {
                 BackgroundColor = menuSurround, BackgroundFill = body, NavigationBackgroundColor = C(0xF5F4F3), ListBackgroundColor = Color.White, ListBackgroundFill = body, LabelForeground = C(0x1E1E1E), FooterBackground = menuFooter,

@@ -5,6 +5,8 @@ namespace RibbonKit.WinForms;
 /// <summary>Applies ribbon appearance colors to standard controls inside application-owned content.</summary>
 public static class RibbonContentTheming
 {
+    private static readonly RibbonChevronSettings SpinChevron = new() { Length = 8, Depth = 4, StrokeWidth = 1 };
+
     /// <summary>Paints a frame around application-owned content, including connections indicated by the paint context. The optional radius is in logical pixels and defaults to the theme radius.</summary>
     public static void DrawFrame(RibbonRenderer renderer, RibbonPaintContext context, RibbonFill fill, Color border, int? cornerRadius = null)
     {
@@ -22,7 +24,8 @@ public static class RibbonContentTheming
     public static void DrawRadioIndicator(RibbonRenderer renderer, RibbonPaintContext context, bool selected, bool enabled = true)
     {
         ArgumentNullException.ThrowIfNull(renderer);
-        RibbonCommandContentRenderer.DrawRadio(renderer, context, selected, enabled);
+        var hoverFill = context.Theme.FillHostedRadioOnHover ? context.Theme.Hover : (RibbonFill?)null;
+        RibbonCommandContentRenderer.DrawRadio(renderer, context, selected, enabled, hoverFill);
     }
 
     /// <summary>Paints one button of an application-owned numeric spinner within the supplied device-pixel bounds.</summary>
@@ -30,16 +33,54 @@ public static class RibbonContentTheming
     {
         ArgumentNullException.ThrowIfNull(renderer);
         var theme = context.Theme;
-        var ink = enabled ? theme.EditorTextColor : theme.DisabledForeground;
         renderer.PaintFill(context, new(theme.EditorColor));
-        if (enabled && (context.Hot || context.Pressed))
+        var ink = PaintEditorButton(renderer, context, theme.EditorColor, theme.EditorTextColor, enabled);
+        RibbonArrowPainter.DrawVertical(context.Graphics, context.Bounds, context.DeviceDpi, ink, up, SpinChevron);
+    }
+
+    internal static Color PaintEditorButton(RibbonRenderer renderer, RibbonPaintContext context, Color background, Color foreground, bool enabled)
+    {
+        var theme = context.Theme;
+        bool hot = enabled && context.Hot;
+        bool pressed = enabled && context.Pressed;
+        var ink = enabled ? foreground : theme.DisabledForeground;
+        if (!hot && !pressed && !theme.OutlineContentEditorButtons) return ink;
+
+        var options = theme.OutlineContentEditorButtons ? theme.OptionsAppearance : null;
+        var fill = !enabled ? options?.ButtonDisabledBackground ?? new(background) :
+            pressed ? options?.ButtonPressedBackground ?? theme.Pressed :
+            hot ? options?.ButtonHoverBackground ?? theme.Hover : options?.ButtonBackground ?? new(background);
+        var border = Color.Transparent;
+        if (theme.OutlineContentEditorButtons)
         {
-            var fill = context.Pressed ? theme.Pressed : theme.Hover;
-            renderer.PaintFill(context, fill);
-            var background = RibbonAccentStateSettings.Wash(RibbonFillColors.At(fill, .5), theme.EditorColor, 1).Start;
-            ink = RibbonFillColors.RelativeLuminance(background) <= .179 ? Color.White : Color.Black;
+            var fallback = options is { ButtonBorderColor.IsEmpty: false } ? options.ButtonBorderColor :
+                theme.BodyBorder.IsEmpty ? theme.EditorBorderColor : theme.BodyBorder;
+            var chrome = hot || pressed ? options?.StateChrome : options?.ButtonIdleStateChrome;
+            border = enabled ? chrome?.Border(context, fallback) ?? fallback :
+                options is { ButtonDisabledBorderColor.IsEmpty: false } ? options.ButtonDisabledBorderColor : fallback;
         }
-        RibbonArrowPainter.DrawVertical(context.Graphics, context.Bounds, context.DeviceDpi, ink, up);
+        int radius = RibbonLayoutEngine.Scale(Math.Min(2, theme.CornerRadius), context.DeviceDpi);
+        var bounds = context.Bounds;
+        if (radius > 0 || border.A > 0)
+        {
+            int inset = Math.Min(RibbonLayoutEngine.Scale(1, context.DeviceDpi), Math.Max(0, (Math.Min(bounds.Width, bounds.Height) - 1) / 2));
+            bounds.Inflate(-inset, -inset);
+        }
+        renderer.PaintRounded(context with { Bounds = bounds }, radius, fill, border, border.A == 0 ? 0 : 1);
+        return hot || pressed ? StateInk(fill, background) : ink;
+    }
+
+    internal static Color StateInk(RibbonFill fill, Color surface)
+    {
+        var background = RibbonAccentStateSettings.Wash(RibbonFillColors.At(fill, .5), surface, 1).Start;
+        return RibbonFillColors.RelativeLuminance(background) <= .179 ? Color.White : Color.Black;
+    }
+
+    internal static Color FieldBorder(RibbonTheme theme, Color foreground, bool focused, bool hot)
+    {
+        if (focused)
+            return theme.EditorAppearance is { ActiveBorderColor.IsEmpty: false } editor ? editor.ActiveBorderColor : foreground;
+        return hot ? RibbonAccentStateSettings.Wash(theme.Accent, theme.EditorBorderColor, .65).Start : theme.EditorBorderColor;
     }
 
     /// <summary>Applies the supplied appearance to the root and its supported descendants. Call on the control's UI thread, including before handles are created.</summary>

@@ -75,7 +75,9 @@ public static partial class RibbonThemes
                 StateChrome = new() { InnerBorderColor = Color.FromArgb(70, Color.White), InnerBorderWidth = 1 }
             },
             CornerRadius = 3, PopupCornerRadius = 3, FocusCornerRadius = 2, CheckBoxCornerRadius = 2,
-            OptionsButtonCornerRadius = 3, KeyTipCornerRadius = 2,
+            OptionsButtonCornerRadius = 3, OutlineContentEditorButtons = true, KeyTipCornerRadius = 2,
+            FillHostedRadioOnHover = true,
+            ShowHostedScrollButtonsByDefault = true,
             PopupBackgroundFill = new(C(0xF6F9FC), C(0xDAE5F1)),
             ApplicationMenuFooterCornerRadius = footerButtonRadius,
             ApplicationMenuAppearance = new()
