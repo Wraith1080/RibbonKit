@@ -42,7 +42,7 @@ geometry consolidation.
 | Office 2021 Light | Square, full-width ribbon, Office 2024 underlines and Classic Backstage. | [Native Office 2021 implementation](OFFICE2021-LIGHT-PLAN.md) and live review in the ledger below. |
 | Dark/Black variants | Generation-specific palettes, native window materials, editor readability and built-in dialogs. | **All seven built-in themes support the Dark Mode toggle.** [Dark palette plan](DARK-THEMES-PLAN.md) records verification and open live reviews. |
 | Hosted-control theming helper | Opt-in palette application for common native controls with RTL inheritance preserved. | First pass and the vertical scrollbar prototype are in both samples. Broader controls follow RTL. See the [hosted-control plan](DARK-THEMES-PLAN.md#planned-theming-helper-for-hosted-winforms-controls). |
-| Localization and RTL | Built-in localization, mirrored layout and navigation, and independent editor text direction. | Next slice. See [M4H](M4-STATUS.md#remaining-slices). |
+| Localization and RTL | Built-in localization, mirrored layout and navigation, and independent editor text direction. | [M4H review](M4H-LOCALIZATION-RTL.md#visual-review-follow-up-on-2026-12-03) |
 | Crystal Light | Separate material and presentation work. | Deferred on 2026-11-28 because of the current flicker with transparency. |
 
 The selected deliverable is a native Office 2019 light presentation, not complete

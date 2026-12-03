@@ -8,19 +8,24 @@ public sealed class PopupMotionTests
 {
     private sealed class Fixture : IDisposable
     {
-        internal readonly Form Host = new() { Size = new(1150, 750) };
+        internal readonly Form Host;
         internal readonly RibbonControl Ribbon;
         internal readonly RibbonDropDownItem Menu = new() { Id = "menu", Text = "Paste", DropDownHeader = "Paste options" };
         internal readonly RibbonDropDownItem Nested = new() { Text = "More" };
         internal readonly RibbonComboBoxItem Combo = new() { Id = "font", Text = "Font", IsEditable = true, Value = "100" };
         internal readonly RibbonGalleryItem Gallery = new() { Text = "Styles", ColumnCount = 3 };
-        internal Fixture(bool office)
+        internal Fixture(bool office, RibbonBuiltInTheme theme = RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop backdrop = RibbonWindowBackdrop.None)
         {
-            Application.EnableVisualStyles(); Ribbon = new() { Renderer = office ? new RibbonOffice2024Renderer() : new RibbonRenderer(), BindingContext = new BindingContext() };
+            Application.EnableVisualStyles();
+            Host = backdrop == RibbonWindowBackdrop.None ? new Form() : new RibbonForm { Backdrop = backdrop };
+            Host.Size = new(1150, 750);
+            Ribbon = new() { BuiltInTheme = theme, Renderer = office ? new RibbonOffice2024Renderer() : new RibbonRenderer(), BindingContext = new BindingContext() };
             var tab = new RibbonTab { Text = "Home" }; var group = new RibbonGroup { Text = "Commands" }; tab.Groups.Add(group); group.Items.AddRange(Menu, Gallery); Ribbon.Tabs.Add(tab);
             Menu.Items.Add(new RibbonButtonItem { Text = "Paste text only", Icon = new SolidIcon(), MenuDescription = "Insert plain clipboard text." }); Nested.Items.Add(new RibbonButtonItem { Text = "Nested command" }); Menu.Items.AddRange(Nested, Combo); Combo.Items.AddRange("100", "150");
             for (int i = 0; i < 6; i++) Gallery.Items.Add(new RibbonGalleryTile { Text = "Style " + i, Icon = new SolidIcon() });
-            Host.Controls.Add(Ribbon); Host.Show(); Application.DoEvents(); Ribbon.Motion.SystemPolicyOverride = true;
+            Host.Controls.Add(Ribbon);
+            if (Host is RibbonForm materialHost) materialHost.Ribbon = Ribbon;
+            Host.Show(); Application.DoEvents(); Ribbon.Motion.SystemPolicyOverride = true;
         }
         internal RibbonPopupWindow Open(bool gallery = false)
         {
@@ -29,6 +34,49 @@ public sealed class PopupMotionTests
         public void Dispose() { var painter = Ribbon.Renderer; Host.Dispose(); painter?.Dispose(); }
     }
     private sealed class SolidIcon : IRibbonIcon { public void Draw(Graphics graphics, Rectangle bounds, RibbonIconContext context) => graphics.FillRectangle(Brushes.Magenta, bounds); }
+
+    public static IEnumerable<object[]> PopupHandoffThemes()
+    {
+        yield return [RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, false];
+        yield return [RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, true];
+        foreach (var theme in Enum.GetValues<RibbonBuiltInTheme>())
+        {
+            yield return [theme, RibbonWindowBackdrop.Acrylic, false];
+            yield return [theme, RibbonWindowBackdrop.Acrylic, true];
+        }
+    }
+
+    [Theory] [MemberData(nameof(PopupHandoffThemes))]
+    public void Settling_a_popup_paints_its_live_surface_without_forcing_a_background_erase(
+        RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop, bool gallery) => FoundationTests.Sta(() =>
+    {
+        if (backdrop != RibbonWindowBackdrop.None && (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast)) return;
+        using var f = new Fixture(true, theme, backdrop);
+        if (f.Host is RibbonForm host) Assert.Equal(backdrop, host.EffectiveBackdrop);
+        f.Ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+        var window = f.Open(gallery);
+        var surface = f.Ribbon.Popups.Top!;
+        var probe = new PaintProbe();
+        probe.AssignHandle(surface.Handle);
+        try
+        {
+            window.SettleMotion();
+            Assert.True(probe.Paints > 0);
+            Assert.Equal(0, probe.ForcedErases);
+        }
+        finally { probe.ReleaseHandle(); }
+    });
+
+    private sealed class PaintProbe : NativeWindow
+    {
+        internal int Paints, ForcedErases;
+        protected override void WndProc(ref Message message)
+        {
+            if (message.Msg == 0xF) Paints++;
+            if (message.Msg == 0x14 && Environment.StackTrace.Contains("RibbonDrawingHold.Repaint", StringComparison.Ordinal)) ForcedErases++;
+            base.WndProc(ref message);
+        }
+    }
 
     [Theory] [InlineData(false, false)] [InlineData(false, true)] [InlineData(true, false)] [InlineData(true, true)]
     public void Settling_menu_and_gallery_opening_keeps_frame_owner_and_native_editor_identity(bool office, bool gallery) => FoundationTests.Sta(() =>

@@ -54,13 +54,17 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
             // A stable native drawing is also useful for opaque sliding: move
             // its redirected pixels instead of repainting rich text each step.
             target.AcquirePageOpacity(1);
-            motion.SetProgress(0);
             return motion;
         }
         catch (Win32Exception error) { Trace.WriteLine("Backstage page motion skipped: " + error.Message); outgoing.RestorePageOpacity(); motion.Dispose(); return null; }
         catch { outgoing.RestorePageOpacity(); motion.Dispose(); throw; }
     }
-    internal void PublishInitialOpacity() { if (!_disposed) Target.SetPageOpacity(Opacity); }
+    internal void PublishFirstFrame()
+    {
+        if (_disposed) return;
+        SetProgress(0);
+        if (!_disposed && Style == RibbonTabContentAnimation.SlideDown) Target.SetPageOpacity(Opacity);
+    }
     internal void Start()
     {
         if (_disposed) return;

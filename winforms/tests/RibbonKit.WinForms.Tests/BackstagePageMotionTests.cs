@@ -12,10 +12,11 @@ public sealed class BackstagePageMotionTests
         internal readonly PaintTextBox Field = new() { Text = "Retain native text", Bounds = new(12, 12, 200, 28) };
         internal readonly RibbonBackstagePageItem A, B;
         internal RibbonBackstageSurface Surface => Ribbon.BackstageSurface!;
-        internal Fixture(RibbonWindowBackdrop backdrop = RibbonWindowBackdrop.None)
+        internal Fixture(RibbonWindowBackdrop backdrop = RibbonWindowBackdrop.None, RibbonBuiltInTheme theme = RibbonBuiltInTheme.Office2024Light)
         {
             Application.EnableVisualStyles();
             Host = new() { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 950, 650), ShowInTaskbar = false, Backdrop = backdrop };
+            Ribbon.BuiltInTheme = theme;
             First.Controls.Add(Field); Second.Controls.Add(new TextBox { Text = "Print settings" });
             A = new() { Text = "Info", Content = First }; B = new() { Text = "Print", Content = Second };
             Ribbon.FileMenu.Visible = true; Ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
@@ -45,22 +46,38 @@ public sealed class BackstagePageMotionTests
         }
     }
 
-    [Theory]
-    [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.None)]
-    [InlineData(RibbonTabContentAnimation.SlideDown, RibbonWindowBackdrop.None)]
-    [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.Mica)]
-    [InlineData(RibbonTabContentAnimation.SlideDown, RibbonWindowBackdrop.Mica)]
-    [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.Acrylic)]
-    [InlineData(RibbonTabContentAnimation.SlideDown, RibbonWindowBackdrop.Acrylic)]
-    public void Incoming_native_page_follows_shared_style_without_moving_navigation_or_capturing_content(RibbonTabContentAnimation style, RibbonWindowBackdrop material) => FoundationTests.Sta(() =>
+    public static IEnumerable<object[]> PageMotionThemes()
     {
-        using var f = new Fixture(material); f.Ribbon.AnimationLevel = RibbonAnimationLevel.Expressive; f.Ribbon.TabContentAnimation = style;
+        foreach (var style in new[] { RibbonTabContentAnimation.Fade, RibbonTabContentAnimation.SlideDown })
+        {
+            yield return [style, RibbonWindowBackdrop.None, RibbonBuiltInTheme.Office2024Light];
+            yield return [style, RibbonWindowBackdrop.Mica, RibbonBuiltInTheme.Office2024Light];
+            foreach (var theme in Enum.GetValues<RibbonBuiltInTheme>())
+                yield return [style, RibbonWindowBackdrop.Acrylic, theme];
+        }
+    }
+
+    [Theory] [MemberData(nameof(PageMotionThemes))]
+    public void Incoming_native_page_follows_shared_style_without_moving_navigation_or_capturing_content(
+        RibbonTabContentAnimation style, RibbonWindowBackdrop material, RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
+    {
+        if (material != RibbonWindowBackdrop.None && (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast)) return;
+        using var f = new Fixture(material, theme);
+        Assert.Equal(material, f.Host.EffectiveBackdrop);
+        f.Ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+        f.Ribbon.TabContentAnimation = style;
         var parentA = f.First.Parent; var parentB = f.Second.Parent; var handleA = f.First.Handle; var handleB = f.Second.Handle; var fieldHandle = f.Field.Handle;
         var fieldBounds = f.Field.Bounds; var nav = f.Surface.NavigationBounds; var bounds = f.Surface.Bounds;
+        Point? firstVisibleLocation = null;
+        parentB!.VisibleChanged += (_, _) =>
+        {
+            if (parentB.Visible && firstVisibleLocation is null) firstVisibleLocation = parentB.Location;
+        };
         f.Field.Select(2, 4); int changes = 0; f.Ribbon.Backstage.SelectedPageChanged += (_, _) => changes++;
         f.Ribbon.Backstage.SelectedPage = f.B;
         var motion = Assert.IsType<RibbonBackstagePageMotion>(f.Surface.PageMotion);
         Assert.True(f.Ribbon.IsAnimating); Assert.Equal(style, motion.Style); Assert.Equal(182, motion.Duration);
+        Assert.Equal(Point.Empty, firstVisibleLocation);
         Assert.Same(f.B, f.Ribbon.Backstage.SelectedPage); Assert.Equal(1, changes);
         int previous = int.MinValue;
         foreach (double progress in new[] { 0, .25, .5, .75, 1 })

@@ -522,3 +522,28 @@ Mica and Acrylic, and Office 2010 Aero with Solid and Acrylic. In the Mica
 reproduction, both ribbon markers and the document faded through intermediate
 colors in both directions. Before the correction their pixels switched first
 to the bare backdrop. The capture exercised a stationary foreground window.
+
+## Opening paint and popup handoff
+
+**2026-12-03.** Office 2007 redirects the whole opaque workspace on Solid and
+Acrylic. It paints the full pane at its settled origin at alpha one before
+starting the slide. Material Backstage in other themes still uses its separate
+page layer and prepares the pane at the first frame's position.
+
+Backstage SlideDown prepares the arriving native page at full bounds while
+still nearly transparent, then moves and reveals it. Menu and gallery opening
+motion releases its native drawing holds without requesting a separate
+background erase. It still paints the live surface before removing the motion
+drawing. The page and popup changes apply to every theme.
+
+The Debug STA run passed 134 focused checks. It exercised menu and gallery
+handoff and Fade and SlideDown page changes on Acrylic in every built-in theme,
+with Solid popup checks and Solid and Mica page checks. The baseline failed 28
+assertions on Office 2007 Acrylic opening position, SlideDown page position
+and forced popup erases.
+The 120 DPI Showcase capture found no qualifying dark left-edge strip across
+698 samples from 32 Office 2007 openings on Solid and Acrylic, each with the
+standard and Aero frames. The same detector also stayed clear in the baseline
+capture. The capture does not establish resolution of the intermittent visual
+flicker. The Showcase and Designer Sample were refreshed in Debug on .NET 10.
+Evidence is under `artifacts/backstage-regression-probe/`.

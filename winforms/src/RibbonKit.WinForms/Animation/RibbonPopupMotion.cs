@@ -155,7 +155,10 @@ internal sealed class RibbonPopupMotion : IDisposable
             _popup.LocationChanged -= Unsafe; _popup.ClientSizeChanged -= Unsafe; _popup.VisibleChanged -= Visibility; _popup.Disposed -= Unsafe; _popup.HandleDestroyed -= Unsafe;
             _surface.ClientSizeChanged -= Unsafe; _surface.FontChanged -= Unsafe; _surface.Disposed -= Unsafe; _surface.HandleDestroyed -= Unsafe; _subscribed = false;
         }
-        _hold?.Dispose(); _hold = null; _popupHold?.Dispose(); _popupHold = null;
+        // Paint the live popup while the motion drawing still covers it. A
+        // separate background erase can flash during the native handoff.
+        _hold?.ReleaseWithoutErase(); _hold = null;
+        _popupHold?.ReleaseWithoutErase(); _popupHold = null;
         if (FadesGallery) _popup.CompleteGalleryAppearance(_window?.Handle ?? 0);
         _window?.Dispose(); _window = null;
         _compositionGraphics?.Dispose(); _compositionGraphics = null; _composition?.Dispose(); _composition = null; _frame?.Dispose(); _frame = null;

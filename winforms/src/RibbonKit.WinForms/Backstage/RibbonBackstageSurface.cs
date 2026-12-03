@@ -370,14 +370,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                 _pageMotion = RibbonBackstagePageMotion.Prepare(_ribbon, arriving, _pageContent, departing);
             if (changedPage && _ribbon.IsBackstageOpen && _ribbon.Backstage.SelectedPage is { } next && _slots.TryGetValue(next, out var nextSlot))
             {
-                // Showing the arrival behind the outgoing page primes its native
-                // drawing. Raising it may expose clipped pixels. Finish that
-                // paint, then reveal the prepared SlideDown frame.
+                // Seed the arrival at its full bounds and at alpha one, including
+                // any paint exposed when it is raised. Then publish the first frame.
                 nextSlot.Visible = true;
                 RibbonDrawingHold.UpdatePending(nextSlot.Handle);
                 nextSlot.BringToFront();
                 RibbonDrawingHold.UpdatePending(nextSlot.Handle);
-                _pageMotion?.PublishInitialOpacity();
+                _pageMotion?.PublishFirstFrame();
             }
             foreach (var pair in _slots) pair.Value.Visible = ReferenceEquals(pair.Key, _ribbon.Backstage.SelectedPage);
             bool movedFocus = hadFocus && (!ContainsFocus || hadPageFocus && !ReferenceEquals(_shownPage, _ribbon.Backstage.SelectedPage));

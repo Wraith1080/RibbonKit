@@ -62,10 +62,9 @@ internal sealed class RibbonBackstageMotion : IDisposable
             byte alpha = closing ? policy.PaneOpacity(0, closing: true) : (byte)1;
             surface.AcquireMotionOpacity(alpha);
             surface.SetMotionAlpha(alpha);
-            // Native material needs the first frame's actual clipping before
-            // the pane can change sibling coverage. This also applies to the
-            // opaque Office 2007 pane on a material-backed host.
-            if (!closing && ribbon.HasWindowBackdrop)
+            // Material Backstage uses a separate page layer. The opaque
+            // Office 2007 workspace still needs a full-origin paint on Acrylic.
+            if (!closing && ribbon.UsesMaterialBackstage)
                 motion.MovePane(motion._travel);
             return motion;
         }
@@ -99,9 +98,10 @@ internal sealed class RibbonBackstageMotion : IDisposable
             }
             if (!IsClosing)
             {
-                // Seed every native child before publishing frame zero.
-                // Material keeps its own alpha rail and redirected page.
-                _surface.RepaintBackdrop(retainPage: _workspace, publishOpacity: false);
+                // Force the seed paint while the opaque workspace is still
+                // unclipped at alpha one. Pending damage alone can leave
+                // unpainted pixels in the redirected surface during travel.
+                _surface.RepaintBackdrop(publishOpacity: false);
                 if (_disposed) return;
                 if (_workspace) _ribbon.InvalidateBackstageCaption();
                 SetProgress(0);
