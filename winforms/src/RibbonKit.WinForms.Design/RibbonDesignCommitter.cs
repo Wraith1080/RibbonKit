@@ -23,7 +23,7 @@ internal static partial class RibbonDesignCommitter
     };
     private static readonly string[] ScalarNames =
     [
-        "Id", "Text", "KeyTip", "Enabled", "Visible", "IsContextual", "ContextualColor", "CanClose", "CloseButtonText",
+        "Id", "Text", "KeyTip", "Enabled", "Visible", "IsContextual", "ContextualColor", "ContextualPlacement", "ContextualIndex", "CanClose", "CloseButtonText",
         "CheckOnClick", "Priority", "ReductionMode", "Layout", "Row", "SizePolicy", "Checked", "CheckState", "GroupName", "MenuDescription", "DropDownHeader", "MenuPresentation",
         "ScreenTipTitle", "ScreenTipDescription", "ShowLabel", "IsEditable", "Value", "InputWidth", "FillMenuWidth", "ReadOnly", "MaxLength", "SelectedIndex",
         "IsInRibbon", "InRibbonColumnCount", "ColumnCount", "TileWidth", "TileHeight", "MaxVisibleRows", "DropDownKeyTip", "DropDownPresenterType", "InRibbonPresenterType", "ContentType"

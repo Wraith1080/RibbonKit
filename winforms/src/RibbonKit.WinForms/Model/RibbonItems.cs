@@ -23,11 +23,26 @@ public enum RibbonItemSize
     Small
 }
 
+/// <summary>Controls the displayed position of a contextual tab.</summary>
+public enum RibbonContextualTabPlacement
+{
+    /// <summary>Uses the original authored or merged position.</summary>
+    Original,
+    /// <summary>Places the tab in the first group of visible tabs.</summary>
+    First,
+    /// <summary>Places the tab in the last group of visible tabs.</summary>
+    Last,
+    /// <summary>Uses the tab's ContextualIndex within the visible tab row.</summary>
+    Custom
+}
+
 /// <summary>A tab owning a collection of ribbon groups.</summary>
 public sealed partial class RibbonTab : RibbonElement
 {
     private bool _isContextual;
     private Color _contextualColor = Color.Empty;
+    private RibbonContextualTabPlacement _contextualPlacement;
+    private int _contextualIndex;
     /// <summary>Initializes a RibbonTab instance.</summary>
     public RibbonTab() => Groups = new(this);
     /// <summary>Gets the stable, owned group collection.</summary>
@@ -36,7 +51,7 @@ public sealed partial class RibbonTab : RibbonElement
     {
         get;
     }
-    /// <summary>Gets or sets whether this tab uses contextual header colors. Visibility and selection remain application-controlled.</summary>
+    /// <summary>Gets or sets whether this tab uses contextual header colors and placement. Visibility and selection remain application-controlled.</summary>
     [Category("Appearance"), Bindable(true), DefaultValue(false)]
     public bool IsContextual
     {
@@ -45,7 +60,9 @@ public sealed partial class RibbonTab : RibbonElement
         {
             Ribbon?.VerifyAccess();
             if (_isContextual == value) return;
-            _isContextual = value; Changed(false); IsContextualChanged?.Invoke(this, EventArgs.Empty);
+            _isContextual = value;
+            Changed(_contextualPlacement != RibbonContextualTabPlacement.Original);
+            IsContextualChanged?.Invoke(this, EventArgs.Empty);
         }
     }
     /// <summary>Gets or sets the contextual header tint. Color.Empty uses the current ribbon theme accent; ordinary tabs ignore this value.</summary>
@@ -60,10 +77,46 @@ public sealed partial class RibbonTab : RibbonElement
             _contextualColor = value; Changed(false); ContextualColorChanged?.Invoke(this, EventArgs.Empty);
         }
     }
+    /// <summary>Gets or sets the visible position of a contextual tab. The default is Original. First and Last keep their relative authored or merged order.</summary>
+    [Category("Layout"), Bindable(true), DefaultValue(RibbonContextualTabPlacement.Original)]
+    [Description("Position of a contextual tab in the visible tab row. Original follows the authored or merged order.")]
+    public RibbonContextualTabPlacement ContextualPlacement
+    {
+        get => _contextualPlacement;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            if (_contextualPlacement == value) return;
+            _contextualPlacement = value;
+            Changed(IsContextual);
+            ContextualPlacementChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Gets or sets the nonnegative, zero-based visible tab position used by Custom placement. Positions are clamped between First and Last tabs. Tabs requesting the same index retain their original relative order.</summary>
+    [Category("Layout"), Bindable(true), DefaultValue(0)]
+    [Description("Zero-based position among visible tabs for Custom placement, in logical reading order.")]
+    public int ContextualIndex
+    {
+        get => _contextualIndex;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            if (_contextualIndex == value) return;
+            _contextualIndex = value;
+            Changed(IsContextual && _contextualPlacement == RibbonContextualTabPlacement.Custom);
+            ContextualIndexChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
     /// <summary>Occurs after IsContextual changes.</summary>
     public event EventHandler? IsContextualChanged;
     /// <summary>Occurs after ContextualColor changes.</summary>
     public event EventHandler? ContextualColorChanged;
+    /// <summary>Occurs after ContextualPlacement changes.</summary>
+    public event EventHandler? ContextualPlacementChanged;
+    /// <summary>Occurs after ContextualIndex changes.</summary>
+    public event EventHandler? ContextualIndexChanged;
     internal override IEnumerable<RibbonElement> Children => Groups;
 }
 

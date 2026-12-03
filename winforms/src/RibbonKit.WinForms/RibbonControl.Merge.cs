@@ -22,7 +22,39 @@ public partial class RibbonControl
     public bool Unmerge(RibbonMergeSource source) => Merges.Unmerge(source);
     /// <summary>Gets a snapshot of authored and currently merged tabs in presentation order. Tabs remains the host's authored collection.</summary>
     [Browsable(false)]
-    public IReadOnlyList<RibbonTab> GetPresentedTabs() => ModalTab is { } modal ? UnfilteredTabs.Where(t => ReferenceEquals(t, modal)).ToArray() : UnfilteredTabs.Where(t => CommandCatalog?.Structure.Hidden(t) != true).ToArray();
+    public IReadOnlyList<RibbonTab> GetPresentedTabs()
+    {
+        if (ModalTab is { } modal) return UnfilteredTabs.Where(t => ReferenceEquals(t, modal)).ToArray();
+        var tabs = UnfilteredTabs.Where(t => CommandCatalog?.Structure.Hidden(t) != true).ToArray();
+        var preview = DesignPreviewTab;
+        var positioned = tabs.Where(t => Displayed(t) && Placement(t) != RibbonContextualTabPlacement.Original).ToArray();
+        if (positioned.Length == 0) return tabs;
+
+        var first = positioned.Where(t => t.ContextualPlacement == RibbonContextualTabPlacement.First).ToArray();
+        var last = positioned.Where(t => t.ContextualPlacement == RibbonContextualTabPlacement.Last);
+        var middle = tabs.Where(t => Displayed(t) && Placement(t) == RibbonContextualTabPlacement.Original).ToList();
+        int next = 0;
+        foreach (var tab in positioned.Where(t => t.ContextualPlacement == RibbonContextualTabPlacement.Custom).OrderBy(t => t.ContextualIndex))
+        {
+            // First and Last reserve their slots. Advance past each inserted
+            // tab so equal or overlapping requests keep their relative order.
+            int index = Math.Clamp(tab.ContextualIndex - first.Length, next, middle.Count);
+            middle.Insert(index, tab);
+            next = index + 1;
+        }
+
+        // Keep hidden tabs available for selection validation and header
+        // arrivals. Only the visible slots take part in placement.
+        var ordered = first.Concat(middle).Concat(last).ToArray();
+        int visibleIndex = 0;
+        for (int i = 0; i < tabs.Length; i++)
+            if (Displayed(tabs[i])) tabs[i] = ordered[visibleIndex++];
+        return tabs;
+
+        bool Displayed(RibbonTab tab) => tab.Visible || ReferenceEquals(tab, preview);
+        static RibbonContextualTabPlacement Placement(RibbonTab tab) =>
+            tab.IsContextual ? tab.ContextualPlacement : RibbonContextualTabPlacement.Original;
+    }
     /// <summary>Gets a snapshot of a presented tab's authored and contributed groups. The tab's Groups collection retains authored ownership.</summary>
     public IReadOnlyList<RibbonGroup> GetPresentedGroups(RibbonTab tab)
     {

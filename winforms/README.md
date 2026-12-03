@@ -1655,6 +1655,13 @@ context applicability through `Visible` and decides when to select a tab. Hiding
 disabling or removing a selected contextual tab uses normal selection fallback.
 Showcase's Insert > Picture opens Picture Format; Close picture tools hides it.
 
+Set a contextual tab's `ContextualPlacement` to `Original` (the default),
+`First`, `Last`, or `Custom`. Custom uses `ContextualIndex`, a zero-based
+position among visible tabs in reading order. File and utility buttons are
+outside that index. Custom positions clamp between tabs set to First or Last.
+The options are available in the tab's Layout properties and apply to authored
+and merged contextual tabs.
+
 Set `HighDpiMode.PerMonitorV2` before creating windows, and enable visual styles.
 Add a `RibbonControl` to a normal Form; it docks to the top. Compose its get-only
 `Tabs`, `Groups` and `Items` collections using components with stable explicit

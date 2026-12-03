@@ -22,6 +22,25 @@ public sealed class DesignerAuthoringTests
     });
 
     [Fact]
+    public void Contextual_placement_is_editable_in_the_design_draft() => FoundationTests.Sta(() =>
+    {
+        using var host = new Host();
+        using var ribbon = MakeRibbon(host);
+        var tab = ribbon.Tabs[0];
+        tab.IsContextual = true;
+        var draft = RibbonDesignCommitter.Read(ribbon, host);
+        var placement = draft.Tabs[0].Properties.Single(property => property.Name == nameof(RibbonTab.ContextualPlacement));
+        var index = draft.Tabs[0].Properties.Single(property => property.Name == nameof(RibbonTab.ContextualIndex));
+        Assert.Equal(new[] { "Original", "First", "Last", "Custom" }, placement.Options);
+        placement.Value = "Custom";
+        index.Value = "2";
+        Assert.True(RibbonDesignCommitter.Apply(ribbon, host, draft));
+        Assert.Same(tab, ribbon.Tabs[0]);
+        Assert.Equal(RibbonContextualTabPlacement.Custom, tab.ContextualPlacement);
+        Assert.Equal(2, tab.ContextualIndex);
+    });
+
+    [Fact]
     public void Apply_keeps_component_identity_resources_events_bindings_and_selected_artwork() => FoundationTests.Sta(() =>
     {
         using var host = new Host(); using var ribbon = MakeRibbon(host);

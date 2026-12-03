@@ -6,6 +6,83 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class ContextualTabTests
 {
+    [Theory]
+    [InlineData(RightToLeft.No)]
+    [InlineData(RightToLeft.Yes)]
+    public void Placement_reorders_visible_headers_in_reading_order_without_moving_owned_tabs(RightToLeft direction) => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl { Width = 1000, RightToLeft = direction };
+        var home = new RibbonTab { Text = "Home" };
+        var hidden = new RibbonTab { Text = "Hidden", Visible = false };
+        var context = new RibbonTab { Text = "Format", IsContextual = true, Visible = false };
+        var insert = new RibbonTab { Text = "Insert" };
+        var view = new RibbonTab { Text = "View" };
+        RibbonTab[] authored = [home, hidden, context, insert, view];
+        ribbon.Tabs.AddRange(authored);
+
+        context.ContextualPlacement = RibbonContextualTabPlacement.Last;
+        Assert.Contains(context, ribbon.GetPresentedTabs());
+        Assert.Equal(new[] { home, insert, view }, Headers());
+        context.Visible = true;
+        Assert.Same(home, ribbon.SelectedTab);
+        Check(home, insert, view, context);
+
+        ribbon.SelectedTab = context;
+        context.ContextualPlacement = RibbonContextualTabPlacement.First;
+        Check(context, home, insert, view);
+        context.ContextualPlacement = RibbonContextualTabPlacement.Original;
+        Check(home, context, insert, view);
+        context.ContextualIndex = 2;
+        context.ContextualPlacement = RibbonContextualTabPlacement.Custom;
+        Check(home, insert, context, view);
+        context.ContextualIndex = int.MaxValue;
+        Check(home, insert, view, context);
+        Assert.Same(context, ribbon.SelectedTab);
+        context.IsContextual = false;
+        Check(home, context, insert, view);
+        context.IsContextual = true;
+        Check(home, insert, view, context);
+        context.Visible = false;
+        Assert.NotSame(context, ribbon.SelectedTab);
+        Assert.Equal(new[] { home, insert, view }, Headers());
+        Assert.Throws<ArgumentOutOfRangeException>(() => context.ContextualIndex = -1);
+        Assert.Throws<ArgumentOutOfRangeException>(() => context.ContextualPlacement = (RibbonContextualTabPlacement)99);
+
+        RibbonTab[] Headers()
+        {
+            var targets = ribbon.Snapshot.Targets.Where(target => target.Kind == TargetKind.Tab);
+            return (direction == RightToLeft.Yes ? targets.OrderByDescending(t => t.Bounds.Left) : targets.OrderBy(t => t.Bounds.Left))
+                .Select(t => (RibbonTab)t.Element!).ToArray();
+        }
+
+        void Check(params RibbonTab[] expected)
+        {
+            Assert.Equal(expected, ribbon.GetPresentedTabs().Where(tab => tab.Visible));
+            Assert.Equal(expected, Headers());
+            Assert.Equal(authored, ribbon.Tabs);
+        }
+    });
+
+    [Fact]
+    public void Positioned_contexts_reserve_ends_and_break_custom_index_ties_in_original_merge_order() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        using var source = new RibbonMergeSource { Order = -10 };
+        var home = new RibbonTab { Text = "Home" };
+        var custom = new RibbonTab { Text = "Picture Format", IsContextual = true, ContextualPlacement = RibbonContextualTabPlacement.Custom, ContextualIndex = 2 };
+        var last = new RibbonTab { Text = "Drawing Tools", IsContextual = true, ContextualPlacement = RibbonContextualTabPlacement.Last };
+        var merged = new RibbonTab { Text = "Chart Design", IsContextual = true, ContextualPlacement = RibbonContextualTabPlacement.Custom, ContextualIndex = 2 };
+        var first = new RibbonTab { Text = "Chart Tools", IsContextual = true, ContextualPlacement = RibbonContextualTabPlacement.First };
+        ribbon.Tabs.AddRange(home, custom, last);
+        source.Tabs.AddRange(merged, first);
+        Assert.True(ribbon.Merge(source));
+        Assert.Equal(new[] { first, home, merged, custom, last }, ribbon.GetPresentedTabs());
+        Assert.Equal(new[] { home, custom, last }, ribbon.Tabs);
+        Assert.Equal(new[] { merged, first }, source.Tabs);
+        Assert.True(ribbon.Unmerge(source));
+        Assert.Equal(new[] { home, custom, last }, ribbon.GetPresentedTabs());
+    });
+
     [Fact]
     public void Contextual_metadata_binds_without_changing_visibility_selection_or_measurement() => FoundationTests.Sta(() =>
     {

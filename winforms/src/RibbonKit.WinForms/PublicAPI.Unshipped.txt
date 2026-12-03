@@ -442,6 +442,17 @@ RibbonKit.WinForms.RibbonTab.IsContextualChanged -> System.EventHandler?
 RibbonKit.WinForms.RibbonTab.ContextualColor.get -> System.Drawing.Color
 RibbonKit.WinForms.RibbonTab.ContextualColor.set -> void
 RibbonKit.WinForms.RibbonTab.ContextualColorChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonContextualTabPlacement
+RibbonKit.WinForms.RibbonContextualTabPlacement.Original = 0 -> RibbonKit.WinForms.RibbonContextualTabPlacement
+RibbonKit.WinForms.RibbonContextualTabPlacement.First = 1 -> RibbonKit.WinForms.RibbonContextualTabPlacement
+RibbonKit.WinForms.RibbonContextualTabPlacement.Last = 2 -> RibbonKit.WinForms.RibbonContextualTabPlacement
+RibbonKit.WinForms.RibbonContextualTabPlacement.Custom = 3 -> RibbonKit.WinForms.RibbonContextualTabPlacement
+RibbonKit.WinForms.RibbonTab.ContextualPlacement.get -> RibbonKit.WinForms.RibbonContextualTabPlacement
+RibbonKit.WinForms.RibbonTab.ContextualPlacement.set -> void
+RibbonKit.WinForms.RibbonTab.ContextualPlacementChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonTab.ContextualIndex.get -> int
+RibbonKit.WinForms.RibbonTab.ContextualIndex.set -> void
+RibbonKit.WinForms.RibbonTab.ContextualIndexChanged -> System.EventHandler?
 RibbonKit.WinForms.RibbonQuickAccessGroupReference
 RibbonKit.WinForms.RibbonQuickAccessGroupReference.RibbonQuickAccessGroupReference() -> void
 RibbonKit.WinForms.RibbonQuickAccessGroupReference.Source.get -> RibbonKit.WinForms.RibbonGroup?
