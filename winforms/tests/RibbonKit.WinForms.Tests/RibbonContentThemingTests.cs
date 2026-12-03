@@ -6,6 +6,201 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class RibbonContentThemingTests
 {
     [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, false)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, true)]
+    public void Tree_and_details_views_share_the_list_box_outline_and_material_backing(RibbonWindowBackdrop backdrop, bool rtl) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 580, 370), ShowInTaskbar = false };
+        using var group = new GroupBox { Bounds = new(14, 60, 540, 270), Text = "Native views" };
+        using var tree = NewTree();
+        using var details = NewDetails();
+        using var hostedTree = NewTree();
+        using var hostedDetails = NewDetails();
+        using var treeHost = new RibbonThemedScrollHost(hostedTree) { Bounds = new(14, 144, 230, 100) };
+        using var detailsHost = new RibbonThemedScrollHost(hostedDetails) { Bounds = new(264, 144, 230, 100) };
+        tree.Bounds = new(14, 30, 230, 100);
+        details.Bounds = new(264, 30, 230, 100);
+        group.Controls.AddRange([tree, details, treeHost, detailsHost]);
+        form.Controls.Add(group);
+        form.Show();
+        tree.SelectedNode = tree.Nodes[7];
+        tree.TopNode = tree.Nodes[5];
+        details.Items[7].Selected = true;
+        details.TopItem = details.Items[5];
+        var before = (tree.Handle, details.Handle, tree.TopNode, details.TopItem, tree.SelectedNode, details.SelectedItems[0]);
+
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, rtl) with
+        {
+            EditorBorder = Color.MediumVioletRed,
+            EditorAppearance = new() { ActiveBorderColor = Color.MediumVioletRed }
+        };
+        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Backdrop = backdrop;
+        Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        foreach (var view in new Control[] { tree, details, hostedTree, hostedDetails })
+        {
+            Assert.True(RibbonDrawingHold.HasOpacity(view.Handle));
+            Assert.Equal(RibbonContentTheming.ListBackground(theme), view.BackColor);
+            Assert.Equal(theme.EditorTextColor, view.ForeColor);
+        }
+        foreach (var view in new Control[] { tree, details })
+        {
+            Assert.False(Assert.IsType<Region>(view.Region).IsVisible(0, 0));
+            using var image = new Bitmap(view.Width, view.Height);
+            view.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+            Assert.Equal(theme.EditorBorder.ToArgb(), image.GetPixel(view.Width / 2, 0).ToArgb());
+        }
+        foreach (var host in new[] { treeHost, detailsHost })
+        {
+            Assert.Null(host.Content.Region);
+            Assert.True(host.Controls.Cast<Control>().Single(child => child != host.Content.Parent).Visible);
+        }
+        form.Backdrop = RibbonWindowBackdrop.None;
+        Assert.All(new Control[] { tree, details, hostedTree, hostedDetails }, view => Assert.False(RibbonDrawingHold.HasOpacity(view.Handle)));
+        Assert.Equal(before, (tree.Handle, details.Handle, tree.TopNode, details.TopItem, tree.SelectedNode, details.SelectedItems[0]));
+
+        TreeView NewTree()
+        {
+            var view = new TreeView { RightToLeftLayout = true, RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No };
+            view.Nodes.AddRange(Enumerable.Range(1, 30).Select(index => new TreeNode($"Native node {index}")).ToArray());
+            return view;
+        }
+
+        ListView NewDetails()
+        {
+            var view = new ListView { View = View.Details, ShowGroups = false, RightToLeftLayout = true, RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No };
+            view.Columns.Add("File", 120);
+            view.Items.AddRange(Enumerable.Range(1, 30).Select(index => new ListViewItem($"Native item {index}")).ToArray());
+            return view;
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, false)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, true)]
+    public void Native_lists_keep_opaque_rows_and_selection_over_material(RibbonWindowBackdrop backdrop, bool rtl) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 520, 300), ShowInTaskbar = false };
+        using var group = new GroupBox { Bounds = new(20, 66, 470, 180), Text = "Native lists" };
+        using ListBox list = rtl ? new CheckedListBox() : new ListBox();
+        list.Bounds = new(14, 30, 190, 120);
+        list.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        using var checks = new CheckedListBox();
+        using var host = new RibbonThemedScrollHost(checks) { Bounds = new(220, 30, 200, 120) };
+        var items = Enumerable.Range(1, 24).Select(index => $"Native row {index}").ToArray();
+        list.Items.AddRange(items);
+        if (list is CheckedListBox standaloneChecks) standaloneChecks.SetItemChecked(3, true);
+        checks.Items.AddRange(items);
+        checks.SetItemChecked(2, true);
+        group.Controls.AddRange([list, host]);
+        form.Controls.Add(group);
+        form.Show();
+        list.SelectedIndex = 8;
+        list.TopIndex = 5;
+        var before = (list.Handle, checks.Handle, list.Bounds, list.TopIndex, list.SelectedIndex);
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, darkMode: rtl) with
+        {
+            EditorBorder = Color.MediumVioletRed,
+            EditorAppearance = new() { ActiveBorderColor = Color.MediumVioletRed }
+        };
+
+        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Backdrop = backdrop;
+        Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        Assert.True(RibbonDrawingHold.HasOpacity(list.Handle));
+        Assert.True(RibbonDrawingHold.HasOpacity(checks.Handle));
+        Assert.Equal(RibbonContentTheming.ListBackground(theme), list.BackColor);
+        Assert.Equal(list.BackColor, checks.BackColor);
+        Assert.Equal(theme.EditorTextColor, list.ForeColor);
+        Assert.Equal(DrawMode.Normal, list.DrawMode);
+        Assert.True(checks.GetItemChecked(2));
+        if (list is CheckedListBox styledChecks) Assert.True(styledChecks.GetItemChecked(3));
+        var region = Assert.IsType<Region>(list.Region);
+        Assert.False(region.IsVisible(0, 0));
+        Assert.Null(checks.Region);
+        using var pixels = new Bitmap(list.Width, list.Height);
+        list.DrawToBitmap(pixels, new Rectangle(Point.Empty, pixels.Size));
+        Assert.Equal(theme.EditorBorder.ToArgb(), pixels.GetPixel(list.Width / 2, 0).ToArgb());
+        form.Backdrop = RibbonWindowBackdrop.None;
+        Assert.False(RibbonDrawingHold.HasOpacity(list.Handle));
+        Assert.False(RibbonDrawingHold.HasOpacity(checks.Handle));
+        Assert.Equal(before, (list.Handle, checks.Handle, list.Bounds, list.TopIndex, list.SelectedIndex));
+    });
+
+    [Fact]
+    public void Hosted_native_editors_follow_the_theme_radius_without_replacing_their_windows() => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast) return;
+        using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false };
+        using var text = new TextBox { Text = "Native text", Width = 150 };
+        using var combo = new ComboBox { Text = "Native choice", Width = 150, Top = 40 };
+        using var list = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, Top = 80 };
+        using var frame = new RibbonContentFrame { Size = new(160, 40), Top = 120 };
+        using var inset = new TextBox { BorderStyle = BorderStyle.None };
+        using var custom = new TextBox { Top = 170, Region = new Region(new Rectangle(0, 0, 90, 20)) };
+        var appRegion = custom.Region;
+        frame.Controls.Add(inset);
+        form.Controls.AddRange([text, combo, list, frame, custom]);
+        form.Show();
+        nint textHandle = text.Handle, comboHandle = combo.Handle;
+        text.Select(2, 3);
+        combo.Select(2, 3);
+
+        var theme = RibbonThemes.Office2024Flat with
+        {
+            EditorBackground = Color.White,
+            EditorBorder = Color.Red,
+            EditorAppearance = (RibbonThemes.Office2024Flat.EditorAppearance ?? new()) with { ActiveBorderColor = Color.Red }
+        };
+        Apply(theme);
+        foreach (var control in new Control[] { text, combo, list })
+        {
+            var region = Assert.IsType<Region>(control.Region);
+            Assert.All(new Point[] { new(0, 0), new(control.Width - 1, 0), new(0, control.Height - 1),
+                new(control.Width - 1, control.Height - 1) }, point => Assert.False(region.IsVisible(point)));
+            Assert.True(region.IsVisible(control.Width / 2, 0));
+            Assert.True(region.IsVisible(control.Width / 2, control.Height / 2));
+
+            int radius = RibbonLayoutEngine.Scale(theme.EditorAppearance.CornerRadius ?? theme.CornerRadius, control.DeviceDpi);
+            using var fullyCovered = RoundedPainter.CreateOpaqueRegion(control.Size, radius);
+            using var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new Rectangle(Point.Empty, control.Size));
+            // Each arc needs the ink in the partially covered outer pixels.
+            // Checking only symmetry accepts the previous clipped outline.
+            int firstTopPixel = Enumerable.Range(0, radius).First(x => region.IsVisible(x, 0));
+            var arcPixels = new Point[] { new(firstTopPixel, 0), new(control.Width - 1 - firstTopPixel, 0),
+                new(firstTopPixel, control.Height - 1), new(control.Width - 1 - firstTopPixel, control.Height - 1) };
+            Assert.All(arcPixels, point =>
+            {
+                Assert.False(fullyCovered.IsVisible(point));
+                Assert.True(region.IsVisible(point));
+                Assert.Equal(Color.Red.ToArgb(), image.GetPixel(point.X, point.Y).ToArgb());
+            });
+        }
+        Assert.Null(inset.Region);
+        Assert.Same(appRegion, custom.Region);
+        nint listHandle = list.Handle;
+
+        text.Width += 25;
+        Assert.True(text.Region!.IsVisible(text.Width - 1, text.Height / 2));
+        Apply(RibbonThemes.Office2021Light);
+        Assert.Null(text.Region);
+        Assert.Null(combo.Region);
+        Assert.Null(list.Region);
+        Assert.Same(appRegion, custom.Region);
+        Assert.Equal((textHandle, comboHandle, listHandle), (text.Handle, combo.Handle, list.Handle));
+        Assert.Equal(("Native text", 2, 3), (text.Text, text.SelectionStart, text.SelectionLength));
+        Assert.Equal(("Native choice", 2, 3), (combo.Text, combo.SelectionStart, combo.SelectionLength));
+
+        void Apply(RibbonTheme theme) =>
+            RibbonContentTheming.ApplyChrome(form, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+    });
+
+    [Theory]
     [InlineData(RibbonBuiltInTheme.Office2007Blue, false, true)]
     [InlineData(RibbonBuiltInTheme.Office2007Blue, true, true)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, false, true)]

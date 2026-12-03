@@ -1379,6 +1379,9 @@ public partial class PrintPage : UserControl, IRibbonAppearanceAware
 }
 ```
 
+The [Control Samples theming guide](docs/CONTROL-SAMPLES-THEMING.md) includes
+screenshots and VB.NET recipes for the sample's layouts.
+
 `RibbonContentTheming.Apply` colors supported containers, labels, buttons,
 fields, lists, trees and tab pages already in the control tree. It uses the
 host surface for containers, editor colors for fields, and the theme's list
@@ -1390,11 +1393,12 @@ Tab pages opt into the supplied client background. To use the themed painting
 from Control Samples with your own existing WinForms controls, call
 `RibbonContentTheming.ApplyChrome(this, appearance)` in the same callback.
 Pass an individual control, a container or an entire form. This paints standard
-buttons, checkbox and radio indicators, group outlines, top-aligned standard tab headers,
-numeric spinners and selection-only combo boxes. The helper keeps native input,
-data binding and events. It leaves custom owner-drawn combo boxes, other tab
-styles and high-contrast chrome to their owners. Setting up native combo owner
-drawing can recreate the combo window on the first application. Reapply when
+buttons, checkbox and radio indicators, group outlines, top-aligned standard tab
+headers, borders for text boxes, list boxes, tree views and list views, numeric
+spinners and editable and selection-only drop-down combo boxes. The helper keeps native input, data
+binding and events. Custom owner-drawn combo boxes, other tab styles and
+high-contrast chrome use their own painting. Setting up selection-only combo
+owner drawing can recreate the combo window on the first application. Reapply when
 the palette changes or you add controls. The `excludeSubtree` predicate also
 works with `ApplyChrome`.
 
@@ -1402,14 +1406,23 @@ Themed group boxes, standard panels, flow panels and table layout panels use
 transparent backgrounds where they sit over an active Mica or Acrylic backdrop
 on a `RibbonForm`. Group captions and outlines remain visible. Solid mode
 uses the themed fill. Choose a `RibbonBackdropPanel` for an opaque content area.
+Checkbox and radio indicators show material through their idle interiors and
+keep their hover and press feedback. Native text and combo editors, list boxes,
+tree views and list views use opaque surfaces over material to preserve their
+text and selection.
 
 Themed combo arrows highlight on hover and show the pressed fill while the
 native list is open. Unselected standard tab headers highlight on hover. The
 selected header stays connected to its page.
 
 Add a `RibbonContentFrame` around a borderless, inset editor or scroll host for
-an outline that follows the theme radius. With a text box, combo box or numeric
-editor directly inside it, the outline distinguishes hover and focus.
+extra padding around an editor. Control Samples uses one frame per field,
+sets its text box to `BorderStyle.None`, and centers the text box and
+selection-only combo box at their preferred heights. The frame paints the
+hover and focus outline. Standalone bordered text boxes and drop-down combo
+boxes also follow the theme's corner radius when styled with `ApplyChrome`, as
+do bordered `ListBox`, `CheckedListBox`, `TreeView` and `ListView` controls.
+The native border space sets the limit on rounding.
 Application painters can also call
 `RibbonContentTheming.DrawFrame`, `DrawRadioIndicator` and `DrawSpinButton`.
 
@@ -1418,6 +1431,8 @@ native `ListBox`, `CheckedListBox`, `TreeView`, ungrouped Details-view `ListView
 or multiline `TextBox` with vertical scrolling. Give the host an unparented
 control and use its `Content` to work with the native items or editor. The host
 owns the control and applies its palette through `RibbonContentTheming.Apply`.
+Control Samples places this scroll host in a `RibbonContentFrame` to give the
+list and its themed scrollbar a shared outline.
 The host's `ScrollButtonVisibility` setting has three values.
 
 | Value | Vertical arrows |

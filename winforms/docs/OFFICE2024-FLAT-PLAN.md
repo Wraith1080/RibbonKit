@@ -44,6 +44,11 @@ Flicker under load, actual Visual Studio and mixed-monitor DPI remain separate
 verification scopes. The [themes ledger](THEMES-PLAN.md#current-status-and-review-ledger)
 records live appearance acceptance.
 
+## Hosted group box outline
+
+The themed WinForms group box uses the Flat Light surface border `#A6A6A6`
+on Solid, Mica and Acrylic.
+
 ## Header spacing and Backstage pane border
 
 Live review showed a larger gap above Flat's ribbon body and a pale Backstage

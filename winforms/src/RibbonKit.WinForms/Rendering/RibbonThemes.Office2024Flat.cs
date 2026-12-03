@@ -19,6 +19,7 @@ public static partial class RibbonThemes
         return office2024 with
         {
             OutlineContentEditorButtons = true,
+            ContentGroupBorderColor = dark ? Color.Empty : surfaceBorder,
             BodyBorder = surfaceBorder,
             BodyShadowColor = Color.FromArgb(16, Color.Black),
             PopupBorder = popupBorder,

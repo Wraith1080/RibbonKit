@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using RibbonKit.WinForms.Layout;
 
 namespace RibbonKit.WinForms;
 
@@ -7,14 +8,16 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
 {
     private readonly ComboBox _combo;
     private readonly RibbonRenderer _renderer = new();
+    private readonly RibbonContentEditorShape _shape;
     private RibbonTheme _theme = RibbonThemes.Office2024Light;
     private NativeListPlacement? _listPlacement;
     private RibbonBackdropBuffer? _materialEditBuffer;
-    private bool _hot;
+    private bool _hot, _ownsSelectionDrawMode;
 
     internal RibbonContentComboChrome(ComboBox combo) : base(combo)
     {
         _combo = combo;
+        _shape = new(combo);
         combo.DrawItem += DrawItem;
         combo.DropDown += OpenList;
         combo.DropDownClosed += CloseList;
@@ -22,23 +25,73 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         combo.HandleDestroyed += (_, _) => { _hot = false; ReleaseMaterialEditBuffer(); };
         combo.Disposed += (_, _) => _renderer.Dispose();
         combo.SelectedIndexChanged += Invalidate;
+        combo.DropDownStyleChanged += (_, _) => PrepareChrome();
+        combo.HandleCreated += (_, _) => UpdateShape();
+        combo.SizeChanged += (_, _) => UpdateShape();
+        combo.DpiChangedAfterParent += (_, _) => UpdateShape();
+        combo.SystemColorsChanged += (_, _) => UpdateShape();
+        combo.ParentChanged += (_, _) => UpdateShape();
         combo.GotFocus += Invalidate;
         combo.LostFocus += Invalidate;
         combo.MouseMove += (_, e) => SetHot(combo.ClientRectangle.Contains(e.Location));
         combo.MouseLeave += (_, _) => SetHot(false);
         combo.VisibleChanged += (_, _) => { if (!combo.Visible) SetHot(false); };
         combo.EnabledChanged += (_, _) => { if (!combo.Enabled) SetHot(false); };
-        combo.DrawMode = DrawMode.OwnerDrawFixed;
     }
 
     public void SetAppearance(RibbonContentAppearance appearance)
     {
         _theme = appearance.Theme;
+        PrepareChrome();
+    }
+
+    private bool Editable => _combo.DropDownStyle == ComboBoxStyle.DropDown;
+    private bool OwnsDrawMode => _ownsSelectionDrawMode && _combo.DrawMode == DrawMode.OwnerDrawFixed;
+
+    protected override bool HandlesPaint => base.HandlesPaint && (_combo.DropDownStyle switch
+    {
+        ComboBoxStyle.DropDownList => OwnsDrawMode,
+        ComboBoxStyle.DropDown => _combo.DrawMode == DrawMode.Normal || OwnsDrawMode,
+        _ => false
+    });
+
+    protected override Rectangle NativeChildBounds => Editable ? ComboBoxNative.EditBounds(_combo) : Rectangle.Empty;
+
+    private void PrepareChrome()
+    {
+        if (_combo is { DropDownStyle: ComboBoxStyle.DropDownList, DrawMode: DrawMode.Normal })
+        {
+            _ownsSelectionDrawMode = true;
+            _combo.DrawMode = DrawMode.OwnerDrawFixed;
+        }
+        if (Editable && HandlesPaint) RibbonContentEditorOpacity.Attach(_combo);
+        else RibbonContentEditorOpacity.Refresh(_combo);
+        UpdateShape();
         _combo.Invalidate();
     }
 
-    protected override bool HandlesPaint => base.HandlesPaint &&
-        _combo is { DropDownStyle: ComboBoxStyle.DropDownList, DrawMode: DrawMode.OwnerDrawFixed };
+    private void UpdateShape()
+    {
+        int radius = 0;
+        if (HandlesPaint && DrawFieldBorder && _combo.IsHandleCreated)
+        {
+            radius = RibbonLayoutEngine.Scale(_theme.EditorAppearance?.CornerRadius ?? _theme.CornerRadius, _combo.DeviceDpi);
+            var edit = NativeChildBounds;
+            if (!edit.IsEmpty)
+            {
+                int inset = Math.Min(Math.Min(edit.Left, _combo.ClientSize.Width - edit.Right),
+                    Math.Min(edit.Top, _combo.ClientSize.Height - edit.Bottom));
+                radius = Math.Min(radius, 3 * Math.Max(0, inset));
+            }
+        }
+        _shape.Update(radius);
+    }
+
+    protected override void WndProc(ref Message message)
+    {
+        base.WndProc(ref message);
+        if (message.Msg is 0x18 or 0x47) RibbonContentEditorOpacity.Refresh(_combo);
+    }
 
     private bool DrawFieldBorder => _combo.Parent is not RibbonContentFrame;
     private int ButtonWidth => Math.Min(_combo.ClientSize.Width, SystemInformation.GetVerticalScrollBarWidthForDpi(_combo.DeviceDpi));
@@ -59,9 +112,10 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         bool hot = _combo.Enabled && _hot;
         if (DrawFieldBorder)
         {
-            using var border = new Pen(RibbonContentTheming.FieldBorder(_theme, _combo.ForeColor,
-                _combo.Enabled && (_combo.Focused || open), hot));
-            graphics.DrawRectangle(border, 0, 0, bounds.Width - 1, bounds.Height - 1);
+            var border = RibbonContentTheming.FieldBorder(_theme, _combo.ForeColor, _combo.Enabled && (_combo.ContainsFocus || open), hot);
+            int radius = _shape.Radius;
+            _renderer.PaintRounded(new(graphics, bounds, _theme, _combo.Font, _combo.DeviceDpi),
+                radius, new(_combo.BackColor), border, opaqueWindowEdge: radius > 0);
         }
 
         bool rtl = _combo.RightToLeft == RightToLeft.Yes;
@@ -78,14 +132,15 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
             _combo.BackColor, _combo.ForeColor, _combo.Enabled);
         using var arrow = new Pen(arrowInk);
         graphics.DrawLines(arrow, new Point[] { new(x - halfChevron, y - 1), new(x, y + 2), new(x + halfChevron, y - 1) });
-        DrawChoice(graphics, _combo.GetItemText(_combo.SelectedItem), FieldTextBounds(), color, padded: DrawFieldBorder);
+        if (!Editable) DrawChoice(graphics, _combo.GetItemText(_combo.SelectedItem), FieldTextBounds(), color, padded: DrawFieldBorder);
     }
 
     private void DrawItem(object? sender, DrawItemEventArgs e)
     {
+        if (!OwnsDrawMode || _combo.DropDownStyle == ComboBoxStyle.Simple) return;
         bool highContrast = SystemInformation.HighContrast;
         bool hasValue = e.Index >= 0 && e.Index < _combo.Items.Count;
-        if (HandlesPaint && e.State.HasFlag(DrawItemState.ComboBoxEdit) && e.Bounds.Width > 0 && e.Bounds.Height > 0)
+        if (!Editable && HandlesPaint && e.State.HasFlag(DrawItemState.ComboBoxEdit) && e.Bounds.Width > 0 && e.Bounds.Height > 0)
         {
             // The native combo can send this outside WM_PAINT while opening.
             var text = FieldTextBounds();

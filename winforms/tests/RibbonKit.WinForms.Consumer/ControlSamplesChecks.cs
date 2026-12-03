@@ -70,13 +70,16 @@ internal static class ControlSamplesChecks
             foreach (var type in expected)
                 if (!controls.Any(type.IsInstanceOfType)) throw new InvalidOperationException($"Missing {type.Name} sample.");
 
-            ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
-            ribbon.DarkMode = true;
-            var theme = ribbon.Theme;
-            if (window.BackColor.ToArgb() != theme.Surface.ToArgb() || controls.OfType<RibbonThemedScrollHost>().Any(host => host.Theme != theme))
-                throw new InvalidOperationException("The open sample window did not follow the parent's dark mode change.");
-            open.PerformClick();
-            if (!ReferenceEquals(window, owner.OwnedForms.Single())) throw new InvalidOperationException("Reopening should bring the same window forward.");
+            using (var designWindow = (Form)Activator.CreateInstance(window.GetType())!)
+            {
+                var formType = designWindow.GetType();
+                using var resources = formType.Assembly.GetManifestResourceStream(formType, "ControlSamplesWindow.resources");
+                if (resources is null) throw new InvalidOperationException("Control Samples must carry the form's designer resource.");
+                var designControls = Descendants(designWindow).ToArray();
+                if (designControls.OfType<TabControl>().Single().TabCount != 2 ||
+                    designControls.OfType<RibbonThemedScrollHost>().Any() || designControls.OfType<TreeView>().Count() != 1)
+                    throw new InvalidOperationException("Opening the sample layout without a ribbon should show the editable native controls.");
+            }
 
             var pages = controls.OfType<TabControl>().Single();
             var number = controls.OfType<NumericUpDown>().Single();
@@ -87,6 +90,23 @@ internal static class ControlSamplesChecks
                 !languageFrame.DisplayRectangle.Contains(language.Bounds))
                 throw new InvalidOperationException("The language chooser should use the same framed combo chrome as the fields tab.");
             var radios = controls.OfType<RadioButton>().ToArray();
+            ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2024Flat;
+            ribbon.DarkMode = false;
+            var theme = ribbon.Theme;
+            Capture("lists-2024-flat-light");
+            pages.SelectedIndex = 1;
+            Application.DoEvents();
+            Capture("fields-2024-flat-light");
+            VerifyEditorRows();
+            pages.SelectedIndex = 0;
+
+            ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
+            ribbon.DarkMode = true;
+            theme = ribbon.Theme;
+            if (window.BackColor.ToArgb() != theme.Surface.ToArgb() || controls.OfType<RibbonThemedScrollHost>().Any(host => host.Theme != theme))
+                throw new InvalidOperationException("The open sample window did not follow the parent's dark mode change.");
+            open.PerformClick();
+            if (!ReferenceEquals(window, owner.OwnedForms.Single())) throw new InvalidOperationException("Reopening should bring the same window forward.");
             if (desktop) Capture("lists-ltr");
             pages.SelectedIndex = 1;
             if (desktop) Capture("fields-initial");
@@ -164,8 +184,25 @@ internal static class ControlSamplesChecks
             File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Control Samples verified live palettes, preserved values, aligned fields, native combo and spinner input, editor and tab hover from native mouse messages in both directions, the tab join, mirrored tree and Details content, and five themed scrollbars{paint} at {window.DeviceDpi} DPI on .NET {Environment.Version}.");
             return 0;
 
+            void VerifyEditorRows()
+            {
+                var groups = Descendants(pages.SelectedTab!).OfType<GroupBox>().ToArray();
+                var inputs = groups.Single(group => group.Text == "Editors and commands");
+                var notes = groups.Single(group => group.Text == "Multiline TextBox");
+                var rows = Descendants(inputs).OfType<FlowLayoutPanel>().ToArray();
+                if (rows.Length != 2 || rows[0].Bottom > rows[1].Top || inputs.Bottom > notes.Top || notes.ClientSize.Height <= notes.Padding.Vertical)
+                    throw new InvalidOperationException("The fields tab should stack two editor rows above the multiline text box.");
+                foreach (var row in rows)
+                {
+                    foreach (Control child in row.Controls)
+                        if (!row.ClientRectangle.Contains(child.Bounds))
+                            throw new InvalidOperationException($"The {row.Name} row clips {child.Name}. Control {child.Bounds}, row {row.ClientRectangle}.");
+                }
+            }
+
             void VerifyFields(bool rtl)
             {
+                VerifyEditorRows();
                 int frameHeight = nameField.Parent!.Height;
                 foreach (var field in new Control[] { nameField, choice, number })
                 {

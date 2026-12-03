@@ -19,6 +19,9 @@ Current native frame geometry review and its separate VS, hardware, accessibilit
 and native top-edge capture limits are tracked in the
 [geometry plan](GEOMETRY-CONSOLIDATION-PLAN.md#seventeenth-session-frames-and-shadows-2026-11-05).
 
+The [designer checkpoint](DESIGNER-AUTHORING.md) records the pending Visual
+Studio review of the Control Samples layout.
+
 The implementation uses independent .NET 10 projects in this subtree, an ordinary
 Form, component collections, a native layout/paint/input pipeline, ToolStrip popup
 windows and a public Windows COM UIA bridge. The provisional public API remains

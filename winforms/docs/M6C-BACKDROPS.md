@@ -988,6 +988,46 @@ paint. The two earlier backdrop assertions failed with both packages. The
 VB package probe at 120 DPI verified the clear group interior, frame, caption,
 and child button with both materials in light and dark mode.
 
+The VB review on 2026-12-03 confirmed the transparent group interior. The same
+`ApplyChrome` call now keeps idle checkbox and radio fills clear over material
+and themes the borders of standard text boxes and editable drop-down combos.
+The edit windows stay native. Their opaque redirection tracks the effective
+backdrop and releases on Solid. Direct comparison with the preceding package
+confirmed eight affected cases, with the same two earlier backdrop assertions
+failing before and after. The VB package probe at 120 DPI checked editor
+handles, typed text, and opacity on Mica and Acrylic in light and dark mode.
+
+Standalone themed text boxes and combo boxes now paint their outlines with
+the same radius as `RibbonContentFrame`. A native window region clips the
+outer corners on all backdrops, with the radius bounded by the native edit
+area. The helper keeps application-owned regions and lets explicit frames
+provide the outer outline. The focused regression passed for text boxes and
+both editable and selection-only combo boxes, including a switch to a square
+theme. The package-only VB probe checked all four corners at 120 DPI in light
+and dark mode on Mica and Acrylic.
+
+The standalone window region and outline now share the same pixel coverage
+threshold. The retained outer pixels carry the border ink through all four
+corners. The strengthened regression fails against the preceding package and
+passes in the new build. A package-only VB probe verified the painted edges
+at 120 DPI on Mica and Acrylic in light and dark mode, including combo hover.
+The user approved the rounded editor outline in their VB test app on 2026-12-03.
+
+Standalone list boxes now share the native editor outline and opaque backing
+when styled with `ApplyChrome`. The scroll host also keeps its list content
+opaque over material. Palette changes preserve native selection, scrolling and
+the existing window. Two focused regressions reproduced missing opacity on the
+preceding package. The package-only VB probe checked plain and scroll-hosted
+list rows at 120 DPI, including light and dark Mica and Acrylic for the plain
+list.
+
+TreeView and ListView use the same outline and backdrop backing as ListBox and
+CheckedListBox. The scroll host uses opaque backing for its native children,
+and Details ListView composites its native header along with the items. The
+new tree and list regressions failed without the change and passed in the new
+build. A package-only VB consumer verified all four native collections at
+120 DPI in light and dark mode with Mica and Acrylic.
+
 ## Native composition and motion decisions
 
 The header-only candidate was expanded at the user's request. Its acceptance

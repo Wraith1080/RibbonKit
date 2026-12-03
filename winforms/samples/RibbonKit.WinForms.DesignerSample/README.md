@@ -26,6 +26,12 @@ ordinary designer-editable UserControls. Backstage Info/Print and popup content
 also remain authored controls; their content and event handlers belong to this
 sample. Keep editing these files and resources in place.
 
+Open **Appearance → ControlSamplesWindow.cs → View Designer** to edit the
+Control Samples layout. The designer displays the native controls and their
+frames. Run the sample and choose **Control Samples → Themed Controls** to see
+the live palette, editor states and custom scrollbar. See the
+[Control Samples theming guide](../../docs/CONTROL-SAMPLES-THEMING.md).
+
 Right-click the ribbon for Simplified Ribbon and customization. The Mouse/Touch
 selector changes density independently. `--office2019-light` selects Office 2019;
 the old selection-only `--office2019-theme-demo` alias still works, and

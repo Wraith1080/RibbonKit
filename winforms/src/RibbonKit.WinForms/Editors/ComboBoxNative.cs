@@ -24,6 +24,14 @@ internal static class ComboBoxNative
         return GetComboBoxInfo(combo.Handle, ref info) ? info.List : 0;
     }
 
+    internal static Rectangle EditBounds(ComboBox combo)
+    {
+        var info = new Info { Size = Marshal.SizeOf<Info>() };
+        if (!GetComboBoxInfo(combo.Handle, ref info) || info.Edit == 0 || !GetWindowRect(info.Edit, out var edit)) return Rectangle.Empty;
+        MapWindowPoints(0, combo.Handle, ref edit, 2);
+        return Rectangle.FromLTRB(edit.Left, edit.Top, edit.Right, edit.Bottom);
+    }
+
     internal static void SetSelectionDirection(ComboBox combo, bool rtl)
     {
         if (!combo.IsHandleCreated || combo.DropDownStyle != ComboBoxStyle.DropDownList) return;

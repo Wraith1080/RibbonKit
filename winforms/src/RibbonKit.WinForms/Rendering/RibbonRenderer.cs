@@ -683,8 +683,9 @@ public partial class RibbonRenderer : IDisposable
         if (TryPaintCommandState(context, fill, border, context.Theme.CornerRadius * context.DeviceDpi / 96)) return;
         _rounded.Draw(context.Graphics, Rectangle.Inflate(context.Bounds, -1, -1), context.Theme.CornerRadius * context.DeviceDpi / 96, fill, border, border.A == 0 ? 0 : 1);
     }
-    internal void PaintRounded(RibbonPaintContext context, int radius, RibbonFill fill, Color border, int stroke = 1) =>
-        _rounded.Draw(context.Graphics, context.Bounds, radius, fill, border, stroke, context.IsTopEdgeConnected, context.IsBottomEdgeConnected);
+    internal void PaintRounded(RibbonPaintContext context, int radius, RibbonFill fill, Color border, int stroke = 1, bool opaqueWindowEdge = false) =>
+        _rounded.Draw(context.Graphics, context.Bounds, radius, fill, border, stroke, context.IsTopEdgeConnected, context.IsBottomEdgeConnected,
+            opaqueWindowEdge: opaqueWindowEdge);
     internal void PaintFill(RibbonPaintContext context, RibbonFill fill)
     {
         if (RibbonFillColors.IsSolid(fill)) { using var brush = new SolidBrush(fill.Start); context.Graphics.FillRectangle(brush, context.Bounds); return; }

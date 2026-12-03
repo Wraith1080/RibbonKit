@@ -24,6 +24,21 @@ Refresh it in place with `./winforms/eng/Update-DesignerSample.ps1` from the
 repository root. The earlier temporary paths below are historical evidence/backup
 locations; new user review continues in this sample.
 
+The Control Samples form, designer partial, and `.resx` belong to the Designer
+Sample project's `Appearance` directory. Visual Studio returned “No item can
+be placed here” while trying to create the linked form's missing resource.
+The three files now form a project-local designer item with the resource nested
+under the form. Showcase uses the same source and resource. The
+[theming guide](CONTROL-SAMPLES-THEMING.md) shows both sample tabs and their
+VB.NET setup. Opening and saving the layout in Visual Studio remains pending.
+
+A designer save at 120 DPI filled the implicit editor row styles with fixed
+20-pixel heights. The Fields and buttons page now declares both editor rows
+as `AutoSize`. The multiline text box fills its own remaining-height row.
+The sample check catches clipped controls on the editor rows in both LTR and
+RTL. Runtime lookup names are assigned where the window is opened so designer
+saves can use their generated field names.
+
 ## Dropdown headings and descriptions — 2026-11-01
 
 Status: **user confirmed the reviewed popup authoring works, 2026-11-02**.

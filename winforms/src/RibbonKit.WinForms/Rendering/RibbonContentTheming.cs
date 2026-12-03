@@ -25,7 +25,7 @@ public static class RibbonContentTheming
     {
         ArgumentNullException.ThrowIfNull(renderer);
         var hoverFill = context.Theme.FillHostedRadioOnHover ? context.Theme.Hover : (RibbonFill?)null;
-        RibbonCommandContentRenderer.DrawRadio(renderer, context, selected, enabled, hoverFill);
+        RibbonCommandContentRenderer.DrawRadio(renderer, context, selected, enabled, hoverFill, transparentAtRest: context.CompositedText);
     }
 
     /// <summary>Paints one button of an application-owned numeric spinner within the supplied device-pixel bounds.</summary>

@@ -11,6 +11,7 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     protected Control Control { get; }
     protected bool MirrorDeviceContext { get; init; }
     protected virtual bool HandlesPaint => !SystemInformation.HighContrast;
+    protected virtual Rectangle NativeChildBounds => Rectangle.Empty;
 
     protected RibbonContentChromeWindow(Control control)
     {
@@ -75,6 +76,11 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
         try
         {
             if (MirrorDeviceContext) SetLayout(dc, 0);
+            if (excludeChildren)
+            {
+                var nativeChild = NativeChildBounds;
+                if (!nativeChild.IsEmpty) ExcludeClipRect(dc, nativeChild.Left, nativeChild.Top, nativeChild.Right, nativeChild.Bottom);
+            }
             if (excludeChildren && Control.HasChildren)
             {
                 foreach (Control child in Control.Controls)

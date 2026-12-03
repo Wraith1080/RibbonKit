@@ -12,11 +12,12 @@ internal static class RibbonCommandContentRenderer
     private static int Border(RibbonPaintContext c) => c.Theme.CommandContent?.IndicatorBorderWidth is { } value
         ? Math.Min(RibbonLayoutEngine.Scale(value, c.DeviceDpi), Math.Max(0, Math.Min(c.Bounds.Width, c.Bounds.Height) / 2)) : 1;
 
-    internal static void DrawRadio(RibbonRenderer owner, RibbonPaintContext c, bool selected, bool enabled, RibbonFill? hoverFill = null)
+    internal static void DrawRadio(RibbonRenderer owner, RibbonPaintContext c, bool selected, bool enabled, RibbonFill? hoverFill = null, bool transparentAtRest = false)
     {
         var settings = c.Theme.CommandContent;
         var border = !enabled ? c.Theme.DisabledColor : c.Hot || c.Pressed || c.Focused || selected ? c.Theme.Accent : c.Theme.SecondaryText;
-        var fill = c.Pressed ? c.Theme.Pressed : enabled && c.Hot && hoverFill is { } hover ? hover : new(c.Theme.Surface);
+        var fill = c.Pressed ? c.Theme.Pressed : enabled && c.Hot && hoverFill is { } hover ? hover :
+            new(transparentAtRest ? Color.Transparent : c.Theme.Surface);
         owner.PaintRounded(c, c.Bounds.Width / 2, fill, Ink(settings?.IndicatorBorderColor, border), Border(c));
         if (!selected) return;
         int inset = RibbonLayoutEngine.Scale(settings?.RadioDotInset ?? 4, c.DeviceDpi);
@@ -39,7 +40,7 @@ internal static class RibbonCommandContentRenderer
     {
         var theme = c.Theme;
         bool active = enabled && (c.Hot || c.Pressed);
-        var fill = !enabled ? new RibbonFill(theme.EditorBackgroundFor(false)) :
+        var fill = c.CompositedText && !active ? new RibbonFill(Color.Transparent) : !enabled ? new RibbonFill(theme.EditorBackgroundFor(false)) :
             c.Pressed ? theme.Pressed : c.Hot ? theme.Hover : RibbonAccentStateSettings.Wash(theme.EditorTextColor, theme.EditorColor, .05);
         var border = !enabled ? theme.EditorBorderColor : active || c.Focused || check != CheckState.Unchecked ? theme.Accent : theme.SecondaryText;
         if (active && theme.OptionsAppearance?.StateChrome is { } chrome)

@@ -22,7 +22,8 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         {
             chrome = control switch
             {
-                ComboBox { DropDownStyle: ComboBoxStyle.DropDownList, DrawMode: DrawMode.Normal } combo => new RibbonContentComboChrome(combo),
+                ComboBox { DropDownStyle: ComboBoxStyle.DropDownList or ComboBoxStyle.DropDown, DrawMode: DrawMode.Normal } combo => new RibbonContentComboChrome(combo),
+                TextBox or ListBox or TreeView or ListView => new RibbonContentNativeBorder(control),
                 NumericUpDown number when RibbonContentNumericChrome.TryCreate(number, appearance) is { } spinner => spinner,
                 Button or CheckBox or RadioButton or GroupBox or TabControl => new RibbonContentChrome(control, appearance),
                 _ => null
@@ -185,6 +186,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         var graphics = context.Graphics;
         if (!context.CompositedText) graphics.Clear(color);
         var frame = context with { Bounds = Rectangle.FromLTRB(0, group.Font.Height / 2, group.Width, group.Height) };
+        var border = context.Theme.ContentGroupBorderColor.IsEmpty ? context.Theme.Border : context.Theme.ContentGroupBorderColor;
         var flags = TextFlags(group, context.RightToLeft);
         int inset = RibbonLayoutEngine.Scale(8, group.DeviceDpi);
         int width = group.Text.Length == 0 ? 0 : Math.Clamp(TextRenderer.MeasureText(group.Text, group.Font, Size.Empty, flags).Width, 0, Math.Max(0, group.Width - 2 * inset));
@@ -197,14 +199,14 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
             try
             {
                 if (width > 0) graphics.ExcludeClip(title);
-                RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), context.Theme.Border);
+                RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), border);
             }
             finally { graphics.Restore(state); }
             _renderer.DrawText(context with { Bounds = title }, group.Text, ink, flags);
             return;
         }
 
-        RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), context.Theme.Border);
+        RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), border);
         if (width == 0) return;
         using var background = new SolidBrush(color);
         graphics.FillRectangle(background, title);

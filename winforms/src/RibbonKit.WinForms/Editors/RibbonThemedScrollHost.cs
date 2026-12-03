@@ -54,6 +54,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         content.EnabledChanged += OnContentEnabledChanged;
         _viewport.Controls.Add(content);
         Controls.AddRange([_viewport, _rail]);
+        RibbonContentEditorOpacity.Attach(content);
         if (content.IsHandleCreated) AttachObserver(content, EventArgs.Empty);
         ApplyColors();
     }
@@ -153,6 +154,13 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
     {
         _refreshPending = false;
         base.OnHandleDestroyed(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnParentChanged(EventArgs e)
+    {
+        base.OnParentChanged(e);
+        if (_content is not null) RibbonContentEditorOpacity.Refresh(_content);
     }
 
     private void RefreshViewport()

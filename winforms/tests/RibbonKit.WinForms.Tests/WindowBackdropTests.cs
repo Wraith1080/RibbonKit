@@ -44,7 +44,7 @@ public sealed class WindowBackdropTests
         foreach (var corner in new Point[] { new(0, top), new(right, top), new(0, bottom), new(right, bottom) })
             Assert.Equal(transparent ? 0 : 255, image.GetPixel(corner.X, corner.Y).A);
         Assert.Equal(transparent ? 0 : theme.Surface.ToArgb(), image.GetPixel(image.Width / 2, image.Height / 2).ToArgb());
-        Assert.Equal(theme.Border.ToArgb(), image.GetPixel(image.Width / 2, bottom).ToArgb());
+        Assert.Equal(theme.BodyBorder.ToArgb(), image.GetPixel(image.Width / 2, bottom).ToArgb());
         Assert.True(CountOpaqueInk(image, new(8, 1, 60, group.Font.Height - 1)) > 20, "The caption must retain its ink over material.");
     });
 
@@ -125,6 +125,60 @@ public sealed class WindowBackdropTests
         }, copyToDestination: false);
 
         Assert.True(CountOpaqueInk(buffer.Image, new(34, 8, 86, 28)) > 20, "The control label must survive the material alpha channel.");
+        if (button is CheckBox or RadioButton)
+        {
+            int center = (int)Math.Round(10 * button.DeviceDpi / 96d);
+            Assert.Equal(0, buffer.Image.GetPixel(center, button.Height / 2).A);
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void ApplyChrome_themes_native_editors_in_place_and_retains_the_edit_session(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Size = new(500, 300) };
+        using var group = new GroupBox { Bounds = new(20, 68, 380, 120), Text = "Native editors" };
+        using var edit = new TextBox { Text = "Retained text", Location = new(15, 40), Width = 150 };
+        using var combo = new ComboBox { Text = "Retained choice", Location = new(180, 40), Width = 150 };
+        combo.Items.AddRange(["First", "Second"]);
+        group.Controls.AddRange([edit, combo]);
+        form.Controls.Add(group);
+        form.Show();
+        nint editHandle = edit.Handle, comboHandle = combo.Handle;
+        var editBounds = edit.Bounds;
+        var comboBounds = combo.Bounds;
+        edit.Select(2, 5);
+        combo.Select(2, 5);
+
+        var theme = RibbonThemes.Office2024Flat with { EditorBorder = Color.DarkGreen, EditorAppearance = new() { ActiveBorderColor = Color.DarkGreen } };
+        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        form.Backdrop = backdrop;
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        Assert.True(RibbonDrawingHold.HasOpacity(edit.Handle));
+        Assert.True(RibbonDrawingHold.HasOpacity(combo.Handle));
+        Assert.Equal((editHandle, comboHandle), (edit.Handle, combo.Handle));
+        Assert.Equal((editBounds, comboBounds), (edit.Bounds, combo.Bounds));
+        Assert.Equal(("Retained text", "Retained choice"), (edit.Text, combo.Text));
+        Assert.Equal((2, 5), (edit.SelectionStart, edit.SelectionLength));
+        Assert.Equal((2, 5), (combo.SelectionStart, combo.SelectionLength));
+        Assert.Equal(ComboBoxStyle.DropDown, combo.DropDownStyle);
+        Assert.Equal(DrawMode.Normal, combo.DrawMode);
+        AssertBorder(edit);
+        AssertBorder(combo);
+
+        form.Backdrop = RibbonWindowBackdrop.None;
+        Assert.False(RibbonDrawingHold.HasOpacity(edit.Handle));
+        Assert.False(RibbonDrawingHold.HasOpacity(combo.Handle));
+        Assert.Equal((editHandle, comboHandle), (edit.Handle, combo.Handle));
+
+        void AssertBorder(Control control)
+        {
+            using var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+            Assert.Equal(theme.EditorBorder.ToArgb(), image.GetPixel(control.Width / 2, 0).ToArgb());
+        }
     });
 
     [Fact]

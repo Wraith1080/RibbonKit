@@ -8,11 +8,12 @@ namespace RibbonKit.WinForms;
 // Pixels are cached at the actual device DPI; this is not a claim about GDI's helpers.
 internal sealed class RoundedPainter : IDisposable
 {
+    private const double WindowEdgeCoverage = .5;
     private readonly Dictionary<Key, Bitmap> _cache = [];
     private readonly Queue<Key> _order = [];
-    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth, int OrbHighlightFeather);
+    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth, int OrbHighlightFeather, bool OpaqueWindowEdge);
     internal void Draw(Graphics graphics, Rectangle bounds, int radius, RibbonFill fill, Color border, int stroke = 1, bool squareTop = false, bool squareBottom = false, Rectangle fillBounds = default,
-        Color highlight = default, int highlightWidth = 0, int orbHighlightFeather = 0)
+        Color highlight = default, int highlightWidth = 0, int orbHighlightFeather = 0, bool opaqueWindowEdge = false)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return;
@@ -23,7 +24,7 @@ internal sealed class RoundedPainter : IDisposable
         if (highlightWidth == 0) highlight = Color.Empty;
         if (fillBounds.IsEmpty) fillBounds = bounds;
         fillBounds.Offset(-bounds.X, -bounds.Y);
-        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth, orbHighlightFeather);
+        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth, orbHighlightFeather, opaqueWindowEdge);
         if (!_cache.TryGetValue(key, out var bitmap))
         {
             bitmap = Create(key);
@@ -140,6 +141,16 @@ internal sealed class RoundedPainter : IDisposable
         double outer = Coverage(x, y, key.Width, key.Height, radius);
         double inner = key.Stroke == 0 ? outer : InsetCoverage(x, y, key, radius, key.Stroke);
         double interior = key.HighlightWidth == 0 ? inner : InsetCoverage(x, y, key, radius, key.Stroke + key.HighlightWidth);
+        if (key.OpaqueWindowEdge)
+        {
+            if (outer < WindowEdgeCoverage) return 0;
+            // The native region makes the outer edge binary. Retain the
+            // relative ink coverage within each included pixel so the edit
+            // background cannot show through the outer side of its stroke.
+            inner /= outer;
+            interior /= outer;
+            outer = 1;
+        }
         double fillCoverage = interior * fill.A / 255d;
         double borderCoverage = (outer - inner) * key.Border.A / 255d;
         // Disjoint bands share the same samples. Compositing separate
@@ -159,7 +170,12 @@ internal sealed class RoundedPainter : IDisposable
 
     // Opaque HWNDs occupy only fully covered pixels. The layered frame behind
     // them supplies partial edge coverage without blending it against fake white.
-    internal static Region CreateOpaqueRegion(Size size, int radius)
+    internal static Region CreateOpaqueRegion(Size size, int radius) => CreateRegion(size, radius, minimumCoverage: 1);
+
+    // Standalone editors own both the native window shape and the painted border.
+    internal static Region CreateWindowRegion(Size size, int radius) => CreateRegion(size, radius, WindowEdgeCoverage);
+
+    private static Region CreateRegion(Size size, int radius, double minimumCoverage)
     {
         var region = new Region();
         region.MakeEmpty();
@@ -170,7 +186,7 @@ internal sealed class RoundedPainter : IDisposable
         for (int y = 0; y < radius; y++)
         {
             int inset = 0;
-            while (inset < radius && Coverage(inset, y, size.Width, size.Height, radius) < 1) inset++;
+            while (inset < radius && Coverage(inset, y, size.Width, size.Height, radius) < minimumCoverage) inset++;
             if (size.Width > 2 * inset)
             {
                 region.Union(new Rectangle(inset, y, size.Width - 2 * inset, 1));
