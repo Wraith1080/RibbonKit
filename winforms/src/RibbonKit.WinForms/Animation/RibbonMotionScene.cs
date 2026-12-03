@@ -35,7 +35,7 @@ internal sealed class RibbonMotionScene : IDisposable
         Header = new(0, ribbon.WindowCaptionHeight, ribbon.Width, RibbonLayoutEngine.Scale(ribbon.LayoutTheme.TabHeight, Dpi));
         Body = snapshot.BodyBounds; Frame = snapshot.BodyFrameBounds; Qat = snapshot.QuickAccessBounds; Messages = snapshot.MessageBounds;
         _bodyScrollButtons = snapshot.Targets.Where(t => t.Kind is TargetKind.BodyBack or TargetKind.BodyNext)
-            .Select(t => t.VisibleBounds).Where(bounds => !bounds.IsEmpty).ToArray();
+            .Select(t => t.VisibleBounds).Where(bounds => bounds.Width > 0 && bounds.Height > 0).ToArray();
         MessageRows = snapshot.Messages.ToDictionary(row => row.Message, row =>
         {
             var content = Rectangle.Empty;
@@ -137,6 +137,10 @@ internal sealed class RibbonMotionScene : IDisposable
     }
     internal static void Render(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to, double progress, ImageAttributes alpha)
     {
+        double remaining = 1 - Math.Clamp(progress, 0, 1);
+        double p = 1 - remaining * remaining * remaining;
+        bool slideDown = ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown;
+        bool slideTab = slideDown && from.ActiveTab is not null && to.ActiveTab is not null && !ReferenceEquals(from.ActiveTab, to.ActiveTab);
         var state = graphics.Save();
         try
         {
@@ -159,14 +163,25 @@ internal sealed class RibbonMotionScene : IDisposable
                     graphics.SetClip(interior, CombineMode.Intersect);
                 }
             }
-            RenderCore(graphics, canvas, ribbon, from, to, progress, alpha);
+            RenderCore(graphics, canvas, ribbon, from, to, p, remaining, slideTab, alpha);
         }
         finally { graphics.Restore(state); }
+        if (to._bodyScrollButtons.Length > 0 && (slideTab || (slideDown && ribbon.HasWindowBackdrop && ribbon.KeepsBackdropFrame && ReferenceEquals(from, to))))
+        {
+            // The scroll buttons stay anchored to the body. Copy their full
+            // slots outside the command clip, including on a material cover.
+            var body = Between(At(from.Body, from.Bounds), At(to.Body, to.Bounds), p);
+            foreach (var button in to._bodyScrollButtons)
+            {
+                var destination = button;
+                destination.Offset(body.X - to.Body.X - canvas.X, body.Y - to.Body.Y - canvas.Y);
+                graphics.DrawImage(to.Image, destination, button, GraphicsUnit.Pixel);
+            }
+        }
         // The caption strip must travel over both the live material header and
         // the body plane. Its item bitmap has no sampled caption or body fill.
         if (from.Toolbar is { } departure && to.Toolbar is { } arrival)
         {
-            double p = 1 - Math.Pow(1 - Math.Clamp(progress, 0, 1), 3);
             var strip = Between(At(from.Strip, from.Bounds), At(to.Strip, to.Bounds), p);
             strip.Offset(-canvas.X, -canvas.Y);
             if (p < 1) DrawToolbar(departure, 1 - p);
@@ -180,11 +195,9 @@ internal sealed class RibbonMotionScene : IDisposable
             }
         }
     }
-    private static void RenderCore(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to, double progress, ImageAttributes alpha)
+    private static void RenderCore(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to,
+        double p, double remaining, bool slideTab, ImageAttributes alpha)
     {
-        double remaining = 1 - Math.Clamp(progress, 0, 1);
-        double p = 1 - remaining * remaining * remaining;
-        bool slideTab = ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown && from.ActiveTab is not null && to.ActiveTab is not null && !ReferenceEquals(from.ActiveTab, to.ActiveTab);
         var headerTracks = to.HeaderTracksFrom(from);
         var messageTracks = to.MessageTracksFrom(from); bool messages = messageTracks.Length > 0;
         bool minimize = from.Minimized != to.Minimized;
@@ -307,6 +320,12 @@ internal sealed class RibbonMotionScene : IDisposable
             try
             {
                 alpha.SetColorMatrix(new ColorMatrix { Matrix33 = 1 }); graphics.SetClip(clip, CombineMode.Intersect);
+                foreach (var button in to._bodyScrollButtons)
+                {
+                    var movingButton = button;
+                    movingButton.Offset(position.X - crop.X, position.Y - crop.Y);
+                    graphics.ExcludeClip(movingButton);
+                }
                 graphics.DrawImage(to.Image, new Rectangle(position.Location, crop.Size), crop.X, crop.Y, crop.Width, crop.Height, GraphicsUnit.Pixel, alpha);
             }
             finally { graphics.Restore(saved); }

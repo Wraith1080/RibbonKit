@@ -547,3 +547,6 @@ standard and Aero frames. The same detector also stayed clear in the baseline
 capture. The capture does not establish resolution of the intermittent visual
 flicker. The Showcase and Designer Sample were refreshed in Debug on .NET 10.
 Evidence is under `artifacts/backstage-regression-probe/`.
+
+The user approved the Backstage and pop-up fixes after live review on
+2026-12-03.

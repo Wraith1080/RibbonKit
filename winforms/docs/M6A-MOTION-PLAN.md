@@ -322,6 +322,22 @@ The public consumer/native host adds `--validate-tab-slide-motion` /
 New View controls and the SlideDown presentation await human review; existing
 performance, host synchronization and physical display gates remain open.
 
+### Body scroll buttons during SlideDown
+
+On 2026-12-03, the tab-content slide moved the body scroll buttons through
+the command clip, which removed three edges of each button border. The
+arriving buttons now paint at their measured positions, outside the sliding
+command drawing. Material backdrops also retain the old buttons on the
+initial cover until the new tab is committed.
+
+All 86 focused Debug STA checks passed. The border checks sampled all four
+edges of both buttons in every built-in theme, with light and dark palettes
+on Solid and Acrylic and an additional Mica case. The 15 border cases
+reproduced the defect on the previous build. At 120 DPI, desktop captures
+of Office 2007 Solid, Office 2019 Mica and Office 2024 Flat Acrylic found
+missing edges in 92 of 92 baseline samples and none in 92 corrected
+samples. Evidence is under `artifacts/tab-slide-scroller/`.
+
 ## Contextual and merged header arrivals — 2026-10-29
 
 User review: the View controls and SlideDown changes look good at the reviewed

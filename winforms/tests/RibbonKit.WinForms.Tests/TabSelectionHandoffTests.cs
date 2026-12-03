@@ -1,12 +1,89 @@
 using System.Diagnostics;
+using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using RibbonKit.WinForms.Layout;
 using Xunit;
 
 namespace RibbonKit.WinForms.Tests;
 
 public sealed class TabSelectionHandoffTests
 {
+    public static IEnumerable<object[]> BodyScrollerThemes()
+    {
+        foreach (var theme in Enum.GetValues<RibbonBuiltInTheme>())
+        {
+            yield return [theme, RibbonWindowBackdrop.None];
+            yield return [theme, RibbonWindowBackdrop.Acrylic];
+        }
+        yield return [RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica];
+    }
+
+    [Theory]
+    [MemberData(nameof(BodyScrollerThemes))]
+    public void Slide_down_keeps_the_arriving_body_scroller_borders_at_full_size(
+        RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (backdrop != RibbonWindowBackdrop.None && (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast)) return;
+        using var form = new RibbonForm { Location = new(-16000, -16000), ClientSize = new(500, 420),
+            StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Backdrop = backdrop };
+        using var ribbon = new RibbonControl { BuiltInTheme = theme, TabContentAnimation = RibbonTabContentAnimation.SlideDown };
+        var home = new RibbonTab { Text = "Home" };
+        var edit = new RibbonTab { Text = "Edit" };
+        foreach (var tab in new[] { home, edit })
+            for (int i = 0; i < 12; i++)
+            {
+                var group = new RibbonGroup { Text = $"Group {i}", CanResize = false };
+                group.Items.Add(new RibbonButtonItem { Text = $"An overflowing command {i}" });
+                tab.Groups.Add(group);
+            }
+        ribbon.Tabs.AddRange(home, edit);
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        form.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        ribbon.Motion.SystemPolicyOverride = true;
+
+        foreach (bool dark in new[] { false, true })
+        {
+            ribbon.DarkMode = dark;
+            ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+            using var from = new RibbonMotionScene(ribbon);
+            ribbon.SelectedTab = ReferenceEquals(ribbon.SelectedTab, home) ? edit : home;
+            Assert.True(ribbon.IsAnimating, ribbon.Motion.LastSkipReason);
+            using var to = new RibbonMotionScene(ribbon);
+            var borders = ribbon.Snapshot.Targets.Where(t => t.Kind is TargetKind.BodyBack or TargetKind.BodyNext).SelectMany(t =>
+            {
+                var rim = Rectangle.Inflate(t.Bounds, -1, -1);
+                int x = rim.Left + rim.Width / 2, y = rim.Top + rim.Height / 2;
+                return new[] { new Point(x, rim.Top), new Point(x, rim.Bottom - 1), new Point(rim.Left, y), new Point(rim.Right - 1, y) };
+            }).ToArray();
+            Assert.Equal(8, borders.Length);
+            Assert.All(borders, point => Assert.Equal(ribbon.Theme.PopupBorder.ToArgb(), to.Image.GetPixel(point.X, point.Y).ToArgb()));
+
+            using var cover = ribbon.Motion.CaptureFrame();
+            Assert.NotNull(cover);
+            VerifyBorders(cover, "first published frame");
+            using var frame = new Bitmap(ribbon.Width, ribbon.Height, PixelFormat.Format32bppPArgb);
+            using var graphics = Graphics.FromImage(frame);
+            using var alpha = new ImageAttributes();
+            foreach (double progress in new[] { .25, .5, .75, 1d })
+            {
+                RibbonMotionScene.Render(graphics, to.Bounds, ribbon, from, to, progress, alpha);
+                VerifyBorders(frame, $"progress {progress}");
+            }
+            ribbon.SettleMotion();
+
+            void VerifyBorders(Bitmap image, string stage)
+            {
+                foreach (var point in borders)
+                {
+                    Color expected = to.Image.GetPixel(point.X, point.Y), actual = image.GetPixel(point.X, point.Y);
+                    Assert.True(expected.ToArgb() == actual.ToArgb(), $"{theme} dark={dark}: {stage} at {point}, expected {expected}, got {actual}.");
+                }
+            }
+        }
+    });
+
     [Theory]
     [InlineData(RibbonTabContentAnimation.Fade, RibbonAnimationLevel.Subtle)]
     [InlineData(RibbonTabContentAnimation.SlideDown, RibbonAnimationLevel.Expressive)]
