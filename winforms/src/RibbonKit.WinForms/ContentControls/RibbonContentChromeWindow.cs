@@ -89,9 +89,11 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
                     var area = child.Bounds;
                     if (Control is TabControl { RightToLeft: RightToLeft.Yes, RightToLeftLayout: true })
                         area.X = bounds.Width - area.Right;
-                    ExcludeClipRect(dc, area.Left, area.Top, area.Right, area.Bottom);
+                    ExcludeChild(dc, child, area);
                 }
             }
+            const int emptyClip = 1; // NULLREGION
+            if (GetClipBox(dc, out _) == emptyClip) return;
             if (Control.FindForm() is RibbonForm { HasWindowBackdrop: true } host && RibbonBackdropBuffer.SupportsSize(bounds.Size))
             {
                 try
@@ -117,6 +119,31 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     protected abstract void Draw(Graphics graphics, Rectangle bounds);
     protected virtual Action<Graphics>? GetTransparentMaterialPaint(Rectangle bounds) => null;
 
+    private static void ExcludeChild(nint dc, Control child, Rectangle bounds)
+    {
+        if (child.Region is not null && child.IsHandleCreated)
+        {
+            // A shaped window leaves its parent responsible for its cutouts.
+            const int intersect = 1, subtract = 4;
+            nint region = CreateRectRgn(0, 0, 0, 0);
+            nint boundsRegion = CreateRectRgn(0, 0, bounds.Width, bounds.Height);
+            try
+            {
+                if (region != 0 && boundsRegion != 0 && GetWindowRgn(child.Handle, region) != 0 &&
+                    CombineRgn(region, region, boundsRegion, intersect) != 0 && OffsetRgn(region, bounds.X, bounds.Y) != 0 &&
+                    ExtSelectClipRgn(dc, region, subtract) != 0) return;
+            }
+            finally
+            {
+                if (boundsRegion != 0) DeleteObject(boundsRegion);
+                if (region != 0) DeleteObject(region);
+            }
+        }
+        ExcludeClipRect(dc, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect { internal int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)]
     private struct PaintState
     {
@@ -130,7 +157,14 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     [DllImport("gdi32.dll")] private static extern uint SetLayout(nint deviceContext, uint layout);
     [DllImport("gdi32.dll")] private static extern int SaveDC(nint deviceContext);
     [DllImport("gdi32.dll")] private static extern bool RestoreDC(nint deviceContext, int saved);
+    [DllImport("gdi32.dll")] private static extern int GetClipBox(nint deviceContext, out NativeRect bounds);
     [DllImport("gdi32.dll")] private static extern int ExcludeClipRect(nint deviceContext, int left, int top, int right, int bottom);
+    [DllImport("user32.dll")] private static extern int GetWindowRgn(nint window, nint region);
+    [DllImport("gdi32.dll")] private static extern nint CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern int CombineRgn(nint destination, nint first, nint second, int mode);
+    [DllImport("gdi32.dll")] private static extern int OffsetRgn(nint region, int x, int y);
+    [DllImport("gdi32.dll")] private static extern int ExtSelectClipRgn(nint deviceContext, nint region, int mode);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint handle);
 }
 
 [StructLayout(LayoutKind.Sequential)]

@@ -48,6 +48,7 @@ internal static partial class RibbonDesignCommitter
             PreviewRightToLeft = ribbon.IsRtl,
             ComponentName = ribbon.Site?.Name ?? ribbon.Name,
             BuiltInTheme = ribbon.BuiltInTheme?.ToString() ?? "",
+            DarkMode = ribbon.DarkMode,
             ThemeRevision = ribbon.Theme + "\n" + ribbon.ApplicationTheme,
             ApplicationTheme = ribbon.ApplicationTheme == RibbonThemes.Office2024Light ? "Office 2024 Light" : "Custom application theme",
             ThemeChoices = Enum.GetNames<RibbonBuiltInTheme>(),
@@ -106,6 +107,7 @@ internal static partial class RibbonDesignCommitter
         _ = ParseQuickAccessPosition(draft.QuickAccessPosition);
         draft.CanSetBackdrop = before.CanSetBackdrop;
         draft.ThemeRevision = before.ThemeRevision;
+        draft.DarkMode ??= before.DarkMode;
         // Reserved names/IDs and property schemas come from the live designer,
         // not from data sent back by a dialog.
         draft.ReservedIds = before.ReservedIds; draft.ReservedNames = before.ReservedNames; draft.QuickAccessSources = before.QuickAccessSources; draft.Validate();
@@ -189,6 +191,12 @@ internal static partial class RibbonDesignCommitter
                 var property = TypeDescriptor.GetProperties(ribbon)[nameof(ribbon.BuiltInTheme)]!;
                 var old = ribbon.BuiltInTheme;
                 changes.OnComponentChanging(ribbon, property); property.SetValue(ribbon, theme); changes.OnComponentChanged(ribbon, property, old, theme);
+            }
+            if (draft.DarkMode is { } dark && ribbon.DarkMode != dark)
+            {
+                var property = TypeDescriptor.GetProperties(ribbon)[nameof(ribbon.DarkMode)]!;
+                var old = ribbon.DarkMode;
+                changes.OnComponentChanging(ribbon, property); property.SetValue(ribbon, dark); changes.OnComponentChanged(ribbon, property, old, dark);
             }
             if (ribbon.AnimationLevel != animation)
             {
@@ -407,7 +415,7 @@ internal static partial class RibbonDesignCommitter
     {
         if (!float.IsFinite(value) || value < 0 || value > 1) throw new ArgumentException("Backstage navigation opacity must be between 0 and 1.");
     }
-    private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot { ComponentName = snapshot.ComponentName, Tabs = snapshot.Tabs, CatalogCommands = snapshot.CatalogCommands, QuickAccessItems = snapshot.QuickAccessItems, QuickAccessVisible = snapshot.QuickAccessVisible, QuickAccessPosition = snapshot.QuickAccessPosition, BuiltInTheme = snapshot.BuiltInTheme, ThemeRevision = snapshot.ThemeRevision, AnimationLevel = snapshot.AnimationLevel, TabContentAnimation = snapshot.TabContentAnimation, CanSetBackdrop = snapshot.CanSetBackdrop, Backdrop = snapshot.Backdrop, NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity }.Serialize())));
+    private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot { ComponentName = snapshot.ComponentName, Tabs = snapshot.Tabs, CatalogCommands = snapshot.CatalogCommands, QuickAccessItems = snapshot.QuickAccessItems, QuickAccessVisible = snapshot.QuickAccessVisible, QuickAccessPosition = snapshot.QuickAccessPosition, BuiltInTheme = snapshot.BuiltInTheme, DarkMode = snapshot.DarkMode, ThemeRevision = snapshot.ThemeRevision, AnimationLevel = snapshot.AnimationLevel, TabContentAnimation = snapshot.TabContentAnimation, CanSetBackdrop = snapshot.CanSetBackdrop, Backdrop = snapshot.Backdrop, NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity }.Serialize())));
     private static IEnumerable<RibbonElement> Elements(IEnumerable<RibbonElement> elements)
     { foreach (var element in elements) { yield return element; foreach (var child in Elements(ChildElements(element))) yield return child; } }
     private static IEnumerable<RibbonElement> ChildElements(RibbonElement element) => element switch

@@ -25,7 +25,7 @@ internal static class RibbonThemePreviewRenderer
         RibbonDesignCommitter.ValidateQuickAccessDraft(ribbon, host, before, draft);
         using var probe = new PreviewRibbon();
         probe.Site = new PreviewSite(probe);
-        probe.Theme = ribbon.ApplicationTheme; probe.BuiltInTheme = theme; probe.DarkMode = ribbon.DarkMode;
+        probe.Theme = ribbon.ApplicationTheme; probe.BuiltInTheme = theme; probe.DarkMode = draft.DarkMode ?? ribbon.DarkMode;
         probe.Renderer = ribbon.Renderer; probe.Font = ribbon.Font;
         probe.RightToLeft = (draft.PreviewRightToLeft ?? ribbon.IsRtl) ? RightToLeft.Yes : RightToLeft.No;
         probe.Density = ribbon.Density; probe.LayoutMode = ribbon.LayoutMode;

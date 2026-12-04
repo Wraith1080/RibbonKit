@@ -47,7 +47,9 @@ internal sealed class RibbonContentEditorOpacity
             if (_hold is not null || RibbonDrawingHold.HasOpacity(_control.Handle)) return;
             try
             {
-                _hold = RibbonDrawingHold.Create(_control.Handle, 255, compositeChildren: _control is ComboBox or ListView);
+                // Layered backing keeps ListView rows and headers visible on
+                // material. WS_EX_COMPOSITED makes the native header repaint continuously.
+                _hold = RibbonDrawingHold.Create(_control.Handle, 255, compositeChildren: _control is ComboBox);
                 RibbonDrawingHold.Repaint(_control.Handle);
             }
             catch (Win32Exception error) { host.BackdropPaintFailed(error); }

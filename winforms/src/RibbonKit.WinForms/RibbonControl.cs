@@ -168,7 +168,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         }
     }
     /// <summary>Gets or sets the retained dark palette preference. Supported built-in themes and the default palette follow it. Application-assigned custom palettes and unsupported built-ins retain their own colors.</summary>
-    [Category("Appearance"), DefaultValue(false)]
+    [Category("Appearance"), DefaultValue(false), Description("Start with the dark palette for a supported ribbon theme.")]
     public bool DarkMode
     {
         get => _darkMode;

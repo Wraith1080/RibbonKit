@@ -17,6 +17,7 @@ internal sealed partial class RibbonEditorDialog : Form
     private readonly Func<RibbonDesignSnapshot, RibbonThemePreview>? _render;
     private readonly GroupBox _themeBox = new() { Name = "RibbonTheme", Text = "Ribbon settings", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(8), Margin = new Padding(0, 0, 0, 8) };
     private readonly ComboBox _themeChoice = new() { Name = "BuiltInTheme", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Built-in ribbon theme" };
+    private readonly CheckBox _darkMode = new() { Name = "DarkMode", Text = "&Dark mode", AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly ComboBox _animationChoice = new() { Name = "AnimationLevel", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Ribbon animation level" };
     private readonly ComboBox _contentAnimationChoice = new() { Name = "TabContentAnimation", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Tab content animation" };
     private readonly ComboBox _backdropChoice = new() { Name = "Backdrop", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Window backdrop" };
@@ -102,7 +103,12 @@ internal sealed partial class RibbonEditorDialog : Form
         var themes = ColumnLayout(); themes.AutoSize = true; themes.Dock = DockStyle.Top; themes.RowCount = 11;
         themes.Controls.Add(new Label { AutoSize = true, Dock = DockStyle.Fill, Text = "Application theme: " + draft.ApplicationTheme }, 0, 0);
         _themeChoice.Items.Add("(Application theme)"); _themeChoice.Items.AddRange(draft.ThemeChoices.Cast<object>().ToArray());
-        themes.Controls.Add(_themeChoice, 0, 1);
+        var palette = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0) };
+        palette.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        palette.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        palette.Controls.Add(_themeChoice, 0, 0);
+        palette.Controls.Add(_darkMode, 1, 0);
+        themes.Controls.Add(palette, 0, 1);
         themes.Controls.Add(new Label { Text = "Animation", AutoSize = true, Dock = DockStyle.Fill }, 0, 2);
         _animationChoice.Items.AddRange(draft.AnimationChoices.Cast<object>().ToArray());
         themes.Controls.Add(_animationChoice, 0, 3);
@@ -118,6 +124,7 @@ internal sealed partial class RibbonEditorDialog : Form
         var preview = new Button { Name = "PreviewTheme", Text = "Preview ribbon and Backstage…", AutoSize = true, Enabled = render != null };
         themes.Controls.Add(preview, 0, 10); _themeBox.Controls.Add(themes); details.Controls.Add(_themeBox, 0, 3);
         _themeChoice.SelectedIndexChanged += (_, _) => { if (!_showing) _draft.BuiltInTheme = _themeChoice.SelectedIndex <= 0 ? "" : _themeChoice.SelectedItem?.ToString() ?? ""; };
+        _darkMode.CheckedChanged += (_, _) => { if (!_showing) _draft.DarkMode = _darkMode.Checked; };
         _animationChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _animationChoice.SelectedItem is string animation) _draft.AnimationLevel = animation; };
         _contentAnimationChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _contentAnimationChoice.SelectedItem is string animation) _draft.TabContentAnimation = animation; };
         _backdropChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _backdropChoice.Enabled && _backdropChoice.SelectedItem is string backdrop) _draft.Backdrop = backdrop; };
@@ -253,6 +260,7 @@ internal sealed partial class RibbonEditorDialog : Form
             _themeBox.Visible = ReferenceEquals(_tree.SelectedNode, _root);
             _qatBox.Visible = InQuickAccess(_tree.SelectedNode);
             _themeChoice.SelectedIndex = _draft.BuiltInTheme.Length == 0 ? 0 : _themeChoice.Items.IndexOf(_draft.BuiltInTheme);
+            _darkMode.Checked = _draft.DarkMode == true;
             _animationChoice.SelectedItem = _draft.AnimationLevel;
             _contentAnimationChoice.SelectedItem = _draft.TabContentAnimation;
             _backdropChoice.SelectedItem = _draft.Backdrop;

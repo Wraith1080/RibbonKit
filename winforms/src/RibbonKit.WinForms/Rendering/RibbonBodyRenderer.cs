@@ -60,8 +60,17 @@ internal static class RibbonBodyRenderer
         }
         else if (context.Bounds.Width > 2 && context.Theme.QuickAccessBackgroundFill is { } fill)
         {
-            int frame = context.Theme.BodyBottomBorderOnly ? 0 : RibbonBodyFrameMetrics.Width(appearance?.BorderWidth, context.DeviceDpi);
-            owner.PaintFill(context with { Bounds = Rectangle.Inflate(context.Bounds, -frame, -frame), BackgroundBounds = context.Bounds }, fill);
+            var body = context.Theme.BodyFill;
+            // The joined body already supplies this fill, including its antialiased frame.
+            if (!(RibbonFillColors.IsSolid(fill) && RibbonFillColors.IsSolid(body) && fill.Start.A == 255 && fill.Start.ToArgb() == body.Start.ToArgb()))
+            {
+                int frame = RibbonBodyFrameMetrics.Width(appearance?.BorderWidth, context.DeviceDpi);
+                var bounds = Rectangle.Inflate(context.Bounds, context.Theme.BodyBottomBorderOnly ? 0 : -frame, -frame);
+                int radius = owner.GetBodyCornerRadius(context.Theme, context.DeviceDpi) - frame;
+                if (radius > 0 && !context.IsBottomEdgeConnected)
+                    owner.PaintRounded(context with { Bounds = bounds, IsTopEdgeConnected = true }, radius, fill, Color.Transparent, 0, fillBounds: context.Bounds);
+                else owner.PaintFill(context with { Bounds = bounds, BackgroundBounds = context.Bounds }, fill);
+            }
         }
         if (context.Bounds.Width <= 2) return;
         int inset = appearance?.QuickAccessSeparatorInset is { } logical ? Math.Min(RibbonLayoutEngine.Scale(logical, context.DeviceDpi), context.Bounds.Width / 2) : context.Theme.BodyBottomBorderOnly ? 0 : 1;

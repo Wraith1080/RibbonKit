@@ -175,6 +175,16 @@ internal sealed class RoundedPainter : IDisposable
     // Standalone editors own both the native window shape and the painted border.
     internal static Region CreateWindowRegion(Size size, int radius) => CreateRegion(size, radius, WindowEdgeCoverage);
 
+    internal static int FitNativeBorderRadius(int radius, Size frameInset)
+    {
+        radius = Math.Min(radius, 3 * Math.Min(frameInset.Width, frameInset.Height));
+        // The first pixel in the native interior must be fully inside the
+        // inner arc of the one-pixel stroke. Farther pixels have more room.
+        while (radius > 1 && CornerCoverage(frameInset.Width - 1, frameInset.Height - 1, radius - 1) < 1)
+            radius--;
+        return radius;
+    }
+
     private static Region CreateRegion(Size size, int radius, double minimumCoverage)
     {
         var region = new Region();
@@ -201,8 +211,12 @@ internal sealed class RoundedPainter : IDisposable
             return 0;
         x = Math.Min(x, width - 1 - x);
         y = Math.Min(y, height - 1 - y);
-        if (x >= radius || y >= radius)
-            return 1;
+        return CornerCoverage(x, y, radius);
+    }
+
+    private static double CornerCoverage(int x, int y, int radius)
+    {
+        if (x >= radius || y >= radius) return 1;
         int inside = 0;
         const int samples = 4;
         for (int sy = 0; sy < samples; sy++)

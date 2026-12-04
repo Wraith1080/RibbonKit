@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Xunit;
 using RibbonKit.WinForms.Layout;
 
@@ -5,6 +6,88 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class RibbonContentThemingTests
 {
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.None, false, 8)]
+    [InlineData(RibbonWindowBackdrop.Mica, false, 4)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, true, 8)]
+    public void Native_collection_corners_keep_the_entire_stroke_with_scrollbars(
+        RibbonWindowBackdrop backdrop, bool rtl, int cornerRadius) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast ||
+            backdrop != RibbonWindowBackdrop.None && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) return;
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 530, 330), ShowInTaskbar = false };
+        using var group = new GroupBox { Bounds = new(20, 75, 480, 225) };
+        using var list = new ListBox { Bounds = new(10, 12, 205, 92) };
+        using var checks = new CheckedListBox { Bounds = new(235, 12, 205, 92) };
+        using var tree = new TreeView { Bounds = new(10, 115, 205, 92), RightToLeftLayout = true };
+        using var details = new ListView { Bounds = new(235, 115, 205, 92), View = View.Details, ShowGroups = false, RightToLeftLayout = true };
+        var views = new Control[] { list, checks, tree, details };
+        var items = Enumerable.Range(1, 32).Select(index => $"Row {index}").ToArray();
+        list.Items.AddRange(items);
+        checks.Items.AddRange(items);
+        tree.Nodes.AddRange(items.Select(text => new TreeNode(text)).ToArray());
+        details.Columns.Add("Item", 105);
+        details.Items.AddRange(items.Select(text => new ListViewItem(text)).ToArray());
+        foreach (var view in views) view.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        group.Controls.AddRange(views);
+        form.Controls.Add(group);
+        form.Show();
+
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, rtl) with
+        {
+            EditorBorder = Color.Red,
+            Accent = Color.Red,
+            EditorAppearance = new() { CornerRadius = cornerRadius, ActiveBorderColor = Color.Red }
+        };
+        var groupFill = Color.MidnightBlue;
+        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(groupFill)));
+        form.Backdrop = backdrop;
+        Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        using var renderer = new RibbonRenderer();
+        using var groupImage = new Bitmap(group.Width, group.Height);
+        if (backdrop == RibbonWindowBackdrop.None) group.DrawToBitmap(groupImage, group.ClientRectangle);
+        foreach (var view in views)
+        {
+            Assert.True(view.Width - view.ClientSize.Width > 8, $"Expected a vertical scrollbar on {view.GetType().Name}.");
+            var region = Assert.IsType<Region>(view.Region);
+            using var reference = new Bitmap(view.Width, view.Height);
+            using var graphics = Graphics.FromImage(reference);
+            int maximum = RibbonLayoutEngine.Scale(cornerRadius, view.DeviceDpi);
+            int radius = Enumerable.Range(2, maximum - 1).First(candidate =>
+            {
+                using var trial = RoundedPainter.CreateWindowRegion(view.Size, candidate);
+                return trial.Equals(region, graphics);
+            });
+            var bounds = new Rectangle(Point.Empty, view.Size);
+            graphics.Clear(view.BackColor);
+            renderer.PaintRounded(new(graphics, bounds, theme, view.Font, view.DeviceDpi),
+                radius, new(view.BackColor), Color.Red, opaqueWindowEdge: true);
+            using var actual = new Bitmap(view.Width, view.Height);
+            view.DrawToBitmap(actual, bounds);
+
+            foreach (bool right in new[] { false, true })
+            foreach (bool bottom in new[] { false, true })
+            {
+                int cornerX = right ? view.Width - 1 : 0;
+                int cornerY = bottom ? view.Height - 1 : 0;
+                Assert.False(region.IsVisible(cornerX, cornerY));
+                if (backdrop == RibbonWindowBackdrop.None)
+                    Assert.Equal(groupFill.ToArgb(), groupImage.GetPixel(view.Left + cornerX, view.Top + cornerY).ToArgb());
+                for (int y = 0; y < radius; y++)
+                for (int x = 0; x < radius; x++)
+                {
+                    int pixelX = right ? view.Width - 1 - x : x;
+                    int pixelY = bottom ? view.Height - 1 - y : y;
+                    var expected = reference.GetPixel(pixelX, pixelY);
+                    if (expected.ToArgb() == view.BackColor.ToArgb()) continue;
+                    Assert.True(expected.ToArgb() == actual.GetPixel(pixelX, pixelY).ToArgb(),
+                        $"The {view.GetType().Name} stroke at {pixelX},{pixelY} was clipped. Expected {expected}, got {actual.GetPixel(pixelX, pixelY)}.");
+                }
+            }
+        }
+    });
+
     [Theory]
     [InlineData(RibbonWindowBackdrop.Mica, false)]
     [InlineData(RibbonWindowBackdrop.Acrylic, true)]
@@ -45,6 +128,8 @@ public sealed class RibbonContentThemingTests
             Assert.Equal(RibbonContentTheming.ListBackground(theme), view.BackColor);
             Assert.Equal(theme.EditorTextColor, view.ForeColor);
         }
+        const int extendedStyle = -20, composited = 0x02000000;
+        Assert.All(new[] { details, hostedDetails }, view => Assert.Equal(0, GetWindowLong(view.Handle, extendedStyle) & composited));
         foreach (var view in new Control[] { tree, details })
         {
             Assert.False(Assert.IsType<Region>(view.Region).IsVisible(0, 0));
@@ -498,6 +583,66 @@ public sealed class RibbonContentThemingTests
         Assert.Equal(theme.EditorColor, check.FlatAppearance.CheckedBackColor);
         Assert.Equal(theme.EditorColor, radio.FlatAppearance.CheckedBackColor);
     });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.None)]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void Native_hover_border_clears_outside_the_client_without_repainting_content(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast ||
+            backdrop != RibbonWindowBackdrop.None && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) return;
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 425, 265), ShowInTaskbar = false };
+        using var text = new TextBox { Bounds = new(20, 20, 160, 25), Text = "Retained" };
+        using var list = new ListBox { Bounds = new(20, 65, 160, 120) };
+        using var other = new Button { Bounds = new(215, 20, 130, 40), Text = "Other focus" };
+        list.Items.AddRange(Enumerable.Range(0, 20).Select(index => (object)$"Item {index}").ToArray());
+        form.Controls.AddRange(text, list, other);
+        form.Show();
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat);
+        var appearance = new RibbonContentAppearance(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface));
+        RibbonContentTheming.ApplyChrome(text, appearance);
+        RibbonContentTheming.ApplyChrome(list, appearance);
+        form.Backdrop = backdrop;
+        other.Focus();
+        Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        const int mouseMove = 0x200, mouseLeave = 0x2A3;
+
+        foreach (var control in new Control[] { text, list })
+        {
+            control.Update();
+            var normal = RibbonContentTheming.FieldBorder(theme, control.ForeColor, focused: false, hot: false);
+            var hot = RibbonContentTheming.FieldBorder(theme, control.ForeColor, focused: false, hot: true);
+
+            SendMessage(control.Handle, mouseMove, 0, 8 | 6 << 16);
+            // EDIT can independently invalidate its client on native hover.
+            if (control is ListBox) Assert.False(GetUpdateRect(control.Handle, 0, false));
+            Assert.Equal(hot.ToArgb(), ReadBorder(control));
+            SendMessage(control.Handle, mouseMove, 1, 0xfffe | 6 << 16); // Captured pointer moves left of the control.
+            Assert.Equal(normal.ToArgb(), ReadBorder(control));
+            SendMessage(control.Handle, mouseMove, 0, 8 | 6 << 16);
+            SendMessage(control.Handle, mouseLeave, 0, 0);
+            Assert.Equal(normal.ToArgb(), ReadBorder(control));
+        }
+
+        text.Focus();
+        SendMessage(text.Handle, mouseMove, 0, 8 | 6 << 16);
+        SendMessage(text.Handle, mouseLeave, 0, 0);
+        Assert.True(text.Focused);
+        Assert.Equal(RibbonContentTheming.FieldBorder(theme, text.ForeColor, focused: true, hot: false).ToArgb(), ReadBorder(text));
+
+        static int ReadBorder(Control control)
+        {
+            using var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+            return image.GetPixel(image.Width / 2, 0).ToArgb();
+        }
+    });
+
+    [DllImport("user32.dll")] private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+    [DllImport("user32.dll")] private static extern bool GetUpdateRect(nint window, nint rectangle, bool erase);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(nint window, int index);
 
     private sealed class ThemedPage : UserControl, IRibbonAppearanceAware
     {

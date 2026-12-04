@@ -180,6 +180,40 @@ public sealed class FrameGeometryTests
         }
     });
 
+    [Theory]
+    [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
+    public void Joined_qat_fills_keep_the_rounded_body_border(int dpi) => FoundationTests.Sta(() =>
+    {
+        using var painter = new RibbonOffice2024Renderer();
+        int S(int logical) => RibbonLayoutEngine.Scale(logical, dpi);
+        var frame = new Rectangle(S(16), S(16), S(260), S(160));
+        var row = new Rectangle(frame.Left, frame.Bottom - S(32), frame.Width, S(32));
+        using var bitmap = new Bitmap(frame.Right + S(16), frame.Bottom + S(16));
+        using var graphics = Graphics.FromImage(bitmap);
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, darkMode: true) with { BodyCornerRadius = 12 };
+        var context = new RibbonPaintContext(graphics, frame, theme, Control.DefaultFont, dpi);
+        var joined = context with { Bounds = row, IsQuickAccessToolbarJoined = true };
+        int mid = frame.Left + frame.Width / 2;
+        var leftCorner = new Point(frame.Left + 1, frame.Bottom - 2);
+        var rightCorner = new Point(frame.Right - 2, frame.Bottom - 2);
+        var bottom = new Point(mid, frame.Bottom - 1);
+        var points = new[] { leftCorner, rightCorner, bottom };
+        graphics.Clear(theme.Background);
+        painter.DrawBody(context);
+        var expected = points.Select(p => bitmap.GetPixel(p.X, p.Y)).ToArray();
+
+        painter.DrawQuickAccessToolbar(joined, RibbonQuickAccessPosition.BelowRibbon);
+        Assert.Equal(expected, points.Select(p => bitmap.GetPixel(p.X, p.Y)));
+        Assert.Equal(theme.BodyBorderColor.ToArgb(), bitmap.GetPixel(mid, row.Top).ToArgb());
+
+        var distinctFill = new RibbonFill(Color.Navy, Color.RoyalBlue);
+        painter.DrawQuickAccessToolbar(joined with { Theme = theme with { QuickAccessBackgroundFill = distinctFill } }, RibbonQuickAccessPosition.BelowRibbon);
+        Assert.Equal(expected, points.Select(p => bitmap.GetPixel(p.X, p.Y)));
+        int interior = row.Top + row.Height / 2;
+        var expectedFill = RibbonFillColors.At(distinctFill, (double)(interior - row.Top) / (row.Height - 1));
+        Assert.Equal(expectedFill.ToArgb(), bitmap.GetPixel(mid, interior).ToArgb());
+    });
+
     private sealed class FootprintRenderer : RibbonOffice2024Renderer
     {
         internal bool Custom; internal int Padding = 30, Frames;

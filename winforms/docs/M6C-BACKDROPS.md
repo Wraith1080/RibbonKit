@@ -1022,11 +1022,27 @@ list rows at 120 DPI, including light and dark Mica and Acrylic for the plain
 list.
 
 TreeView and ListView use the same outline and backdrop backing as ListBox and
-CheckedListBox. The scroll host uses opaque backing for its native children,
-and Details ListView composites its native header along with the items. The
-new tree and list regressions failed without the change and passed in the new
-build. A package-only VB consumer verified all four native collections at
-120 DPI in light and dark mode with Mica and Acrylic.
+CheckedListBox. The scroll host uses opaque backing for its native children.
+The layered ListView surface retains its native column headers and rows.
+Removing `WS_EX_COMPOSITED` from ListView stopped a continuous repaint loop
+in the native header and rows over Mica. The VB consumer confirmed that the
+header and rows stayed visible at 120 DPI.
+
+The native outline now fits the entire one-pixel stroke inside the frame
+reserved for it. Larger curves could leave diagonal ink where the client or
+the scrollbar draws. The radius uses the inner arc's pixel coverage to keep
+that ink in the frame. The focused regression compares all four painted
+corners with the intended stroke on Solid, Mica and Acrylic. The packaged VB
+check also passed for ListBox, CheckedListBox, TreeView and Details ListView
+with native scrollbars at 120 DPI in light and dark mode on Mica and Acrylic.
+
+The themed parent now clips around a shaped child's actual native window
+region. Excluding the full child rectangle left the rounded cutouts outside
+the parent's paint pass and exposed bright pixels on the desktop. The
+package-only desktop probe checked all four cutouts of lists, trees, text
+boxes and combo boxes at 120 DPI in dark mode on Solid, Mica and Acrylic,
+before and after scrolling. The preceding package reproduced white cutouts
+on all three backdrops.
 
 ## Native composition and motion decisions
 

@@ -55,8 +55,11 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         if (control is RadioButton radio) radio.CheckedChanged += Invalidate;
         if (control is CheckBox check) check.CheckStateChanged += Invalidate;
         if (control is not ButtonBase) return;
-        control.MouseEnter += (_, _) => { _hot = true; control.Invalidate(); };
-        control.MouseLeave += (_, _) => { _hot = false; control.Invalidate(); };
+        control.MouseMove += (_, e) => SetHot(control.ClientRectangle.Contains(e.Location));
+        control.MouseLeave += (_, _) => SetHot(false);
+        control.VisibleChanged += (_, _) => { if (!control.Visible) ResetButtonState(); };
+        control.EnabledChanged += (_, _) => { if (!control.Enabled) ResetButtonState(); };
+        control.HandleDestroyed += (_, _) => _hot = _pressed = false;
         control.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) SetPressed(true); };
         control.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) SetPressed(false); };
         control.MouseCaptureChanged += (_, _) => { if (!control.Capture) SetPressed(false); };
@@ -85,6 +88,17 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
     };
 
     private void Invalidate(object? sender, EventArgs e) => Control.Invalidate();
+
+    private void SetHot(bool hot)
+    {
+        hot = hot && Control.Enabled && Control.Visible;
+        if (_hot == hot) return;
+        _hot = hot;
+        if (HandlesPaint) Control.Invalidate();
+    }
+
+    private void ResetButtonState() { SetHot(false); SetPressed(false); }
+
     private void SetPressed(bool pressed)
     {
         if (_pressed == pressed) return;

@@ -16,6 +16,7 @@ public sealed class RibbonDesignSnapshot
     [DataMember(EmitDefaultValue = false)] public bool? PreviewRightToLeft { get; set; }
     [DataMember] public string ComponentName { get; set; } = "";
     [DataMember] public string BuiltInTheme { get; set; } = "";
+    [DataMember(EmitDefaultValue = false)] public bool? DarkMode { get; set; }
     [DataMember] public string ThemeRevision { get; set; } = "";
     [DataMember] public string ApplicationTheme { get; set; } = "";
     [DataMember] public string[] ThemeChoices { get; set; } = Array.Empty<string>();

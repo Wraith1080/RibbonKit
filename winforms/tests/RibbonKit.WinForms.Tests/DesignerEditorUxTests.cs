@@ -1,4 +1,6 @@
+using System.CodeDom;
 using System.ComponentModel;
+using System.ComponentModel.Design.Serialization;
 using RibbonKit.WinForms.Design;
 using RibbonKit.WinForms.Design.Client;
 using RibbonKit.WinForms.Design.Protocol;
@@ -10,6 +12,45 @@ namespace RibbonKit.WinForms.Tests;
 // These checks do not substitute for the packaged net472 dialog inside VS.
 public sealed class DesignerEditorUxTests
 {
+    [Fact]
+    public void Dark_mode_edits_preview_and_serialize_as_a_ribbon_property() => FoundationTests.Sta(() =>
+    {
+        using var host = new DesignerAuthoringTests.Host(); using var ribbon = DesignerAuthoringTests.MakeRibbon(host);
+        var property = TypeDescriptor.GetProperties(ribbon)[nameof(RibbonControl.DarkMode)]!;
+        Assert.True(property.IsBrowsable);
+        Assert.Equal("Appearance", property.Category);
+        Assert.False(property.ShouldSerializeValue(ribbon));
+        var draft = RibbonDesignCommitter.Read(ribbon, host);
+        using var dialog = new RibbonEditorDialog(draft, value =>
+        {
+            Assert.True(RibbonDesignCommitter.Apply(ribbon, host, RibbonDesignSnapshot.Deserialize(value.Serialize())));
+            return null;
+        });
+        var toggle = Control<CheckBox>(dialog, "DarkMode");
+        Assert.False(toggle.Checked);
+        toggle.Checked = true;
+        Assert.True(draft.DarkMode);
+        Assert.False(ribbon.DarkMode);
+        var preview = RibbonThemePreviewRenderer.Render(ribbon, host, draft);
+        using var stream = new MemoryStream(Convert.FromBase64String(preview.RibbonPng));
+        using var image = new Bitmap(stream);
+        Assert.Equal(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, true).Background.ToArgb(), image.GetPixel(0, 0).ToArgb());
+
+        dialog.AcceptDraft();
+        Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        Assert.Equal(1, host.Committed);
+        Assert.True(ribbon.DarkMode);
+        Assert.True(property.ShouldSerializeValue(ribbon));
+        var serialization = new DesignerSerializationManager(); using var session = serialization.CreateSession();
+        var manager = (IDesignerSerializationManager)serialization;
+        manager.SetName(ribbon, "ribbon");
+        var serializer = (CodeDomSerializer)manager.GetSerializer(typeof(RibbonControl), typeof(CodeDomSerializer))!;
+        var assignment = Assert.Single(serializer.SerializeMember(manager, ribbon, property).OfType<CodeAssignStatement>());
+        Assert.Equal(nameof(RibbonControl.DarkMode), Assert.IsType<CodePropertyReferenceExpression>(assignment.Left).PropertyName);
+        Assert.True(Assert.IsType<bool>(Assert.IsType<CodePrimitiveExpression>(assignment.Right).Value));
+        Assert.Empty(serialization.Errors.Cast<object>());
+    });
+
     [Fact]
     public void Contextual_tab_creation_and_color_edits_stay_detached_until_one_accept() => FoundationTests.Sta(() =>
     {
