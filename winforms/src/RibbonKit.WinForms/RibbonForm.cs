@@ -178,6 +178,7 @@ public partial class RibbonForm : Form
     {
         // Dock layout owns width changes and their group-motion handoff. A model
         // refresh here would settle the animation that layout just started.
+        RefreshAeroChildClipping();
         base.OnResize(e); Invalidate(); _ribbon?.Invalidate();
         SnapCaptionTitle();
     }
@@ -185,6 +186,7 @@ public partial class RibbonForm : Form
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
+        RefreshAeroChildClipping();
         RefreshBackdrop();
         int height = _ribbon?.WindowCaptionHeight ?? 0;
         if (_lastCaptionHeight == height) return;

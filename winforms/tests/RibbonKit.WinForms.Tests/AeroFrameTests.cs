@@ -9,6 +9,72 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class AeroFrameTests
 {
     [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue, RibbonWindowBackdrop.Acrylic)]
+    public void Aero_resize_clips_native_children_to_the_frame_and_restores_their_shape(RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false,
+            ClientSize = new(640, 540), FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero, Backdrop = backdrop };
+        using var ribbon = new RibbonControl { BuiltInTheme = theme };
+        using var group = new GroupBox { Bounds = new(24, 210, 360, 230) };
+        using var editor = new TextBox { Bounds = new(6, 85, 210, 24), Text = "Native child" };
+        group.Controls.Add(editor);
+        form.Controls.Add(group);
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+        if (SystemInformation.HighContrast) return;
+        Assert.Null(group.Region);
+        Assert.Equal(Rectangle.Empty, RegionBounds(group));
+        nint originalEditor = editor.Handle;
+
+        form.ClientSize = new(220, 320);
+        Assert.Equal(ClipInGroup(), RegionBounds(group));
+        Assert.Equal(originalEditor, editor.Handle);
+        Assert.Equal(new Rectangle(24, 210, 360, 230), group.Bounds);
+        Assert.Null(group.Region);
+
+        group.Left = -12;
+        Assert.Equal(ClipInGroup(), RegionBounds(group));
+        Assert.True(ClipInGroup().Left > 0);
+        Assert.True(ClipInGroup().Right < group.Width);
+        Assert.True(ClipInGroup().Bottom < group.Height);
+
+        var shape = new Region(new Rectangle(22, 0, group.Width - 22, group.Height));
+        shape.Exclude(new Rectangle(45, 20, 13, 40));
+        group.Region = shape;
+        using (var clipped = new WindowRegion(group.Handle))
+        {
+            Assert.Equal(22, clipped.Bounds.Left);
+            Assert.False(clipped.Contains(50, 35));
+            Assert.True(clipped.Contains(64, 35));
+        }
+        form.FrameAppearance = RibbonWindowFrameAppearance.Standard;
+        Assert.Same(shape, group.Region);
+        using (var restored = new WindowRegion(group.Handle))
+        {
+            Assert.Equal(new Rectangle(22, 0, group.Width - 22, group.Height), restored.Bounds);
+            Assert.False(restored.Contains(50, 35));
+        }
+        form.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
+        Assert.True(RegionBounds(group).Height < group.Height);
+        form.ClientSize = new(640, 540);
+        group.Left = 24;
+        Assert.Equal(new Rectangle(22, 0, group.Width - 22, group.Height), RegionBounds(group));
+        form.ClientSize = new(220, 320);
+        form.Controls.Remove(group);
+        Assert.Equal(new Rectangle(22, 0, group.Width - 22, group.Height), RegionBounds(group));
+
+        Rectangle ClipInGroup()
+        {
+            var box = Rectangle.Intersect(form.AeroContentBounds, group.Bounds);
+            box.Offset(-group.Left, -group.Top);
+            return box;
+        }
+    });
+
+    [Theory]
     [InlineData(96, RibbonBuiltInTheme.Office2010Blue)]
     [InlineData(120, RibbonBuiltInTheme.Office2010Blue)]
     [InlineData(144, RibbonBuiltInTheme.Office2010Blue)]
@@ -511,6 +577,33 @@ public sealed class AeroFrameTests
 
     private static Point Center(Rectangle bounds) => new(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
     private static int Difference(Color a, Color b) => Math.Max(Math.Abs(a.R - b.R), Math.Max(Math.Abs(a.G - b.G), Math.Abs(a.B - b.B)));
+
+    private static Rectangle RegionBounds(Control control)
+    {
+        using var region = new WindowRegion(control.Handle);
+        return region.Bounds;
+    }
+
+    private sealed class WindowRegion : IDisposable
+    {
+        private readonly nint _region = CreateRectRgn(0, 0, 0, 0);
+        internal Rectangle Bounds { get; }
+        internal WindowRegion(nint window)
+        {
+            if (GetWindowRgn(window, _region) == 0) return;
+            GetRgnBox(_region, out var bounds);
+            Bounds = Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
+        }
+        internal bool Contains(int x, int y) => PtInRegion(_region, x, y);
+        public void Dispose() => DeleteObject(_region);
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct NativeRect { internal int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] private static extern int GetWindowRgn(nint window, nint region);
+    [DllImport("gdi32.dll")] private static extern nint CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern int GetRgnBox(nint region, out NativeRect bounds);
+    [DllImport("gdi32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool PtInRegion(nint region, int x, int y);
+    [DllImport("gdi32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool DeleteObject(nint region);
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, int message, nint parameter, nint flags);

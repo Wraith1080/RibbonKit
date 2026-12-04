@@ -183,6 +183,7 @@ public partial class RibbonForm
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        ReleaseAeroChildClipping();
         // HWND-scoped DWM attributes die with the window. Do not disable them or
         // release/repaint child composition while DWM takes the closing frame.
         // Recreated handles reapply the retained preference in OnHandleCreated.

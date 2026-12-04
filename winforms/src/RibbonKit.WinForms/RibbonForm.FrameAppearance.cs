@@ -15,6 +15,7 @@ public partial class RibbonForm
     private RibbonTheme? _solidClientBorderTheme;
     private Color _solidClientBorderTitleColor, _solidClientBorder;
     private RibbonBackdropBuffer? _aeroSideBuffer, _aeroBottomBuffer;
+    private RibbonAeroChildClipping? _aeroChildClipping;
     private int AeroFrameInset => WindowState == FormWindowState.Normal && AeroFrameSettings is { } frame
         ? RibbonLayoutEngine.Scale(frame.RestoredFrameThickness, DeviceDpi) : 0;
     internal Rectangle AeroContentBounds => InsetAeroFrame(ClientRectangle);
@@ -42,6 +43,7 @@ public partial class RibbonForm
             _ribbon?.SettleMotion();
             _frameAppearance = value;
             PerformLayout();
+            RefreshAeroChildClipping();
             Invalidate();
             InvalidateFrameAppearance();
             FrameAppearanceChanged?.Invoke(this, EventArgs.Empty);
@@ -174,7 +176,31 @@ public partial class RibbonForm
     {
         if (FrameAppearance == RibbonWindowFrameAppearance.Standard) return;
         PerformLayout();
+        RefreshAeroChildClipping();
         Invalidate();
+    }
+
+    private void RefreshAeroChildClipping()
+    {
+        if (!IsHandleCreated || Disposing || _disposingBackdrop || AeroContentBounds == ClientRectangle)
+        {
+            ReleaseAeroChildClipping();
+            return;
+        }
+
+        if (_aeroChildClipping is { } clipping) clipping.Refresh();
+        else
+        {
+            var created = _aeroChildClipping = new(this);
+            foreach (Control child in Controls) created.Add(child);
+        }
+    }
+
+    private void ReleaseAeroChildClipping()
+    {
+        var clipping = _aeroChildClipping;
+        _aeroChildClipping = null;
+        clipping?.Dispose();
     }
 
     private void InvalidateAeroEdges()

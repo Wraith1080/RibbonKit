@@ -27,6 +27,10 @@ STA tests cover both designer previews, generated property assignments, the empt
 header layout and Orb hit testing in Office 2007, and File/Back hit testing in
 Office 2010. The Visual Studio designer round trip and pointer check are pending.
 
+The Aero frame clips overlapping native child windows at its inner edge. STA
+resize tests cover Office 2010 Solid and Office 2007 Acrylic, including restoring
+application-owned child shapes. Live pointer-driven resize review is pending.
+
 The implementation uses independent .NET 10 projects in this subtree, an ordinary
 Form, component collections, a native layout/paint/input pipeline, ToolStrip popup
 windows and a public Windows COM UIA bridge. The provisional public API remains
