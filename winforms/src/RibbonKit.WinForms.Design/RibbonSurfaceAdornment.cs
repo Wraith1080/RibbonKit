@@ -33,6 +33,8 @@ internal sealed class RibbonSurfaceAdornment : IDisposable
         _adorner.Glyphs.Add(new SurfaceGlyph(ribbon, selection, service, _previewLayer.PaintRetained));
         service.Adorners.Add(_adorner);
         ribbon.Invalidated += Invalidated; ribbon.LocationChanged += GeometryChanged; ribbon.Layout += LayoutChanged;
+        ribbon.Backstage.DocumentNameChanged += PreviewDocumentChanged;
+        ribbon.Backstage.DocumentStatusChanged += PreviewDocumentChanged;
         selection.Backstage.Surface.SizeChanged += GeometryChanged; selection.Backstage.Surface.LocationChanged += GeometryChanged;
         selection.Changed += Changed;
     }
@@ -51,6 +53,11 @@ internal sealed class RibbonSurfaceAdornment : IDisposable
     private bool Updating => _repaint.IsFlushing || _selection.Backstage.ChangingSelection;
     private void Invalidated(object? sender, InvalidateEventArgs e) { if (!Updating) GeometryChanged(sender, e); }
     private void LayoutChanged(object? sender, LayoutEventArgs e) { if (!Updating) GeometryChanged(sender, e); }
+    private void PreviewDocumentChanged(object? sender, EventArgs e)
+    {
+        if (!Updating && _selection.Backstage.IsOpen && _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007)
+            GeometryChanged(sender, e);
+    }
     private void GeometryChanged(object? sender, EventArgs e)
     {
         var current = _selection.Backstage.CaptureState(); var extent = current is null ? Rectangle.Empty : InAdorner(current.Bounds); var outline = Outline;
@@ -70,6 +77,8 @@ internal sealed class RibbonSurfaceAdornment : IDisposable
         _repaint.Dispose();
         _previewLayer.Dispose();
         _ribbon.Invalidated -= Invalidated; _ribbon.LocationChanged -= GeometryChanged; _ribbon.Layout -= LayoutChanged;
+        _ribbon.Backstage.DocumentNameChanged -= PreviewDocumentChanged;
+        _ribbon.Backstage.DocumentStatusChanged -= PreviewDocumentChanged;
         _selection.Changed -= Changed; _service.Adorners.Remove(_adorner); _adorner.Glyphs.Clear();
         _selection.Backstage.Surface.SizeChanged -= GeometryChanged; _selection.Backstage.Surface.LocationChanged -= GeometryChanged;
     }
@@ -81,7 +90,7 @@ internal sealed class RibbonSurfaceAdornment : IDisposable
             get
             {
                 if (!selection.Backstage.IsOpen) return service.ControlRectInAdornerWindow(ribbon);
-                var bounds = selection.Backstage.Bounds; bounds.Offset(service.ControlToAdornerWindow(selection.Backstage.Surface)); return bounds;
+                var bounds = selection.Backstage.InteractiveBounds; bounds.Offset(service.ControlToAdornerWindow(selection.Backstage.Surface)); return bounds;
             }
         }
         public override Cursor? GetHitTest(Point point)
@@ -90,7 +99,7 @@ internal sealed class RibbonSurfaceAdornment : IDisposable
             {
                 var previewOrigin = service.ControlToAdornerWindow(selection.Backstage.Surface);
                 var local = new Point(point.X - previewOrigin.X, point.Y - previewOrigin.Y);
-                return selection.Backstage.Bounds.Contains(local) ? Cursors.Hand : null;
+                return selection.Backstage.CanClick(local) ? Cursors.Hand : null;
             }
             var origin = service.ControlToAdornerWindow(ribbon);
             return selection.Active && selection.CanSelectAt(new(point.X - origin.X, point.Y - origin.Y)) ? Cursors.Hand : null;

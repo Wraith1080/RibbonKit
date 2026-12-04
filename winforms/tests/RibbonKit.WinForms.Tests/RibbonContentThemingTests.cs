@@ -7,6 +7,118 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class RibbonContentThemingTests
 {
     [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, false)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, true)]
+    public void Material_fields_and_labels_keep_native_content_while_tabs_expose_the_surround(
+        RibbonWindowBackdrop backdrop, bool rtl) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)) return;
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ClientSize = new(540, 300), ShowInTaskbar = false };
+        using var group = new GroupBox { Text = "Fields", Bounds = new(16, 48, 490, 223) };
+        var direction = rtl ? RightToLeft.Yes : RightToLeft.No;
+        using var number = new NumericUpDown { Bounds = new(14, 37, 145, 27), Value = 37, RightToLeft = direction };
+        using var label = new Label { Text = "Copies", AutoSize = true, Location = new(14, 77), UseCompatibleTextRendering = false };
+        using var link = new LinkLabel { Text = "Open guide", AutoSize = true, Location = new(14, 114), UseCompatibleTextRendering = false };
+        using var tabs = new TabControl { Bounds = new(175, 32, 290, 154), RightToLeft = direction, RightToLeftLayout = rtl };
+        using var first = new TabPage("First") { UseVisualStyleBackColor = true };
+        using var second = new TabPage("Second") { UseVisualStyleBackColor = true };
+        tabs.TabPages.AddRange([first, second]);
+        var linkEntry = link.Links.Add(rtl ? 5 : 0, rtl ? 5 : link.Text.Length, "guide");
+        linkEntry.Visited = true;
+        bool originalLinkRendering = link.UseCompatibleTextRendering;
+        group.Controls.AddRange(number, label, link, tabs);
+        form.Controls.Add(group);
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Flat, darkMode: rtl);
+        var appearance = new RibbonContentAppearance(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface));
+        RibbonContentTheming.ApplyChrome(group, appearance);
+        form.Show();
+        Application.DoEvents();
+
+        var edit = number.Controls.OfType<TextBox>().Single();
+        var arrows = number.Controls.Cast<Control>().Single(child => child != edit);
+        nint editHandle = edit.Handle;
+        form.Backdrop = backdrop;
+        Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        Assert.True(RibbonDrawingHold.HasOpacity(edit.Handle));
+        Assert.Equal(37m, number.Value);
+        Assert.Equal(editHandle, edit.Handle);
+        Assert.True(edit.Left > 0 && arrows.Top > 0 && arrows.Right < number.ClientSize.Width);
+        Assert.Equal(rtl, arrows.Left < edit.Left);
+        Assert.Equal(Color.Transparent, group.BackColor);
+        Assert.Equal(Color.Transparent, label.BackColor);
+        Assert.Equal(Color.Transparent, link.BackColor);
+        Assert.True(label.UseCompatibleTextRendering);
+        Assert.True(link.UseCompatibleTextRendering);
+        Assert.Equal(theme.Accent, link.LinkColor);
+        Assert.Same(linkEntry, Assert.Single(link.Links.Cast<LinkLabel.Link>()));
+        Assert.True(linkEntry.Visited);
+
+        tabs.SelectedTab = second;
+        Application.DoEvents();
+        using (var buffer = new RibbonBackdropBuffer())
+        using (var image = new Bitmap(tabs.Width, tabs.Height))
+        using (var destination = Graphics.FromImage(image))
+        {
+            buffer.Paint(destination, tabs.Size, tabs.Height, Color.Transparent, graphics =>
+            {
+                nint dc = graphics.GetHdc();
+                try { SendMessage(tabs.Handle, 0x318, dc, 4); } // WM_PRINTCLIENT, PRF_CLIENT
+                finally { graphics.ReleaseHdc(dc); }
+            }, copyToDestination: false);
+            Assert.Equal(0, buffer.Image.GetPixel(rtl ? 5 : image.Width - 6, 7).A);
+            Assert.Equal(appearance.BackgroundColor.ToArgb(), buffer.Image.GetPixel(image.Width / 2, image.Height / 2).ToArgb());
+        }
+        Assert.Same(second, tabs.SelectedTab);
+        Assert.Equal(appearance.BackgroundColor, second.BackColor);
+        Assert.True(RibbonDrawingHold.HasOpacity(second.Handle));
+
+        form.Backdrop = RibbonWindowBackdrop.None;
+        Application.DoEvents();
+        Assert.False(RibbonDrawingHold.HasOpacity(edit.Handle));
+        Assert.False(RibbonDrawingHold.HasOpacity(second.Handle));
+        Assert.Equal(editHandle, edit.Handle);
+        Assert.False(label.UseCompatibleTextRendering);
+        Assert.Equal(originalLinkRendering, link.UseCompatibleTextRendering);
+        Assert.Equal(Color.Transparent, group.BackColor);
+        using var solid = new Bitmap(tabs.Width, tabs.Height);
+        tabs.DrawToBitmap(solid, tabs.ClientRectangle);
+        Assert.Equal(form.BackColor.ToArgb(), solid.GetPixel(rtl ? 5 : solid.Width - 6, 7).ToArgb());
+    });
+
+    [Fact]
+    public void Solid_groups_follow_the_parent_background_and_keep_their_outline() => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ClientSize = new(410, 270) };
+        using var image = new Bitmap(380, 210);
+        using (var canvas = Graphics.FromImage(image))
+        {
+            canvas.Clear(Color.Beige);
+            canvas.FillRectangle(Brushes.Bisque, 155, 0, image.Width - 155, image.Height);
+        }
+        using var parent = new Panel { Bounds = new(10, 42, image.Width, image.Height), BackgroundImage = image, BackgroundImageLayout = ImageLayout.None };
+        using var group = new GroupBox { Text = "Settings", Bounds = new(20, 10, 315, 175) };
+        using var label = new Label { Text = "Filter", AutoSize = true, Location = new(12, 27) };
+        group.Controls.Add(label);
+        parent.Controls.Add(group);
+        form.Controls.Add(parent);
+        var theme = RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2010Blue);
+        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(Color.White)));
+        form.Show();
+        Application.DoEvents();
+
+        Assert.Equal(Color.Transparent, group.BackColor);
+        Assert.Equal(Color.Transparent, label.BackColor);
+        using var painted = new Bitmap(group.Width, group.Height);
+        group.DrawToBitmap(painted, group.ClientRectangle);
+        Assert.Equal(Color.Beige.ToArgb(), painted.GetPixel(35, 90).ToArgb());
+        Assert.Equal(Color.Bisque.ToArgb(), painted.GetPixel(245, 90).ToArgb());
+        var border = theme.ContentGroupBorderColor.IsEmpty ? theme.Border : theme.ContentGroupBorderColor;
+        Assert.Equal(border.ToArgb(), painted.GetPixel(245, group.Height - 1).ToArgb());
+    });
+
+    [Theory]
     [InlineData(RibbonWindowBackdrop.None, false, 8)]
     [InlineData(RibbonWindowBackdrop.Mica, false, 4)]
     [InlineData(RibbonWindowBackdrop.Acrylic, true, 8)]
@@ -39,8 +151,8 @@ public sealed class RibbonContentThemingTests
             Accent = Color.Red,
             EditorAppearance = new() { CornerRadius = cornerRadius, ActiveBorderColor = Color.Red }
         };
-        var groupFill = Color.MidnightBlue;
-        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(groupFill)));
+        form.BackColor = Color.MidnightBlue;
+        RibbonContentTheming.ApplyChrome(group, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
         form.Backdrop = backdrop;
         Application.DoEvents();
         Assert.Equal(backdrop, form.EffectiveBackdrop);
@@ -73,7 +185,7 @@ public sealed class RibbonContentThemingTests
                 int cornerY = bottom ? view.Height - 1 : 0;
                 Assert.False(region.IsVisible(cornerX, cornerY));
                 if (backdrop == RibbonWindowBackdrop.None)
-                    Assert.Equal(groupFill.ToArgb(), groupImage.GetPixel(view.Left + cornerX, view.Top + cornerY).ToArgb());
+                    Assert.Equal(form.BackColor.ToArgb(), groupImage.GetPixel(view.Left + cornerX, view.Top + cornerY).ToArgb());
                 for (int y = 0; y < radius; y++)
                 for (int x = 0; x < radius; x++)
                 {

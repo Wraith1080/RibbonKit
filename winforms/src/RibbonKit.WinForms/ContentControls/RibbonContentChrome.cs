@@ -24,6 +24,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
             {
                 ComboBox { DropDownStyle: ComboBoxStyle.DropDownList or ComboBoxStyle.DropDown, DrawMode: DrawMode.Normal } combo => new RibbonContentComboChrome(combo),
                 TextBox or ListBox or TreeView or ListView => new RibbonContentNativeBorder(control),
+                Label label => new RibbonContentLabelChrome(label),
                 NumericUpDown number when RibbonContentNumericChrome.TryCreate(number, appearance) is { } spinner => spinner,
                 Button or CheckBox or RadioButton or GroupBox or TabControl => new RibbonContentChrome(control, appearance),
                 _ => null
@@ -125,14 +126,14 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
     }
 
     protected override Action<Graphics>? GetTransparentMaterialPaint(Rectangle bounds) =>
-        Control is (GroupBox or ButtonBase) && HasExposedMaterial(Control.Parent)
+        Control is (GroupBox { BackColor.A: 0, BackgroundImage: null } or ButtonBase or TabControl) && HasExposedMaterial(Control.Parent)
             ? graphics => Draw(graphics, bounds, composited: true) : null;
 
-    private static bool HasExposedMaterial(Control? parent) => parent switch
+    internal static bool HasExposedMaterial(Control? parent) => parent switch
     {
-        GroupBox group when Installed.TryGetValue(group, out var chrome) && chrome is RibbonContentChrome { HandlesPaint: true } &&
+        GroupBox { BackColor.A: 0, BackgroundImage: null } group when Installed.TryGetValue(group, out var chrome) && chrome is RibbonContentChrome { HandlesPaint: true } &&
             RibbonBackdropBuffer.SupportsSize(group.ClientSize) => HasExposedMaterial(group.Parent),
-        _ => RibbonContentMaterialPanel.HasMaterialBehind(parent)
+        _ => RibbonContentMaterialBackground.HasMaterialBehind(parent)
     };
 
     protected override void Draw(Graphics graphics, Rectangle bounds) => Draw(graphics, bounds, composited: false);
@@ -155,7 +156,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
     {
         var graphics = context.Graphics;
         var theme = context.Theme;
-        graphics.Clear(_appearance.BackgroundColor);
+        if (!context.CompositedText) DrawSurround(graphics, context.Bounds, _appearance.BackgroundColor);
         if (tabs.TabCount == 0) return;
 
         bool mirrored = context.RightToLeft && tabs.RightToLeftLayout;
@@ -179,9 +180,10 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
             if (context.RightToLeft) flags |= TextFormatFlags.RightToLeft;
             var ink = !tabs.Enabled ? theme.DisabledForeground : hot ? RibbonContentTheming.StateInk(fill, _appearance.BackgroundColor)
                 : active ? _appearance.Foreground : theme.SecondaryText;
-            TextRenderer.DrawText(graphics, tabs.TabPages[index].Text, tabs.Font, header, ink, flags);
+            if (context.CompositedText) _renderer.DrawText(context with { Bounds = header }, tabs.TabPages[index].Text, ink, flags);
+            else TextRenderer.DrawText(graphics, tabs.TabPages[index].Text, tabs.Font, header, ink, flags);
             if (active && tabs.Focused && KeyboardCuesVisible(tabs, focus: true))
-                ControlPaint.DrawFocusRectangle(graphics, Rectangle.Inflate(header, -3, -3));
+                DrawFocus(context, Rectangle.Inflate(header, -3, -3));
         }
 
         Rectangle HeaderBounds(int index)
@@ -196,9 +198,8 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
 
     private void DrawGroup(RibbonPaintContext context, GroupBox group)
     {
-        var color = group.BackColor.A == 255 ? group.BackColor : _appearance.BackgroundColor;
         var graphics = context.Graphics;
-        if (!context.CompositedText) graphics.Clear(color);
+        if (!context.CompositedText) DrawSurround(graphics, context.Bounds, _appearance.BackgroundColor);
         var frame = context with { Bounds = Rectangle.FromLTRB(0, group.Font.Height / 2, group.Width, group.Height) };
         var border = context.Theme.ContentGroupBorderColor.IsEmpty ? context.Theme.Border : context.Theme.ContentGroupBorderColor;
         var flags = TextFlags(group, context.RightToLeft);
@@ -206,30 +207,24 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         int width = group.Text.Length == 0 ? 0 : Math.Clamp(TextRenderer.MeasureText(group.Text, group.Font, Size.Empty, flags).Width, 0, Math.Max(0, group.Width - 2 * inset));
         var title = context.Directional(new(inset, 0, width, group.Font.Height));
         var ink = group.Enabled ? group.ForeColor : context.Theme.DisabledForeground;
-        if (context.CompositedText)
+        // Leave the caption gap over the same background as the rest of the group.
+        var state = graphics.Save();
+        try
         {
-            // Leave a gap in the outline for the composited caption.
-            var state = graphics.Save();
-            try
-            {
-                if (width > 0) graphics.ExcludeClip(title);
-                RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), border);
-            }
-            finally { graphics.Restore(state); }
-            _renderer.DrawText(context with { Bounds = title }, group.Text, ink, flags);
-            return;
+            if (width > 0) graphics.ExcludeClip(title);
+            RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), border);
         }
-
-        RibbonContentTheming.DrawFrame(_renderer, frame, new(Color.Transparent), border);
+        finally { graphics.Restore(state); }
         if (width == 0) return;
-        using var background = new SolidBrush(color);
-        graphics.FillRectangle(background, title);
-        TextRenderer.DrawText(graphics, group.Text, group.Font, title, ink, flags);
+        if (context.CompositedText)
+            _renderer.DrawText(context with { Bounds = title }, group.Text, ink, flags);
+        else TextRenderer.DrawText(graphics, group.Text, group.Font, title, ink, flags);
     }
 
     private void DrawToggle(RibbonPaintContext context, ButtonBase toggle)
     {
-        if (!context.CompositedText) context.Graphics.Clear(toggle.BackColor.A == 255 ? toggle.BackColor : _appearance.BackgroundColor);
+        if (!context.CompositedText) DrawSurround(context.Graphics, context.Bounds,
+            toggle.BackColor.A == 255 ? toggle.BackColor : _appearance.BackgroundColor);
         var flags = TextFlags(toggle, context.RightToLeft) | TextFormatFlags.NoPadding;
         int labelWidth = TextRenderer.MeasureText(toggle.Text, toggle.Font, Size.Empty, flags).Width;
         int S(int logical) => RibbonLayoutEngine.Scale(logical, context.DeviceDpi);
@@ -263,7 +258,7 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
 
     private void DrawButton(RibbonPaintContext context, Button button)
     {
-        if (!context.CompositedText) context.Graphics.Clear(_appearance.BackgroundColor);
+        if (!context.CompositedText) DrawSurround(context.Graphics, context.Bounds, _appearance.BackgroundColor);
         var theme = context.Theme;
         var options = theme.OptionsAppearance;
         var fill = !button.Enabled ? options?.ButtonDisabledBackground : _pressed ? options?.ButtonPressedBackground ?? theme.Pressed

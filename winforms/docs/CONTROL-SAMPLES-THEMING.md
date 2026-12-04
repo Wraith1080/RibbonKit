@@ -109,15 +109,19 @@ frame paints the outer border, hover, and focus states.
 | --- | --- |
 | Single-line `TextBox` | Set `BorderStyle = None` inside the frame. Leave it bordered to use the standalone themed outline. |
 | `ComboBox` | Use `DropDownList` for the sample's selection-only behavior. Use `DropDown` if users should be able to type. The helper styles both modes. |
-| `NumericUpDown` | Use `BorderStyle = None` in the frame. Set the range with `Minimum` and `Maximum`. Center it using `PreferredHeight`. |
+| `NumericUpDown` | Leave it bordered for a standalone themed outline. Use `BorderStyle = None` inside a `RibbonContentFrame`. Set the range with `Minimum` and `Maximum` and center the field using `PreferredHeight`. |
 | `Button` | The Apply button uses `FlatStyle.Flat`, `AutoSize = True`, and a minimum height of 34 logical pixels. |
 | `CheckBox` and `RadioButton` | Use their standard appearance, left-aligned indicators, and `AutoSize = True`. Put related radio buttons in the same containing control. |
 | `Label` | Use `AutoSize = True`, `TextAlign = MiddleLeft`, and a minimum height matching the neighboring field frame. |
-| `GroupBox` | Add it around related fields or list frames. The sample uses an 8-logical-pixel padding. Themed group boxes and standard panels can expose Mica or Acrylic on a `RibbonForm`. |
+| `LinkLabel` | Use its native `Links` and `LinkClicked` members. `ApplyChrome` applies the ribbon palette to normal, active, visited, and disabled links. |
+| `GroupBox` | Add it around related fields or list frames. The sample uses an 8-logical-pixel padding. The themed border and caption sit over the parent background in Solid, Mica, and Acrylic. |
 | `Panel`, `UserControl`, `TableLayoutPanel`, and `FlowLayoutPanel` | Arrange each group or editor with normal WinForms docking and autosizing. Use `RibbonBackdropPanel` where you want an opaque surface over Mica or Acrylic. |
 
 For forms with a `TabControl`, `ApplyChrome` styles top-aligned tabs with
 normal appearance and draw mode, a single header row, and no image list.
+On Mica and Acrylic, the surrounding area exposes the backdrop while the tabs
+and page keep their themed fill. Labels over the material use compatible text
+rendering to keep the text and transparent background visible.
 
 Use this helper when constructing framed fields in code. Add the returned
 frame to your layout rather than adding the editor separately.

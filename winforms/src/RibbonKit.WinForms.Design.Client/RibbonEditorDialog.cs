@@ -21,6 +21,7 @@ internal sealed partial class RibbonEditorDialog : Form
     private readonly ComboBox _animationChoice = new() { Name = "AnimationLevel", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Ribbon animation level" };
     private readonly ComboBox _contentAnimationChoice = new() { Name = "TabContentAnimation", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Tab content animation" };
     private readonly ComboBox _backdropChoice = new() { Name = "Backdrop", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, AccessibleName = "Window backdrop" };
+    private readonly CheckBox _aeroFrame = new() { Name = "AeroFrame", Text = "Aero &frame", AutoSize = true, Anchor = AnchorStyles.Left, AccessibleDescription = "Applies at runtime with Office 2007 Blue, Office 2010 Blue, or a custom Aero frame palette." };
     private readonly CheckBox _transparentBackstage = new() { Name = "TransparentBackstage", Text = "Transparent &Backstage navigation", AutoSize = true, Dock = DockStyle.Top, AccessibleName = "Transparent Backstage navigation" };
     private readonly TreeView _tree = new() { Dock = DockStyle.Fill, HideSelection = false, AccessibleName = "Ribbon structure" };
     private readonly TreeNode _root = new("Ribbon") { Name = "RibbonRoot" };
@@ -118,7 +119,12 @@ internal sealed partial class RibbonEditorDialog : Form
         themes.Controls.Add(new Label { Text = draft.CanSetBackdrop ? "Window backdrop (shown at runtime)" : "Window backdrop (requires an editable RibbonForm)", AutoSize = true, Dock = DockStyle.Fill }, 0, 6);
         _backdropChoice.Items.AddRange(draft.BackdropChoices.Cast<object>().ToArray());
         _backdropChoice.Enabled = draft.CanSetBackdrop;
-        themes.Controls.Add(_backdropChoice, 0, 7);
+        var window = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0) };
+        window.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        window.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        window.Controls.Add(_backdropChoice, 0, 0);
+        window.Controls.Add(_aeroFrame, 1, 0);
+        themes.Controls.Add(window, 0, 7);
         themes.Controls.Add(_transparentBackstage, 0, 8);
         themes.Controls.Add(new Label { Text = "Uses Mica or Acrylic; page content stays opaque.", AutoSize = true, Dock = DockStyle.Fill }, 0, 9);
         var preview = new Button { Name = "PreviewTheme", Text = "Preview ribbon and Backstage…", AutoSize = true, Enabled = render != null };
@@ -128,6 +134,7 @@ internal sealed partial class RibbonEditorDialog : Form
         _animationChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _animationChoice.SelectedItem is string animation) _draft.AnimationLevel = animation; };
         _contentAnimationChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _contentAnimationChoice.SelectedItem is string animation) _draft.TabContentAnimation = animation; };
         _backdropChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _backdropChoice.Enabled && _backdropChoice.SelectedItem is string backdrop) _draft.Backdrop = backdrop; };
+        _aeroFrame.CheckedChanged += (_, _) => { if (!_showing && _aeroFrame.Enabled) _draft.AeroFrame = _aeroFrame.Checked; };
         _transparentBackstage.CheckedChanged += (_, _) => { if (!_showing) _draft.NavigationBackgroundOpacity = _transparentBackstage.Checked ? 0 : 1; };
         var qatLayout = ColumnLayout(); qatLayout.AutoSize = true; qatLayout.Dock = DockStyle.Top;
         qatLayout.Controls.Add(new Label { Text = "Add a shared command or create one without a tab. Removing a toolbar entry keeps its command.", AutoSize = true, Dock = DockStyle.Fill });
@@ -264,6 +271,8 @@ internal sealed partial class RibbonEditorDialog : Form
             _animationChoice.SelectedItem = _draft.AnimationLevel;
             _contentAnimationChoice.SelectedItem = _draft.TabContentAnimation;
             _backdropChoice.SelectedItem = _draft.Backdrop;
+            _aeroFrame.Enabled = _draft.AeroFrame is not null;
+            _aeroFrame.Checked = _draft.AeroFrame == true;
             _transparentBackstage.Checked = _draft.NavigationBackgroundOpacity < 1;
             _choiceBox.Visible = node?.Kind == "ComboBox"; _choices.Text = node == null ? "" : string.Join(Environment.NewLine, node.Choices);
         }

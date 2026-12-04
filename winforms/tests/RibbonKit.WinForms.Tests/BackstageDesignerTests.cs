@@ -1,4 +1,6 @@
+using System.CodeDom;
 using System.ComponentModel;
+using System.ComponentModel.Design.Serialization;
 using RibbonKit.WinForms.Design;
 using RibbonKit.WinForms.Layout;
 using RibbonKit.WinForms.Design.Client;
@@ -9,6 +11,62 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class BackstageDesignerTests
 {
+    [Fact]
+    public void Office2007_header_fields_preview_draft_text_and_serialize_on_accept() => FoundationTests.Sta(() =>
+    {
+        using var fixture = new Fixture();
+        var ribbon = fixture.Ribbon;
+        ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2007Blue;
+        ribbon.Backstage.DocumentName = "Original";
+        ribbon.Backstage.DocumentStatus = "Draft";
+        var draft = RibbonBackstageSnapshot.Deserialize(fixture.Read().Serialize());
+        bool applied = false;
+        using var dialog = new RibbonBackstageDialog(draft,
+            value => { applied = RibbonBackstageCommitter.Apply(ribbon, fixture.Host, value); return null; },
+            value => RibbonBackstagePreviewRenderer.Render(ribbon, fixture.Host, value));
+        var grid = Controls(dialog).OfType<PropertyGrid>().Single();
+        var fields = TypeDescriptor.GetProperties(grid.SelectedObject!);
+        var name = fields[nameof(RibbonBackstage.DocumentName)]!;
+        var status = fields[nameof(RibbonBackstage.DocumentStatus)]!;
+        Assert.Equal("Office 2007 header", name.Category);
+        Assert.Equal(name.Category, status.Category);
+        Assert.Equal("Original", name.GetValue(grid.SelectedObject));
+        Assert.Equal("Draft", status.GetValue(grid.SelectedObject));
+
+        var originalPreview = RibbonBackstagePreviewRenderer.Render(ribbon, fixture.Host, draft);
+        var otherTheme = RibbonThemes.Office2024Light;
+        var originalOtherPreview = RibbonBackstagePreviewRenderer.Render(ribbon, fixture.Host, draft, otherTheme);
+        name.SetValue(grid.SelectedObject, "Quarterly report");
+        var renamedPreview = RibbonBackstagePreviewRenderer.Render(ribbon, fixture.Host, draft);
+        status.SetValue(grid.SelectedObject, "Ready for review");
+        var updatedPreview = RibbonBackstagePreviewRenderer.Render(ribbon, fixture.Host, draft);
+        Assert.NotEqual(originalPreview.Png, renamedPreview.Png);
+        Assert.NotEqual(renamedPreview.Png, updatedPreview.Png);
+        Assert.Equal(originalOtherPreview.Png, RibbonBackstagePreviewRenderer.Render(ribbon, fixture.Host, draft, otherTheme).Png);
+        Assert.Equal("Original", ribbon.Backstage.DocumentName);
+        Assert.Equal("Draft", ribbon.Backstage.DocumentStatus);
+        Assert.Equal(0, fixture.Host.Transactions);
+
+        dialog.AcceptDraft();
+        Assert.True(applied);
+        Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        Assert.Equal(1, fixture.Host.Committed);
+        var serialization = new DesignerSerializationManager(fixture.Host);
+        using var session = serialization.CreateSession();
+        var manager = (IDesignerSerializationManager)serialization;
+        manager.SetName(ribbon, "ribbon");
+        var serializer = (CodeDomSerializer)manager.GetSerializer(typeof(RibbonControl), typeof(CodeDomSerializer))!;
+        var saved = serializer.SerializeMember(manager, ribbon, TypeDescriptor.GetProperties(ribbon)[nameof(ribbon.Backstage)]!)
+            .OfType<CodeAssignStatement>()
+            .Where(statement => statement.Left is CodePropertyReferenceExpression { TargetObject: CodePropertyReferenceExpression { PropertyName: nameof(ribbon.Backstage) } } property
+                && (property.PropertyName == name.Name || property.PropertyName == status.Name))
+            .ToDictionary(statement => ((CodePropertyReferenceExpression)statement.Left).PropertyName,
+                statement => Assert.IsType<CodePrimitiveExpression>(statement.Right).Value);
+        Assert.Empty(serialization.Errors.Cast<object>());
+        Assert.Equal("Quarterly report", saved[name.Name]);
+        Assert.Equal("Ready for review", saved[status.Name]);
+    });
+
     [Fact]
     public void Square_navigation_setting_previews_detached_and_commits_in_one_transaction() => FoundationTests.Sta(() =>
     {

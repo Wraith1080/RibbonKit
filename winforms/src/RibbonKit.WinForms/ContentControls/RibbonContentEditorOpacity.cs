@@ -19,6 +19,7 @@ internal sealed class RibbonContentEditorOpacity
         control.HandleCreated += (_, _) => Refresh();
         control.HandleDestroyed += (_, _) => _hold = null;
         control.ParentChanged += (_, _) => Refresh();
+        if (control is TabPage page) page.BackColorChanged += (_, _) => Refresh();
     }
 
     internal static void Attach(Control control) => Editors.GetValue(control, static editor => new(editor)).Refresh();
@@ -37,6 +38,7 @@ internal sealed class RibbonContentEditorOpacity
             var host = _control.FindForm() as RibbonForm;
             if (host is not { HasWindowBackdrop: true, IsHandleCreated: true } ||
                 _control is ComboBox { DropDownStyle: not ComboBoxStyle.DropDown } ||
+                _control is TabPage { BackColor.A: not 255 } ||
                 GetAncestor(_control.Handle, 2) != host.Handle || HasOpaquePanel())
             {
                 var hold = _hold;

@@ -42,7 +42,8 @@ internal static partial class RibbonDesignCommitter
         var elements = EditableElements(ribbon).ToArray();
         var controlTypes = RibbonDropDownContentTypes.Available(host, ribbon);
         var used = new HashSet<string>(host.Container.Components.Cast<IComponent>().Select(component => component.Site?.Name ?? ""), StringComparer.OrdinalIgnoreCase);
-        var backdropHost = BackdropHost(ribbon, host);
+        var backdropHost = EditableWindowHost(ribbon, host, nameof(RibbonForm.Backdrop));
+        var frameHost = EditableWindowHost(ribbon, host, nameof(RibbonForm.FrameAppearance));
         var snapshot = new RibbonDesignSnapshot
         {
             PreviewRightToLeft = ribbon.IsRtl,
@@ -59,6 +60,7 @@ internal static partial class RibbonDesignCommitter
             CanSetBackdrop = backdropHost is not null,
             Backdrop = (backdropHost?.Backdrop ?? RibbonWindowBackdrop.None).ToString(),
             BackdropChoices = Enum.GetNames<RibbonWindowBackdrop>(),
+            AeroFrame = frameHost is null ? null : frameHost.FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero,
             NavigationBackgroundOpacity = ribbon.Backstage.NavigationBackgroundOpacity,
             QuickAccessVisible = ribbon.QuickAccessVisible,
             QuickAccessPosition = ribbon.QuickAccessPosition.ToString(),
@@ -103,6 +105,7 @@ internal static partial class RibbonDesignCommitter
         var animation = ParseAnimation(draft.AnimationLevel);
         var contentAnimation = ParseContentAnimation(draft.TabContentAnimation);
         var backdrop = ParseBackdrop(draft.Backdrop, before.CanSetBackdrop);
+        draft.AeroFrame = ResolveAeroFrame(draft.AeroFrame, before.AeroFrame);
         ValidateNavigationOpacity(draft.NavigationBackgroundOpacity);
         _ = ParseQuickAccessPosition(draft.QuickAccessPosition);
         draft.CanSetBackdrop = before.CanSetBackdrop;
@@ -180,11 +183,21 @@ internal static partial class RibbonDesignCommitter
                 changes.OnComponentChanged(ribbon.Backstage, property, old, draft.NavigationBackgroundOpacity);
                 changes.OnComponentChanged(ribbon, rootProperty, null, null);
             }
-            if (BackdropHost(ribbon, host) is { } form && form.Backdrop != backdrop)
+            if (EditableWindowHost(ribbon, host, nameof(RibbonForm.Backdrop)) is { } form && form.Backdrop != backdrop)
             {
                 var property = TypeDescriptor.GetProperties(form)[nameof(form.Backdrop)]!;
                 var old = form.Backdrop;
                 changes.OnComponentChanging(form, property); property.SetValue(form, backdrop); changes.OnComponentChanged(form, property, old, backdrop);
+            }
+            if (draft.AeroFrame is { } aero && EditableWindowHost(ribbon, host, nameof(RibbonForm.FrameAppearance)) is { } frameForm)
+            {
+                var frame = aero ? RibbonWindowFrameAppearance.Office2010Aero : RibbonWindowFrameAppearance.Standard;
+                if (frameForm.FrameAppearance != frame)
+                {
+                    var property = TypeDescriptor.GetProperties(frameForm)[nameof(frameForm.FrameAppearance)]!;
+                    var old = frameForm.FrameAppearance;
+                    changes.OnComponentChanging(frameForm, property); property.SetValue(frameForm, frame); changes.OnComponentChanged(frameForm, property, old, frame);
+                }
             }
             if (ribbon.BuiltInTheme != theme)
             {
@@ -396,9 +409,9 @@ internal static partial class RibbonDesignCommitter
         nameof(RibbonTabContentAnimation.SlideDown) => RibbonTabContentAnimation.SlideDown,
         _ => throw new ArgumentException("Select Fade or SlideDown for tab content animation.")
     };
-    private static RibbonForm? BackdropHost(RibbonControl ribbon, IDesignerHost host) => host.RootComponent is RibbonForm form
+    private static RibbonForm? EditableWindowHost(RibbonControl ribbon, IDesignerHost host, string propertyName) => host.RootComponent is RibbonForm form
         && !form.IsDisposed && ReferenceEquals(ribbon.FindForm(), form)
-        && TypeDescriptor.GetProperties(form)[nameof(form.Backdrop)] is { IsReadOnly: false } ? form : null;
+        && TypeDescriptor.GetProperties(form)[propertyName] is { IsReadOnly: false } ? form : null;
     internal static RibbonWindowBackdrop ParseBackdrop(string value, bool canSetBackdrop)
     {
         var backdrop = value switch
@@ -415,7 +428,14 @@ internal static partial class RibbonDesignCommitter
     {
         if (!float.IsFinite(value) || value < 0 || value > 1) throw new ArgumentException("Backstage navigation opacity must be between 0 and 1.");
     }
-    private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot { ComponentName = snapshot.ComponentName, Tabs = snapshot.Tabs, CatalogCommands = snapshot.CatalogCommands, QuickAccessItems = snapshot.QuickAccessItems, QuickAccessVisible = snapshot.QuickAccessVisible, QuickAccessPosition = snapshot.QuickAccessPosition, BuiltInTheme = snapshot.BuiltInTheme, DarkMode = snapshot.DarkMode, ThemeRevision = snapshot.ThemeRevision, AnimationLevel = snapshot.AnimationLevel, TabContentAnimation = snapshot.TabContentAnimation, CanSetBackdrop = snapshot.CanSetBackdrop, Backdrop = snapshot.Backdrop, NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity }.Serialize())));
+
+    internal static bool? ResolveAeroFrame(bool? requested, bool? current)
+    {
+        if (current is null && requested == true) throw new ArgumentException("Aero Frame requires an editable containing RibbonForm.");
+        return current is null ? null : requested ?? current;
+    }
+
+    private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot { ComponentName = snapshot.ComponentName, Tabs = snapshot.Tabs, CatalogCommands = snapshot.CatalogCommands, QuickAccessItems = snapshot.QuickAccessItems, QuickAccessVisible = snapshot.QuickAccessVisible, QuickAccessPosition = snapshot.QuickAccessPosition, BuiltInTheme = snapshot.BuiltInTheme, DarkMode = snapshot.DarkMode, ThemeRevision = snapshot.ThemeRevision, AnimationLevel = snapshot.AnimationLevel, TabContentAnimation = snapshot.TabContentAnimation, CanSetBackdrop = snapshot.CanSetBackdrop, Backdrop = snapshot.Backdrop, AeroFrame = snapshot.AeroFrame, NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity }.Serialize())));
     private static IEnumerable<RibbonElement> Elements(IEnumerable<RibbonElement> elements)
     { foreach (var element in elements) { yield return element; foreach (var child in Elements(ChildElements(element))) yield return child; } }
     private static IEnumerable<RibbonElement> ChildElements(RibbonElement element) => element switch

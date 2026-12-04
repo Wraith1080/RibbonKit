@@ -27,6 +27,7 @@ public sealed class RibbonDesignSnapshot
     [DataMember] public bool CanSetBackdrop { get; set; }
     [DataMember] public string Backdrop { get; set; } = "None";
     [DataMember] public string[] BackdropChoices { get; set; } = Array.Empty<string>();
+    [DataMember(EmitDefaultValue = false)] public bool? AeroFrame { get; set; }
     [DataMember] public float NavigationBackgroundOpacity { get; set; } = 1;
     [DataMember] public List<RibbonDesignNode> Tabs { get; set; } = new();
     [DataMember] public List<RibbonDesignNode> CatalogCommands { get; set; } = new();

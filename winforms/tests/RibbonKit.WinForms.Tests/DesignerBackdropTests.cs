@@ -92,7 +92,11 @@ public sealed class DesignerBackdropTests
         using var f = new Fixture(false); var draft = f.Read(); Assert.False(draft.CanSetBackdrop);
         using var dialog = new RibbonEditorDialog(draft, _ => null);
         Assert.False(((ComboBox)dialog.Controls.Find("Backdrop", true).Single()).Enabled);
+        Assert.False(((CheckBox)dialog.Controls.Find("AeroFrame", true).Single()).Enabled);
         Assert.False(RibbonDesignCommitter.Apply(f.Ribbon, f.Host, draft));
+        draft.AeroFrame = true;
+        Assert.Throws<ArgumentException>(() => RibbonDesignCommitter.Apply(f.Ribbon, f.Host, draft));
+        draft.AeroFrame = null;
         draft.CanSetBackdrop = true; draft.Backdrop = "Acrylic";
         Assert.Throws<ArgumentException>(() => RibbonDesignCommitter.Apply(f.Ribbon, f.Host, draft));
         Assert.Throws<ArgumentException>(() => RibbonThemePreviewRenderer.Render(f.Ribbon, f.Host, draft));
@@ -104,16 +108,50 @@ public sealed class DesignerBackdropTests
         using var f = new Fixture();
         var entry = (RibbonButtonItem)f.Host.CreateComponent(typeof(RibbonButtonItem), "saveCommand"); f.Ribbon.Backstage.Items.Add(entry);
         var backstage = f.Ribbon.Backstage; using var undo = Recorder(f); var draft = f.Read();
-        draft.Backdrop = "Acrylic"; draft.BuiltInTheme = "Office2024Light"; draft.AnimationLevel = "Expressive"; draft.TabContentAnimation = "SlideDown";
+        draft.Backdrop = "Acrylic"; draft.AeroFrame = true; draft.BuiltInTheme = "Office2024Light"; draft.AnimationLevel = "Expressive"; draft.TabContentAnimation = "SlideDown";
         draft.NavigationBackgroundOpacity = 0;
         draft.Tabs[0].Properties.Single(property => property.Name == "Text").Value = "Edited Home";
         Assert.True(RibbonDesignCommitter.Apply(f.Ribbon, f.Host, draft)); Assert.Equal(1, undo.Count);
         undo.Toggle(); Assert.Equal(RibbonWindowBackdrop.None, ((RibbonForm)f.Form).Backdrop); Assert.Null(f.Ribbon.BuiltInTheme);
+        Assert.Equal(RibbonWindowFrameAppearance.Standard, ((RibbonForm)f.Form).FrameAppearance);
         Assert.Equal(1, backstage.NavigationBackgroundOpacity); Assert.Same(backstage, f.Ribbon.Backstage); Assert.Same(entry, Assert.Single(backstage.Items));
         Assert.Equal(RibbonAnimationLevel.None, f.Ribbon.AnimationLevel); Assert.Equal(RibbonTabContentAnimation.Fade, f.Ribbon.TabContentAnimation); Assert.Equal("Home", f.Ribbon.Tabs[0].Text);
         undo.Toggle(); Assert.Equal(RibbonWindowBackdrop.Acrylic, ((RibbonForm)f.Form).Backdrop); Assert.Equal(RibbonBuiltInTheme.Office2024Light, f.Ribbon.BuiltInTheme);
+        Assert.Equal(RibbonWindowFrameAppearance.Office2010Aero, ((RibbonForm)f.Form).FrameAppearance);
         Assert.Equal(0, backstage.NavigationBackgroundOpacity); Assert.Same(backstage, f.Ribbon.Backstage); Assert.Same(entry, Assert.Single(backstage.Items));
         Assert.Equal(RibbonAnimationLevel.Expressive, f.Ribbon.AnimationLevel); Assert.Equal(RibbonTabContentAnimation.SlideDown, f.Ribbon.TabContentAnimation); Assert.Equal("Edited Home", f.Ribbon.Tabs[0].Text);
+    });
+
+    [Fact]
+    public void Aero_frame_checkbox_saves_the_existing_form_property() => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture();
+        var form = (RibbonForm)f.Form;
+        var draft = f.Read();
+        var property = TypeDescriptor.GetProperties(form)[nameof(form.FrameAppearance)]!;
+        Assert.True(property.IsBrowsable);
+        Assert.Equal("Aero Frame", property.DisplayName);
+        Assert.Equal("Appearance", property.Category);
+        using var dialog = new RibbonEditorDialog(draft, value => { RibbonDesignCommitter.Apply(f.Ribbon, f.Host, value); return null; });
+        var checkbox = (CheckBox)dialog.Controls.Find("AeroFrame", true).Single();
+        Assert.True(checkbox.Enabled);
+        Assert.False(checkbox.Checked);
+        checkbox.Checked = true;
+        Assert.True(draft.AeroFrame);
+        Assert.Equal(RibbonWindowFrameAppearance.Standard, form.FrameAppearance);
+        RibbonThemePreviewRenderer.Render(f.Ribbon, f.Host, draft);
+        Assert.Equal(RibbonWindowFrameAppearance.Standard, form.FrameAppearance);
+        dialog.AcceptDraft();
+        Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        Assert.Equal(RibbonWindowFrameAppearance.Office2010Aero, form.FrameAppearance);
+
+        var serialization = new DesignerSerializationManager(); using var session = serialization.CreateSession();
+        var manager = (IDesignerSerializationManager)serialization; manager.SetName(form, "form");
+        var serializer = (CodeDomSerializer)manager.GetSerializer(typeof(RibbonForm), typeof(CodeDomSerializer))!;
+        var assignment = Assert.Single(serializer.SerializeMember(manager, form, property).OfType<CodeAssignStatement>());
+        Assert.Equal(nameof(form.FrameAppearance), Assert.IsType<CodePropertyReferenceExpression>(assignment.Left).PropertyName);
+        Assert.Equal(nameof(RibbonWindowFrameAppearance.Office2010Aero), Assert.IsType<CodeFieldReferenceExpression>(assignment.Right).FieldName);
+        Assert.Empty(serialization.Errors.Cast<object>());
     });
 
     [Theory]

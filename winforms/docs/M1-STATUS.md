@@ -22,6 +22,11 @@ and native top-edge capture limits are tracked in the
 The [designer checkpoint](DESIGNER-AUTHORING.md) records the pending Visual
 Studio review of the Control Samples layout.
 
+Office 2007 Backstage header text is editable under **Edit Backstage → Backstage → Office 2007 header**.
+STA tests cover both designer previews, generated property assignments, the empty
+header layout and Orb hit testing in Office 2007, and File/Back hit testing in
+Office 2010. The Visual Studio designer round trip and pointer check are pending.
+
 The implementation uses independent .NET 10 projects in this subtree, an ordinary
 Form, component collections, a native layout/paint/input pipeline, ToolStrip popup
 windows and a public Windows COM UIA bridge. The provisional public API remains

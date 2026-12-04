@@ -55,9 +55,14 @@ internal sealed class RibbonDesignSelection : IDisposable
     internal bool CanSelectAt(Point point) => Backstage.CanOpenFromFile(point) || HitTest(point) is not null || ScrollTarget(point) is not null;
     internal bool SelectAt(Point point)
     {
+        if (Backstage.IsOpen && Backstage.CanCloseFromFile(point))
+        {
+            Backstage.Close();
+            return true;
+        }
         if (Backstage.CanOpenFromFile(point))
         {
-            if (Backstage.IsOpen && _ribbon.BackstageKeepsHeaders) Backstage.Close(); else Backstage.Open();
+            Backstage.Open();
             return true;
         }
         if (ScrollTarget(point) is { } scroll)

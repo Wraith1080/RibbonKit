@@ -129,9 +129,15 @@ public static class RibbonContentTheming
                 case TabPage page:
                     // Opting into a page fill also selects that fill over the native tab backing.
                     SetColors(page, page.UseVisualStyleBackColor || page.BackColor.A == 255 ? appearance.BackgroundColor : null, appearance.Foreground);
+                    if (useChrome) RibbonContentEditorOpacity.Attach(page);
                     break;
-                case Panel panel when useChrome && RibbonContentMaterialPanel.Apply(panel, appearance.BackgroundColor):
-                    SetColors(panel, null, appearance.Foreground);
+                case Label label when useChrome:
+                    RibbonContentMaterialBackground.Apply(label, appearance.BackgroundColor);
+                    SetColors(label, null, appearance.Foreground);
+                    if (label is LinkLabel link && !SystemInformation.HighContrast) ApplyLinkColors(link);
+                    break;
+                case Panel or GroupBox when useChrome && RibbonContentMaterialBackground.Apply(control, appearance.BackgroundColor):
+                    SetColors(control, null, appearance.Foreground);
                     break;
                 case Form or UserControl or Panel or GroupBox or (Label and not LinkLabel):
                     SetColors(control, control.BackColor.A == 255 ? appearance.BackgroundColor : null, appearance.Foreground);
@@ -159,6 +165,16 @@ public static class RibbonContentTheming
             chrome.MouseOverBackColor = options?.ButtonHoverBackground?.Start ?? Color.Empty;
             chrome.MouseDownBackColor = options?.ButtonPressedBackground?.Start ?? Color.Empty;
             if (button is CheckBox or RadioButton) chrome.CheckedBackColor = theme.EditorColor;
+        }
+
+        void ApplyLinkColors(LinkLabel link)
+        {
+            var accent = theme.Accent;
+            var ink = appearance.Foreground;
+            if (link.DataBindings[nameof(LinkLabel.LinkColor)] is null) link.LinkColor = accent;
+            if (link.DataBindings[nameof(LinkLabel.ActiveLinkColor)] is null) link.ActiveLinkColor = RibbonAccentStateSettings.Wash(accent, ink, .75).Start;
+            if (link.DataBindings[nameof(LinkLabel.VisitedLinkColor)] is null) link.VisitedLinkColor = RibbonAccentStateSettings.Wash(accent, ink, .5).Start;
+            if (link.DataBindings[nameof(LinkLabel.DisabledLinkColor)] is null) link.DisabledLinkColor = theme.DisabledForeground;
         }
 
         ApplyTo(root);

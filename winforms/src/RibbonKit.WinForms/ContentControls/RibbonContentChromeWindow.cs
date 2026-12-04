@@ -8,7 +8,9 @@ namespace RibbonKit.WinForms;
 internal abstract class RibbonContentChromeWindow : NativeWindow
 {
     private RibbonBackdropBuffer? _materialBuffer;
+    private RibbonContentPaintInvoker? _nativePainter;
     protected Control Control { get; }
+    protected RibbonContentPaintInvoker NativePainter => _nativePainter ??= new();
     protected bool MirrorDeviceContext { get; init; }
     protected virtual bool HandlesPaint => !SystemInformation.HighContrast;
     protected virtual Rectangle NativeChildBounds => Rectangle.Empty;
@@ -18,6 +20,7 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
         Control = control;
         control.HandleCreated += Attach;
         control.HandleDestroyed += Detach;
+        control.Disposed += (_, _) => _nativePainter?.Dispose();
         if (control.IsHandleCreated) Attach(control, EventArgs.Empty);
     }
 
@@ -119,6 +122,29 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     protected abstract void Draw(Graphics graphics, Rectangle bounds);
     protected virtual Action<Graphics>? GetTransparentMaterialPaint(Rectangle bounds) => null;
 
+    protected void DrawSurround(Graphics graphics, Rectangle bounds, Color fallback)
+    {
+        if (Control is GroupBox)
+        {
+            NativePainter.DrawBackground(Control, graphics, bounds);
+            return;
+        }
+        if (Control.Parent is not { } parent || !RibbonContentMaterialBackground.HasTransparentGroupBehind(parent))
+        {
+            graphics.Clear(fallback);
+            return;
+        }
+
+        var state = graphics.Save();
+        try
+        {
+            bounds.Offset(Control.Location);
+            graphics.TranslateTransform(-Control.Left, -Control.Top);
+            NativePainter.DrawBackground(parent, graphics, bounds);
+        }
+        finally { graphics.Restore(state); }
+    }
+
     private static void ExcludeChild(nint dc, Control child, Rectangle bounds)
     {
         if (child.Region is not null && child.IsHandleCreated)
@@ -165,6 +191,22 @@ internal abstract class RibbonContentChromeWindow : NativeWindow
     [DllImport("gdi32.dll")] private static extern int OffsetRgn(nint region, int x, int y);
     [DllImport("gdi32.dll")] private static extern int ExtSelectClipRgn(nint deviceContext, nint region, int mode);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint handle);
+}
+
+internal sealed class RibbonContentPaintInvoker : Control
+{
+    internal void DrawBackground(Control control, Graphics graphics, Rectangle bounds)
+    {
+        using var args = new PaintEventArgs(graphics, bounds);
+        InvokePaintBackground(control, args);
+    }
+
+    internal void DrawControl(Control control, Graphics graphics, Rectangle bounds)
+    {
+        using var args = new PaintEventArgs(graphics, bounds);
+        InvokePaintBackground(control, args);
+        InvokePaint(control, args);
+    }
 }
 
 [StructLayout(LayoutKind.Sequential)]

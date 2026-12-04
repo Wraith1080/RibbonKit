@@ -10,7 +10,8 @@ namespace RibbonKit.WinForms.Design;
 internal static class RibbonBackstageCommitter
 {
     private static readonly string[] EntryProperties = ["Id", "Text", "KeyTip", "Enabled", "Visible", "MenuDescription", "ScreenTipTitle", "ScreenTipDescription"];
-    private static readonly string[] Settings = ["FileMenuMode", "FileVisible", "NavigationWidth", "MinimumNavigationWidth", "MaximumNavigationWidth", "NavigationItemLayout", "MinimumVisibleSquareItems", "NavigationBackgroundOpacity"];
+    private static readonly string[] Settings = ["FileMenuMode", "FileVisible", "NavigationWidth", "MinimumNavigationWidth", "MaximumNavigationWidth", "NavigationItemLayout", "MinimumVisibleSquareItems", "NavigationBackgroundOpacity",
+        nameof(RibbonBackstage.DocumentName), nameof(RibbonBackstage.DocumentStatus)];
     private static (object Owner, PropertyDescriptor Property) Setting(RibbonControl ribbon, string name)
     {
         object owner = name == "FileMenuMode" ? ribbon : name == "FileVisible" ? ribbon.FileMenu : ribbon.Backstage;
@@ -38,8 +39,19 @@ internal static class RibbonBackstageCommitter
         snapshot.Settings = Settings.Select(name =>
         {
             var (owner, property) = Setting(ribbon, name);
-            return new RibbonDesignProperty { Name = name, Category = name.StartsWith("File") ? "File entry" : property.Category,
-                Description = name == "FileVisible" ? "Show the File entry. Choose Backstage as FileMenuMode to open these pages at runtime." : property.Description,
+            return new RibbonDesignProperty { Name = name, Category = name switch
+                {
+                    "FileMenuMode" or "FileVisible" => "File entry",
+                    nameof(RibbonBackstage.DocumentName) or nameof(RibbonBackstage.DocumentStatus) => "Office 2007 header",
+                    _ => property.Category
+                },
+                Description = name switch
+                {
+                    "FileVisible" => "Show the File entry. Choose Backstage as FileMenuMode to open these pages at runtime.",
+                    nameof(RibbonBackstage.DocumentName) => "Bold text beside the Office 2007 Orb. Leave blank to use the File label.",
+                    nameof(RibbonBackstage.DocumentStatus) => "Optional text at the opposite edge of the Office 2007 header.",
+                    _ => property.Description
+                },
                 Type = property.PropertyType.Name, Value = property.Converter.ConvertToInvariantString(property.GetValue(owner)) ?? "",
                 Options = property.PropertyType.IsEnum ? Enum.GetNames(property.PropertyType) : [] };
         }).ToList();

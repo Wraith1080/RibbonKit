@@ -10,6 +10,85 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class BackstageDesignPreviewTests
 {
     [Fact]
+    public void Office2007_surface_preview_paints_document_name_and_status_in_the_header() => FoundationTests.Sta(() =>
+    {
+        using var fixture = new Fixture();
+        fixture.Ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2007Blue;
+        fixture.Ribbon.Backstage.DocumentName = "Report";
+        fixture.Ribbon.Backstage.DocumentStatus = "Draft";
+        var preview = fixture.Selection.Backstage;
+        preview.Open();
+        var header = preview.Layout.Header;
+        Assert.False(header.IsEmpty);
+        using var original = preview.CreateFrame(96, 96);
+        fixture.Ribbon.Backstage.DocumentName = "Quarterly report";
+        using var renamed = preview.CreateFrame(96, 96);
+        fixture.Ribbon.Backstage.DocumentStatus = "Ready for review";
+        using var updated = preview.CreateFrame(96, 96);
+        Assert.True(HasDifferentPixel(original, renamed, new(header.X, header.Y, header.Width / 2, header.Height)));
+        Assert.True(HasDifferentPixel(renamed, updated, new(header.X + header.Width / 2, header.Y, header.Width / 2, header.Height)));
+        Assert.Equal(0, fixture.Body.Paints);
+    });
+
+    private static bool HasDifferentPixel(Bitmap before, Bitmap after, Rectangle bounds)
+    {
+        for (int y = bounds.Top; y < bounds.Bottom; y++)
+            for (int x = bounds.Left; x < bounds.Right; x++)
+                if (before.GetPixel(x, y) != after.GetPixel(x, y)) return true;
+        return false;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Office2007_preview_keeps_the_orb_and_header_with_empty_document_text(bool rightToLeft) => FoundationTests.Sta(() =>
+    {
+        using var fixture = new Fixture();
+        using var root = new RibbonForm { ClientSize = new(900, 500), StartPosition = FormStartPosition.Manual, Location = new(-16000, -16000), ShowInTaskbar = false };
+        var ribbon = fixture.Ribbon;
+        ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2007Blue;
+        ribbon.RightToLeft = rightToLeft ? RightToLeft.Yes : RightToLeft.No;
+        root.Controls.Add(ribbon);
+        root.Ribbon = ribbon;
+        root.Show();
+        Application.DoEvents();
+        using var selection = new RibbonDesignSelection(ribbon, fixture.Service, root);
+        var preview = selection.Backstage;
+        var file = ribbon.Snapshot.Targets.Single(target => target.Kind == TargetKind.FileMenu);
+        var orb = root.RectangleToClient(ribbon.RectangleToScreen(file.Bounds));
+        Assert.True(selection.SelectAt(Center(file.VisibleBounds)));
+        Assert.True(preview.IsOpen);
+        Assert.InRange(preview.Bounds.Top, orb.Top + 1, orb.Bottom - 1);
+        int dpi = ribbon.DeviceDpi;
+        var header = preview.Layout.Header;
+        using var empty = preview.CreateFrame(dpi, dpi);
+        ribbon.Backstage.DocumentName = "Quarterly report";
+        ribbon.Backstage.DocumentStatus = "Ready";
+        Assert.Equal(header, preview.Layout.Header);
+        using var populated = preview.CreateFrame(dpi, dpi);
+        var lowerOrb = new Point(Center(orb).X, orb.Bottom - Math.Max(3, orb.Height / 8));
+        var painted = new Point(lowerOrb.X - preview.Bounds.Left, lowerOrb.Y - preview.Bounds.Top);
+        var gold = empty.GetPixel(painted.X, painted.Y);
+        Assert.True(gold.R > gold.B, $"Expected the Orb over the gradient at {painted}, got {gold}.");
+        Assert.Equal(gold, populated.GetPixel(painted.X, painted.Y));
+        ribbon.Backstage.DocumentName = "";
+        ribbon.Backstage.DocumentStatus = "";
+        Assert.Equal(header, preview.Layout.Header);
+
+        var upperOrb = new Point(Center(orb).X, orb.Top);
+        Assert.True(preview.InteractiveBounds.Contains(upperOrb));
+        Assert.True(preview.CanClick(upperOrb));
+        Assert.False(preview.CanClick(orb.Location));
+        Assert.True(preview.Click(upperOrb));
+        Assert.False(preview.IsOpen);
+        preview.Open();
+        Assert.True(preview.Click(lowerOrb));
+        Assert.False(preview.IsOpen);
+        Assert.False(ribbon.IsBackstageOpen);
+        Assert.Same(ribbon, fixture.Service.PrimarySelection);
+    });
+
+    [Fact]
     public void Office2010_preview_keeps_measured_headers_open_File_and_inert_native_content() => FoundationTests.Sta(() =>
     {
         using var fixture = new Fixture(); fixture.Ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2010Blue;
@@ -24,7 +103,12 @@ public sealed class BackstageDesignPreviewTests
         fixture.Ribbon.DrawToBitmap(header, new(Point.Empty, header.Size));
         Assert.True(painter.Open); Assert.False(painter.Selected); Assert.False(fixture.Ribbon.IsBackstageOpen); Assert.False(fixture.Ribbon.FileMenu.IsDropDownOpen);
         Assert.Same(selected, fixture.Ribbon.SelectedTab); Assert.False(fixture.Body.IsHandleCreated); Assert.Null(fixture.Body.Parent); Assert.Equal(0, fixture.Body.Paints);
-        fixture.Selection.SelectAt(Center(fixture.Ribbon.Snapshot.Targets.Single(t => t.Kind == TargetKind.FileMenu).VisibleBounds));
+        var file = Center(fixture.Ribbon.Snapshot.Targets.Single(t => t.Kind == TargetKind.FileMenu).VisibleBounds);
+        var returnPoint = fixture.Surface.PointToClient(fixture.Ribbon.PointToScreen(file));
+        Assert.False(preview.Bounds.Contains(returnPoint));
+        Assert.True(preview.InteractiveBounds.Contains(returnPoint));
+        Assert.True(preview.CanClick(returnPoint));
+        Assert.True(preview.Click(returnPoint));
         Assert.False(preview.IsOpen); fixture.Ribbon.DrawToBitmap(header, new(Point.Empty, header.Size)); Assert.False(painter.Open); Assert.True(painter.Selected);
         preview.Open(); fixture.Selection.Select(fixture.Ribbon.Tabs[0]); Assert.False(preview.IsOpen); Assert.False(fixture.Ribbon.DesignPreviewBackstage);
     });

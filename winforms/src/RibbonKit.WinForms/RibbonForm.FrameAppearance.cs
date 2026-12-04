@@ -29,7 +29,8 @@ public partial class RibbonForm
     }
 
     /// <summary>Gets or sets the requested frame appearance. Standard is the default and Reset value. Aero is applied only when the associated theme supplies an Aero palette. The native Backdrop preference is independent.</summary>
-    [Category("Appearance"), DefaultValue(RibbonWindowFrameAppearance.Standard)]
+    [Category("Appearance"), DisplayName("Aero Frame"), DefaultValue(RibbonWindowFrameAppearance.Standard)]
+    [Description("Choose Office2010Aero with Office 2007 Blue, Office 2010 Blue, or a custom theme with an Aero frame palette.")]
     public RibbonWindowFrameAppearance FrameAppearance
     {
         get => _frameAppearance;

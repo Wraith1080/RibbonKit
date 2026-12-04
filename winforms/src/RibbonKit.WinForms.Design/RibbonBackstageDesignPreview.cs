@@ -15,6 +15,8 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
     internal event EventHandler? Changed;
     internal Control Surface => surface;
     internal bool IsOpen => _open && ribbon.IsInDesignMode && !ribbon.IsDisposed && !surface.IsDisposed;
+    private bool UsesWorkspaceHeader => ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007;
+    private RibbonTarget? FileTarget => ribbon.Snapshot.Targets.FirstOrDefault(target => target.Kind == TargetKind.FileMenu);
     internal Rectangle Bounds
     {
         get
@@ -29,10 +31,34 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
         }
     }
     internal RibbonBackstagePageItem? Page => _page is { IsDisposed: false } page && ribbon.Backstage.Contains(page) ? page : null;
-    internal RibbonBackstageLayout Layout => RibbonBackstageLayout.Build(Bounds.Size, ribbon.Font, ribbon.DeviceDpi, ribbon.Backstage, Page, allowNavigationOverflow: false);
+    internal RibbonBackstageLayout Layout
+    {
+        get
+        {
+            var bounds = Bounds;
+            int minimumHeaderHeight = 0;
+            if (UsesWorkspaceHeader)
+            {
+                // Keep the workspace band stable while the document fields are edited.
+                var metrics = RibbonPresentationResolver.Backstage(ribbon.Theme).ResolveMetrics(ribbon.Theme, ribbon.Density, hasDocumentContext: true);
+                int ribbonTop = surface.PointToClient(ribbon.PointToScreen(Point.Empty)).Y - bounds.Top;
+                minimumHeaderHeight = Math.Max(RibbonLayoutEngine.Scale(metrics.WorkspaceHeaderHeight, ribbon.DeviceDpi),
+                    RibbonBackstageWorkspaceGeometry.MinimumHeaderHeight(ribbon, ribbon.DeviceDpi, ribbonTop, bounds.Height));
+            }
+            return RibbonBackstageLayout.Build(bounds.Size, ribbon.Font, ribbon.DeviceDpi, ribbon.Backstage, Page,
+                minimumWorkspaceHeaderHeight: minimumHeaderHeight, allowNavigationOverflow: false);
+        }
+    }
     internal Rectangle BackBounds { get { var back = Layout.Back; if (!back.IsEmpty) back.Offset(Bounds.Location); return back; } }
     internal bool CanOpenFromFile(Point point) => ribbon.FileMenuMode == RibbonFileMenuMode.Backstage
-        && ribbon.Snapshot.Targets.Any(target => target.Kind == TargetKind.FileMenu && target.VisibleBounds.Contains(point));
+        && FileTarget?.Contains(point) == true;
+    private RibbonTarget? FileReturnTarget => UsesWorkspaceHeader || ribbon.BackstageKeepsHeaders ? FileTarget : null;
+    internal bool CanCloseFromFile(Point point) => FileReturnTarget?.Contains(point) == true;
+    internal Rectangle InteractiveBounds => FileReturnTarget is { VisibleBounds.IsEmpty: false } file
+        ? Rectangle.Union(Bounds, FileBoundsOnSurface(file.VisibleBounds)) : Bounds;
+    private Rectangle FileBoundsOnSurface(Rectangle bounds) => surface.RectangleToClient(ribbon.RectangleToScreen(bounds));
+    private bool HitsFileReturn(Point point) => CanCloseFromFile(ribbon.PointToClient(surface.PointToScreen(point)));
+    internal bool CanClick(Point point) => Bounds.Contains(point) || HitsFileReturn(point);
     internal void Open()
     {
         if (!ribbon.IsInDesignMode) throw new InvalidOperationException("Backstage preview requires a designer session.");
@@ -80,7 +106,9 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
     }
     internal bool Click(Point point)
     {
-        if (!IsOpen || !Bounds.Contains(point)) return false;
+        if (!IsOpen) return false;
+        if (HitsFileReturn(point)) { Close(); return true; }
+        if (!Bounds.Contains(point)) return false;
         if (BackBounds.Contains(point)) { Close(); return true; }
         if (Rows().FirstOrDefault(row => row.VisibleBounds.Contains(point))?.Item is { } item && ribbon.Backstage.Contains(item))
         {
@@ -147,9 +175,37 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
         {
             var bounds = Bounds; bounds.Offset(origin); graphics.SetClip(bounds, CombineMode.Intersect);
             var layout = Layout;
-            var context = new RibbonPaintContext(graphics, bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density, BackstageCompactNavigation = layout.CompactNavigation };
+            var context = new RibbonPaintContext(graphics, bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi)
+            {
+                Density = ribbon.Density,
+                BackstageCompactNavigation = layout.CompactNavigation,
+                BackstageWorkspaceHeaderHeight = layout.Header.Height,
+                BackstageDocumentName = ribbon.Backstage.DocumentName,
+                BackstageDocumentStatus = ribbon.Backstage.DocumentStatus
+            };
             ribbon.Painter.DrawBackstageBackground(context, layout.Page.Left);
-            var back = BackBounds; back.Offset(origin); if (back.Width > 0 && back.Height > 0) ribbon.Painter.DrawBackstageEntry(context with { Bounds = back }, null, false);
+            if (UsesWorkspaceHeader && !layout.Header.IsEmpty)
+            {
+                var header = layout.Header;
+                header.Offset(bounds.Location);
+                var file = Rectangle.Empty;
+                if (FileTarget is { } target)
+                {
+                    file = FileBoundsOnSurface(target.Bounds);
+                    file.Offset(origin);
+                }
+                ribbon.Painter.DrawBackstageHeader(context with
+                {
+                    Bounds = header, BackgroundBounds = header, RightToLeft = ribbon.IsRtl,
+                    ApplicationButtonShape = ribbon.EffectiveApplicationButtonShape, ApplicationButtonIcon = ribbon.ApplicationButtonIcon
+                }, ribbon.FileMenu, file);
+            }
+            else
+            {
+                var back = BackBounds;
+                back.Offset(origin);
+                if (back.Width > 0 && back.Height > 0) ribbon.Painter.DrawBackstageEntry(context with { Bounds = back }, null, false);
+            }
             foreach (var row in Rows())
             {
                 var target = row.Bounds; target.Offset(origin); var clip = row.Clip; clip.Offset(origin);

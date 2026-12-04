@@ -19,6 +19,7 @@ internal static class RibbonThemePreviewRenderer
         _ = RibbonDesignCommitter.ParseAnimation(draft.AnimationLevel);
         _ = RibbonDesignCommitter.ParseContentAnimation(draft.TabContentAnimation);
         _ = RibbonDesignCommitter.ParseBackdrop(draft.Backdrop, before.CanSetBackdrop);
+        _ = RibbonDesignCommitter.ResolveAeroFrame(draft.AeroFrame, before.AeroFrame);
         RibbonDesignCommitter.ValidateNavigationOpacity(draft.NavigationBackgroundOpacity);
         draft.ReservedIds = before.ReservedIds; draft.ReservedNames = before.ReservedNames; draft.QuickAccessSources = before.QuickAccessSources; draft.Validate();
         _ = RibbonDesignCommitter.ParseQuickAccessPosition(draft.QuickAccessPosition);

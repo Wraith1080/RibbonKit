@@ -108,7 +108,7 @@ public partial class RibbonForm
     {
         foreach (Control child in parent.Controls)
         {
-            RibbonContentMaterialPanel.Refresh(child);
+            RibbonContentMaterialBackground.Refresh(child);
             RibbonContentEditorOpacity.Refresh(child);
             if (child is RibbonBackdropPanel panel && panel.IsHandleCreated && panel.Visible) { panel.EnsureOpaque(); panel.Refresh(); }
             else RefreshBackdropPanels(child);

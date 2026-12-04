@@ -18,8 +18,6 @@ internal static class RibbonBackstagePreviewRenderer
             if (nodes[item.Id].Key == draft.SelectionKey) item.Visible = true;
         theme ??= ribbon.Theme;
         probe.Theme = theme;
-        probe.Backstage.DocumentName = ribbon.Backstage.DocumentName;
-        probe.Backstage.DocumentStatus = ribbon.Backstage.DocumentStatus;
         var initial = RibbonBackstageLayout.Build(new(width, 300), font, dpi, probe.Backstage, allowNavigationOverflow: false);
         int contentHeight = probe.Backstage.NavigationItems.Where(item => item.Visible).Sum(initial.EntryHeight);
         if (initial.HasSectionDivider) contentHeight += initial.SeparatorHeight;
