@@ -76,7 +76,7 @@ public class RibbonMdiChildForm : Form
                     if (!IsIconic(m.HWnd)) Activate();
                     _hotCaptionButton = _pressedCaptionButton = button;
                     Capture = true;
-                    PaintDocumentFrame(host, ribbon);
+                    PaintDocumentFrame(host, ribbon, captionOnly: true);
                 }
                 m.Result = 0;
                 return;
@@ -88,7 +88,7 @@ public class RibbonMdiChildForm : Form
                 _pressedCaptionButton = 0;
                 Capture = false;
                 _hotCaptionButton = 0;
-                if (hit == 0) PaintDocumentFrame(host, ribbon);
+                if (hit == 0) PaintDocumentFrame(host, ribbon, captionOnly: true);
                 else UpdateHotButton(hit, host, ribbon);
                 if (command != 0) PostMessage(m.HWnd, SysCommand, command, PackPoint(point));
                 m.Result = 0;
@@ -106,9 +106,9 @@ public class RibbonMdiChildForm : Form
                 {
                     _pressedCaptionButton = 0;
                     _hotCaptionButton = 0;
-                    PaintDocumentFrame(host, ribbon);
+                    PaintDocumentFrame(host, ribbon, captionOnly: true);
                 }
-                else UpdateHotButton(0, host, ribbon);
+                else if (m.Msg != CaptureChanged) UpdateHotButton(0, host, ribbon);
                 if (m.Msg != NcMouseLeave) base.WndProc(ref m);
                 return;
             case Print when (m.LParam & 2) != 0:
@@ -137,7 +137,7 @@ public class RibbonMdiChildForm : Form
             var track = new MouseTracking { Size = Marshal.SizeOf<MouseTracking>(), Flags = 0x12, Window = Handle };
             TrackMouseEvent(ref track);
         }
-        PaintDocumentFrame(host, ribbon);
+        PaintDocumentFrame(host, ribbon, captionOnly: true);
     }
 
     private static bool IsCaptionButton(int hit) => hit is Minimize or Maximize or CloseButton or Help;
@@ -174,7 +174,7 @@ public class RibbonMdiChildForm : Form
             RedrawWindow(Handle, 0, 0, 0x541); // INVALIDATE | NOCHILDREN | UPDATENOW | FRAME
     }
 
-    private bool PaintDocumentFrame(RibbonForm host, RibbonControl ribbon, nint destination = 0)
+    private bool PaintDocumentFrame(RibbonForm host, RibbonControl ribbon, nint destination = 0, bool captionOnly = false)
     {
         if (_paintingCaption) return true;
         if (!IsHandleCreated || !Visible || Disposing || IsZoomed(Handle)) return false;
@@ -207,22 +207,8 @@ public class RibbonMdiChildForm : Form
             var fill = theme.TitleBarBackgroundFill ?? new RibbonFill(theme.TitleBarBackground.IsEmpty ? theme.Background : theme.TitleBarBackground);
             fill = RibbonFillColors.Map(fill, color => RibbonAccentStateSettings.Wash(
                 active ? theme.Accent : theme.Surface, Color.FromArgb(255, color), active ? .08 : .55).Start);
-            var surface = Color.FromArgb(255, theme.Surface);
-            var border = theme.Border.IsEmpty || theme.Border.A == 0
-                ? RibbonAccentStateSettings.Wash(theme.Foreground, surface, .22).Start
-                : RibbonAccentStateSettings.Wash(theme.Border, surface, 1).Start;
-            if (active) border = RibbonAccentStateSettings.Wash(theme.Accent, border, .3).Start;
             using var graphics = Graphics.FromHdc(dc);
-            var clip = graphics.Save();
-            try
-            {
-                graphics.ExcludeClip(band);
-                using var frameBrush = new SolidBrush(surface);
-                graphics.FillRectangle(frameBrush, windowBounds);
-            }
-            finally { graphics.Restore(clip); }
-            using (var outline = new Pen(border))
-                graphics.DrawRectangle(outline, 0, 0, windowBounds.Width - 1, windowBounds.Height - 1);
+            if (!captionOnly) PaintFrameEdges(graphics, windowBounds.Size, band, theme, active);
             (_captionBuffer ??= new()).Paint(graphics, band.Size, band.Height, fill.Start, Paint, opaque: true, origin: band.Location);
             return true;
 
@@ -293,6 +279,29 @@ public class RibbonMdiChildForm : Form
             if (dc != 0 && destination == 0) ReleaseDC(window, dc);
             _paintingCaption = false;
         }
+    }
+
+    private static void PaintFrameEdges(Graphics graphics, Size size, Rectangle caption, RibbonTheme theme, bool active)
+    {
+        var surface = Color.FromArgb(255, theme.Surface);
+        var border = theme.Border.IsEmpty || theme.Border.A == 0
+            ? RibbonAccentStateSettings.Wash(theme.Foreground, surface, .22).Start
+            : RibbonAccentStateSettings.Wash(theme.Border, surface, 1).Start;
+        if (active) border = RibbonAccentStateSettings.Wash(theme.Accent, border, .3).Start;
+
+        // Clip the inset fill to the nonclient area below the caption. Neither
+        // this fill nor the buffered caption can erase the outer outline
+        // between GDI operations while the window moves.
+        using var frameBrush = new SolidBrush(surface);
+        graphics.FillRectangle(frameBrush, Rectangle.FromLTRB(1, caption.Bottom, size.Width - 1, size.Height - 1));
+        using var outline = new SolidBrush(border);
+        graphics.FillRectangles(outline,
+        [
+            new Rectangle(0, 0, size.Width, 1),
+            new Rectangle(0, size.Height - 1, size.Width, 1),
+            new Rectangle(0, 1, 1, size.Height - 2),
+            new Rectangle(size.Width - 1, 1, 1, size.Height - 2)
+        ]);
     }
 
     /// <inheritdoc />

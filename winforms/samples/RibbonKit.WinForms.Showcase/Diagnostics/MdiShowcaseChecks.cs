@@ -264,11 +264,15 @@ internal static class MdiShowcaseChecks
                     Require(recolored.R > recolored.G + 70, "The same child repaints after the host palette changes");
 
                     var surfaceColor = Color.FromArgb(221, 229, 235);
+                    var hoverColor = Color.FromArgb(60, 159, 195);
                     var pressedColor = Color.FromArgb(190, 46, 127);
                     ribbon.Theme = original with
                     {
                         Surface = surfaceColor, TitleBarBackground = Color.FromArgb(233, 242, 252), TitleBarForeground = Color.White,
-                        CaptionButtonAppearance = new RibbonCaptionButtonAppearanceSettings { ClosePressedBackground = new(pressedColor) }
+                        CaptionButtonAppearance = new RibbonCaptionButtonAppearanceSettings
+                        {
+                            CloseHoverBackground = new(hoverColor), ClosePressedBackground = new(pressedColor)
+                        }
                     };
                     foreach (var backdrop in new[] { RibbonWindowBackdrop.None, RibbonWindowBackdrop.Mica })
                     {
@@ -286,8 +290,10 @@ internal static class MdiShowcaseChecks
                         var ink = new Rectangle(S(29), y - S(6), S(52), S(12));
                         Require(CountPixels(image, ink, c => c.R < 80 && c.G < 80 && c.B < 80) > 8,
                             $"Child title stays readable on its light fill with {backdrop} requested");
+                        VerifyHoverLeavesOutlineAlone(frame, y, hoverColor);
                     }
 
+                    VerifyMovingOutline();
                     var close = FindNativeButton(frame, 20, y);
                     var resize = PointAt(frame.Right - 2, (frame.Top + frame.Bottom) / 2);
                     Require(SendMessage(notes.Handle, 0x84, 0, resize) == 11, "The themed right edge remains natively resizable");
@@ -303,8 +309,13 @@ internal static class MdiShowcaseChecks
 
                     ClickNativeButton(frame, 8, y);
                     Require(notes.WindowState == FormWindowState.Minimized, "The themed minimize button sends the native system command");
+                    // Put the minimized child on a visible part of the workspace
+                    // while the other document occupies its default icon slot.
+                    Require(SetWindowPos(notes.Handle, 0, S(32), S(32), 0, 0, 0x11), "Position the minimized child over visible workspace"); // NOSIZE | NOACTIVATE
+                    Application.DoEvents();
                     Require(GetWindowRect(notes.Handle, out var minimized), "Minimized child has a native window rectangle");
                     int mid = (minimized.Bottom - minimized.Top) / 2;
+                    VerifyHoverLeavesOutlineAlone(minimized, mid, hoverColor);
                     var restore = FindNativeButton(minimized, 8, mid);
                     int restoreX = unchecked((short)restore) - minimized.Left;
                     using (var image = CaptureFrame())
@@ -348,6 +359,64 @@ internal static class MdiShowcaseChecks
                     try { SendMessage(notes.Handle, 0x317, dc, 2); } // WM_PRINT, PRF_NONCLIENT
                     finally { graphics.ReleaseHdc(dc); }
                     return bitmap;
+                }
+
+                void VerifyHoverLeavesOutlineAlone(NativeRectangle bounds, int captionRow, Color expectedHover)
+                {
+                    const uint marker = 0x00FF00FF;
+                    int outlineColumn = (bounds.Right - bounds.Left) / 2;
+                    SendMessage(notes.Handle, 0x2A2, 0, 0); // WM_NCMOUSELEAVE
+                    var closePoint = FindNativeButton(bounds, 20, captionRow);
+                    int insideButton = unchecked((short)closePoint) - bounds.Left - S(9);
+                    var originalPixel = ReadOutlinePixel(outlineColumn, 0);
+                    try
+                    {
+                        Require(WriteOutlinePixel(outlineColumn, 0, marker) == marker, "Probe can mark the visible outline");
+                        SendMessage(notes.Handle, 0xA0, 20, closePoint); // WM_NCMOUSEMOVE
+                        Require(ReadOutlinePixel(outlineColumn, 0) == marker,
+                            $"Caption hover leaves the top outline alone while the child is {notes.WindowState}");
+                        Require(ReadOutlinePixel(insideButton, captionRow) == ColorRef(expectedHover), "Caption hover updates the visible button");
+                        SendMessage(notes.Handle, 0x2A2, 0, 0);
+                        Require(ReadOutlinePixel(outlineColumn, 0) == marker, "Leaving the caption button also leaves the outline alone");
+                    }
+                    finally { WriteOutlinePixel(outlineColumn, 0, originalPixel); }
+                }
+
+                void VerifyMovingOutline()
+                {
+                    var originalBounds = notes.Bounds;
+                    try
+                    {
+                        notes.Location = new(S(32), S(32));
+                        Application.DoEvents();
+                        using var expected = CaptureFrame();
+                        int row = expected.Height / 2;
+                        var outline = expected.GetPixel(0, row);
+                        uint expectedPixel = ColorRef(outline);
+                        for (int step = 1; step <= 8; step++)
+                        {
+                            notes.Location = new(S(32 + step * 3), S(32 + step));
+                            Application.DoEvents();
+                            Require(ReadOutlinePixel(0, row) == expectedPixel, $"Moving child keeps its themed outline at step {step}");
+                        }
+                    }
+                    finally
+                    {
+                        notes.Bounds = originalBounds;
+                        Application.DoEvents();
+                    }
+                }
+
+                uint ReadOutlinePixel(int column, int row) => SampleOutlinePixel(column, row, null);
+                uint WriteOutlinePixel(int column, int row, uint color) => SampleOutlinePixel(column, row, color);
+
+                uint SampleOutlinePixel(int column, int row, uint? color)
+                {
+                    nint window = notes.Handle;
+                    var dc = GetWindowDC(window);
+                    Require(dc != 0, "Child has a live window DC");
+                    try { return color is { } value ? SetPixel(dc, column, row, value) : GetPixel(dc, column, row); }
+                    finally { ReleaseDC(window, dc); }
                 }
 
                 nint FindNativeButton(NativeRectangle bounds, int button, int row)
@@ -396,6 +465,7 @@ internal static class MdiShowcaseChecks
     }
 
     private static nint PointAt(int x, int y) => (nint)((uint)(ushort)x | ((uint)(ushort)y << 16));
+    private static uint ColorRef(Color color) => (uint)(color.R | color.G << 8 | color.B << 16);
 
     private static int CountPixels(Bitmap image, Rectangle bounds, Func<Color, bool> matches)
     {
@@ -410,6 +480,16 @@ internal static class MdiShowcaseChecks
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(nint window, out NativeRectangle bounds);
+    [DllImport("user32.dll")]
+    private static extern nint GetWindowDC(nint window);
+    [DllImport("user32.dll")]
+    private static extern int ReleaseDC(nint window, nint dc);
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, int flags);
+    [DllImport("gdi32.dll")]
+    private static extern uint GetPixel(nint dc, int x, int y);
+    [DllImport("gdi32.dll")]
+    private static extern uint SetPixel(nint dc, int x, int y, uint color);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRectangle
