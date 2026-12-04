@@ -414,4 +414,13 @@
   <data name="UserControlFormat" xml:space="preserve">
     <value>عنصر تحكم: {0}</value>
   </data>
+  <data name="MdiMinimize" xml:space="preserve">
+    <value>تصغير نافذة المستند</value>
+  </data>
+  <data name="MdiRestore" xml:space="preserve">
+    <value>استعادة نافذة المستند</value>
+  </data>
+  <data name="MdiClose" xml:space="preserve">
+    <value>إغلاق نافذة المستند</value>
+  </data>
 </root>

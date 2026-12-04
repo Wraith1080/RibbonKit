@@ -414,4 +414,13 @@
   <data name="UserControlFormat" xml:space="preserve">
     <value>UserControl: {0}</value>
   </data>
+  <data name="MdiMinimize" xml:space="preserve">
+    <value>Minimize document window</value>
+  </data>
+  <data name="MdiRestore" xml:space="preserve">
+    <value>Restore document window</value>
+  </data>
+  <data name="MdiClose" xml:space="preserve">
+    <value>Close document window</value>
+  </data>
 </root>

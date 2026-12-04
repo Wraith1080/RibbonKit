@@ -13,6 +13,17 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        if (args.Length == 1 && args[0] == "--mdi")
+        {
+            using var workspace = new MdiShowcaseForm();
+            Application.Run(workspace);
+            return;
+        }
+        if (args.Length == 2 && args[0] == "--verify-mdi")
+        {
+            Environment.ExitCode = MdiShowcaseChecks.Verify(args[1]);
+            return;
+        }
         if (args.Length == 2 && args[0] == "--check-theme-selector-hidden")
         {
             try { MainForm.CheckThemeSelectorHidden(args[1]); }

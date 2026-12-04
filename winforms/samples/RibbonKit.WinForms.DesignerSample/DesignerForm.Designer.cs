@@ -124,6 +124,7 @@ partial class DesignerForm
         controlSamplesTab = new RibbonKit.WinForms.RibbonTab();
         controlSamplesGroup = new RibbonKit.WinForms.RibbonGroup();
         openControlSamplesButton = new RibbonKit.WinForms.RibbonButtonItem();
+        openMdiWorkspaceButton = new RibbonKit.WinForms.RibbonButtonItem();
         infoPage = new RibbonKit.WinForms.RibbonBackstagePageItem();
         printPage = new RibbonKit.WinForms.RibbonBackstagePageItem();
         backstageSaveCommand = new RibbonKit.WinForms.RibbonButtonItem();
@@ -997,7 +998,7 @@ partial class DesignerForm
         // 
         controlSamplesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         controlSamplesGroup.Id = "demo.controlSamples.appearance";
-        controlSamplesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { openControlSamplesButton });
+        controlSamplesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { openControlSamplesButton, openMdiWorkspaceButton });
         controlSamplesGroup.Text = "WinForms controls";
         // 
         // openControlSamplesButton
@@ -1007,6 +1008,13 @@ partial class DesignerForm
         openControlSamplesButton.KeyTip = "T";
         openControlSamplesButton.Text = "Themed Controls";
         openControlSamplesButton.Click += OpenControlSamples_Click;
+        //
+        // openMdiWorkspaceButton
+        //
+        openMdiWorkspaceButton.Id = "demo.controlSamples.mdi";
+        openMdiWorkspaceButton.KeyTip = "W";
+        openMdiWorkspaceButton.Text = "MDI Workspace";
+        openMdiWorkspaceButton.Click += OpenMdiWorkspace_Click;
         // 
         // infoPage
         // 
@@ -1204,6 +1212,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonTab controlSamplesTab = null!;
     private RibbonKit.WinForms.RibbonGroup controlSamplesGroup = null!;
     private RibbonKit.WinForms.RibbonButtonItem openControlSamplesButton = null!;
+    private RibbonKit.WinForms.RibbonButtonItem openMdiWorkspaceButton = null!;
     private RibbonKit.WinForms.RibbonGroup themesGroup = null!;
     private RibbonKit.WinForms.RibbonGroup accentGroup = null!;
     private RibbonKit.WinForms.RibbonGalleryItem accentGallery = null!;

@@ -2,7 +2,7 @@ namespace RibbonKit.WinForms.Layout;
 
 internal enum TargetKind
 {
-    Tab, Group, Item, TabBack, TabNext, BodyBack, BodyNext, Minimize, QuickAccess, QuickAccessOverflow, OverflowUp, OverflowDown, FileMenu, ModalClose, MessageAction, MessageClose
+    Tab, Group, Item, TabBack, TabNext, BodyBack, BodyNext, Minimize, QuickAccess, QuickAccessOverflow, OverflowUp, OverflowDown, FileMenu, ModalClose, MessageAction, MessageClose, MdiCaption
 }
 internal sealed record RibbonTarget(TargetKind Kind, RibbonElement? Element, Rectangle Bounds, Rectangle Clip, RibbonItemSize Size = RibbonItemSize.Large, bool ReserveIcon = false, bool DropDownPart = false, int LabelWidth = 0, string? AutomaticKeyTip = null, bool GalleryDropDown = false, bool Circular = false)
 {
@@ -275,8 +275,9 @@ internal sealed partial class RibbonLayoutEngine
         var widths = tabs.Select(t => Math.Max(S(headerMetrics.TabMinimum), TextRenderer.MeasureText(t.DisplayText, ribbon.Font).Width + S(2 * headerMetrics.TabPadding))).ToArray();
         var action = ribbon.HeaderAction;
         var metrics = RibbonDensityMetrics.For(ribbon.Density);
-        int actionWidth = action?.Element is { } command ? TextRenderer.MeasureText(command.Text, ribbon.Font).Width + S(metrics.Touch ? 44 : 36) : S(metrics.SmallWidth);
-        int tabTotal = widths.Sum(), utilityWidth = action is null ? 0 : Math.Min(actionWidth, Math.Max(0, client.Width - (action?.Element is null ? 0 : S(24))));
+        var mdiItems = ribbon.MdiCaptionItems.ToArray();
+        var (actionWidth, mdiButtonWidth) = RibbonHeaderButtonLayout.Measure(ribbon, mdiItems.Length);
+        int tabTotal = widths.Sum(), utilityWidth = actionWidth + mdiItems.Length * mdiButtonWidth;
         int tabsStart = 0;
         if (ribbon.HasFileMenu)
         {
@@ -339,7 +340,15 @@ internal sealed partial class RibbonLayoutEngine
             result.Targets.Add(new(TargetKind.TabBack, null, new(tabsStart, tabTop, tabScrollWidth, tabHeight), tabsClip));
             result.Targets.Add(new(TargetKind.TabNext, null, new(tabsStart + tabsWidth - tabScrollWidth, tabTop, tabScrollWidth, tabHeight), tabsClip));
         }
-        if (action is { } header) result.Targets.Add(new(header.Kind, header.Element, new(client.Width - utilityWidth, tabTop, utilityWidth, tabHeight), client));
+        int utilityLeft = client.Width - utilityWidth;
+        if (action is { } header) result.Targets.Add(new(header.Kind, header.Element, new(utilityLeft, tabTop, actionWidth, tabHeight), client));
+        int mdiLeft = utilityLeft + actionWidth;
+        foreach (var item in mdiItems)
+        {
+            var bounds = new Rectangle(mdiLeft, tabTop, mdiButtonWidth, tabHeight);
+            result.Targets.Add(new(TargetKind.MdiCaption, item, bounds, bounds));
+            mdiLeft += mdiButtonWidth;
+        }
         if (!ribbon.IsMinimized && ribbon.DisplaySelectedTab is { } selected)
         {
             var bodyLayout = BuildBody(ribbon, selected, client.Width, bodyOffset, tabTop + tabHeight);

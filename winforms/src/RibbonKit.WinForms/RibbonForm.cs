@@ -85,6 +85,7 @@ public partial class RibbonForm : Form
             RefreshWindowCornerPreference();
             if (old is { IsDisposed: false, Disposing: false }) old.ModelChanged();
             RefreshRibbon();
+            SyncMdiRibbon();
         }
     }
     internal bool SupportsRibbon(RibbonControl ribbon) => !IsDisposed && !Disposing && ReferenceEquals(Ribbon, ribbon)
@@ -441,7 +442,7 @@ public partial class RibbonForm : Form
         // Turning it off before Form destroys its HWND exposes the black client
         // backing in Windows' native closing animation. Window destruction owns
         // native attribute cleanup; detach managed associations afterwards.
-        if (disposing) { _disposingBackdrop = true; _captionTitleMotion?.Dispose(); _captionTitleMotion = null; }
+        if (disposing) { _disposingBackdrop = true; ReleaseMdiSources(); _captionTitleMotion?.Dispose(); _captionTitleMotion = null; }
         try { base.Dispose(disposing); }
         finally { if (disposing) { _captionTextBuffer?.Dispose(); _captionTextBuffer = null; _captionButtonPainter.Dispose(); Ribbon = null; } }
     }

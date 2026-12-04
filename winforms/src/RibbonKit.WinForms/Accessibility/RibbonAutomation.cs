@@ -171,7 +171,9 @@ internal sealed class RibbonAutomationRoot : RibbonAutomationNode, IFragmentRoot
     }
     internal override RibbonAutomationNode? Parent => null;
     internal override IReadOnlyList<RibbonAutomationNode> Children => Read(() => Surface is null
-        ? Ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb && Targets.Any(t => t.Kind == TargetKind.FileMenu) ? new[] { Node(Ribbon.FileMenu), TabsNode } : new[] { TabsNode }
+        ? (Ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb && Targets.Any(t => t.Kind == TargetKind.FileMenu)
+            ? new[] { Node(Ribbon.FileMenu), TabsNode } : new[] { TabsNode })
+            .Concat(Targets.Where(t => t.Kind == TargetKind.MdiCaption && t.VisibleBounds.Width > 0).Select(t => Node(t.Element!))).ToArray()
         : Targets.Where(t => t.Element is not null and not RibbonMenuSeparatorItem).Select(t => t.Element!).Distinct().Select(e => Node(e)).ToArray());
     internal override Rectangle ScreenBounds => Read(() => Control.Visible ? Control.RectangleToScreen(Control.ClientRectangle) : Rectangle.Empty);
     public override IRawProvider? HostRawElementProvider => Read(() => { UiaNative.UiaHostProviderFromHwnd(Control.Handle, out var host); return host; });

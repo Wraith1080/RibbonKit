@@ -273,7 +273,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     internal RibbonGalleryStripManager GalleryStrips => _galleryStrips;
     internal RibbonScreenTipManager ScreenTips => _screenTips;
     internal bool KeyTipsActive => _keyTips;
-    internal IEnumerable<RibbonElement> AllElements => Tabs.SelectMany(t => t.Tree()).Concat(_merges?.ActiveElements ?? []).Concat(QuickAccessItems.SelectMany(e => e.Tree())).Concat(FileMenu.Tree()).Concat(ApplicationMenu.Tree()).Concat(Backstage.Tree()).Concat(MessageBar.Tree()).Concat(CommandCatalog.Tree()).Concat(IsModal ? _modalClose.Tree() : []).Concat(_simplified?.Elements ?? []);
+    internal IEnumerable<RibbonElement> AllElements => Tabs.SelectMany(t => t.Tree()).Concat(_merges?.ActiveElements ?? []).Concat(QuickAccessItems.SelectMany(e => e.Tree())).Concat(FileMenu.Tree()).Concat(ApplicationMenu.Tree()).Concat(Backstage.Tree()).Concat(MessageBar.Tree()).Concat(CommandCatalog.Tree()).Concat(IsModal ? _modalClose.Tree() : []).Concat(MdiCaptionItems).Concat(_simplified?.Elements ?? []);
     internal void VerifyAccess()
     {
         if (Environment.CurrentManagedThreadId != _threadId)
@@ -771,13 +771,15 @@ public partial class RibbonControl : Control, ISupportInitialize
                 {
                     Theme = quickAccess ? qatTheme
                         : target.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.TabBack or TargetKind.TabNext ? headerTheme
-                        : target.Kind is TargetKind.Minimize or TargetKind.ModalClose ? headerChromeTheme : context.Theme,
+                        : target.Kind is TargetKind.Minimize or TargetKind.ModalClose or TargetKind.MdiCaption ? headerChromeTheme : context.Theme,
                     BackgroundBounds = target.Kind == TargetKind.Minimize ? headerBackgroundBounds : context.BackgroundBounds
                 }, target, target.Bounds);
                 if (target.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow)
                     PaintQuickAccessTarget(ctx, target, arrow);
                 else if (target.Kind == TargetKind.ModalClose)
                     Painter.DrawModalClose(ctx, _modalClose.Text);
+                else if (target.Element is RibbonMdiButton mdi)
+                    Painter.DrawMdiCaptionButton(ctx, mdi.Action);
                 else if (target.Kind == TargetKind.FileMenu)
                 {
                     // Reveal the final header underneath the outgoing fade;
@@ -1040,7 +1042,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 Activate(targets[current] with { DropDownPart = true });
                 return true;
             }
-            static int Scope(RibbonTarget t) => t.Element is RibbonSimplifiedMore ? 2 : t.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.ModalClose ? 0 : t.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow ? 1 : t.Kind is TargetKind.MessageAction or TargetKind.MessageClose ? 3 : 2;
+            static int Scope(RibbonTarget t) => t.Element is RibbonSimplifiedMore ? 2 : t.Kind is TargetKind.Tab or TargetKind.FileMenu or TargetKind.ModalClose or TargetKind.MdiCaption ? 0 : t.Kind is TargetKind.QuickAccess or TargetKind.QuickAccessOverflow ? 1 : t.Kind is TargetKind.MessageAction or TargetKind.MessageClose ? 3 : 2;
             var scope = targets.Where(t => current < 0 || Scope(t) == Scope(targets[current])).ToArray();
             int index = Array.FindIndex(scope, t => ReferenceEquals(t.Element, _focused) && t.DropDownPart == _focusedDropDown);
             int next = keys == Keys.Home ? 0 : keys == Keys.End ? scope.Length - 1 : (index + (RibbonDirection.LogicalKey(keys, IsRtl) is Keys.Left or Keys.Up ? -1 : 1) + scope.Length) % Math.Max(1, scope.Length);
@@ -1338,6 +1340,9 @@ public partial class RibbonControl : Control, ISupportInitialize
             CommandCatalog.Dispose();
             QuickAccessOverflow.Dispose();
             _modalClose.Dispose();
+            if (_mdiCaptionButtons is not null)
+                foreach (var button in _mdiCaptionButtons) button.Dispose();
+            _mdiCaptionChild = null;
             _defaultRenderer.Dispose();
             DisposeAutomation();
         }

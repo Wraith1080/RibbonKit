@@ -5,6 +5,41 @@ namespace RibbonKit.WinForms;
 
 public partial class RibbonRenderer
 {
+    internal void DrawMdiCaptionButton(RibbonPaintContext context, RibbonMdiAction action)
+    {
+        context = context with { Bounds = RibbonHeaderButtonLayout.PaintBounds(context.Bounds, context.Theme, context.DeviceDpi, square: true) };
+        int size = Math.Min(RibbonLayoutEngine.Scale(9, context.DeviceDpi), Math.Min(context.Bounds.Width, context.Bounds.Height) - 2);
+        if (size <= 1) return;
+        var state = context.Graphics.Save();
+        try
+        {
+            context.Graphics.SetClip(context.Bounds, CombineMode.Intersect);
+            DrawHeaderUtilityState(context);
+            var glyph = new Rectangle(context.Bounds.X + (context.Bounds.Width - size) / 2,
+                context.Bounds.Y + (context.Bounds.Height - size) / 2, size, size);
+            using var pen = new Pen(context.Theme.Foreground);
+            var graphics = context.Graphics;
+            switch (action)
+            {
+                case RibbonMdiAction.Minimize:
+                    graphics.DrawLine(pen, glyph.Left, glyph.Bottom - 1, glyph.Right - 1, glyph.Bottom - 1);
+                    break;
+                case RibbonMdiAction.Restore:
+                    int offset = Math.Max(2, size / 3);
+                    graphics.DrawRectangle(pen, glyph.Left, glyph.Top + offset, size - offset - 1, size - offset - 1);
+                    graphics.DrawLines(pen, [new(glyph.Left + offset, glyph.Top + offset), new(glyph.Left + offset, glyph.Top),
+                        new(glyph.Right - 1, glyph.Top), new(glyph.Right - 1, glyph.Bottom - offset - 1), new(glyph.Right - offset - 1, glyph.Bottom - offset - 1)]);
+                    break;
+                case RibbonMdiAction.Close:
+                    graphics.DrawLine(pen, glyph.Left, glyph.Top, glyph.Right - 1, glyph.Bottom - 1);
+                    graphics.DrawLine(pen, glyph.Right - 1, glyph.Top, glyph.Left, glyph.Bottom - 1);
+                    break;
+            }
+            if (context.Focused) DrawFocus(context);
+        }
+        finally { context.Graphics.Restore(state); }
+    }
+
     /// <summary>Paints the modal close command with shared theme states and library-measured header bounds.</summary>
     public virtual void DrawModalClose(RibbonPaintContext context, string text)
     {

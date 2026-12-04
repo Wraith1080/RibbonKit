@@ -1,4 +1,9 @@
 #nullable enable
+RibbonKit.WinForms.RibbonForm.MergeMdiChildCaption.get -> bool
+RibbonKit.WinForms.RibbonForm.MergeMdiChildCaption.set -> void
+RibbonKit.WinForms.RibbonForm.SetMdiMergeSource(System.Windows.Forms.Form! child, RibbonKit.WinForms.RibbonMergeSource? source) -> void
+RibbonKit.WinForms.RibbonMergeSource.RibbonMergeSource(System.ComponentModel.IContainer! container) -> void
+override RibbonKit.WinForms.RibbonForm.OnMdiChildActivate(System.EventArgs! e) -> void
 RibbonKit.WinForms.RibbonGroupPanelAppearanceSettings.ShowInSimplified.get -> bool
 RibbonKit.WinForms.RibbonGroupPanelAppearanceSettings.ShowInSimplified.init -> void
 RibbonKit.WinForms.RibbonCommandAppearanceSettings.SplitFillUsesPartBounds.get -> bool

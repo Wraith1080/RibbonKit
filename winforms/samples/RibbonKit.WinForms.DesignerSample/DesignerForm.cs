@@ -29,6 +29,20 @@ public partial class DesignerForm : RibbonForm
     private void OpenControlSamples_Click(object? sender, EventArgs e)
         => RibbonKit.WinForms.Samples.ControlSamplesWindow.Open(this, ribbon);
 
+    private void OpenMdiWorkspace_Click(object? sender, EventArgs e)
+    {
+        var existing = OwnedForms.OfType<MdiWorkspaceForm>().FirstOrDefault();
+        if (existing is not null) { existing.Activate(); return; }
+        var workspace = new MdiWorkspaceForm();
+        workspace.Ribbon!.Theme = ribbon.Theme;
+        workspace.Ribbon.RightToLeft = ribbon.RightToLeft;
+        workspace.TitleBarColor = TitleBarColor;
+        workspace.AeroFrameTint = AeroFrameTint;
+        workspace.FrameAppearance = FrameAppearance;
+        workspace.Backdrop = Backdrop;
+        workspace.Show(this);
+    }
+
     private void documentStylesGallery_ItemPreview(object? sender, RibbonGalleryPreviewEventArgs e) => statusLabel.Text = "Preview: " + e.Item.Text;
     private void documentStylesGallery_ItemPreviewCancelled(object? sender, EventArgs e) => statusLabel.Text = "Selected: " + documentStylesGallery.SelectedItem?.Text;
     private void documentStylesGallery_SelectionCommitted(object? sender, EventArgs e) => statusLabel.Text = "Selected: " + documentStylesGallery.SelectedItem?.Text;

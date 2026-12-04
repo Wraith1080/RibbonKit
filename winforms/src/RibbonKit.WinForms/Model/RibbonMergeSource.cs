@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace RibbonKit.WinForms;
 
 /// <summary>Owns transient tabs and groups an application context contributes to one ribbon. Activation belongs to the application, not keyboard focus.</summary>
-[DefaultProperty(nameof(Tabs))]
+[DefaultProperty(nameof(Tabs)), ToolboxItem(true), DesignTimeVisible(true)]
 public sealed class RibbonMergeSource : RibbonElement
 {
     private int _order;
@@ -11,6 +11,12 @@ public sealed class RibbonMergeSource : RibbonElement
     public RibbonMergeSource()
     {
         Tabs = new(this); Groups = new(this); BindingContext = new BindingContext();
+    }
+    /// <summary>Initializes an empty source and sites it in the owning form's component container.</summary>
+    public RibbonMergeSource(IContainer container) : this()
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        container.Add(this);
     }
     /// <summary>Gets the source-owned tabs. Merging never transfers or clones their models.</summary>
     [Category("Data"), DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]

@@ -1050,6 +1050,34 @@ group. Public-only shown checks are available through `--merge-checks` /
 the independent consumer includes `--validate-merge` / `--validate-merge-flat`.
 Actual VS review remains deferred.
 
+### Native MDI
+
+Set `IsMdiContainer` on a `RibbonForm` and associate its direct top-docked
+`Ribbon`. Design each document as a WinForms `Form`. A document that supplies
+commands can own a `RibbonMergeSource` in its component tray. Edit its
+`Tabs` and `Groups` in Properties.
+
+```csharp
+var child = new DocumentForm { MdiParent = this };
+SetMdiMergeSource(child, child.MergeSource);
+child.Show();
+```
+
+Expose the child-owned source through a read-only accessor. Assign `MdiParent`
+before calling `SetMdiMergeSource`. Each child instance owns and disposes its
+source. Active-child changes project the corresponding tab and group models
+into the host. Passing null removes a child's association. A child with no
+source leaves only the host and any separately managed merge sources visible.
+
+Set the optional `MergeMdiChildCaption` property to show the maximized child's
+minimize, restore and close commands at the trailing edge of the tab row.
+The native `MainMenuStrip` takes precedence when assigned. Use `MdiChildren`
+to populate a Window list and `LayoutMdi` to arrange documents.
+
+Open **View → MDI Workspace** in Showcase for document commands, the Window
+list, Cascade and Tile. The package-only Designer Sample shows the authored
+parent and child forms under **Control Samples → MDI Workspace**.
+
 ### Modal tab scopes
 
 Mark a tab `IsModal = true`, then call `EnterModal(tab)` to present it exclusively.

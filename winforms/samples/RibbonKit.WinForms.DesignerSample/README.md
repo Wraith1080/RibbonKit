@@ -33,6 +33,17 @@ Run the sample and choose **Control Samples → Themed Controls** to see
 the live palette, editor states and custom scrollbar. See the
 [Control Samples theming guide](../../docs/CONTROL-SAMPLES-THEMING.md).
 
+Run **Control Samples → MDI Workspace** to open two documents. Switch between
+them and use **Document → Append Note** to see which child handled the command.
+Maximize a document to show its window buttons beside the ribbon tabs.
+
+Open `MdiWorkspaceForm.cs` in View Designer to edit the parent ribbon and its
+WinForms `IsMdiContainer` setting. Open `MdiDocumentForm.cs` in View Designer
+to edit the document and select `documentSource` in the component tray.
+Author its tabs and groups through Properties. The parent associates the source
+with each child before calling `Show()`. The designer can display the parent
+and child separately while the running application opens them together.
+
 Right-click the ribbon for Simplified Ribbon and customization. The Mouse/Touch
 selector changes density independently. `--office2019-light` selects Office 2019;
 the old selection-only `--office2019-theme-demo` alias still works, and
@@ -64,6 +75,7 @@ public package. The sample application does not compile or reference that host.
 & winforms/eng/Test-DesignerSample.ps1 -Check --verify-sample-isolation
 & winforms/eng/Test-DesignerSample.ps1 -Check --verify-theme-gallery
 & winforms/eng/Test-DesignerSample.ps1 -Check --verify-office2013-composed
+& winforms/eng/Test-DesignerSample.ps1 -Check --verify-mdi
 ```
 
 The ordinary application rejects verification/profile/generator/trace commands

@@ -8,8 +8,9 @@ internal static class RibbonApplicationButtonMetrics
         int S(int n) => RibbonLayoutEngine.Scale(n, ribbon.DeviceDpi);
         var a = ribbon.Theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default;
         var density = RibbonDensityMetrics.For(ribbon.Density);
-        var action = ribbon.HeaderAction;
-        int utility = action is null ? 0 : Math.Min(action.Value.Element is { } command ? TextRenderer.MeasureText(command.Text, ribbon.Font).Width + S(density.Touch ? 44 : 36) : S(density.SmallWidth), Math.Max(0, ribbon.ClientSize.Width - (action.Value.Element is null ? 0 : S(24))));
+        int mdiCount = ribbon.MdiCaptionItems.Count();
+        var (actionWidth, mdiWidth) = RibbonHeaderButtonLayout.Measure(ribbon, mdiCount);
+        int utility = actionWidth + mdiWidth * mdiCount;
         bool tabQat = ribbon.QuickAccessPosition == RibbonQuickAccessPosition.TabRow || ribbon.QuickAccessPosition == RibbonQuickAccessPosition.TitleBar && !ribbon.HasWindowCaption;
         // A caption QAT asks this measurement for its left reservation. During
         // modern Backstage, ShowQuickAccess itself resolves that caption slot.

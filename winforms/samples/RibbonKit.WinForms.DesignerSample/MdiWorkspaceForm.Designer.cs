@@ -1,0 +1,68 @@
+using RibbonKit.WinForms;
+
+namespace RibbonKitDesignerConsumer;
+
+partial class MdiWorkspaceForm
+{
+    private void InitializeComponent()
+    {
+        workspaceRibbon = new RibbonControl();
+        windowTab = new RibbonTab();
+        documentsGroup = new RibbonGroup();
+        newDocument = new RibbonButtonItem();
+        tileDocuments = new RibbonButtonItem();
+        ((System.ComponentModel.ISupportInitialize)workspaceRibbon).BeginInit();
+        SuspendLayout();
+        //
+        // workspaceRibbon
+        //
+        workspaceRibbon.Dock = DockStyle.Top;
+        workspaceRibbon.Name = "workspaceRibbon";
+        workspaceRibbon.Tabs.Add(windowTab);
+        //
+        // windowTab
+        //
+        windowTab.Id = "mdi.window";
+        windowTab.KeyTip = "W";
+        windowTab.Text = "Window";
+        windowTab.Groups.Add(documentsGroup);
+        //
+        // documentsGroup
+        //
+        documentsGroup.Text = "Documents";
+        documentsGroup.Items.AddRange(new RibbonItem[] { newDocument, tileDocuments });
+        //
+        // newDocument
+        //
+        newDocument.KeyTip = "N";
+        newDocument.Text = "New Document";
+        newDocument.Click += NewDocument_Click;
+        //
+        // tileDocuments
+        //
+        tileDocuments.KeyTip = "T";
+        tileDocuments.Text = "Tile Vertically";
+        tileDocuments.Click += TileDocuments_Click;
+        //
+        // MdiWorkspaceForm
+        //
+        AutoScaleDimensions = new SizeF(7F, 15F);
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(860, 520);
+        IsMdiContainer = true;
+        Controls.Add(workspaceRibbon);
+        MergeMdiChildCaption = true;
+        Ribbon = workspaceRibbon;
+        Name = "MdiWorkspaceForm";
+        StartPosition = FormStartPosition.CenterParent;
+        Text = "Designer MDI Workspace";
+        ((System.ComponentModel.ISupportInitialize)workspaceRibbon).EndInit();
+        ResumeLayout(false);
+    }
+
+    private RibbonControl workspaceRibbon = null!;
+    private RibbonTab windowTab = null!;
+    private RibbonGroup documentsGroup = null!;
+    private RibbonButtonItem newDocument = null!;
+    private RibbonButtonItem tileDocuments = null!;
+}
