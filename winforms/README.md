@@ -1054,9 +1054,9 @@ Actual VS review remains deferred.
 
 Set `IsMdiContainer` on a `RibbonForm` and associate its direct top-docked
 `Ribbon`. Design each document as a WinForms `Form` or inherit from
-`RibbonMdiChildForm` to theme its caption from the parent ribbon. A document that supplies
-commands can own a `RibbonMergeSource` in its component tray. Edit its
-`Tabs` and `Groups` in Properties.
+`RibbonMdiChildForm` to theme its frame and caption buttons from the parent ribbon.
+A document that supplies commands can own a `RibbonMergeSource` in its component
+tray. Edit its `Tabs` and `Groups` in Properties.
 
 ```csharp
 var child = new DocumentForm { MdiParent = this };

@@ -226,3 +226,5 @@ are not implied to have passed by that Showcase review.
 Native MDI designer review remains open in Visual Studio. Open the packaged
 Designer Sample's `MdiDocumentForm` in the designer, edit the child form and
 its `RibbonMergeSource`, then save and reopen the form.
+Live pointer and visual review for the themed MDI frame remains open for normal
+and minimized documents with Solid and Mica.

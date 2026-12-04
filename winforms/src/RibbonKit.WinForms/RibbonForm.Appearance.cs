@@ -137,7 +137,7 @@ public partial class RibbonForm
         var color = TitleBarColor.IsEmpty ? theme.TitleBarBackground : TitleBarColor;
         return color.IsEmpty ? theme.Background : composited ? Blend(color, theme.Background, CaptionTintOpacity(theme)) : color;
     }
-    private static Color ReadableCaptionInk(Color preferred, Color fallback, Color background)
+    internal static Color ReadableCaptionInk(Color preferred, Color fallback, Color background)
     {
         double Ratio(Color color)
         {
@@ -152,6 +152,6 @@ public partial class RibbonForm
         (int)Math.Round(foreground.R * coverage + background.R * (1 - coverage)),
         (int)Math.Round(foreground.G * coverage + background.G * (1 - coverage)),
         (int)Math.Round(foreground.B * coverage + background.B * (1 - coverage)));
-    private static Color Contrast(Color background)
+    internal static Color Contrast(Color background)
         => RibbonFillColors.RelativeLuminance(background) > .179 ? Color.Black : Color.White;
 }

@@ -37,7 +37,7 @@ internal static class MdiShowcaseChecks
             if (SystemParametersInfo(0x1042, 0, out bool motionEnabled, 0) && motionEnabled)
                 Require(animated, "MDI document tab arrival animates");
             ribbon.AnimationLevel = RibbonAnimationLevel.None;
-            VerifyThemedChildCaption();
+            VerifyThemedChildFrame();
             var notesTools = ribbon.GetPresentedTabs().Single(t => t.Text == "Notes Tools");
             Require(ribbon.GetPresentedGroups(window).Any(g => g.Text == "Notes"), "Child group contribution");
             ribbon.SelectedTab = notesTools;
@@ -132,7 +132,7 @@ internal static class MdiShowcaseChecks
             report.Close();
             Require(form.MdiChildren.Length == 0 && form.ActiveMdiChild is null && ribbon.GetPresentedTabs().SequenceEqual([window]),
                 "Closing all MDI children returns to host commands");
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase startup, MDI merge, themed native child caption, trailing caption icon, caption commands, Office 2007/2010 Solid Aero edge pixels, document editors and Backstage document retention at {form.DeviceDpi} DPI. Motion started: {animated}. Effective Mica: {mica}. Effective Acrylic: {acrylic}. Effective Aero: {aero}.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase startup, MDI merge, themed child frame and pressed buttons, minimized restore, trailing caption icon, Office 2007/2010 Solid Aero edge pixels, document editors and Backstage document retention at {form.DeviceDpi} DPI. Motion started: {animated}. Effective Mica: {mica}. Effective Acrylic: {acrylic}. Effective Aero: {aero}.");
             return 0;
 
             void VerifyWorkspace()
@@ -240,41 +240,133 @@ internal static class MdiShowcaseChecks
                 throw new InvalidOperationException("The maximized child's own icon paints beside its window buttons");
             }
 
-            void VerifyThemedChildCaption()
+            void VerifyThemedChildFrame()
             {
                 if (SystemInformation.HighContrast) return;
                 int S(int logical) => (int)Math.Round(logical * notes.DeviceDpi / 96d);
-                Require(notes is RibbonMdiChildForm, "The restored native child opts into caption theming");
+                Require(notes is RibbonMdiChildForm, "The restored native child opts into frame theming");
                 Require(GetWindowRect(notes.Handle, out var frame), "The restored child has native frame bounds");
                 int y = notes.PointToScreen(Point.Empty).Y - frame.Top - S(12);
                 int x = notes.Width / 2;
                 var original = ribbon.Theme;
+                var originalBackdrop = form.Backdrop;
                 try
                 {
                     ribbon.Theme = original with { TitleBarBackground = Color.FromArgb(28, 138, 64) };
-                    var active = ReadCaptionPixel();
+                    var active = ReadCaptionPixel(x, y);
                     Require(active.G > active.R + 70 && active.G > active.B + 50, $"Restored child caption uses its live parent theme, got {active}");
                     report.Activate();
-                    var inactive = ReadCaptionPixel();
+                    var inactive = ReadCaptionPixel(x, y);
                     Require(active.ToArgb() != inactive.ToArgb(), "Inactive child caption uses its own appearance");
                     notes.Activate();
                     ribbon.Theme = original with { TitleBarBackground = Color.FromArgb(150, 34, 115) };
-                    var recolored = ReadCaptionPixel();
+                    var recolored = ReadCaptionPixel(x, y);
                     Require(recolored.R > recolored.G + 70, "The same child repaints after the host palette changes");
-                    int closeX = frame.Right - S(22), screenY = frame.Top + y;
-                    nint position = (screenY << 16) | (ushort)closeX;
-                    Require(SendMessage(notes.Handle, 0x84, 0, position) == 20, "The themed close button retains its native hit target");
-                }
-                finally { ribbon.Theme = original; }
 
-                Color ReadCaptionPixel()
+                    var surfaceColor = Color.FromArgb(221, 229, 235);
+                    var pressedColor = Color.FromArgb(190, 46, 127);
+                    ribbon.Theme = original with
+                    {
+                        Surface = surfaceColor, TitleBarBackground = Color.FromArgb(233, 242, 252), TitleBarForeground = Color.White,
+                        CaptionButtonAppearance = new RibbonCaptionButtonAppearanceSettings { ClosePressedBackground = new(pressedColor) }
+                    };
+                    foreach (var backdrop in new[] { RibbonWindowBackdrop.None, RibbonWindowBackdrop.Mica })
+                    {
+                        form.Backdrop = backdrop;
+                        Application.DoEvents();
+                        Require(GetWindowRect(notes.Handle, out frame), "Child bounds after changing the backdrop");
+                        y = notes.PointToScreen(Point.Empty).Y - frame.Top - S(12);
+                        using var image = CaptureFrame();
+                        Require(image.GetPixel(2, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
+                            image.GetPixel(image.Width - 3, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
+                            image.GetPixel(image.Width / 2, image.Height - 3).ToArgb() == surfaceColor.ToArgb(),
+                            "All three resize edges use the ribbon surface color");
+                        Require(image.GetPixel(image.Width / 2, image.Height / 2).ToArgb() == Color.HotPink.ToArgb(),
+                            "Frame painting does not touch the document client area");
+                        var ink = new Rectangle(S(29), y - S(6), S(52), S(12));
+                        Require(CountPixels(image, ink, c => c.R < 80 && c.G < 80 && c.B < 80) > 8,
+                            $"Child title stays readable on its light fill with {backdrop} requested");
+                    }
+
+                    var close = FindNativeButton(frame, 20, y);
+                    var resize = PointAt(frame.Right - 2, (frame.Top + frame.Bottom) / 2);
+                    Require(SendMessage(notes.Handle, 0x84, 0, resize) == 11, "The themed right edge remains natively resizable");
+                    SendMessage(notes.Handle, 0xA1, 20, close);
+                    using (var image = CaptureFrame())
+                        Require(CountPixels(image, new(image.Width - S(44), y - S(8), S(40), S(16)),
+                            c => c.ToArgb() == pressedColor.ToArgb()) > 12, "The close button paints the theme's pressed fill while held");
+                    SendMessage(notes.Handle, 0x215, 0, 0); // WM_CAPTURECHANGED cancels the press.
+                    notes.Capture = false;
+                    SendMessage(notes.Handle, 0xA2, 20, close);
+                    Application.DoEvents();
+                    Require(!notes.IsDisposed, "Losing capture cancels the close");
+
+                    ClickNativeButton(frame, 8, y);
+                    Require(notes.WindowState == FormWindowState.Minimized, "The themed minimize button sends the native system command");
+                    Require(GetWindowRect(notes.Handle, out var minimized), "Minimized child has a native window rectangle");
+                    int mid = (minimized.Bottom - minimized.Top) / 2;
+                    var restore = FindNativeButton(minimized, 8, mid);
+                    int restoreX = unchecked((short)restore) - minimized.Left;
+                    using (var image = CaptureFrame())
+                    {
+                        int ink = CountPixels(image, new(restoreX - S(8), mid - S(4), S(16), S(2)),
+                            c => c.R < 100 && c.G < 100 && c.B < 100);
+                        Require(ink > 3, "The minimized Restore glyph and its hit target share the same position");
+                    }
+                    ClickNativeButton(minimized, 8, mid);
+                    Require(notes.WindowState == FormWindowState.Normal, "The left caption button restores the minimized child");
+                    int closeRequests = 0;
+                    FormClosingEventHandler keepOpen = (_, e) => { closeRequests++; e.Cancel = true; };
+                    notes.FormClosing += keepOpen;
+                    try
+                    {
+                        Require(GetWindowRect(notes.Handle, out frame), "Restored frame after clicking Restore");
+                        ClickNativeButton(frame, 20, notes.PointToScreen(Point.Empty).Y - frame.Top - S(12));
+                        Require(closeRequests == 1 && !notes.IsDisposed, "The themed Close honors the native closing event");
+                    }
+                    finally { notes.FormClosing -= keepOpen; }
+                }
+                finally
                 {
-                    using var bitmap = new Bitmap(notes.Width, notes.Height);
+                    form.Backdrop = originalBackdrop;
+                    ribbon.Theme = original;
+                }
+
+                Color ReadCaptionPixel(int column, int row)
+                {
+                    using var bitmap = CaptureFrame();
+                    return bitmap.GetPixel(column, row);
+                }
+
+                Bitmap CaptureFrame()
+                {
+                    Require(GetWindowRect(notes.Handle, out var bounds), "Child has a printable frame");
+                    var bitmap = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
                     using var graphics = Graphics.FromImage(bitmap);
+                    graphics.Clear(Color.HotPink);
                     nint dc = graphics.GetHdc();
                     try { SendMessage(notes.Handle, 0x317, dc, 2); } // WM_PRINT, PRF_NONCLIENT
                     finally { graphics.ReleaseHdc(dc); }
-                    return bitmap.GetPixel(x, y);
+                    return bitmap;
+                }
+
+                nint FindNativeButton(NativeRectangle bounds, int button, int row)
+                {
+                    var positions = new List<int>();
+                    for (int column = bounds.Left; column < bounds.Right; column++)
+                        if (SendMessage(notes.Handle, 0x84, 0, PointAt(column, bounds.Top + row)) == button)
+                            positions.Add(column);
+                    Require(positions.Count > 0, $"Native child has hit target {button} in {notes.WindowState}");
+                    return PointAt(positions[positions.Count / 2], bounds.Top + row);
+                }
+
+                void ClickNativeButton(NativeRectangle bounds, int button, int row)
+                {
+                    var position = FindNativeButton(bounds, button, row);
+                    SendMessage(notes.Handle, 0xA1, button, position);
+                    var clientPoint = notes.PointToClient(new(unchecked((short)position), unchecked((short)(position >> 16))));
+                    SendMessage(notes.Handle, 0x202, 0, PointAt(clientPoint.X, clientPoint.Y));
+                    Application.DoEvents();
                 }
             }
 
@@ -301,6 +393,17 @@ internal static class MdiShowcaseChecks
     private static void Require(bool condition, string step)
     {
         if (!condition) throw new InvalidOperationException(step);
+    }
+
+    private static nint PointAt(int x, int y) => (nint)((uint)(ushort)x | ((uint)(ushort)y << 16));
+
+    private static int CountPixels(Bitmap image, Rectangle bounds, Func<Color, bool> matches)
+    {
+        int count = 0;
+        for (int y = bounds.Top; y < bounds.Bottom; y++)
+            for (int x = bounds.Left; x < bounds.Right; x++)
+                if (matches(image.GetPixel(x, y))) count++;
+        return count;
     }
 
     [DllImport("user32.dll")]

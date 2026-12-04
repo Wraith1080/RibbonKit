@@ -49,6 +49,10 @@ internal static class RibbonCaptionButtonRenderer
                 c.Graphics.DrawRectangle(pen, front);
             }
             else if (hit == 9) c.Graphics.DrawRectangle(pen, glyph);
+            else if (hit == 21)
+                TextRenderer.DrawText(c.Graphics, "?", c.Font, c.Bounds, color,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.PreserveGraphicsClipping | TextFormatFlags.PreserveGraphicsTranslateTransform);
             else { c.Graphics.DrawLine(pen, x, y, x + size, y + size); c.Graphics.DrawLine(pen, x + size, y, x, y + size); }
         }
         finally { c.Graphics.Restore(state); }
