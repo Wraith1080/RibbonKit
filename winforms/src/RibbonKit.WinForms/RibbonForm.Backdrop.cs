@@ -44,6 +44,7 @@ public partial class RibbonForm
     private void RefreshBackdrop(bool force = false)
     {
         if (_applyingBackdrop || _disposingBackdrop || !IsHandleCreated || IsDisposed || Disposing) return;
+        var previousBackdrop = _effectiveBackdrop;
         _applyingBackdrop = true;
         try
         {
@@ -91,6 +92,8 @@ public partial class RibbonForm
         {
             _applyingBackdrop = false;
             RefreshAeroBorder();
+            if (previousBackdrop != _effectiveBackdrop && !RecreatingHandle)
+                RefreshMdiDocumentCaptions();
         }
     }
     internal void RefreshBackdropPalette()

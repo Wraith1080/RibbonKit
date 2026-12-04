@@ -7,7 +7,8 @@ namespace RibbonKit.WinForms;
 // correct caption underlay; input, window actions and title paint retain owners.
 internal static class RibbonCaptionButtonRenderer
 {
-    internal static void Draw(RoundedPainter painter, RibbonPaintContext c, int hit, bool restore, bool foregroundOnly, Action<Rectangle> restoreBackground)
+    internal static void Draw(RoundedPainter painter, RibbonPaintContext c, int hit, bool restore, bool foregroundOnly,
+        Action<Rectangle> restoreBackground, Color? contrastBackground = null)
     {
         if (c.Bounds.Width <= 0 || c.Bounds.Height <= 0) return;
         var a = c.Theme.CaptionButtonAppearance;
@@ -25,6 +26,11 @@ internal static class RibbonCaptionButtonRenderer
             if (glyph.IsEmpty || stroke <= 0) return;
             var color = hit == 20 && c.Hot ? a is { CloseHotGlyphColor.IsEmpty: false } ? a.CloseHotGlyphColor : Color.White
                 : a is { GlyphColor.IsEmpty: false } ? a.GlyphColor : c.Theme.Foreground;
+            if (contrastBackground is { } background && color.A != 0)
+            {
+                if (c.Hot) background = RibbonAccentStateSettings.Wash(RibbonFillColors.At(fill, .5), background, 1).Start;
+                color = RibbonForm.ReadableCaptionInk(color, RibbonForm.Contrast(background), background);
+            }
             using var pen = new Pen(color, stroke);
             int x = glyph.Left, y = glyph.Top, size = glyph.Width;
             if (hit == 8) c.Graphics.DrawLine(pen, x, y + size / 2, x + size, y + size / 2);

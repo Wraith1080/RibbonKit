@@ -76,6 +76,7 @@ public sealed record RibbonTheme
     /// <summary>Gets an optional opaque caption fill. Form.TitleBarColor wins. Null follows existing caption colors; assigning TitleBarBackground clears it.</summary>
     public RibbonFill? TitleBarBackgroundFill { get; init; }
     internal bool OpaqueColoredCaptionByDefault { get; init; }
+    internal bool MdiFrameUsesAccent { get; init; }
     /// <summary>Gets an optional opaque Backstage navigation fill, preceding accent derivation. Assigning BackstageNavigationBackground clears it.</summary>
     public RibbonFill? BackstageNavigationBackgroundFill { get; init; }
     /// <summary>Gets the native corner preference followed by an associated RibbonForm without an explicit override. Defaults to SystemDefault; Office 2019 uses Square. Unsupported systems retain the request. Control and popup radii are independent.</summary>
@@ -568,7 +569,7 @@ public sealed record RibbonTheme
 public static partial class RibbonThemes
 {
     /// <summary>Gets the initial Office 2024 inspired light palette.</summary>
-    public static RibbonTheme Office2024Light { get; } = new() { OpaqueColoredCaptionByDefault = true };
+    public static RibbonTheme Office2024Light { get; } = new() { OpaqueColoredCaptionByDefault = true, MdiFrameUsesAccent = true };
     private static readonly RibbonTheme Office2024DarkPalette = CreateOffice2024Dark(Office2024Light);
     /// <summary>Gets Office 2024 Flat Light with stronger state and surface outlines, softer body shadows and shadowless floating popups.</summary>
     public static RibbonTheme Office2024Flat { get; } = CreateOffice2024Flat(Office2024Light);
@@ -576,7 +577,7 @@ public static partial class RibbonThemes
     /// <summary>Gets the flat Office 2019 light theme with filled headers, square chrome, full-width body and bordered, shadowed popups.</summary>
     public static RibbonTheme Office2019Light { get; } = new()
     {
-        OpaqueColoredCaptionByDefault = true,
+        OpaqueColoredCaptionByDefault = true, MdiFrameUsesAccent = true,
         WindowCornerPreference = RibbonWindowCornerPreference.Square,
         AccentStates = new()
         {

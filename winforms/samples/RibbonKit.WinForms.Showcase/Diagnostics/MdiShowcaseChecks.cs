@@ -244,6 +244,7 @@ internal static class MdiShowcaseChecks
             {
                 if (SystemInformation.HighContrast) return;
                 int S(int logical) => (int)Math.Round(logical * notes.DeviceDpi / 96d);
+                int resizeEdge = S(3);
                 Require(notes is RibbonMdiChildForm, "The restored native child opts into frame theming");
                 Require(GetWindowRect(notes.Handle, out var frame), "The restored child has native frame bounds");
                 int y = notes.PointToScreen(Point.Empty).Y - frame.Top - S(12);
@@ -252,23 +253,25 @@ internal static class MdiShowcaseChecks
                 var originalBackdrop = form.Backdrop;
                 try
                 {
-                    ribbon.Theme = original with { TitleBarBackground = Color.FromArgb(28, 138, 64) };
+                    VerifyAccentOutlines();
+                    VerifyStableCaptionLayout();
+                    ribbon.Theme = RibbonThemes.Office2024Light with { Accent = Color.FromArgb(28, 138, 64) };
                     var active = ReadCaptionPixel(x, y);
                     Require(active.G > active.R + 70 && active.G > active.B + 50, $"Restored child caption uses its live parent theme, got {active}");
                     report.Activate();
                     var inactive = ReadCaptionPixel(x, y);
                     Require(active.ToArgb() != inactive.ToArgb(), "Inactive child caption uses its own appearance");
                     notes.Activate();
-                    ribbon.Theme = original with { TitleBarBackground = Color.FromArgb(150, 34, 115) };
+                    ribbon.Theme = RibbonThemes.Office2024Light with { Accent = Color.FromArgb(150, 34, 115) };
                     var recolored = ReadCaptionPixel(x, y);
                     Require(recolored.R > recolored.G + 70, "The same child repaints after the host palette changes");
 
                     var surfaceColor = Color.FromArgb(221, 229, 235);
                     var hoverColor = Color.FromArgb(60, 159, 195);
                     var pressedColor = Color.FromArgb(190, 46, 127);
-                    ribbon.Theme = original with
+                    ribbon.Theme = RibbonThemes.Office2024Light with
                     {
-                        Surface = surfaceColor, TitleBarBackground = Color.FromArgb(233, 242, 252), TitleBarForeground = Color.White,
+                        Surface = surfaceColor, Accent = Color.FromArgb(233, 242, 252), TitleBarForeground = Color.White,
                         CaptionButtonAppearance = new RibbonCaptionButtonAppearanceSettings
                         {
                             CloseHoverBackground = new(hoverColor), ClosePressedBackground = new(pressedColor)
@@ -281,15 +284,16 @@ internal static class MdiShowcaseChecks
                         Require(GetWindowRect(notes.Handle, out frame), "Child bounds after changing the backdrop");
                         y = notes.PointToScreen(Point.Empty).Y - frame.Top - S(12);
                         using var image = CaptureFrame();
-                        Require(image.GetPixel(2, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
-                            image.GetPixel(image.Width - 3, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
-                            image.GetPixel(image.Width / 2, image.Height - 3).ToArgb() == surfaceColor.ToArgb(),
-                            "All three resize edges use the ribbon surface color");
+                        Require(image.GetPixel(resizeEdge, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
+                            image.GetPixel(image.Width - resizeEdge - 1, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
+                            image.GetPixel(image.Width / 2, image.Height - resizeEdge - 1).ToArgb() == surfaceColor.ToArgb(),
+                            "The resize gutters use the ribbon surface color inside the outline");
                         Require(image.GetPixel(image.Width / 2, image.Height / 2).ToArgb() == Color.HotPink.ToArgb(),
                             "Frame painting does not touch the document client area");
                         var ink = new Rectangle(S(29), y - S(6), S(52), S(12));
                         Require(CountPixels(image, ink, c => c.R < 80 && c.G < 80 && c.B < 80) > 8,
                             $"Child title stays readable on its light fill with {backdrop} requested");
+                        VerifyIdleCaptionButtons(frame, y, lightInk: false);
                         VerifyHoverLeavesOutlineAlone(frame, y, hoverColor);
                     }
 
@@ -348,6 +352,230 @@ internal static class MdiShowcaseChecks
                     using var bitmap = CaptureFrame();
                     return bitmap.GetPixel(column, row);
                 }
+
+                void VerifyStableCaptionLayout()
+                {
+                    ribbon.Theme = RibbonThemes.Office2024Light with { Accent = Color.FromArgb(76, 217, 204) };
+                    var icon = notes.Icon;
+                    try
+                    {
+                        notes.Icon = SystemIcons.Error;
+                        notes.Activate();
+                        var originalContent = CaptureCaptionContent();
+                        for (int i = 0; i < 3; i++)
+                        {
+                            report.Activate();
+                            CheckCaptionContent(originalContent);
+                            notes.Activate();
+                            CheckCaptionContent(originalContent);
+                        }
+
+                        Require(GetWindowRect(notes.Handle, out var child), "Restored child has frame bounds");
+                        int bottom = notes.PointToScreen(Point.Empty).Y - child.Top;
+                        int center = (bottom + 1) / 2;
+                        foreach (int button in new[] { 8, 9, 20 })
+                        {
+                            int screenX = unchecked((short)FindNativeButton(child, button, center));
+                            var rows = Enumerable.Range(1, bottom - 1).Where(row =>
+                                SendMessage(notes.Handle, 0x84, 0, PointAt(screenX, child.Top + row)) == button).ToArray();
+                            Require(rows.Length >= (bottom - 1) * .8 &&
+                                rows[0] - 1 == bottom - rows[^1] - 1,
+                                $"Caption button {button} fills its taller slot with equal top and bottom padding");
+                        }
+                    }
+                    finally { notes.Icon = icon; }
+
+                    (Rectangle Icon, Rectangle Title) CaptureCaptionContent()
+                    {
+                        Application.DoEvents();
+                        DwmFlush();
+                        Require(GetForegroundWindow() == form.Handle, "The caption position check samples its visible workspace");
+                        Require(GetWindowRect(notes.Handle, out var bounds), "The child caption has visible bounds");
+                        using var image = new Bitmap(S(30) + S(62), y + S(10) + 1);
+                        using (var graphics = Graphics.FromImage(image))
+                            graphics.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, image.Size);
+                        var iconArea = new Rectangle(0, 1, S(30), y + S(10));
+                        var titleArea = new Rectangle(S(30), 1, S(62), y + S(10));
+                        return (InkBounds(image, iconArea, c => c.R > 145 && c.G < 95 && c.B < 95),
+                            InkBounds(image, titleArea, c => c.R < 125 && c.G < 125 && c.B < 125));
+                    }
+
+                    void CheckCaptionContent((Rectangle Icon, Rectangle Title) expected)
+                    {
+                        var content = CaptureCaptionContent();
+                        Require(!content.Icon.IsEmpty && content.Icon == expected.Icon, "The caption icon stays present and stationary across activation");
+                        Require(!content.Title.IsEmpty && Math.Abs(content.Title.Top - expected.Title.Top) <= 1 &&
+                            Math.Abs(content.Title.Left - expected.Title.Left) <= 1, "The caption title stays present and stationary across activation");
+                    }
+                }
+
+                void VerifyAccentOutlines()
+                {
+                    var accent = Color.FromArgb(148, 35, 123);
+                    foreach (var theme in new[]
+                    {
+                        RibbonBuiltInTheme.Office2013Light, RibbonBuiltInTheme.Office2019Light, RibbonBuiltInTheme.Office2021Light,
+                        RibbonBuiltInTheme.Office2024Light, RibbonBuiltInTheme.Office2024Flat
+                    })
+                    {
+                        foreach (bool dark in new[] { false, true })
+                        {
+                            var palette = RibbonThemes.GetPalette(theme, dark, accent);
+                            ribbon.Theme = palette;
+                            using var image = CaptureFrame();
+                            int centerX = image.Width / 2, centerY = image.Height / 2;
+                            int expected = palette.Accent.ToArgb();
+                            Require(image.GetPixel(centerX, 0).ToArgb() == expected && image.GetPixel(centerX, y).ToArgb() == expected,
+                                $"{theme} (dark={dark}) joins its accent outline to an accent caption");
+                            Require(image.GetPixel(resizeEdge - 1, centerY).ToArgb() == expected &&
+                                image.GetPixel(image.Width - resizeEdge, centerY).ToArgb() == expected &&
+                                image.GetPixel(centerX, image.Height - resizeEdge).ToArgb() == expected,
+                                $"{theme} (dark={dark}) uses the accent on all three DPI-scaled resize edges");
+                            report.Activate();
+                            using var inactive = CaptureFrame();
+                            int gray = (dark ? Color.FromArgb(64, 64, 64) : Color.FromArgb(230, 230, 230)).ToArgb();
+                            Require(inactive.GetPixel(centerX, y).ToArgb() == gray &&
+                                inactive.GetPixel(centerX, 0).ToArgb() == gray &&
+                                inactive.GetPixel(resizeEdge - 1, centerY).ToArgb() == gray &&
+                                inactive.GetPixel(image.Width - resizeEdge, centerY).ToArgb() == gray &&
+                                inactive.GetPixel(centerX, image.Height - resizeEdge).ToArgb() == gray,
+                                $"{theme} (dark={dark}) has a matching gray inactive caption and outline");
+                            notes.Activate();
+                        }
+                    }
+
+                    var preview = RibbonThemes.Office2024Light with { Accent = Color.FromArgb(18, 112, 91) };
+                    ribbon.Theme = preview;
+                    using var activeFrame = CaptureFrame();
+                    int middle = activeFrame.Width / 2;
+                    Require(activeFrame.GetPixel(middle, 0).ToArgb() == preview.Accent.ToArgb(), "The active outline follows the new accent");
+                    Require(CountPixels(activeFrame, new(S(29), y - S(6), S(52), S(12)), IsLightInk) > 8,
+                        "The active title uses readable light ink");
+                    VerifyIdleCaptionButtons(frame, y, lightInk: true);
+                    VerifyAccentButtonFeedback(frame, y);
+                    owner.Activate();
+                    Application.DoEvents();
+                    Require(!form.ContainsFocus && ReadCaptionPixel(middle, y).ToArgb() == preview.Accent.ToArgb(),
+                        "The selected document keeps its accent when the workspace loses focus");
+                    form.Activate();
+                    notes.Activate();
+                    VerifyComposedChrome(preview.Accent);
+                    VerifyComposedChrome(Color.FromArgb(230, 230, 230), active: false);
+                    foreach (var legacy in new[] { RibbonThemes.Office2007Blue, RibbonThemes.Office2010Blue })
+                    {
+                        ribbon.Theme = legacy;
+                        VerifyComposedChrome();
+                        VerifyComposedChrome(active: false);
+                    }
+                }
+
+                void VerifyIdleCaptionButtons(NativeRectangle bounds, int row, bool lightInk)
+                {
+                    using var image = CaptureFrame();
+                    foreach (int button in new[] { 8, 9, 20 })
+                    {
+                        var point = FindNativeButton(bounds, button, row);
+                        Require(CountPixels(image, GlyphArea(bounds, point, row), lightInk ? IsLightInk : IsDarkInk) > 3,
+                            $"Caption button {button} has readable {(lightInk ? "light" : "dark")} ink");
+                    }
+                }
+
+                void VerifyAccentButtonFeedback(NativeRectangle bounds, int row)
+                {
+                    foreach (int button in new[] { 8, 9, 20 })
+                    {
+                        var point = FindNativeButton(bounds, button, row);
+                        SendMessage(notes.Handle, 0xA0, button, point);
+                        using (var hover = CaptureFrame())
+                            Require(CountPixels(hover, GlyphArea(bounds, point, row), IsLightInk) > 3,
+                                $"Caption button {button} retains readable ink on hover");
+                        SendMessage(notes.Handle, 0xA1, button, point);
+                        using (var pressed = CaptureFrame())
+                            Require(CountPixels(pressed, GlyphArea(bounds, point, row), IsLightInk) > 3,
+                                $"Caption button {button} retains readable ink when pressed");
+                        SendMessage(notes.Handle, 0x215, 0, 0);
+                        notes.Capture = false;
+                    }
+                }
+
+                Rectangle GlyphArea(NativeRectangle bounds, nint position, int row) =>
+                    new(unchecked((short)position) - bounds.Left - S(7), row - S(7), S(14), S(14));
+
+                static bool IsLightInk(Color pixel) => pixel.R > 220 && pixel.G > 220 && pixel.B > 220;
+                static bool IsDarkInk(Color pixel) => pixel.R < 80 && pixel.G < 80 && pixel.B < 80;
+
+                void VerifyComposedChrome(Color? expectedColor = null, bool active = true)
+                {
+                    var originalBounds = notes.Bounds;
+                    var otherBounds = report.Bounds;
+                    var backdrop = form.Backdrop;
+                    try
+                    {
+                        report.Bounds = new(client.ClientSize.Width - S(230), S(30), S(200), S(160));
+                        notes.Bounds = new(S(36), S(30), S(300), S(160));
+                        if (active) notes.Activate();
+                        else report.Activate();
+                        uint[]? solidColors = null;
+                        foreach (var material in new[] { RibbonWindowBackdrop.None, RibbonWindowBackdrop.Mica, RibbonWindowBackdrop.Acrylic })
+                        {
+                            form.Backdrop = material;
+                            notes.Location = new(notes.Left + S(12), notes.Top);
+                            Application.DoEvents();
+                            if (form.EffectiveBackdrop != material) continue;
+                            DwmFlush();
+                            Require(GetForegroundWindow() == form.Handle, "MDI workspace owns the foreground for the composed outline check");
+                            Require(GetWindowRect(notes.Handle, out var bounds), "Moved child has a visible frame");
+                            int x = (bounds.Left + bounds.Right) / 2, y = (bounds.Top + bounds.Bottom) / 2;
+                            int left = bounds.Left + resizeEdge - 1, right = bounds.Right - resizeEdge;
+                            int contentTop = notes.PointToScreen(Point.Empty).Y;
+                            int row = contentTop - S(12);
+                            var points = new[]
+                            {
+                                new Point(x, bounds.Top),
+                                new Point(x, row),
+                                new Point(left, row),
+                                new Point(right, row),
+                                new Point(left, y),
+                                new Point(right, y),
+                                new Point(x, bounds.Bottom - resizeEdge)
+                            };
+                            var screen = GetDC(0);
+                            Require(screen != 0, "Desktop has a composed device context");
+                            try
+                            {
+                                var actual = points.Select(point => GetPixel(screen, point.X, point.Y)).ToArray();
+                                if (expectedColor is { } color)
+                                {
+                                    Require(actual.All(pixel => pixel == ColorRef(color)),
+                                        $"The moved {(active ? "active" : "inactive")} caption and outline share one color with {material}");
+                                }
+                                else
+                                {
+                                    Require(actual[1] == actual[2] && actual[1] == actual[3],
+                                        $"The Office gradient continues through both title-bar edges with {material} " +
+                                        $"(caption {actual[1]:X6}, left {actual[2]:X6}, right {actual[3]:X6})");
+                                    uint captionEnd = GetPixel(screen, x, contentTop - 1);
+                                    Require(actual[4] == actual[5] && actual[4] == actual[6] && SimilarColor(actual[4], captionEnd),
+                                        $"The three lower frame edges carry the caption gradient's closing color with {material}");
+                                }
+                                solidColors ??= actual;
+                                Require(solidColors.SequenceEqual(actual), $"The child caption and outline retain the Solid colors with {material}");
+                            }
+                            finally { ReleaseDC(0, screen); }
+                        }
+                    }
+                    finally
+                    {
+                        notes.Bounds = originalBounds;
+                        report.Bounds = otherBounds;
+                        form.Backdrop = backdrop;
+                        notes.Activate();
+                        Application.DoEvents();
+                    }
+                }
+
+                static bool SimilarColor(uint first, uint second) => new[] { 0, 8, 16 }.All(shift =>
+                    Math.Abs((int)((first >> shift) & 255) - (int)((second >> shift) & 255)) <= 6);
 
                 Bitmap CaptureFrame()
                 {
@@ -476,12 +704,33 @@ internal static class MdiShowcaseChecks
         return count;
     }
 
+    private static Rectangle InkBounds(Bitmap image, Rectangle area, Func<Color, bool> matches)
+    {
+        int left = area.Right, top = area.Bottom, right = area.Left, bottom = area.Top;
+        for (int y = area.Top; y < area.Bottom; y++)
+            for (int x = area.Left; x < area.Right; x++)
+                if (matches(image.GetPixel(x, y)))
+                {
+                    left = Math.Min(left, x);
+                    top = Math.Min(top, y);
+                    right = Math.Max(right, x + 1);
+                    bottom = Math.Max(bottom, y + 1);
+                }
+        return right > left && bottom > top ? Rectangle.FromLTRB(left, top, right, bottom) : Rectangle.Empty;
+    }
+
     [DllImport("user32.dll")]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(nint window, out NativeRectangle bounds);
     [DllImport("user32.dll")]
     private static extern nint GetWindowDC(nint window);
+    [DllImport("user32.dll")]
+    private static extern nint GetDC(nint window);
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
     [DllImport("user32.dll")]
     private static extern int ReleaseDC(nint window, nint dc);
     [DllImport("user32.dll")]

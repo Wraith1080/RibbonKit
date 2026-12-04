@@ -10,12 +10,12 @@ public class RibbonMdiChildForm : Form
 {
     private const int NcActivate = 0x86, NcPaint = 0x85, NcMouseMove = 0xA0, NcMouseLeave = 0x2A2;
     private const int NcButtonDown = 0xA1, NcButtonUp = 0xA2, NcButtonDoubleClick = 0xA3;
-    private const int NcDrawCaption = 0xAE, NcDrawFrame = 0xAF, GetTitleBarInfoEx = 0x33F;
+    private const int NcDrawCaption = 0xAE, NcDrawFrame = 0xAF;
     private const int ClientMouseMove = 0x200, ButtonUp = 0x202, CaptureChanged = 0x215, CancelMode = 0x1F;
     private const int NcHitTest = 0x84, SysCommand = 0x112, Print = 0x317;
-    private const int Minimize = 8, Maximize = 9, CloseButton = 20, Help = 21;
-    private const int Unavailable = 0x1, InvisibleOrOffscreen = 0x18000;
+    private const int Caption = 2, SystemMenu = 3, Minimize = 8, Maximize = 9, CloseButton = 20, Help = 21;
     private RibbonBackdropBuffer? _captionBuffer;
+    private RibbonBackdropBuffer?[]? _frameEdgeBuffers;
     private RoundedPainter? _buttonPainter;
     private bool _paintingCaption;
     private int _hotCaptionButton, _pressedCaptionButton;
@@ -44,22 +44,24 @@ public class RibbonMdiChildForm : Form
         {
             case NcHitTest:
                 base.WndProc(ref m);
-                if ((int)m.Result is 2 or 3 or Minimize or Maximize or CloseButton or Help)
+                if (m.Result != 1 && TryGetCaptionLayout(m.HWnd, out var layout))
                 {
-                    // Iconic MDI children can report hit slots at different
-                    // positions from their title-bar accessibility rectangles.
-                    // Give the painted buttons and their actions one geometry.
-                    var info = ReadTitleBar(m.HWnd);
-                    if (info.HasCaption)
+                    var pointInFrame = UnpackPoint(m.LParam) - (Size)layout.Origin;
+                    foreach (var target in layout.Buttons)
                     {
-                        int target = info.ButtonAt(UnpackPoint(m.LParam));
-                        if (target != 0) m.Result = target;
-                        else if (IsCaptionButton((int)m.Result)) m.Result = 2; // HTCAPTION
+                        if (!target.Bounds.Contains(pointInFrame)) continue;
+                        m.Result = target.Hit;
+                        return;
                     }
+                    if (layout.Icon.Contains(pointInFrame)) m.Result = SystemMenu;
+                    else if (IsCaptionButton((int)m.Result) || m.Result == SystemMenu) m.Result = Caption;
                 }
                 return;
             case NcPaint or NcDrawCaption or NcDrawFrame:
-                if (!PaintDocumentFrame(host, ribbon)) base.WndProc(ref m);
+                // Transient frame geometry must not hand these pixels back to
+                // the native painter while the themed child owns its frame.
+                PaintDocumentFrame(host, ribbon);
+                m.Result = 0;
                 return;
             case NcActivate:
                 if (m.WParam == 0) _hotCaptionButton = 0;
@@ -161,11 +163,76 @@ public class RibbonMdiChildForm : Form
     private static Point UnpackPoint(nint point) => new(unchecked((short)point), unchecked((short)(point >> 16)));
     private static nint PackPoint(Point point) => (nint)((uint)(ushort)point.X | ((uint)(ushort)point.Y << 16));
 
-    private static TitleBarInformation ReadTitleBar(nint window)
+    private bool TryGetCaptionLayout(nint window, out DocumentCaptionLayout layout)
     {
-        var info = new TitleBarInformation { Size = Marshal.SizeOf<TitleBarInformation>() };
-        SendMessage(window, GetTitleBarInfoEx, 0, ref info);
-        return info;
+        layout = default;
+        if (!GetWindowRect(window, out var frame)) return false;
+        int S(int logical) => RibbonLayoutEngine.Scale(logical, DeviceDpi);
+        bool minimized = IsIconic(window);
+        bool rtl = RightToLeft == RightToLeft.Yes && RightToLeftLayout;
+        var bounds = new Rectangle(Point.Empty, frame.Bounds.Size);
+        var client = RectangleToScreen(ClientRectangle);
+        client.Offset(-frame.Left, -frame.Top);
+        int edge = Math.Min(S(3), (Math.Min(bounds.Width, bounds.Height) - 1) / 2);
+        var interior = Rectangle.FromLTRB(edge, 1, bounds.Right - edge, bounds.Bottom - edge);
+        var band = interior;
+        if (!minimized) band.Height = Math.Min(client.Top, band.Bottom) - band.Top;
+        if (band.Width <= 0 || band.Height <= 0) return false;
+
+        // Anchor all content to the window and its client insets. Native
+        // accessibility rectangles can shift while MDI changes activation.
+        var content = band;
+        if (!minimized)
+        {
+            int left = Math.Clamp(client.Left, band.Left, band.Right);
+            int right = Math.Clamp(client.Right, left, band.Right);
+            content = Rectangle.FromLTRB(left, band.Top, right, band.Bottom);
+        }
+        var text = content;
+        var icon = Rectangle.Empty;
+        CaptionButton[] buttons = [];
+        if (ControlBox)
+        {
+            bool toolWindow = FormBorderStyle is FormBorderStyle.FixedToolWindow or FormBorderStyle.SizableToolWindow;
+            bool pair = minimized || !toolWindow && (MinimizeBox || MaximizeBox);
+            int count = pair ? 3 : HelpButton && !toolWindow ? 2 : 1;
+            int padding = Math.Min(S(2), (content.Height - 1) / 2);
+            int width = Math.Min(S(minimized ? 22 : toolWindow ? 24 : 34), content.Width / (count + 1));
+            if (width > 0)
+            {
+                var slot = new Rectangle(content.Right - width, content.Top + padding, width, content.Height - 2 * padding);
+                buttons = new CaptionButton[count];
+                buttons[0] = Button(CloseButton, 0);
+                if (pair)
+                {
+                    buttons[1] = Button(Maximize, 1);
+                    buttons[2] = Button(Minimize, 2);
+                }
+                else if (count == 2) buttons[1] = Button(Help, 1);
+                text.Width -= width * count;
+
+                CaptionButton Button(int hit, int index)
+                {
+                    var target = slot;
+                    target.Offset(-width * index, 0);
+                    return new(hit, rtl ? RibbonDirection.Mirror(target, content) : target);
+                }
+            }
+            if (ShowIcon && !toolWindow && Icon is not null)
+            {
+                int side = Math.Min(S(16), Math.Min(Math.Max(0, text.Width - 2 * S(4)), text.Height));
+                if (side > 0)
+                {
+                    icon = new(text.Left + S(4), text.Top + (text.Height - side) / 2, side, side);
+                    text = Rectangle.FromLTRB(icon.Right, text.Top, text.Right, text.Bottom);
+                    if (rtl) icon = RibbonDirection.Mirror(icon, content);
+                }
+            }
+        }
+        text.Inflate(-S(4), 0);
+        if (rtl) text = RibbonDirection.Mirror(text, content);
+        layout = new(frame.Bounds.Location, bounds, client, interior, band, text, icon, buttons, minimized, rtl);
+        return true;
     }
 
     internal void RefreshDocumentCaption()
@@ -174,10 +241,9 @@ public class RibbonMdiChildForm : Form
             RedrawWindow(Handle, 0, 0, 0x541); // INVALIDATE | NOCHILDREN | UPDATENOW | FRAME
     }
 
-    private bool PaintDocumentFrame(RibbonForm host, RibbonControl ribbon, nint destination = 0, bool captionOnly = false)
+    private void PaintDocumentFrame(RibbonForm host, RibbonControl ribbon, nint destination = 0, bool captionOnly = false)
     {
-        if (_paintingCaption) return true;
-        if (!IsHandleCreated || !Visible || Disposing || IsZoomed(Handle)) return false;
+        if (_paintingCaption || !IsHandleCreated || !Visible || Disposing || IsZoomed(Handle)) return;
 
         _paintingCaption = true;
         nint window = Handle;
@@ -185,94 +251,83 @@ public class RibbonMdiChildForm : Form
         int saved = 0;
         try
         {
-            var info = ReadTitleBar(window);
-            var title = info.Title.Bounds;
-            if (!info.HasCaption || !GetWindowRect(window, out var frame)) return false;
-
-            bool minimized = IsIconic(window);
-            var windowBounds = new Rectangle(Point.Empty, frame.Bounds.Size);
-            var client = Local(RectangleToScreen(ClientRectangle));
-            var band = Rectangle.FromLTRB(1, 1, windowBounds.Right - 1, minimized
-                ? windowBounds.Bottom - 1 : Math.Min(client.Top, windowBounds.Bottom - 1));
-            if (!RibbonBackdropBuffer.SupportsSize(band.Size)) return false;
+            if (!TryGetCaptionLayout(window, out var layout) || !RibbonBackdropBuffer.SupportsSize(layout.Band.Size)) return;
+            var band = layout.Band;
+            var client = layout.Client;
             dc = destination != 0 ? destination : GetDCEx(window, 0, 0x13); // WINDOW | CACHE | CLIPSIBLINGS
-            if (dc == 0 || (saved = SaveDC(dc)) == 0) return false;
-            bool rtl = RightToLeft == RightToLeft.Yes && RightToLeftLayout;
+            if (dc == 0 || (saved = SaveDC(dc)) == 0) return;
             // Native caption rectangles are physical screen coordinates.
-            if (rtl && destination == 0) SetLayout(dc, 0);
-            if (!minimized) ExcludeClipRect(dc, client.Left, client.Top, client.Right, client.Bottom);
+            if (layout.Rtl && destination == 0) SetLayout(dc, 0);
+            if (!layout.Minimized) ExcludeClipRect(dc, client.Left, client.Top, client.Right, client.Bottom);
 
             var theme = ribbon.Theme;
-            bool active = host.ActiveMdiChild == this && host.ContainsFocus;
-            var fill = theme.TitleBarBackgroundFill ?? new RibbonFill(theme.TitleBarBackground.IsEmpty ? theme.Background : theme.TitleBarBackground);
-            fill = RibbonFillColors.Map(fill, color => RibbonAccentStateSettings.Wash(
-                active ? theme.Accent : theme.Surface, Color.FromArgb(255, color), active ? .08 : .55).Start);
+            bool active = host.ActiveMdiChild == this && (theme.MdiFrameUsesAccent || host.ContainsFocus);
+            bool accentCaption = active && theme.MdiFrameUsesAccent;
+            var fill = DocumentCaptionFill(theme, active);
+            var background = RibbonFillColors.At(fill, .5);
+            var contrast = RibbonForm.Contrast(background);
+            var titleInk = !active ? theme.SecondaryText : theme.TitleBarForeground.IsEmpty ? theme.Foreground : theme.TitleBarForeground;
+            titleInk = RibbonForm.ReadableCaptionInk(titleInk, contrast, background);
+            var captionTheme = theme;
+            if (accentCaption)
+            {
+                var appearance = theme.CaptionButtonAppearance ?? new();
+                var tint = contrast == Color.White ? Color.Black : Color.White;
+                captionTheme = theme with
+                {
+                    Foreground = titleInk, SecondaryText = RibbonAccentStateSettings.Wash(titleInk, background, .65).Start,
+                    CaptionButtonAppearance = appearance with
+                    {
+                        HoverBackground = appearance.HoverBackground ?? new(Color.FromArgb(38, tint)),
+                        PressedBackground = appearance.PressedBackground ?? new(Color.FromArgb(64, tint))
+                    }
+                };
+            }
+            if (!captionOnly) PaintFrameEdges(dc, layout.Bounds.Size, layout.Interior, band, layout.Minimized ? band : client,
+                ribbon, fill, host.HasWindowBackdrop);
             using var graphics = Graphics.FromHdc(dc);
-            if (!captionOnly) PaintFrameEdges(graphics, windowBounds.Size, band, theme, active);
             (_captionBuffer ??= new()).Paint(graphics, band.Size, band.Height, fill.Start, Paint, opaque: true, origin: band.Location);
-            return true;
 
             void Paint(Graphics canvas)
             {
                 var context = new RibbonPaintContext(canvas, band, theme, Font, DeviceDpi) { BackgroundBounds = band };
                 ribbon.Painter.PaintFill(context, fill);
-                var text = Rectangle.Intersect(Local(title), band);
-                var iconBounds = minimized ? band : Rectangle.FromLTRB(Math.Clamp(client.Left, band.Left, band.Right),
-                    text.Top, Math.Clamp(client.Right, band.Left, band.Right), text.Bottom);
-                var iconArea = rtl
-                    ? Rectangle.FromLTRB(text.Right, iconBounds.Top, iconBounds.Right, iconBounds.Bottom)
-                    : Rectangle.FromLTRB(iconBounds.Left, iconBounds.Top, text.Left, iconBounds.Bottom);
-                int side = Math.Min(RibbonLayoutEngine.Scale(16, DeviceDpi), Math.Min(iconArea.Width, iconArea.Height));
-                if (side > 0 && ShowIcon && ControlBox && Icon is { } icon)
-                    canvas.DrawIcon(icon, new Rectangle(iconArea.Left + (iconArea.Width - side) / 2,
-                        iconArea.Top + (iconArea.Height - side) / 2, side, side));
+                if (!layout.Icon.IsEmpty && Icon is { } icon) canvas.DrawIcon(icon, layout.Icon);
+                foreach (var button in layout.Buttons) DrawButton(button);
 
-                DrawButton(info.Minimize, info.MinimizeState, Minimize);
-                DrawButton(info.Maximize, info.MaximizeState, Maximize);
-                DrawButton(info.Help, info.HelpState, Help);
-                DrawButton(info.Close, info.CloseState, CloseButton);
-
-                text.Inflate(-RibbonLayoutEngine.Scale(4, DeviceDpi), 0);
-                if (text.Width <= 0) return;
+                if (layout.Text.Width <= 0) return;
                 var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
                     TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping | TextFormatFlags.PreserveGraphicsTranslateTransform;
-                if (rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-                var titleInk = !active ? theme.SecondaryText : theme.TitleBarForeground.IsEmpty ? theme.Foreground : theme.TitleBarForeground;
-                var background = RibbonFillColors.At(fill, .5);
-                titleInk = RibbonForm.ReadableCaptionInk(titleInk, RibbonForm.Contrast(background), background);
-                TextRenderer.DrawText(canvas, Text, Font, text, titleInk, flags);
+                if (layout.Rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+                TextRenderer.DrawText(canvas, Text, Font, layout.Text, titleInk, flags);
 
-                void DrawButton(NativeRectangle rectangle, int state, int button)
+                void DrawButton(CaptionButton button)
                 {
-                    var target = Rectangle.Intersect(Local(rectangle.Bounds), band);
-                    if (target.Width <= 0 || target.Height <= 0 || (state & InvisibleOrOffscreen) != 0) return;
-                    if (rtl) text = Rectangle.FromLTRB(Math.Clamp(target.Right, text.Left, text.Right), text.Top, text.Right, text.Bottom);
-                    else text.Width = Math.Clamp(target.Left, text.Left, text.Right) - text.Left;
-                    bool enabled = (state & Unavailable) == 0;
-                    var palette = enabled ? theme : theme with
+                    var target = button.Bounds;
+                    bool enabled = CaptionCommand(button.Hit, window) != 0;
+                    var palette = enabled ? captionTheme : captionTheme with
                     {
-                        Foreground = theme.SecondaryText,
-                        CaptionButtonAppearance = theme.CaptionButtonAppearance is { } appearance
-                            ? appearance with { GlyphColor = theme.SecondaryText } : null
+                        Foreground = captionTheme.SecondaryText,
+                        CaptionButtonAppearance = captionTheme.CaptionButtonAppearance is { } appearance
+                            ? appearance with { GlyphColor = captionTheme.SecondaryText } : null
                     };
-                    bool restore = minimized && button == Minimize;
+                    bool restore = layout.Minimized && button.Hit == Minimize;
                     var buttonContext = context with
                     {
-                        Bounds = target, Theme = palette, Hot = enabled && _hotCaptionButton == button,
-                        Pressed = _pressedCaptionButton == button
+                        Bounds = target, Theme = palette, Hot = enabled && _hotCaptionButton == button.Hit,
+                        Pressed = _pressedCaptionButton == button.Hit
                     };
-                    RibbonCaptionButtonRenderer.Draw(_buttonPainter ??= new(), buttonContext, restore ? Maximize : button, restore,
-                        foregroundOnly: false, cleared => ribbon.Painter.PaintFill(context with { Bounds = cleared }, fill));
+                    double offset = fill.Direction == RibbonGradientDirection.Horizontal
+                        ? (target.Left - band.Left + target.Width / 2d) / band.Width
+                        : (target.Top - band.Top + target.Height / 2d) / band.Height;
+                    RibbonCaptionButtonRenderer.Draw(_buttonPainter ??= new(), buttonContext, restore ? Maximize : button.Hit, restore,
+                        foregroundOnly: false, cleared => ribbon.Painter.PaintFill(context with { Bounds = cleared }, fill),
+                        contrastBackground: enabled ? RibbonFillColors.At(fill, offset) : null);
                 }
             }
 
-            Rectangle Local(Rectangle screenBounds)
-            {
-                screenBounds.Offset(-frame.Left, -frame.Top);
-                return screenBounds;
-            }
         }
-        catch (Win32Exception) { return false; }
+        catch (Win32Exception) { } // Retain the current frame when the window DC cannot be painted.
         finally
         {
             if (saved != 0) RestoreDC(dc, saved);
@@ -281,27 +336,83 @@ public class RibbonMdiChildForm : Form
         }
     }
 
-    private static void PaintFrameEdges(Graphics graphics, Size size, Rectangle caption, RibbonTheme theme, bool active)
+    private static RibbonFill DocumentCaptionFill(RibbonTheme theme, bool active)
     {
-        var surface = Color.FromArgb(255, theme.Surface);
-        var border = theme.Border.IsEmpty || theme.Border.A == 0
-            ? RibbonAccentStateSettings.Wash(theme.Foreground, surface, .22).Start
-            : RibbonAccentStateSettings.Wash(theme.Border, surface, 1).Start;
-        if (active) border = RibbonAccentStateSettings.Wash(theme.Accent, border, .3).Start;
+        if (theme.MdiFrameUsesAccent)
+        {
+            if (active) return RibbonAccentStateSettings.Wash(theme.Accent, Color.FromArgb(255, theme.Surface), 1);
+            return new(theme.IsDarkPalette ? Color.FromArgb(64, 64, 64) : Color.FromArgb(230, 230, 230));
+        }
 
-        // Clip the inset fill to the nonclient area below the caption. Neither
-        // this fill nor the buffered caption can erase the outer outline
-        // between GDI operations while the window moves.
-        using var frameBrush = new SolidBrush(surface);
-        graphics.FillRectangle(frameBrush, Rectangle.FromLTRB(1, caption.Bottom, size.Width - 1, size.Height - 1));
-        using var outline = new SolidBrush(border);
-        graphics.FillRectangles(outline,
+        var fill = theme.TitleBarBackgroundFill ?? new RibbonFill(theme.TitleBarBackground.IsEmpty ? theme.Background : theme.TitleBarBackground);
+        return RibbonFillColors.Map(fill, color => RibbonAccentStateSettings.Wash(
+            active ? theme.Accent : theme.Surface, Color.FromArgb(255, color), active ? .08 : .55).Start);
+    }
+
+    private void PaintFrameEdges(nint dc, Size size, Rectangle interior, Rectangle caption, Rectangle client,
+        RibbonControl ribbon, RibbonFill fill, bool material)
+    {
+        var theme = ribbon.Theme;
+        var surface = Color.FromArgb(255, theme.Surface);
+        var window = new Rectangle(Point.Empty, size);
+        Rectangle[] outlineBounds =
         [
-            new Rectangle(0, 0, size.Width, 1),
-            new Rectangle(0, size.Height - 1, size.Width, 1),
-            new Rectangle(0, 1, 1, size.Height - 2),
-            new Rectangle(size.Width - 1, 1, 1, size.Height - 2)
-        ]);
+            new Rectangle(0, 0, size.Width, interior.Top),
+            new Rectangle(0, interior.Bottom, size.Width, size.Height - interior.Bottom),
+            new Rectangle(0, interior.Top, interior.Left, interior.Height),
+            new Rectangle(interior.Right, interior.Top, size.Width - interior.Right, interior.Height)
+        ];
+        if (!material)
+        {
+            // Fill only the inset area so a redraw cannot erase the outline.
+            using var graphics = Graphics.FromHdc(dc);
+            using var frameBrush = new SolidBrush(surface);
+            graphics.FillRectangle(frameBrush, Rectangle.FromLTRB(interior.Left, caption.Bottom, interior.Right, interior.Bottom));
+            PaintOutline(graphics, window);
+            return;
+        }
+
+        // Compose the nonclient strips with explicit alpha. The window DC
+        // still clips out the document client and any overlapping siblings.
+        int bottom = Math.Clamp(client.Bottom, caption.Bottom, interior.Bottom);
+        int left = Math.Clamp(client.Left, interior.Left, interior.Right);
+        int right = Math.Clamp(client.Right, left, interior.Right);
+        Rectangle[] strips =
+        [
+            outlineBounds[0],
+            Rectangle.FromLTRB(0, bottom, size.Width, size.Height),
+            Rectangle.FromLTRB(0, interior.Top, left, bottom),
+            Rectangle.FromLTRB(right, interior.Top, size.Width, bottom)
+        ];
+        int clip = SaveDC(dc);
+        if (clip == 0) throw new Win32Exception();
+        try
+        {
+            ExcludeClipRect(dc, caption.Left, caption.Top, caption.Right, caption.Bottom);
+            using var graphics = Graphics.FromHdc(dc);
+            var buffers = _frameEdgeBuffers ??= new RibbonBackdropBuffer?[strips.Length];
+            for (int i = 0; i < strips.Length; i++)
+            {
+                var strip = strips[i];
+                if (strip.Width <= 0 || strip.Height <= 0) continue;
+                (buffers[i] ??= new()).Paint(graphics, strip.Size, 0, surface,
+                    canvas => PaintOutline(canvas, strip), opaque: true, origin: strip.Location);
+            }
+        }
+        finally { RestoreDC(dc, clip); }
+
+        void PaintOutline(Graphics graphics, Rectangle region)
+        {
+            // Anchor the outline to the same fill as the caption. The ribbon
+            // painter extends a gradient's endpoint colors beyond that band.
+            var context = new RibbonPaintContext(graphics, Rectangle.Empty, theme, Font, DeviceDpi) { BackgroundBounds = caption };
+            foreach (var outline in outlineBounds)
+            {
+                var bounds = Rectangle.Intersect(outline, region);
+                if (bounds.Width > 0 && bounds.Height > 0)
+                    ribbon.Painter.PaintFill(context with { Bounds = bounds }, fill);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -310,6 +421,8 @@ public class RibbonMdiChildForm : Form
         if (disposing)
         {
             _captionBuffer?.Dispose();
+            if (_frameEdgeBuffers is not null)
+                foreach (var buffer in _frameEdgeBuffers) buffer?.Dispose();
             _buttonPainter?.Dispose();
         }
         base.Dispose(disposing);
@@ -322,28 +435,10 @@ public class RibbonMdiChildForm : Form
         internal readonly Rectangle Bounds => Rectangle.FromLTRB(Left, Top, Right, Bottom);
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct TitleBarInformation
-    {
-        internal int Size;
-        internal NativeRectangle Title;
-        // TITLEBARINFOEX contains two arrays in this order.
-        internal int TitleState, ReservedState, MinimizeState, MaximizeState, HelpState, CloseState;
-        internal NativeRectangle ReservedTitle, Reserved, Minimize, Maximize, Help, Close;
+    private readonly record struct CaptionButton(int Hit, Rectangle Bounds);
 
-        internal readonly bool HasCaption => Title.Left < Title.Right && Title.Top < Title.Bottom &&
-            (TitleState & InvisibleOrOffscreen) == 0;
-
-        internal readonly int ButtonAt(Point point)
-        {
-            if (Contains(Minimize, MinimizeState)) return RibbonMdiChildForm.Minimize;
-            if (Contains(Maximize, MaximizeState)) return RibbonMdiChildForm.Maximize;
-            if (Contains(Help, HelpState)) return RibbonMdiChildForm.Help;
-            return Contains(Close, CloseState) ? CloseButton : 0;
-
-            bool Contains(NativeRectangle bounds, int state) => (state & InvisibleOrOffscreen) == 0 && bounds.Bounds.Contains(point);
-        }
-    }
+    private readonly record struct DocumentCaptionLayout(Point Origin, Rectangle Bounds, Rectangle Client, Rectangle Interior,
+        Rectangle Band, Rectangle Text, Rectangle Icon, CaptionButton[] Buttons, bool Minimized, bool Rtl);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MouseTracking
@@ -353,8 +448,6 @@ public class RibbonMdiChildForm : Form
         internal uint HoverTime;
     }
 
-    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
-    private static extern nint SendMessage(nint window, int message, nint wParam, ref TitleBarInformation info);
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
     [DllImport("user32.dll", EntryPoint = "PostMessageW")]
