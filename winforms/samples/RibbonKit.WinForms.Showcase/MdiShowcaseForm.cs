@@ -2,7 +2,7 @@ namespace RibbonKit.WinForms.Showcase;
 
 internal sealed class MdiShowcaseForm : RibbonForm
 {
-    private readonly RibbonControl _ribbon = new() { Dock = DockStyle.Top };
+    private readonly RibbonControl _ribbon = new() { Dock = DockStyle.Top, AnimationLevel = RibbonAnimationLevel.Subtle };
     private int _nextDocument;
 
     internal MdiShowcaseForm(RibbonForm? appearanceOwner = null)
@@ -19,8 +19,13 @@ internal sealed class MdiShowcaseForm : RibbonForm
         {
             _ribbon.Theme = ownerRibbon.Theme;
             _ribbon.RightToLeft = ownerRibbon.RightToLeft;
+            _ribbon.AnimationLevel = ownerRibbon.AnimationLevel;
+            _ribbon.TabContentAnimation = ownerRibbon.TabContentAnimation;
+            _ribbon.Backstage.NavigationBackgroundOpacity = ownerRibbon.Backstage.NavigationBackgroundOpacity;
             TitleBarColor = appearanceOwner.TitleBarColor;
+            TitleBarTintOpacity = appearanceOwner.TitleBarTintOpacity;
             AeroFrameTint = appearanceOwner.AeroFrameTint;
+            AeroFrameTintIntensity = appearanceOwner.AeroFrameTintIntensity;
             FrameAppearance = appearanceOwner.FrameAppearance;
             Backdrop = appearanceOwner.Backdrop;
         }
@@ -62,6 +67,12 @@ internal sealed class MdiShowcaseForm : RibbonForm
             Command("Tile Vertically", "V", () => LayoutMdi(MdiLayout.TileVertical)));
         window.Groups.AddRange(documents, arrange);
         _ribbon.Tabs.Add(window);
+        _ribbon.ThemeChanged += (_, _) =>
+        {
+            foreach (var child in MdiChildren)
+                if (child.Controls.OfType<RibbonBackdropPanel>().FirstOrDefault() is { } document) ApplyDocumentTheme(document);
+        };
+        MdiChildActivate += (_, _) => _ribbon.Backstage.DocumentName = ActiveMdiChild?.Text ?? "";
     }
 
     protected override void OnShown(EventArgs e)
@@ -75,9 +86,18 @@ internal sealed class MdiShowcaseForm : RibbonForm
     internal Form OpenDocument(string kind)
     {
         var title = $"{kind} {++_nextDocument}";
-        var child = new Form { Text = title, Size = new(400, 260), MdiParent = this };
-        var editor = new TextBox { Dock = DockStyle.Fill, Multiline = true, Text = title, ScrollBars = ScrollBars.Vertical };
-        child.Controls.Add(editor);
+        var child = new RibbonMdiChildForm
+        {
+            Text = title,
+            Size = new(400, 260),
+            MdiParent = this,
+            Icon = kind switch { "Notes" => SystemIcons.Information, "Report" => SystemIcons.Application, _ => SystemIcons.Question }
+        };
+        var editor = new TextBox { Name = "documentEditor", Dock = DockStyle.Fill, Multiline = true, Text = title, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None };
+        var document = new RibbonBackdropPanel { Dock = DockStyle.Fill };
+        document.Controls.Add(editor);
+        child.Controls.Add(document);
+        ApplyDocumentTheme(document);
         if (kind is "Notes" or "Report")
         {
             var source = new RibbonMergeSource();
@@ -99,6 +119,12 @@ internal sealed class MdiShowcaseForm : RibbonForm
         }
         child.Show();
         return child;
+    }
+
+    private void ApplyDocumentTheme(Control document)
+    {
+        var theme = _ribbon.Theme;
+        RibbonContentTheming.ApplyChrome(document, new(theme, RibbonContentSurface.MdiDocument, new(theme.Surface)));
     }
 
     private static RibbonButtonItem Command(string text, string keyTip, Action execute)

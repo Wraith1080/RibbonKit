@@ -13,6 +13,7 @@ public partial class RibbonControl
     private RibbonBackstageSurface? _backstageSurface;
     private Form? _backstageForm;
     private Control? _backstagePriorFocus;
+    private Form? _backstagePriorMdiChild;
     private bool _backstageOpen, _backstageChanging, _backstageRefreshing;
     private bool _backstageClosing;
     private bool _backstagePositioning;
@@ -92,20 +93,10 @@ public partial class RibbonControl
     /// <summary>Occurs after Backstage visibility changes, including forced teardown.</summary>
     public event EventHandler? IsBackstageOpenChanged;
     internal RibbonBackstageSurface? BackstageSurface => _backstageSurface;
-    internal void UpdateBackstageDocumentContext(bool presenceChanged)
+    internal void UpdateBackstageDocumentContext()
     {
-        if (Theme.BackstageStyle != RibbonBackstageStyle.Office2007) return;
-        var appearance = Theme.BackstageAppearance;
-        bool remeasure = presenceChanged && appearance?.Workspace?.HeaderHeight is null && appearance?.BackButtonVisible != true;
-        if (_backstageSurface is { IsDisposed: false } surface)
-        {
-            if (remeasure) _backstageMotion?.Dispose();
-            if (surface.IsDisposed) return;
-            surface.UpdateDocumentContext(remeasure);
-        }
-        if (remeasure && HasWindowCaption && WindowHost is { } host &&
-            (IsBackstageOpen || host is { HasWindowBackdrop: false, AeroFrameSettings.SeparateTabBand: true }))
-            host.InvalidateCaption();
+        if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && _backstageSurface is { IsDisposed: false } surface)
+            surface.UpdateDocumentContext();
     }
     private Rectangle BackstageHostBounds(Form form)
     {
@@ -145,6 +136,9 @@ public partial class RibbonControl
             _scrollMotion?.Cancel();
             _motion?.Settle();
             _backstagePriorFocus = _keyTips ? _priorFocus : FocusedControl(form);
+            _backstagePriorMdiChild = form.ActiveMdiChild;
+            if (_backstagePriorFocus is MdiClient && _backstagePriorMdiChild is { ContainsFocus: true } child)
+                _backstagePriorFocus = FocusedControl(child);
             _screenTips.Cancel();
             _galleryStrips.CancelPreviews();
             _editors.CloseLists();
@@ -312,16 +306,42 @@ public partial class RibbonControl
             WindowHost?.InvalidateBackstageAeroEdges();
             if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _screenTips.Cancel();
             _layoutDirty = true;
+            bool handedBackMdiFocus = false;
+            Control? previous = _backstagePriorFocus;
             // Uncover the ordinary caption before its foreground handback.
-            if (_backstageSurface is { IsDisposed: false } surface) { surface.HideKeyTips(); surface.Visible = false; }
+            if (_backstageSurface is { IsDisposed: false } surface)
+            {
+                surface.HideKeyTips();
+                if (!_disposing && hadFocus && _backstageForm is { IsMdiContainer: true, ContainsFocus: true, Disposing: false } host)
+                {
+                    var child = host.ActiveMdiChild ?? _backstagePriorMdiChild;
+                    if (child is { IsDisposed: false, Disposing: false, Visible: true, Enabled: true } && child.MdiParent == host)
+                    {
+                        // Hiding a focused Backstage can make WinForms hand focus
+                        // to MdiClient, which chooses a different native document.
+                        // Leave the overlay through the intended control first.
+                        if (previous is MdiClient || previous?.FindForm() is { IsMdiChild: true } owner && owner != child)
+                            previous = FocusedControl(child);
+                        if (surface.ContainsFocus)
+                        {
+                            if (host.ActiveMdiChild != child) child.Activate();
+                            var destination = restoreFocus && previous is { CanFocus: true } ? previous : this;
+                            handedBackMdiFocus = destination.CanFocus && destination.Focus();
+                        }
+                    }
+                    else if (previous?.FindForm() is { IsMdiChild: true }) previous = null;
+                }
+                surface.Visible = false;
+            }
             WindowHost?.RetargetClosedTitle(this, animateTitle);
             UpdateBackstageCaption();
-            if (restoreFocus && !_disposing && hadFocus && FindForm() is { Disposing: false, IsDisposed: false, ContainsFocus: true })
+            if (!handedBackMdiFocus && restoreFocus && !_disposing && hadFocus && FindForm() is { Disposing: false, IsDisposed: false, ContainsFocus: true })
             {
-                if (_backstagePriorFocus is { IsDisposed: false, CanFocus: true } previous) previous.Focus();
+                if (previous is { IsDisposed: false, CanFocus: true }) previous.Focus();
                 else if (CanFocus) FocusElement(FileMenu, enterEditor: false);
             }
-            _backstagePriorFocus = null; Invalidate(); FileMenu.OnClosed(); Backstage.OnClosed(); IsBackstageOpenChanged?.Invoke(this, EventArgs.Empty);
+            _backstagePriorFocus = null; _backstagePriorMdiChild = null;
+            Invalidate(); FileMenu.OnClosed(); Backstage.OnClosed(); IsBackstageOpenChanged?.Invoke(this, EventArgs.Empty);
         }
         finally { _backstageChanging = changing; }
     }

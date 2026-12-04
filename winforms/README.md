@@ -1053,7 +1053,8 @@ Actual VS review remains deferred.
 ### Native MDI
 
 Set `IsMdiContainer` on a `RibbonForm` and associate its direct top-docked
-`Ribbon`. Design each document as a WinForms `Form`. A document that supplies
+`Ribbon`. Design each document as a WinForms `Form` or inherit from
+`RibbonMdiChildForm` to theme its caption from the parent ribbon. A document that supplies
 commands can own a `RibbonMergeSource` in its component tray. Edit its
 `Tabs` and `Groups` in Properties.
 
@@ -1070,9 +1071,12 @@ into the host. Passing null removes a child's association. A child with no
 source leaves only the host and any separately managed merge sources visible.
 
 Set the optional `MergeMdiChildCaption` property to show the maximized child's
-minimize, restore and close commands at the trailing edge of the tab row.
-The native `MainMenuStrip` takes precedence when assigned. Use `MdiChildren`
-to populate a Window list and `LayoutMdi` to arrange documents.
+icon and window commands together at the trailing end of the tab row. An application-supplied
+`MainMenuStrip` takes precedence. The associated ribbon themes the default
+MDI workspace background and removes the native sunken edge. Put native
+document controls inside a `RibbonBackdropPanel` for opaque text and editors
+over Mica or Acrylic. Use `MdiChildren` to populate a Window list and
+`LayoutMdi` to arrange documents.
 
 Open **View → MDI Workspace** in Showcase for document commands, the Window
 list, Cascade and Tile. The package-only Designer Sample shows the authored

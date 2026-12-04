@@ -9,8 +9,8 @@ internal static class RibbonApplicationButtonMetrics
         var a = ribbon.Theme.ApplicationButtonAppearance ?? RibbonApplicationButtonAppearanceSettings.Default;
         var density = RibbonDensityMetrics.For(ribbon.Density);
         int mdiCount = ribbon.MdiCaptionItems.Count();
-        var (actionWidth, mdiWidth) = RibbonHeaderButtonLayout.Measure(ribbon, mdiCount);
-        int utility = actionWidth + mdiWidth * mdiCount;
+        var (actionWidth, mdiIconWidth, mdiWidth) = RibbonHeaderButtonLayout.Measure(ribbon, mdiCount);
+        int utility = actionWidth + mdiIconWidth + mdiWidth * mdiCount;
         bool tabQat = ribbon.QuickAccessPosition == RibbonQuickAccessPosition.TabRow || ribbon.QuickAccessPosition == RibbonQuickAccessPosition.TitleBar && !ribbon.HasWindowCaption;
         // A caption QAT asks this measurement for its left reservation. During
         // modern Backstage, ShowQuickAccess itself resolves that caption slot.
@@ -19,12 +19,15 @@ internal static class RibbonApplicationButtonMetrics
         int available = Math.Max(0, ribbon.ClientSize.Width - utility - S(24) - keepQat);
         int top = ribbon.WindowCaptionHeight;
         int? resizeInset = ribbon.HasWindowCaption ? ribbon.WindowHost!.CaptionResizeInset : null;
-        var bounds = Measure(a, ribbon.Density, ribbon.DeviceDpi, top, S(ribbon.LayoutTheme.TabHeight), available, resizeInset);
+        var bounds = MeasureSlot(a);
         // At very narrow widths the native caption buttons own the whole row.
         // Keep File in the tab band rather than drawing over their hit targets.
         if (ribbon.HasWindowCaption && bounds.Top < top && bounds.Right + ShadowPadding(a, ribbon.DeviceDpi) > ribbon.WindowHost!.LogicalCaption.Buttons.Left)
-            bounds = Measure(a with { CaptionOverlap = 0 }, ribbon.Density, ribbon.DeviceDpi, top, S(ribbon.LayoutTheme.TabHeight), available, resizeInset);
+            bounds = MeasureSlot(a with { CaptionOverlap = 0 });
         return bounds;
+
+        Rectangle MeasureSlot(RibbonApplicationButtonAppearanceSettings appearance) =>
+            Measure(appearance, ribbon.Density, ribbon.DeviceDpi, top, S(ribbon.LayoutTheme.TabHeight), available, resizeInset);
     }
     internal static Rectangle Measure(RibbonApplicationButtonAppearanceSettings a, RibbonDensity density, int dpi, int tabTop, int tabHeight, int available, int? nativeResizeInset = null)
     {

@@ -40,7 +40,7 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
             if (UsesWorkspaceHeader)
             {
                 // Keep the workspace band stable while the document fields are edited.
-                var metrics = RibbonPresentationResolver.Backstage(ribbon.Theme).ResolveMetrics(ribbon.Theme, ribbon.Density, hasDocumentContext: true);
+                var metrics = RibbonPresentationResolver.Backstage(ribbon.Theme).ResolveMetrics(ribbon.Theme, ribbon.Density);
                 int ribbonTop = surface.PointToClient(ribbon.PointToScreen(Point.Empty)).Y - bounds.Top;
                 minimumHeaderHeight = Math.Max(RibbonLayoutEngine.Scale(metrics.WorkspaceHeaderHeight, ribbon.DeviceDpi),
                     RibbonBackstageWorkspaceGeometry.MinimumHeaderHeight(ribbon, ribbon.DeviceDpi, ribbonTop, bounds.Height));

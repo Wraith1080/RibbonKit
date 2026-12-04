@@ -6,7 +6,15 @@ public partial class MdiWorkspaceForm : RibbonForm
 {
     private int _nextDocument;
 
-    public MdiWorkspaceForm() => InitializeComponent();
+    public MdiWorkspaceForm()
+    {
+        InitializeComponent();
+        workspaceRibbon.ThemeChanged += (_, _) =>
+        {
+            foreach (var child in MdiChildren.OfType<MdiDocumentForm>())
+                child.ApplyDocumentTheme(workspaceRibbon.Theme);
+        };
+    }
 
     protected override void OnShown(EventArgs e)
     {
@@ -21,7 +29,8 @@ public partial class MdiWorkspaceForm : RibbonForm
 
     private void OpenDocument()
     {
-        var child = new MdiDocumentForm { Text = $"Document {++_nextDocument}", MdiParent = this };
+        var child = new MdiDocumentForm { Text = $"Document {++_nextDocument}", Icon = SystemIcons.Information, MdiParent = this };
+        child.ApplyDocumentTheme(workspaceRibbon.Theme);
         SetMdiMergeSource(child, child.MergeSource);
         child.Show();
     }

@@ -4,7 +4,7 @@ namespace RibbonKit.WinForms.Layout;
 // Both utility renderers share the smaller, centered visual bounds within it.
 internal static class RibbonHeaderButtonLayout
 {
-    internal static (int Action, int MdiButton) Measure(RibbonControl ribbon, int mdiCount)
+    internal static (int Action, int MdiIcon, int MdiButton) Measure(RibbonControl ribbon, int mdiCount)
     {
         int S(int logical) => RibbonLayoutEngine.Scale(logical, ribbon.DeviceDpi);
         var action = ribbon.HeaderAction;
@@ -16,7 +16,9 @@ internal static class RibbonHeaderButtonLayout
         int actionLimit = Math.Max(0, clientWidth - (action?.Element is null ? 0 : S(24)));
         actionWidth = Math.Min(actionWidth, actionLimit);
         int mdiWidth = mdiCount == 0 ? 0 : Math.Min(S(density.SmallWidth), Math.Max(0, clientWidth - actionWidth - S(24)) / mdiCount);
-        return (actionWidth, mdiWidth);
+        int iconWidth = mdiWidth > 0 && ribbon.MdiCaptionIcon is not null
+            && clientWidth - actionWidth - mdiCount * mdiWidth >= S(48) ? S(24) : 0;
+        return (actionWidth, iconWidth, mdiWidth);
     }
 
     internal static Rectangle PaintBounds(Rectangle slot, RibbonTheme theme, int dpi, bool square = false)

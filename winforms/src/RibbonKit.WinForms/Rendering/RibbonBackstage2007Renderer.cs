@@ -18,7 +18,7 @@ internal sealed class RibbonBackstage2007Renderer : RibbonBackstageRenderer
     {
         var theme = context.Theme;
         var settings = theme.BackstageAppearance?.Workspace;
-        var metrics = RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, context.Density, context.HasBackstageDocumentContext);
+        var metrics = RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, context.Density);
         var geometry = RibbonBackstageWorkspaceGeometry.Measure(context.Bounds, context.DeviceDpi, metrics, context.BackstageWorkspaceHeaderHeight);
         owner.PaintFill(context, theme.BackstageNavigationFill);
         owner.PaintWorkspaceHeaderBackground(context with { Bounds = geometry.Header, BackgroundBounds = geometry.Header });

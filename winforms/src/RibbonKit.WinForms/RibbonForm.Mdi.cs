@@ -8,6 +8,8 @@ public partial class RibbonForm
     private Form? _observedMdiChild;
     private RibbonControl? _mdiRibbon;
     private RibbonMergeSource? _mdiSource;
+    private MenuStrip? _mdiCaptionSink;
+    private RibbonMdiWorkspace? _mdiWorkspace;
     private bool _mergeMdiChildCaption, _syncingMdi, _mdiSyncPending;
 
     /// <summary>Gets or sets whether the ribbon presents the native maximized child's window commands. Requires an associated ribbon.</summary>
@@ -19,6 +21,7 @@ public partial class RibbonForm
         {
             if (_mergeMdiChildCaption == value) return;
             _mergeMdiChildCaption = value;
+            RefreshMdiWorkspace();
             SyncMdiRibbon();
         }
     }
@@ -136,6 +139,9 @@ public partial class RibbonForm
 
                 ObserveMdiChild(_mergeMdiChildCaption ? active : null);
                 if (ribbon is null) continue;
+                ribbon.SetMdiCaptionChild(_mergeMdiChildCaption && ReferenceEquals(MainMenuStrip, _mdiCaptionSink)
+                    && active is { WindowState: FormWindowState.Maximized, ControlBox: true } ? active : null);
+                if (_mdiSyncPending) continue;
                 var source = active is not null && _mdiSources?.TryGetValue(active, out var documentSource) == true
                     && !documentSource.IsDisposed ? documentSource : null;
                 if (!ReferenceEquals(_mdiSource, source))
@@ -150,9 +156,6 @@ public partial class RibbonForm
                         _mdiSource = source;
                     }
                 }
-                if (!_mdiSyncPending)
-                    ribbon.SetMdiCaptionChild(_mergeMdiChildCaption && MainMenuStrip is null
-                        && active is { WindowState: FormWindowState.Maximized, ControlBox: true } ? active : null);
             }
         }
         finally { _syncingMdi = false; }
@@ -160,10 +163,62 @@ public partial class RibbonForm
 
     private void ReleaseMdiSources()
     {
+        ReleaseMdiWorkspace();
         ObserveMdiChild(null);
         if (_mdiSources is not null)
             foreach (var child in _mdiSources.Keys.ToArray()) RemoveMdiSource(child);
         _mdiRibbon = null;
         _mdiSource = null;
+    }
+
+    internal void RefreshMdiWorkspace()
+    {
+        if (IsDisposed || Disposing || _disposingBackdrop || DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
+        if (!IsMdiContainer || Ribbon is not { IsDisposed: false } ribbon || Controls.OfType<MdiClient>().FirstOrDefault() is not { } client)
+        {
+            if (_mdiWorkspace is not null || _mdiCaptionSink is not null) ReleaseMdiWorkspace();
+            return;
+        }
+        if (_mdiWorkspace?.Client != client)
+        {
+            _mdiWorkspace?.Dispose();
+            _mdiWorkspace = new(client);
+        }
+        _mdiWorkspace.Refresh(ribbon.Theme);
+
+        if (!_mergeMdiChildCaption)
+        {
+            ReleaseMdiCaptionSink();
+            return;
+        }
+        if (MainMenuStrip is not null) return;
+
+        // WinForms installs a native dummy HMENU when MainMenuStrip is unset.
+        // A maximized child then contributes standard buttons to that menu,
+        // which can paint across the custom caption on frame activation.
+        // A managed menu without a visual parent prevents that Win32 fallback.
+        MainMenuStrip = _mdiCaptionSink ??= new() { Visible = false, AllowMerge = false };
+    }
+
+    internal void RefreshMdiDocumentCaptions()
+    {
+        if (!IsMdiContainer || Disposing || IsDisposed) return;
+        foreach (var child in MdiChildren.OfType<RibbonMdiChildForm>()) child.RefreshDocumentCaption();
+    }
+
+    private void ReleaseMdiWorkspace()
+    {
+        var workspace = _mdiWorkspace;
+        _mdiWorkspace = null;
+        workspace?.Dispose();
+        ReleaseMdiCaptionSink();
+    }
+
+    private void ReleaseMdiCaptionSink()
+    {
+        if (_mdiCaptionSink is not { } sink) return;
+        _mdiCaptionSink = null;
+        if (ReferenceEquals(MainMenuStrip, sink)) MainMenuStrip = null;
+        sink.Dispose();
     }
 }

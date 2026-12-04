@@ -16,7 +16,7 @@ internal static class RibbonBackstageLayoutMeasurement
         var ribbon = backstage?.Ribbon;
         var theme = ribbon?.Theme;
         var presentation = RibbonPresentationResolver.Backstage(theme);
-        var metrics = presentation.ResolveMetrics(theme, ribbon?.Density ?? RibbonDensity.Compact, backstage?.HasDocumentContext == true);
+        var metrics = presentation.ResolveMetrics(theme, ribbon?.Density ?? RibbonDensity.Compact);
         int shadow = ribbon is { HasWindowBackdrop: true } ? RibbonBackstageLayout.PageShadowInset(ribbon.Painter, theme!, dpi, size) : 0;
         var input = Measure(font, dpi, backstage, reveal, captionHeight, metrics, shadow) with
         {

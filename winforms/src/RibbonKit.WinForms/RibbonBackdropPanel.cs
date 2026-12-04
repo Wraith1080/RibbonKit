@@ -16,7 +16,7 @@ public class RibbonBackdropPanel : Panel
         get
         {
             var value = base.CreateParams;
-            if (FindForm() is RibbonForm { HasWindowBackdrop: true }) value.ExStyle |= 0x00080000; // LAYERED; retain ordinary native child painting.
+            if (FindHost(this) is { HasWindowBackdrop: true }) value.ExStyle |= 0x00080000; // LAYERED; retain ordinary native child painting.
             return value;
         }
     }
@@ -32,7 +32,7 @@ public class RibbonBackdropPanel : Panel
         try
         {
             long style = ExtendedStyle();
-            if (FindForm() is not RibbonForm { HasWindowBackdrop: true, IsHandleCreated: true } host)
+            if (FindHost(this) is not { HasWindowBackdrop: true, IsHandleCreated: true } host)
             {
                 _opaque = false; _compositionRoot = 0;
                 if ((style & 0x00080000) != 0)
@@ -54,6 +54,11 @@ public class RibbonBackdropPanel : Panel
             else RedrawWindow(Handle, 0, 0, 0x185);
         }
         finally { _updatingComposition = false; }
+    }
+    internal static RibbonForm? FindHost(Control control)
+    {
+        var form = control.FindForm();
+        return (form?.MdiParent ?? form) as RibbonForm;
     }
     /// <inheritdoc />
     protected override void WndProc(ref Message m)

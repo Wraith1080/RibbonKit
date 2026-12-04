@@ -33,7 +33,7 @@ internal static class MdiWorkspaceCheck
             var tab = ribbon.GetPresentedTabs().Single(candidate => candidate.Text == "Document");
             Require(ReferenceEquals(tab, document.MergeSource.Tabs.Single()), "The active designer child contributes its own models");
             tab.Groups.Single().Items.Single().PerformClick();
-            Require(document.Controls.OfType<TextBox>().Single().Text.Trim() == document.Text + " updated",
+            Require(document.Controls.Find("documentEditor", searchAllChildren: true).Single().Text.Trim() == document.Text + " updated",
                 "Designer event handler uses the correct document instance");
         }
         foreach (var document in documents) document.Close();

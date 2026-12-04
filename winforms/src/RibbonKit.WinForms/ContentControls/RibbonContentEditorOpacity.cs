@@ -35,7 +35,7 @@ internal sealed class RibbonContentEditorOpacity
         _refreshing = true;
         try
         {
-            var host = _control.FindForm() as RibbonForm;
+            var host = RibbonBackdropPanel.FindHost(_control);
             if (host is not { HasWindowBackdrop: true, IsHandleCreated: true } ||
                 _control is ComboBox { DropDownStyle: not ComboBoxStyle.DropDown } ||
                 _control is TabPage { BackColor.A: not 255 } ||

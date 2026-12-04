@@ -32,7 +32,7 @@ public partial class RibbonControl
         int captionHeight = WindowCaptionHeight;
         int headerHeight = solidAero ? MeasureAeroWorkspaceHeaderHeight(host) : _backstageSurface?.HeaderBounds.Height ?? 0;
         if (!solidAero && headerHeight <= 0) headerHeight = RibbonLayoutEngine.Scale(
-            RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, Density, Backstage.HasDocumentContext).WorkspaceHeaderHeight, DeviceDpi);
+            RibbonPresentationResolver.Backstage(theme).ResolveMetrics(theme, Density).WorkspaceHeaderHeight, DeviceDpi);
         if (captionHeight < 2 || headerHeight < 1) return false;
         fill = RibbonBackstageHeaderJoin.Extend(header, captionHeight, headerHeight);
         if (composited) fill = RibbonFillColors.Map(fill, color => Color.FromArgb((int)Math.Round(color.A * host.TitleBarTintOpacity), color));
@@ -45,7 +45,7 @@ public partial class RibbonControl
         // Measure from the settled host bounds in both states. A travelling
         // or previously opened Backstage HWND must not change the frame ramp.
         var pane = BackstageHostBounds(host);
-        var metrics = RibbonPresentationResolver.Backstage(Theme).ResolveMetrics(Theme, Density, Backstage.HasDocumentContext);
+        var metrics = RibbonPresentationResolver.Backstage(Theme).ResolveMetrics(Theme, Density);
         int minimum = RibbonBackstageWorkspaceGeometry.MinimumHeaderHeight(this, DeviceDpi, Top - pane.Top, pane.Height);
         return RibbonBackstageWorkspaceGeometry.Measure(pane, DeviceDpi, metrics, minimum).Header.Height;
     }

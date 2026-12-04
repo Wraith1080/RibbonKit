@@ -36,8 +36,12 @@ public partial class DesignerForm : RibbonForm
         var workspace = new MdiWorkspaceForm();
         workspace.Ribbon!.Theme = ribbon.Theme;
         workspace.Ribbon.RightToLeft = ribbon.RightToLeft;
+        workspace.Ribbon.AnimationLevel = ribbon.AnimationLevel;
+        workspace.Ribbon.TabContentAnimation = ribbon.TabContentAnimation;
         workspace.TitleBarColor = TitleBarColor;
+        workspace.TitleBarTintOpacity = TitleBarTintOpacity;
         workspace.AeroFrameTint = AeroFrameTint;
+        workspace.AeroFrameTintIntensity = AeroFrameTintIntensity;
         workspace.FrameAppearance = FrameAppearance;
         workspace.Backdrop = Backdrop;
         workspace.Show(this);

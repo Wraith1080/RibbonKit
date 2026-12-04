@@ -18,15 +18,24 @@ partial class MdiDocumentForm
     private void InitializeComponent()
     {
         components = new Container();
+        documentSurface = new RibbonBackdropPanel();
         documentEditor = new TextBox();
         documentSource = new RibbonMergeSource(components);
         documentTab = new RibbonTab();
         editGroup = new RibbonGroup();
         appendNote = new RibbonButtonItem();
+        documentSurface.SuspendLayout();
         SuspendLayout();
+        //
+        // documentSurface
+        //
+        documentSurface.Controls.Add(documentEditor);
+        documentSurface.Dock = DockStyle.Fill;
+        documentSurface.Name = "documentSurface";
         //
         // documentEditor
         //
+        documentEditor.BorderStyle = BorderStyle.None;
         documentEditor.Dock = DockStyle.Fill;
         documentEditor.Multiline = true;
         documentEditor.Name = "documentEditor";
@@ -58,13 +67,16 @@ partial class MdiDocumentForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(390, 250);
-        Controls.Add(documentEditor);
+        Controls.Add(documentSurface);
         Name = "MdiDocumentForm";
         Text = "Document";
+        documentSurface.ResumeLayout(false);
+        documentSurface.PerformLayout();
         ResumeLayout(false);
         PerformLayout();
     }
 
+    private RibbonBackdropPanel documentSurface = null!;
     private TextBox documentEditor = null!;
     private RibbonMergeSource documentSource = null!;
     private RibbonTab documentTab = null!;

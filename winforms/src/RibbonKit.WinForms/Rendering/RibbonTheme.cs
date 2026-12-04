@@ -657,7 +657,6 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     public string? BackstageDocumentName { get; init; }
     /// <summary>Gets the application document status for Office 2007 Backstage paint. Null or empty hides the status.</summary>
     public string? BackstageDocumentStatus { get; init; }
-    internal bool HasBackstageDocumentContext => !string.IsNullOrWhiteSpace(BackstageDocumentName) || !string.IsNullOrWhiteSpace(BackstageDocumentStatus);
     internal int BackstageWorkspaceHeaderHeight { get; init; }
     /// <summary>Gets the measured device-pixel opening under the visible selected Filled tab. Its top aligns with the body frame; height reports available body depth. Empty means no connection. RibbonControl supplies this value to body and selected-tab hooks; standalone painters may supply it explicitly. It does not alter target bounds.</summary>
     public Rectangle HeaderBodyConnectionBounds { get; init; }

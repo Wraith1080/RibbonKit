@@ -19,6 +19,9 @@ public partial class RibbonControl
         _mdiCaptionChild is null || IsModal || IsBackstageOpen || _mdiCaptionButtons is null ? []
             : _mdiCaptionButtons.Skip(_mdiCaptionCanMinimize ? 0 : 1);
 
+    internal Icon? MdiCaptionIcon => !IsModal && !IsBackstageOpen && _mdiCaptionChild is { ShowIcon: true, IsDisposed: false } child
+        ? child.Icon : null;
+
     internal void SetMdiCaptionChild(Form? child)
     {
         bool minimize = child?.MinimizeBox == true;

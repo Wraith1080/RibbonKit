@@ -19,10 +19,7 @@ public sealed class Office2007BackstageDocumentContextTests
         foreach (var density in new[] { RibbonDensity.Compact, RibbonDensity.Touch })
         {
             var presentation = RibbonPresentationResolver.Backstage(theme);
-            var compact = presentation.ResolveMetrics(theme, density);
-            var contextual = presentation.ResolveMetrics(theme, density, hasDocumentContext: true);
-            Assert.Equal(density == RibbonDensity.Touch ? 44 : 36, compact.WorkspaceHeaderHeight);
-            Assert.Equal(48, contextual.WorkspaceHeaderHeight);
+            Assert.Equal(48, presentation.ResolveMetrics(theme, density).WorkspaceHeaderHeight);
             var orb = new Rectangle(S(6), -S(18), S(46), S(46));
             var canvas = new Rectangle(0, 0, image.Width, S(48));
             var c = new RibbonPaintContext(graphics, canvas, theme, font, dpi)
@@ -81,14 +78,14 @@ public sealed class Office2007BackstageDocumentContextTests
         ribbon.IsBackstageOpen = true;
 
         var surface = ribbon.BackstageSurface!;
-        int compact = surface.HeaderBounds.Height;
+        int headerHeight = surface.HeaderBounds.Height;
         var handle = field.Handle;
         var parent = page.Parent;
         int validations = 0;
         field.Validating += (_, _) => validations++;
         ribbon.Backstage.DocumentName = "Quarterly report";
         ribbon.Backstage.DocumentStatus = "Read-only";
-        Assert.True(surface.HeaderBounds.Height > compact);
+        Assert.Equal(headerHeight, surface.HeaderBounds.Height);
         Assert.True(ribbon.TryGetBackstageHeaderJoin(false, out _, out var canvas));
         Assert.Equal(host.CaptionHeight + surface.HeaderBounds.Height, canvas.Height);
         Assert.Equal("Quarterly report" + Environment.NewLine + "Read-only", surface.AccessibilityObject.Description);
@@ -113,7 +110,7 @@ public sealed class Office2007BackstageDocumentContextTests
 
         ribbon.Backstage.DocumentName = "";
         ribbon.Backstage.DocumentStatus = " ";
-        Assert.Equal(compact, surface.HeaderBounds.Height);
+        Assert.Equal(headerHeight, surface.HeaderBounds.Height);
         Assert.Null(surface.AccessibilityObject.Description);
         Assert.True(ribbon.IsBackstageOpen);
     });

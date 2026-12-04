@@ -31,7 +31,7 @@ public partial class MainForm
         show.Click += (_, _) => { active.Checked = true; ribbon.SelectedTab = chart; };
         var remove = new RibbonButtonItem { Text = "Remove chart context", KeyTip = "R" }; remove.Click += (_, _) => active.Checked = false;
         var commands = new RibbonDropDownItem { Id = "demo.chart.menu", Text = "Chart", KeyTip = "C", DropDownHeader = "Chart" };
-        var workspace = new RibbonButtonItem { Text = "MDI Workspace", KeyTip = "W" };
+        var workspace = new RibbonButtonItem { Id = "demo.mdi.workspace", Text = "MDI Workspace", KeyTip = "W" };
         workspace.Click += (_, _) =>
         {
             var existing = OwnedForms.OfType<MdiShowcaseForm>().FirstOrDefault();

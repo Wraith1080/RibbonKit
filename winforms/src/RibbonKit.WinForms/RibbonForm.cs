@@ -86,6 +86,7 @@ public partial class RibbonForm : Form
             if (old is { IsDisposed: false, Disposing: false }) old.ModelChanged();
             RefreshRibbon();
             SyncMdiRibbon();
+            RefreshMdiDocumentCaptions();
         }
     }
     internal bool SupportsRibbon(RibbonControl ribbon) => !IsDisposed && !Disposing && ReferenceEquals(Ribbon, ribbon)
@@ -189,6 +190,7 @@ public partial class RibbonForm : Form
         base.OnLayout(e);
         RefreshAeroChildClipping();
         RefreshBackdrop();
+        RefreshMdiWorkspace();
         int height = _ribbon?.WindowCaptionHeight ?? 0;
         if (_lastCaptionHeight == height) return;
         _lastCaptionHeight = height;
@@ -216,7 +218,20 @@ public partial class RibbonForm : Form
     /// <inheritdoc />
     protected override void OnPaint(PaintEventArgs e)
     {
-        base.OnPaint(e);
+        var content = IsMdiContainer ? AeroContentBounds : ClientRectangle;
+        if (content == ClientRectangle) base.OnPaint(e);
+        else
+        {
+            // Form.OnPaint fills the MDI parent's client area with AppWorkspace.
+            // Limit that fill to the interior so it leaves the painted Aero edges visible.
+            var state = e.Graphics.Save();
+            try
+            {
+                e.Graphics.SetClip(content, System.Drawing.Drawing2D.CombineMode.Intersect);
+                base.OnPaint(e);
+            }
+            finally { e.Graphics.Restore(state); }
+        }
         if (CustomCaption && (_ribbon is null || !_ribbon.HasWindowCaption))
         {
             if (HasWindowBackdrop)

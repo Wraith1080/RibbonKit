@@ -650,11 +650,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             : -_ribbon.WindowCaptionHeight;
         return RibbonBackstageWorkspaceGeometry.MinimumHeaderHeight(_ribbon, DeviceDpi, ribbonTop, Height);
     }
-    internal void UpdateDocumentContext(bool remeasure)
+    internal void UpdateDocumentContext()
     {
         UpdateDocumentDescription();
-        if (remeasure) { PerformLayout(); Invalidate(true); }
-        else Invalidate(_headerBounds, true);
+        Invalidate(_headerBounds, true);
     }
     private void UpdateDocumentDescription()
     {

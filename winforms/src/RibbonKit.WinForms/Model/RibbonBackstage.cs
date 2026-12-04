@@ -68,9 +68,8 @@ public sealed class RibbonBackstage : RibbonElement
         Ribbon?.VerifyAccess();
         value = string.IsNullOrWhiteSpace(value) ? "" : value.Trim();
         if (field == value) return;
-        bool hadContext = HasDocumentContext;
         field = value;
-        Ribbon?.UpdateBackstageDocumentContext(hadContext != HasDocumentContext);
+        Ribbon?.UpdateBackstageDocumentContext();
         changed?.Invoke(this, EventArgs.Empty);
     }
     /// <summary>Gets or sets navigation background coverage from 0 to 1. Default 1 is opaque. Lower values expose an active RibbonForm backdrop; text, icons and native page content retain their opacity. Solid/unsupported hosts retain an opaque navigation surface.</summary>

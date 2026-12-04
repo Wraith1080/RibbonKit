@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms.Showcase;
@@ -9,11 +10,21 @@ internal static class MdiShowcaseChecks
         Directory.CreateDirectory(output);
         try
         {
-            using var form = new MdiShowcaseForm();
-            form.Show();
+            using var owner = new MainForm(settingsDirectory: null);
+            owner.Show();
+            var mainRibbon = owner.Ribbon!;
+            mainRibbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+            mainRibbon.TabContentAnimation = RibbonTabContentAnimation.SlideDown;
+            var view = mainRibbon.Tabs.Single(tab => tab.Id == "tab.merging");
+            mainRibbon.SelectedTab = view;
+            var workspace = view.Groups.SelectMany(group => group.Items).Single(item => item.Id == "demo.mdi.workspace");
+            Require(workspace.Icon is not null, "Showcase assigns the MDI Workspace command icon during startup");
+            workspace.PerformClick();
             Application.DoEvents();
+            using var form = owner.OwnedForms.OfType<MdiShowcaseForm>().Single();
             var ribbon = form.Ribbon!;
-            ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            Require(ribbon.AnimationLevel == mainRibbon.AnimationLevel && ribbon.TabContentAnimation == mainRibbon.TabContentAnimation,
+                "MDI inherits Showcase motion preferences");
             var client = form.Controls.OfType<MdiClient>().Single();
             var notes = form.MdiChildren[0];
             var report = form.MdiChildren[1];
@@ -22,10 +33,15 @@ internal static class MdiShowcaseChecks
             Require(notes.WindowState == FormWindowState.Normal && report.WindowState == FormWindowState.Normal, "Initial tiling");
             notes.Activate();
             Require(ReferenceEquals(form.ActiveMdiChild, notes), "Document activation");
+            bool animated = ribbon.IsAnimating;
+            if (SystemParametersInfo(0x1042, 0, out bool motionEnabled, 0) && motionEnabled)
+                Require(animated, "MDI document tab arrival animates");
+            ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            VerifyThemedChildCaption();
             var notesTools = ribbon.GetPresentedTabs().Single(t => t.Text == "Notes Tools");
             Require(ribbon.GetPresentedGroups(window).Any(g => g.Text == "Notes"), "Child group contribution");
             ribbon.SelectedTab = notesTools;
-            var notesEditor = notes.Controls.OfType<TextBox>().Single();
+            var notesEditor = (TextBox)notes.Controls.Find("documentEditor", searchAllChildren: true).Single();
             notesTools.Groups[0].Items[0].PerformClick();
             Require(notesEditor.Text.EndsWith("Notes updated"), "Child command routing");
             form.ActiveControl = ribbon;
@@ -43,6 +59,7 @@ internal static class MdiShowcaseChecks
             notes.WindowState = FormWindowState.Maximized;
             Application.DoEvents();
             Require(notes.WindowState == FormWindowState.Maximized && form.WindowState == FormWindowState.Normal, "Independent maximization");
+            VerifyChildIcon();
             ClickChildCaption(1);
             Require(notes.WindowState == FormWindowState.Normal && ribbon.GetPresentedTabs().Contains(notesTools), "Child caption restore retains document commands");
             notes.WindowState = FormWindowState.Maximized;
@@ -51,19 +68,50 @@ internal static class MdiShowcaseChecks
             notes.WindowState = FormWindowState.Normal;
             notes.Activate();
             notes.WindowState = FormWindowState.Maximized;
+            notesEditor.Focus();
             VerifyBackstage();
+            Require(notesEditor.Focused, "Backstage returns focus to the active document editor");
+            ribbon.Focus();
+            VerifyBackstage();
+            ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+            VerifyBackstage();
+            ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            VerifyBackstage(whileOpen: report.Activate, expectedDocument: report);
+            notes.Activate();
+            notes.WindowState = FormWindowState.Maximized;
             form.Backdrop = RibbonWindowBackdrop.Mica;
             Application.DoEvents();
             var mica = form.EffectiveBackdrop;
             VerifyWorkspace();
+            VerifyDocumentSurface(mica);
             VerifyBackstage();
             form.Backdrop = RibbonWindowBackdrop.None;
-            ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2007Blue;
             form.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
+            foreach (var theme in new[] { RibbonBuiltInTheme.Office2010Blue, RibbonBuiltInTheme.Office2007Blue })
+            {
+                ribbon.BuiltInTheme = theme;
+                var fileBounds = ribbon.ApplicationButtonBounds;
+                VerifyChildIcon();
+                VerifySolidAeroEdges(theme);
+                VerifyBackstage(whileOpen: () =>
+                {
+                    VerifySolidAeroEdges(theme);
+                    Require(fileBounds == ribbon.ApplicationButtonBounds, "Backstage keeps File aligned when the child caption hides");
+                });
+            }
+            form.Backdrop = RibbonWindowBackdrop.Acrylic;
             form.ClientSize = new Size(800, 500);
             Application.DoEvents();
             var aero = form.EffectiveFrameAppearance;
+            var acrylic = form.EffectiveBackdrop;
+            Require(aero == RibbonWindowFrameAppearance.Office2010Aero, "Office 2007 Aero remains active with Acrylic requested");
+            VerifyDocumentSurface(acrylic);
             VerifyWorkspace();
+            foreach (int active in new[] { 0, 1, 0, 1 })
+            {
+                SendMessage(form.Handle, 0x86, active, 0); // WM_NCACTIVATE
+                Require(GetMenu(form.Handle) == 0 && notes.WindowState == FormWindowState.Maximized, "Native activation leaves caption ownership with RibbonKit");
+            }
             VerifyBackstage();
             notes.WindowState = FormWindowState.Normal;
             var original = notes.Bounds;
@@ -75,6 +123,7 @@ internal static class MdiShowcaseChecks
             notes.Activate();
             notes.WindowState = FormWindowState.Maximized;
             ribbon.RightToLeft = RightToLeft.Yes;
+            VerifyChildIcon();
             ClickChildCaption(0);
             Require(ReferenceEquals(form.ActiveMdiChild, notes) && ribbon.GetPresentedTabs().Contains(notesTools), "Cancelled child close retains its commands");
             notes.FormClosing -= cancelClose;
@@ -83,7 +132,7 @@ internal static class MdiShowcaseChecks
             report.Close();
             Require(form.MdiChildren.Length == 0 && form.ActiveMdiChild is null && ribbon.GetPresentedTabs().SequenceEqual([window]),
                 "Closing all MDI children returns to host commands");
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase native MDI, document tab and group merging, caption commands and Backstage at {form.DeviceDpi} DPI. Effective Mica: {mica}. Effective Aero: {aero}.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase startup, MDI merge, themed native child caption, trailing caption icon, caption commands, Office 2007/2010 Solid Aero edge pixels, document editors and Backstage document retention at {form.DeviceDpi} DPI. Motion started: {animated}. Effective Mica: {mica}. Effective Acrylic: {acrylic}. Effective Aero: {aero}.");
             return 0;
 
             void VerifyWorkspace()
@@ -91,20 +140,142 @@ internal static class MdiShowcaseChecks
                 Require(client.Top == ribbon.Bottom && client.Left == ribbon.Left && client.Right == ribbon.Right,
                     $"MDI workspace {client.Bounds} meets ribbon {ribbon.Bounds}");
                 Require(form.DisplayRectangle.Contains(client.Bounds), "Workspace stays inside the form's display rectangle");
+                if (!SystemInformation.HighContrast)
+                    Require(client.BackColor != SystemColors.AppWorkspace && (GetWindowLong(client.Handle, -20) & 0x200) == 0,
+                        "MDI workspace uses the palette without the native sunken edge");
+                Require(GetMenu(form.Handle) == 0, "No native fallback menu in the custom frame");
             }
 
-            void VerifyBackstage()
+            void VerifyBackstage(Action? whileOpen = null, Form? expectedDocument = null)
             {
+                var document = form.ActiveMdiChild;
+                var documentState = document?.WindowState;
                 ribbon.FileMenu.PerformClick();
                 Application.DoEvents();
                 Require(ribbon.IsBackstageOpen, "Backstage opens over native MDI");
                 Point study = new(client.Left + client.Width / 2, client.Top + client.Height / 2);
                 Require(form.GetChildAtPoint(study, GetChildAtPointSkip.Invisible) is { } front && !ReferenceEquals(front, client),
                     "Backstage is above the MDI client in z-order");
+                Require(GetMenu(form.Handle) == 0, "The native MDI menu stays out of Backstage");
+                whileOpen?.Invoke();
+                if (expectedDocument is not null)
+                {
+                    document = expectedDocument;
+                    documentState = expectedDocument.WindowState;
+                }
                 ribbon.FileMenu.CloseDropDown();
-                Application.DoEvents();
+                var timeout = Stopwatch.StartNew();
+                do
+                {
+                    Application.DoEvents();
+                    if (!ribbon.IsBackstageOpen) break;
+                    Thread.Sleep(10);
+                }
+                while (timeout.ElapsedMilliseconds < 1500);
                 Require(!ribbon.IsBackstageOpen && ReferenceEquals(form.GetChildAtPoint(study, GetChildAtPointSkip.Invisible), client),
                     "Closing Backstage exposes the MDI client");
+                Require(ReferenceEquals(form.ActiveMdiChild, document) && document?.WindowState == documentState,
+                    $"Closing Backstage preserves the active document {document?.Text}, got {form.ActiveMdiChild?.Text}");
+            }
+
+            void VerifySolidAeroEdges(RibbonBuiltInTheme theme)
+            {
+                Application.DoEvents();
+                Require(form.EffectiveBackdrop == RibbonWindowBackdrop.None &&
+                    form.EffectiveFrameAppearance == RibbonWindowFrameAppearance.Office2010Aero, "Solid Aero is active");
+                using var image = new Bitmap(form.ClientSize.Width, form.ClientSize.Height);
+                using var graphics = Graphics.FromImage(image);
+                nint dc = graphics.GetHdc();
+                try { SendMessage(form.Handle, 0x317, dc, 0xC); } // WM_PRINT, client and background
+                finally { graphics.ReleaseHdc(dc); }
+
+                var frame = ribbon.Theme.AeroFrameAppearance!;
+                var expected = theme == RibbonBuiltInTheme.Office2007Blue
+                    ? ribbon.Theme.TitleBarBackgroundFill!.Value.End : frame.InactiveBackground.End;
+                int inset = ribbon.Left;
+                Require(inset >= 2, "The restored frame reserves side and bottom space");
+                foreach (var point in new Point[]
+                {
+                    new(inset / 2, image.Height / 2),
+                    new(image.Width - 1 - inset / 2, image.Height / 2),
+                    new(image.Width / 2, image.Height - 1 - inset / 2)
+                })
+                {
+                    var actual = image.GetPixel(point.X, point.Y);
+                    Require(actual.ToArgb() == expected.ToArgb(), $"Solid Aero edge at {point} uses {expected}, got {actual}");
+                }
+            }
+
+            void VerifyDocumentSurface(RibbonWindowBackdrop material)
+            {
+                if (material == RibbonWindowBackdrop.None) return;
+                var content = notes.Controls.OfType<RibbonBackdropPanel>().Single();
+                var foreground = ribbon.Theme.EditorForeground.IsEmpty ? ribbon.Theme.Foreground : ribbon.Theme.EditorForeground;
+                Require(notesEditor.ForeColor == foreground && (GetWindowLong(content.Handle, -20) & 0x80000) != 0,
+                    "Document editor is themed over an opaque native surface on " + material);
+            }
+
+            void VerifyChildIcon()
+            {
+                var file = ribbon.ApplicationButtonBounds;
+                int iconLaneWidth = (int)Math.Round(24 * ribbon.DeviceDpi / 96d);
+                int buttonWidth = 3 * (int)Math.Round(28 * ribbon.DeviceDpi / 96d);
+                int iconLeft = ribbon.RightToLeft == RightToLeft.Yes ? buttonWidth : ribbon.Width - buttonWidth - iconLaneWidth;
+                var iconLane = new Rectangle(iconLeft, 0, iconLaneWidth, ribbon.Height);
+                Require(!iconLane.IntersectsWith(file), "The child icon is grouped with the child window buttons");
+                using var before = new Bitmap(ribbon.Width, ribbon.Height);
+                using var after = new Bitmap(ribbon.Width, ribbon.Height);
+                ribbon.DrawToBitmap(before, new Rectangle(Point.Empty, before.Size));
+                var original = notes.Icon;
+                try
+                {
+                    notes.Icon = SystemIcons.Warning;
+                    ribbon.DrawToBitmap(after, new Rectangle(Point.Empty, after.Size));
+                }
+                finally { notes.Icon = original; }
+
+                for (int y = iconLane.Top; y < iconLane.Bottom; y++)
+                    for (int x = iconLane.Left; x < iconLane.Right; x++)
+                        if (before.GetPixel(x, y) != after.GetPixel(x, y)) return;
+                throw new InvalidOperationException("The maximized child's own icon paints beside its window buttons");
+            }
+
+            void VerifyThemedChildCaption()
+            {
+                if (SystemInformation.HighContrast) return;
+                int S(int logical) => (int)Math.Round(logical * notes.DeviceDpi / 96d);
+                Require(notes is RibbonMdiChildForm, "The restored native child opts into caption theming");
+                Require(GetWindowRect(notes.Handle, out var frame), "The restored child has native frame bounds");
+                int y = notes.PointToScreen(Point.Empty).Y - frame.Top - S(12);
+                int x = notes.Width / 2;
+                var original = ribbon.Theme;
+                try
+                {
+                    ribbon.Theme = original with { TitleBarBackground = Color.FromArgb(28, 138, 64) };
+                    var active = ReadCaptionPixel();
+                    Require(active.G > active.R + 70 && active.G > active.B + 50, $"Restored child caption uses its live parent theme, got {active}");
+                    report.Activate();
+                    var inactive = ReadCaptionPixel();
+                    Require(active.ToArgb() != inactive.ToArgb(), "Inactive child caption uses its own appearance");
+                    notes.Activate();
+                    ribbon.Theme = original with { TitleBarBackground = Color.FromArgb(150, 34, 115) };
+                    var recolored = ReadCaptionPixel();
+                    Require(recolored.R > recolored.G + 70, "The same child repaints after the host palette changes");
+                    int closeX = frame.Right - S(22), screenY = frame.Top + y;
+                    nint position = (screenY << 16) | (ushort)closeX;
+                    Require(SendMessage(notes.Handle, 0x84, 0, position) == 20, "The themed close button retains its native hit target");
+                }
+                finally { ribbon.Theme = original; }
+
+                Color ReadCaptionPixel()
+                {
+                    using var bitmap = new Bitmap(notes.Width, notes.Height);
+                    using var graphics = Graphics.FromImage(bitmap);
+                    nint dc = graphics.GetHdc();
+                    try { SendMessage(notes.Handle, 0x317, dc, 2); } // WM_PRINT, PRF_NONCLIENT
+                    finally { graphics.ReleaseHdc(dc); }
+                    return bitmap.GetPixel(x, y);
+                }
             }
 
             void ClickChildCaption(int reversedIndex)
@@ -134,4 +305,18 @@ internal static class MdiShowcaseChecks
 
     [DllImport("user32.dll")]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint window, out NativeRectangle bounds);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRectangle
+    {
+        internal int Left, Top, Right, Bottom;
+    }
+    [DllImport("user32.dll")]
+    private static extern nint GetMenu(nint window);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    private static extern bool SystemParametersInfo(int action, int parameter, [MarshalAs(UnmanagedType.Bool)] out bool value, int flags);
 }

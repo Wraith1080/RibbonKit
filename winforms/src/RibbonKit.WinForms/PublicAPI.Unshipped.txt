@@ -1,4 +1,5 @@
 #nullable enable
+RibbonKit.WinForms.RibbonContentSurface.MdiDocument = 6 -> RibbonKit.WinForms.RibbonContentSurface
 RibbonKit.WinForms.RibbonForm.MergeMdiChildCaption.get -> bool
 RibbonKit.WinForms.RibbonForm.MergeMdiChildCaption.set -> void
 RibbonKit.WinForms.RibbonForm.SetMdiMergeSource(System.Windows.Forms.Form! child, RibbonKit.WinForms.RibbonMergeSource? source) -> void
@@ -2785,3 +2786,7 @@ RibbonKit.WinForms.RibbonContentLocalization.RightToLeft.get -> System.Windows.F
 RibbonKit.WinForms.RibbonContentLocalization.Surface.get -> RibbonKit.WinForms.RibbonContentSurface
 RibbonKit.WinForms.RibbonGalleryPresenterContext.UICulture.get -> System.Globalization.CultureInfo!
 RibbonKit.WinForms.RibbonGalleryPresenterContext.RightToLeft.get -> System.Windows.Forms.RightToLeft
+RibbonKit.WinForms.RibbonMdiChildForm
+RibbonKit.WinForms.RibbonMdiChildForm.RibbonMdiChildForm() -> void
+override RibbonKit.WinForms.RibbonMdiChildForm.Dispose(bool disposing) -> void
+override RibbonKit.WinForms.RibbonMdiChildForm.WndProc(ref System.Windows.Forms.Message m) -> void

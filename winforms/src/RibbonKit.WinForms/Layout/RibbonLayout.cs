@@ -32,6 +32,7 @@ internal sealed class RibbonLayoutSnapshot
         TabViewport = Flip(TabViewport);
         QuickAccessBounds = Flip(QuickAccessBounds);
         MessageBounds = Flip(MessageBounds);
+        MdiIconBounds = Flip(MdiIconBounds);
         for (int i = 0; i < Targets.Count; i++) Targets[i] = RibbonDirection.Mirror(Targets[i], axis);
         for (int i = 0; i < Groups.Count; i++)
         {
@@ -51,6 +52,7 @@ internal sealed class RibbonLayoutSnapshot
     internal Rectangle BodyBounds { get; set; }
     internal Rectangle BodyFrameBounds { get; set; }
     internal Rectangle QuickAccessBounds { get; set; }
+    internal Rectangle MdiIconBounds { get; set; }
     internal Rectangle MessageBounds { get; set; }
     internal List<MeasuredMessage> Messages { get; } = [];
     internal List<RibbonElement> QuickAccessOverflowItems { get; } = [];
@@ -276,8 +278,8 @@ internal sealed partial class RibbonLayoutEngine
         var action = ribbon.HeaderAction;
         var metrics = RibbonDensityMetrics.For(ribbon.Density);
         var mdiItems = ribbon.MdiCaptionItems.ToArray();
-        var (actionWidth, mdiButtonWidth) = RibbonHeaderButtonLayout.Measure(ribbon, mdiItems.Length);
-        int tabTotal = widths.Sum(), utilityWidth = actionWidth + mdiItems.Length * mdiButtonWidth;
+        var (actionWidth, mdiIconWidth, mdiButtonWidth) = RibbonHeaderButtonLayout.Measure(ribbon, mdiItems.Length);
+        int tabTotal = widths.Sum(), utilityWidth = actionWidth + mdiIconWidth + mdiItems.Length * mdiButtonWidth;
         int tabsStart = 0;
         if (ribbon.HasFileMenu)
         {
@@ -297,12 +299,12 @@ internal sealed partial class RibbonLayoutEngine
             {
                 int keepQuickAccess = ribbon.ShowQuickAccess && placement == RibbonQuickAccessPosition.TabRow ? S(metrics.QuickAccessButton + 2 * chrome.QuickAccessPadding) : 0;
                 int available = Math.Max(0, client.Width - utilityWidth - S(24) - keepQuickAccess);
-                int left = Math.Min(S(ribbon.LayoutTheme.BodyMargin.Left), available);
+                int margin = Math.Min(S(ribbon.LayoutTheme.BodyMargin.Left), available);
                 int width = Math.Min(Math.Max(S(headerMetrics.FileMinimum), TextRenderer.MeasureText(ribbon.FileMenu.Text, ribbon.Font, Size.Empty,
-                    TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + S(2 * headerMetrics.TabPadding)), Math.Max(0, available - left));
+                    TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + S(2 * headerMetrics.TabPadding)), available - margin);
                 if (width > 0)
                 {
-                    var bounds = new Rectangle(left, tabTop, width, tabHeight);
+                    var bounds = new Rectangle(tabsStart + margin, tabTop, width, tabHeight);
                     result.Targets.Add(new(TargetKind.FileMenu, ribbon.FileMenu, bounds, bounds));
                     tabsStart = bounds.Right;
                 }
@@ -343,8 +345,15 @@ internal sealed partial class RibbonLayoutEngine
         int utilityLeft = client.Width - utilityWidth;
         if (action is { } header) result.Targets.Add(new(header.Kind, header.Element, new(utilityLeft, tabTop, actionWidth, tabHeight), client));
         int mdiLeft = utilityLeft + actionWidth;
+        if (mdiIconWidth > 0)
+        {
+            int side = Math.Min(S(16), tabHeight);
+            result.MdiIconBounds = new(mdiLeft + (mdiIconWidth - side) / 2, tabTop + (tabHeight - side) / 2, side, side);
+            mdiLeft += mdiIconWidth;
+        }
         foreach (var item in mdiItems)
         {
+            if (mdiButtonWidth == 0) break;
             var bounds = new Rectangle(mdiLeft, tabTop, mdiButtonWidth, tabHeight);
             result.Targets.Add(new(TargetKind.MdiCaption, item, bounds, bounds));
             mdiLeft += mdiButtonWidth;

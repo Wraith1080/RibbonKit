@@ -14,7 +14,9 @@ public enum RibbonContentSurface
     /// <summary>A custom Options or Customize dialog.</summary>
     OptionsDialog,
     /// <summary>An application page inside an Options or Customize dialog.</summary>
-    OptionsPage
+    OptionsPage,
+    /// <summary>A native MDI document inside the ribbon window.</summary>
+    MdiDocument
 }
 
 /// <summary>Opt-in appearance notification for application controls hosted by the ribbon or its options dialog.</summary>

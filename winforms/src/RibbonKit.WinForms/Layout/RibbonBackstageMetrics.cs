@@ -2,12 +2,12 @@ namespace RibbonKit.WinForms.Layout;
 
 internal readonly record struct RibbonBackstageMetrics
 {
-    internal RibbonBackstageMetrics(RibbonTheme? theme, RibbonDensity density, RibbonBackstageLayoutDefaults defaults, bool hasDocumentContext = false)
+    internal RibbonBackstageMetrics(RibbonTheme? theme, RibbonDensity density, RibbonBackstageLayoutDefaults defaults)
     {
         bool touch = density == RibbonDensity.Touch;
         var workspace = theme?.BackstageAppearance?.Workspace;
         BackButtonVisible = theme?.BackstageAppearance?.BackButtonVisible ?? defaults.BackButtonVisible;
-        WorkspaceHeaderHeight = Math.Max(workspace?.HeaderHeight ?? (hasDocumentContext || BackButtonVisible ? 48 : 36), touch ? 44 : 0);
+        WorkspaceHeaderHeight = Math.Max(workspace?.HeaderHeight ?? 48, touch ? 44 : 0);
         WorkspaceReturnWidth = workspace?.ReturnWidth ?? 300;
         WorkspaceInset = workspace?.FrameInset ?? 8;
         WorkspaceBorderWidth = workspace?.BorderWidth;

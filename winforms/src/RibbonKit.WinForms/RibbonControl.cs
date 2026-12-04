@@ -200,6 +200,8 @@ public partial class RibbonControl : Control, ISupportInitialize
         WindowHost?.RefreshAeroBorder();
         ModelChanged();
         WindowHost?.RefreshAeroFrameLayout();
+        WindowHost?.RefreshMdiWorkspace();
+        WindowHost?.RefreshMdiDocumentCaptions();
         NotifyThemeChanged();
     }
 
@@ -713,6 +715,11 @@ public partial class RibbonControl : Control, ISupportInitialize
         PaintMessages(context);
         if (!_snapshot.BodyBounds.IsEmpty) Painter.DrawBody(context with { Bounds = _snapshot.BodyFrameBounds, IsBottomEdgeConnected = MessageBar.HasOpenMessages && MessageTopConnected });
         if (HasWindowCaption) WindowHost!.PaintCaption(e.Graphics, this, composited);
+        // Keep the leading space while Backstage owns the header so the File
+        // button and the overlapping Orb retain their settled coordinates.
+        if (!IsBackstageOpen && MdiCaptionIcon is { } documentIcon && _snapshot.MdiIconBounds is { Width: > 0 } iconBounds
+            && iconBounds.IntersectsWith(e.ClipRectangle))
+            e.Graphics.DrawIcon(documentIcon, iconBounds);
         var qatTheme = QuickAccessPaintTheme(composited);
         bool hideToolbar = CapturingMotionWithoutQuickAccess || _motion?.HidesCaptionQuickAccess == true;
         if (!_snapshot.QuickAccessBounds.IsEmpty) Painter.DrawQuickAccessToolbar(context with
