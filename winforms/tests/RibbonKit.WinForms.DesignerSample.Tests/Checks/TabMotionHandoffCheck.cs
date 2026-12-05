@@ -2,14 +2,14 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RibbonKit.WinForms;
 
-namespace RibbonKitDesignerConsumer;
+namespace IndependentConsumer;
 
 // Observe the real material ribbon after each native WM_PAINT has returned.
 // A compositor readback at this boundary detects a clear frame even when the
 // later timer frames look correct. All observed windows belong to this fixture.
 internal static class TabMotionHandoffCheck
 {
-    internal static void Verify(string output, bool solidOnly = false, bool shadow = false)
+    internal static void Verify(string output, Func<RibbonForm> createForm, bool solidOnly = false, bool shadow = false, string? editorTabId = null)
     {
         Directory.CreateDirectory(output); using var log = new StreamWriter(Path.Combine(output, "result.log")) { AutoFlush = true };
         using var background = new Form { StartPosition = FormStartPosition.Manual, Bounds = new(140, 100, 1180, 850),
@@ -21,11 +21,18 @@ internal static class TabMotionHandoffCheck
             {
                 foreach (var material in solidOnly ? new[] { RibbonWindowBackdrop.None } : new[] { RibbonWindowBackdrop.Mica, RibbonWindowBackdrop.Acrylic })
                 foreach (var style in Enum.GetValues<RibbonTabContentAnimation>())
-                foreach (bool addedCombos in new[] { false, true })
+                foreach (bool addedCombos in editorTabId is null ? new[] { false, true } : new[] { true })
                 {
-                    using var form = new DesignerForm { Text = "Tab motion handoff check", StartPosition = FormStartPosition.Manual, Location = new(165, 125), Backdrop = material };
+                    using var form = createForm();
+                    form.Text = "Tab motion handoff check";
+                    form.StartPosition = FormStartPosition.Manual;
+                    form.Location = new(165, 125);
+                    form.Backdrop = material;
+                    // Reserve space beyond the sample commands for the white-body probe.
+                    form.ClientSize = new Size(editorTabId is null ? 1080 : 1160, form.ClientSize.Height);
                     var ribbon = form.Controls.OfType<RibbonControl>().Single(); ribbon.AnimationLevel = RibbonAnimationLevel.Expressive; ribbon.TabContentAnimation = style;
                     var tabs = ribbon.Tabs.Where(tab => tab.Visible && tab.Enabled).Take(2).ToArray(); Require(tabs.Length == 2, "Keep two sample tabs");
+                    if (editorTabId is not null) tabs[1] = ribbon.Tabs.Single(tab => tab.Id == editorTabId);
                     if (!addedCombos)
                         foreach (var group in tabs[0].Groups)
                             foreach (var combo in group.Items.OfType<RibbonComboBoxItem>().ToArray()) group.Items.Remove(combo);
@@ -37,7 +44,8 @@ internal static class TabMotionHandoffCheck
                     var handles = editors.ToDictionary(control => control, control => control.Handle);
                     var tag = $"{material}-{style}-combos{addedCombos}";
                     probe.Enabled = true;
-                    for (int change = 0; change < 4; change++)
+                    int changes = editorTabId is null ? 4 : 12;
+                    for (int change = 0; change < changes; change++)
                     {
                         if (shadow)
                         {
@@ -48,8 +56,16 @@ internal static class TabMotionHandoffCheck
                         ribbon.SelectedTab = ReferenceEquals(ribbon.SelectedTab, tabs[0]) ? tabs[1] : tabs[0];
                         Require(ribbon.IsAnimating, "Native client animation must be enabled for this check");
                         var clock = Stopwatch.StartNew();
-                        while (ribbon.IsAnimating && clock.ElapsedMilliseconds < 2000) await Task.Delay(8);
+                        int playing = 0;
+                        while (ribbon.IsAnimating && clock.ElapsedMilliseconds < 2000)
+                        {
+                            await Task.Delay(8);
+                            if (editorTabId is null || !ribbon.IsAnimating) continue;
+                            probe.Capture("playing" + change);
+                            playing++;
+                        }
                         Require(!ribbon.IsAnimating, "Animation failed to complete");
+                        if (editorTabId is not null) Require(playing > 0, $"No active Showcase frame observed during switch {change}.");
                         probe.Capture("settled" + change);
                     }
                     probe.Enabled = false; Require(probe.Failure is null, "Native readback failed: " + probe.Failure);
@@ -58,7 +74,8 @@ internal static class TabMotionHandoffCheck
                     {
                         var frame = probe.Frames[i]; if (frame.White < 95) gaps++;
                         if (frame.ShadowDelta > 6) shadowChanges++; worstShadow = Math.Max(worstShadow, frame.ShadowDelta);
-                        frame.Image.Save(Path.Combine(output, $"{tag}-{i:00}.png"));
+                        if (editorTabId is null || i == 0 || frame.White < 95 || frame.ShadowDelta > 6)
+                            frame.Image.Save(Path.Combine(output, $"{tag}-{i:00}.png"));
                         log.WriteLine($"{tag} frame={i:00} stage={frame.Stage} white={frame.White}% shadowDelta={frame.ShadowDelta}");
                     }
                     Require(handles.All(pair => !pair.Key.IsDisposed && pair.Key.Handle == pair.Value), "Retained native editor handles changed");

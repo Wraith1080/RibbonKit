@@ -5,6 +5,50 @@ namespace RibbonKit.WinForms.Showcase;
 
 public partial class MainForm
 {
+    internal async Task VerifyBackstagePlayback(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        using var log = new StreamWriter(Path.Combine(directory, "result.log")) { AutoFlush = true };
+        try
+        {
+            ribbon.SelectedTab = inputs;
+            var notes = ribbon.Backstage.Items.OfType<RibbonBackstagePageItem>().First(page => page.Content is not null);
+            ribbon.Backstage.SelectedPage = notes;
+            foreach (var backdrop in Enum.GetValues<RibbonWindowBackdrop>())
+            {
+                Backdrop = backdrop;
+                await Task.Delay(100);
+                if (EffectiveBackdrop != backdrop) throw new InvalidOperationException($"{backdrop} backdrop unavailable.");
+                foreach (var level in new[] { RibbonAnimationLevel.Subtle, RibbonAnimationLevel.Expressive })
+                {
+                    Activate();
+                    ribbon.AnimationLevel = level;
+                    ribbon.IsBackstageOpen = true;
+                    var pane = Controls.Cast<Control>().Single(control => control.AccessibleName == "Backstage");
+                    int openFrames = await ObserveTravel(pane, opening: true);
+                    ribbon.IsBackstageOpen = false;
+                    int closeFrames = await ObserveTravel(pane, opening: false);
+                    log.WriteLine($"PASS: {backdrop}, {level}, {DeviceDpi} DPI. Moving pane positions observed: {openFrames} opening, {closeFrames} closing.");
+                }
+            }
+        }
+        catch (Exception error) { log.WriteLine("FAIL: " + error); Environment.ExitCode = 1; }
+
+        async Task<int> ObserveTravel(Control pane, bool opening)
+        {
+            var positions = new HashSet<int>();
+            var timeout = Stopwatch.StartNew();
+            while (ribbon.IsAnimating && timeout.ElapsedMilliseconds < 1500)
+            {
+                if (pane.Visible) positions.Add(pane.Left);
+                await Task.Delay(8);
+            }
+            if (ribbon.IsAnimating || ribbon.IsBackstageOpen != opening || positions.Count < 2)
+                throw new InvalidOperationException($"Backstage {(opening ? "opening" : "closing")} observed {positions.Count} pane positions before settling.");
+            return positions.Count;
+        }
+    }
+
     internal async Task CaptureMotionInput(string directory, bool tailOnly = false, bool interactionsOnly = false, bool hoverOnly = false, bool openingOnly = false, bool opaqueSlideOnly = false)
     {
         Directory.CreateDirectory(directory); List<string> log = []; var pointer = Cursor.Position;

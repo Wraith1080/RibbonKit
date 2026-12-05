@@ -68,6 +68,35 @@ public sealed class BackstageMotionTests
         Assert.Equal(handle, f.Field.Handle); Assert.Equal("Untitled", f.Field.Text);
     });
     [Fact]
+    public void Pointer_movement_alone_leaves_both_pane_transitions_running() => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture(true);
+        var ribbon = f.Ribbon;
+        ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+        ribbon.IsBackstageOpen = true;
+        var surface = ribbon.BackstageSurface!;
+        var opening = ribbon.BackstageOpeningMotion!;
+        Assert.True(opening.IsRunning);
+        ObservePointer();
+        Assert.True(opening.IsRunning);
+        ribbon.SettleMotion();
+
+        ribbon.IsBackstageOpen = false;
+        var closing = ribbon.BackstageOpeningMotion!;
+        Assert.True(closing.IsRunning);
+        ObservePointer();
+        Assert.True(closing.IsRunning);
+        ribbon.SettleMotion();
+        Assert.False(ribbon.IsBackstageOpen);
+
+        void ObservePointer()
+        {
+            var move = Message.Create(surface.Handle, 0x200, 0, (100 << 16) | 20);
+            Assert.False(ribbon.ObserveMotionInput(ref move));
+        }
+    });
+
+    [Fact]
     public void Policies_input_mutation_resize_and_cancelled_close_settle_without_changing_backstage_semantics() => FoundationTests.Sta(() =>
     {
         using var f = new Fixture(true); var ribbon = f.Ribbon;

@@ -18,7 +18,6 @@ internal sealed class RibbonBackstageMotion : IDisposable
     // Cap this large native scene near 60 updates/second; progress uses elapsed
     // time, so pacing does not extend its authored transition duration.
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
-    private readonly Point _initialPointer = Cursor.Position;
     private Action? _completed;
     private long _start;
     private bool _disposed, _subscribed;
@@ -192,19 +191,16 @@ internal sealed class RibbonBackstageMotion : IDisposable
     }
     internal bool ObserveInput(ref Message message)
     {
+        // Pane movement can also generate mouse moves under a stationary
+        // pointer. Settle for deliberate input before dispatching it.
+        if (!IsRunning || message.Msg is not (0x100 or 0x104 or 0x201 or 0x204 or 0x207 or 0x20A or 0x20E or 0x240 or 0x246)) return false;
         var control = Control.FromChildHandle(message.HWnd);
-        if (!IsRunning || control?.FindForm() != _form) return false;
-        if (message.Msg == 0x200)
-        {
-            if (Cursor.Position != _initialPointer && Bounds.Contains(Cursor.Position)) Dispose();
-        }
-        else if (message.Msg is 0x100 or 0x104 or 0x201 or 0x204 or 0x207 or 0x20A or 0x20E or 0x240 or 0x246)
-        {
-            bool consume = IsClosing && (message.Msg is 0x100 or 0x104 || Bounds.Contains(Cursor.Position)) &&
-                !((message.Msg is 0x100 or 0x104) && (Keys)(int)message.WParam == Keys.F4 && Control.ModifierKeys.HasFlag(Keys.Alt));
-            Dispose(); return consume;
-        }
-        return false;
+        if (control?.FindForm() != _form) return false;
+        bool keyboard = message.Msg is 0x100 or 0x104;
+        bool altF4 = keyboard && (Keys)(int)message.WParam == Keys.F4 && Control.ModifierKeys.HasFlag(Keys.Alt);
+        bool consume = IsClosing && (keyboard || Bounds.Contains(Cursor.Position)) && !altF4;
+        Dispose();
+        return consume;
     }
     internal void Cancel() { _completed = null; Dispose(); }
     private void Unsafe(object? sender, EventArgs e) => Dispose();

@@ -195,6 +195,14 @@ under the still-visible cover. Animation styles, timing, editor ownership, Solid
 behavior and the closing correction remain in place. No new API, timer delay or
 host workaround is introduced.
 
+The MDI merge path now also keeps a stationary material card and its shadow on
+the live ribbon. During the tab and merge handoff, the ribbon restores the live
+surface, finishes pending native child paints, and flushes GDI before removing
+the cover. Backstage ignores passive pointer movement during pane travel and
+continues to settle before dispatching clicks, keys, or scrolling. The package
+probe on .NET 11 at 120 DPI recorded zero clear-body or changed-shadow frames
+across the 12 Solid, Mica and Acrylic tab-switch variants.
+
 - The original four material/style regression cases failed at the initial mask:
   the live body was cleared without a visible, opaque cover. The final selection
   passed **10 cases**: eight handoff cases covering Mica/Acrylic, Fade/SlideDown,

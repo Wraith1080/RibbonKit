@@ -45,7 +45,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
                     mutation();
                     if (_window is null || _from is null || ribbon.IsDisposed || !ribbon.IsHandleCreated || !SafeBounds()) { Release(); return; }
                     var next = new RibbonMotionScene(ribbon);
-                    if (next.Dpi != _from.Dpi || next.Bounds.Width != _from.Bounds.Width) { next.Dispose(); Release(); return; }
+                    if (!CanUseEndpoint(next)) { next.Dispose(); Release(); return; }
                     if (messages && _messageChange && Math.Sign(next.MessageRows.Count - _to!.MessageRows.Count) != Math.Sign(_to.MessageRows.Count - _from.MessageRows.Count)) { next.Dispose(); Release(); return; }
                     next.AnimateMergedGroups = (mergedGroups || _to!.AnimateMergedGroups) && _from.HasGroupChanges(ribbon);
                     _to!.Dispose(); _to = next; _window!.Render(ribbon, _from, _to, 0);
@@ -65,7 +65,9 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
         Changing = true;
         try
         {
-            KeepsBodyFrame = tabContents && !ribbon.IsMinimized && (ribbon.HasWindowBackdrop || ribbon.WindowPaintTheme.Background.A == 255);
+            KeepsBodyFrame = !ribbon.IsMinimized && (ribbon.HasWindowBackdrop
+                ? tabContents || mergedGroups
+                : tabContents && ribbon.WindowPaintTheme.Background.A == 255);
             _from = new(ribbon, captionToolbar); _form = ribbon.FindForm()!;
             try
             {
@@ -91,12 +93,8 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
             if (headers ? !arrivals && !groupChanges : messages ? !_from.HasMessageChanges(ribbon) : before == (ribbon.LayoutMode, ribbon.Density, ribbon.QuickAccessPosition, ribbon.SelectedTab, ribbon.IsMinimized)) { Release(); return; }
             _to = new(ribbon, captionToolbar);
             _to.AnimateMergedGroups = groupChanges;
-            if (_to.Dpi != _from!.Dpi || _to.Bounds.Width != _from.Bounds.Width) { Release(); return; }
+            if (!CanUseEndpoint(_to)) { Release(); return; }
             if (captionToolbar && (_from.Placement == _to.Placement || _from.Toolbar is null || _to.Toolbar is null)) { Release(); return; }
-            // A host selection callback may change geometry as well. Commit
-            // that exceptional state immediately instead of exposing a live
-            // frame outside the tab-content drawing plane.
-            if (KeepsBodyFrame && (_from.Bounds != _to.Bounds || _from.Frame != _to.Frame || _from.Body != _to.Body || _from.Qat != _to.Qat || _from.Messages != _to.Messages)) { Release(); return; }
             _headerArrival = headers && arrivals;
             _messageChange = messages;
             _window!.Render(ribbon, _from, _to, 0);
@@ -116,6 +114,15 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
         }
         catch { Release(); throw; }
         finally { Changing = false; }
+    }
+    private bool CanUseEndpoint(RibbonMotionScene next)
+    {
+        var from = _from!;
+        if (next.Dpi != from.Dpi || next.Bounds.Width != from.Bounds.Width) return false;
+        // A host selection callback can also change layout. The interior
+        // drawing fits only while the live frame and its adjoining bands agree.
+        return !KeepsBodyFrame ||
+            (from.Bounds, from.Frame, from.Body, from.Qat, from.Messages) == (next.Bounds, next.Frame, next.Body, next.Qat, next.Messages);
     }
     private void RefreshMaterialHeaders()
     {
@@ -180,17 +187,22 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
             if (parent is ScrollableControl scroll) scroll.Scroll -= Scrolled;
         }
         _ancestors.Clear();
+        bool restoredBackdrop = ribbon.BackdropBodyMasked;
         ribbon.SetBackdropBodyMasked(false);
         bool held = _hold is not null;
         _hold?.Dispose(); _hold = null;
-        // A drawing hold repaints its subtree on disposal. Stable-frame tabs and
-        // material mode leave HWND styles alone, so finish their native child
-        // paints while the motion window still covers the committed ribbon.
+        // The material unmask already repainted the live ribbon. Finish any
+        // remaining child paints without erasing that fresh backing surface.
         if (!held && _window is not null && !ribbon.IsDisposed && ribbon.IsHandleCreated)
-            RibbonDrawingHold.Repaint(ribbon.Handle);
+        {
+            if (restoredBackdrop) RibbonDrawingHold.UpdatePending(ribbon.Handle);
+            else RibbonDrawingHold.Repaint(ribbon.Handle, erase: false);
+        }
+        if (_window is not null) GdiFlush();
         _window?.Dispose(); _window = null; _from?.Dispose(); _from = null; _to?.Dispose(); _to = null;
         KeepsBodyFrame = false;
     }
     public void Dispose() { if (_disposed) return; _disposed = true; Settle(); _timer.Dispose(); }
+    [DllImport("gdi32.dll")] private static extern bool GdiFlush();
     [DllImport("user32.dll")] private static extern bool SystemParametersInfo(uint action, uint parameter, out bool value, uint flags);
 }

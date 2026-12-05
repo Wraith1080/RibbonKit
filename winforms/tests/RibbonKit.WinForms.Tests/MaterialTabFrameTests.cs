@@ -8,6 +8,44 @@ public sealed class MaterialTabFrameTests
 {
     [Theory]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonTabContentAnimation.Fade)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonTabContentAnimation.SlideDown)]
+    public void Mdi_merge_on_a_stationary_card_keeps_the_live_shadow(RibbonWindowBackdrop material, RibbonTabContentAnimation style) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { IsMdiContainer = true, MergeMdiChildCaption = true, Backdrop = material,
+            StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 900, 600) };
+        var ribbon = new RibbonControl { TabContentAnimation = style };
+        var home = new RibbonTab { Id = "home", Text = "Home" }; ribbon.Tabs.Add(home);
+        form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
+        Assert.Equal(material, form.EffectiveBackdrop);
+        using var first = new RibbonMergeSource(); using var second = new RibbonMergeSource();
+        first.Groups.Add(Contribution("Notes")); second.Groups.Add(Contribution("Report"));
+        using var notes = new RibbonMdiChildForm { MdiParent = form };
+        using var report = new RibbonMdiChildForm { MdiParent = form };
+        form.SetMdiMergeSource(notes, first); form.SetMdiMergeSource(report, second);
+        report.Show(); notes.Show(); notes.Activate();
+        using var before = new RibbonMotionScene(ribbon);
+        var edge = new Rectangle(0, before.Frame.Top + before.Frame.Height / 2, before.Frame.Left, 1);
+        Assert.True(Enumerable.Range(edge.Left, edge.Width).Any(x => before.Image.GetPixel(x, edge.Top).A is > 0 and < 255),
+            "The fixture has a translucent body shadow beside the card.");
+        ribbon.Motion.SystemPolicyOverride = true; ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+        report.Activate();
+        Assert.True(ribbon.Motion.IsRunning);
+        using var cover = ribbon.Motion.CaptureFrame()!;
+        Assert.All(Enumerable.Range(edge.Left, edge.Width), x => Assert.Equal(0, cover.GetPixel(x, edge.Top).A));
+        Assert.Equal(255, cover.GetPixel(before.Body.Right - 30, before.Body.Top + 20).A);
+        ribbon.SettleMotion();
+
+        static RibbonGroupContribution Contribution(string text)
+        {
+            var group = new RibbonGroupContribution { TargetTabId = "home" };
+            group.Group.Items.Add(new RibbonButtonItem { Text = text });
+            return group;
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonTabContentAnimation.Fade)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonTabContentAnimation.SlideDown)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonTabContentAnimation.Fade)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonTabContentAnimation.SlideDown)]

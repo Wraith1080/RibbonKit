@@ -24,6 +24,16 @@ internal static class Program
             Environment.ExitCode = MdiShowcaseChecks.Verify(args[1]);
             return;
         }
+        if (args.Length == 2 && args[0] is "--verify-tab-shadow" or "--verify-tab-shadow-solid")
+        {
+            try
+            {
+                IndependentConsumer.TabMotionHandoffCheck.Verify(args[1], () => new MainForm(settingsDirectory: null),
+                    solidOnly: args[0].EndsWith("-solid", StringComparison.Ordinal), shadow: true, editorTabId: "tab.inputs");
+            }
+            catch (Exception) { Environment.ExitCode = 1; } // The probe writes its exception to result.log.
+            return;
+        }
         if (args.Length == 2 && args[0] == "--check-theme-selector-hidden")
         {
             try { MainForm.CheckThemeSelectorHidden(args[1]); }
@@ -222,6 +232,8 @@ internal static class Program
             form.Shown += async (_, _) => { await Task.Yield(); try { await form.CaptureMotionInput(args[1]); } finally { form.Close(); } };
         if (args.Length == 2 && args[0] == "--capture-backstage-motion")
             form.Shown += async (_, _) => { await Task.Yield(); try { await form.CaptureBackstageMotion(args[1]); } finally { form.Close(); } };
+        if (args.Length == 2 && args[0] == "--verify-backstage-playback")
+            form.Shown += async (_, _) => { await Task.Yield(); try { await form.VerifyBackstagePlayback(args[1]); } finally { form.Close(); } };
         if (args.Length == 2 && args[0] == "--capture-view")
             form.Shown += async (_, _) => { await Task.Yield(); await form.CaptureView(args[1]); form.Close(); };
         if (args.Length == 2 && args[0] == "--capture-review")
