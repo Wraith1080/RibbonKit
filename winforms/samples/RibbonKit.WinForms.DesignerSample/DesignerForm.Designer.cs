@@ -1008,9 +1008,10 @@ partial class DesignerForm
         openControlSamplesButton.KeyTip = "T";
         openControlSamplesButton.Text = "Themed Controls";
         openControlSamplesButton.Click += OpenControlSamples_Click;
-        //
+        // 
         // openMdiWorkspaceButton
-        //
+        // 
+        openMdiWorkspaceButton.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:window-ad", true);
         openMdiWorkspaceButton.Id = "demo.controlSamples.mdi";
         openMdiWorkspaceButton.KeyTip = "W";
         openMdiWorkspaceButton.Text = "MDI Workspace";
