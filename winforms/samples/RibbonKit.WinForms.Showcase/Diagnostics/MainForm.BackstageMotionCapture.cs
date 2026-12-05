@@ -11,6 +11,7 @@ public partial class MainForm
         using var log = new StreamWriter(Path.Combine(directory, "result.log")) { AutoFlush = true };
         try
         {
+            ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
             ribbon.SelectedTab = inputs;
             var notes = ribbon.Backstage.Items.OfType<RibbonBackstagePageItem>().First(page => page.Content is not null);
             ribbon.Backstage.SelectedPage = notes;
@@ -20,15 +21,18 @@ public partial class MainForm
                 await Task.Delay(100);
                 if (EffectiveBackdrop != backdrop) throw new InvalidOperationException($"{backdrop} backdrop unavailable.");
                 foreach (var level in new[] { RibbonAnimationLevel.Subtle, RibbonAnimationLevel.Expressive })
+                for (int attempt = 0; attempt < 3; attempt++)
                 {
                     Activate();
                     ribbon.AnimationLevel = level;
                     ribbon.IsBackstageOpen = true;
-                    var pane = Controls.Cast<Control>().Single(control => control.AccessibleName == "Backstage");
+                    if (!ribbon.IsBackstageOpen)
+                        throw new InvalidOperationException($"{backdrop}, {level}: the Showcase did not open Backstage.");
+                    var pane = Controls.Cast<Control>().Single(control => control.Visible && control.AccessibleName == "Backstage");
                     int openFrames = await ObserveTravel(pane, opening: true);
                     ribbon.IsBackstageOpen = false;
                     int closeFrames = await ObserveTravel(pane, opening: false);
-                    log.WriteLine($"PASS: {backdrop}, {level}, {DeviceDpi} DPI. Moving pane positions observed: {openFrames} opening, {closeFrames} closing.");
+                    log.WriteLine($"PASS: {backdrop}, {level}, run {attempt + 1}, {DeviceDpi} DPI. Moving pane positions observed: {openFrames} opening, {closeFrames} closing.");
                 }
             }
         }

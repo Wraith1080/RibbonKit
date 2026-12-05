@@ -203,6 +203,17 @@ continues to settle before dispatching clicks, keys, or scrolling. The package
 probe on .NET 11 at 120 DPI recorded zero clear-body or changed-shadow frames
 across the 12 Solid, Mica and Acrylic tab-switch variants.
 
+The full Showcase test on .NET 11 at 120 DPI switched between Home and Inputs
+72 times across Solid, Mica and Acrylic with Fade and SlideDown. Every switch
+had observable animation frames, and the 682 captures showed no clear-body
+frames or shadow changes. On 2026-12-05, the user reported they could no longer
+find any ribbon-body flicker.
+
+The Showcase Backstage playback check observed intermediate pane positions in
+all 72 open and close transitions on .NET 10 and .NET 11 at 120 DPI, across the
+three backdrops and both animation levels. One earlier .NET 11 Acrylic opening
+settled after a single sampled position. Both repeat runs showed pane travel.
+
 - The original four material/style regression cases failed at the initial mask:
   the live body was cleared without a visible, opaque cover. The final selection
   passed **10 cases**: eight handoff cases covering Mica/Acrylic, Fade/SlideDown,
