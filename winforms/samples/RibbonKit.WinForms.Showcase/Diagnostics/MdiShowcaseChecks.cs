@@ -45,6 +45,7 @@ internal static class MdiShowcaseChecks
             VerifyScrollbarAlignment();
             VerifyMaximizedDocumentCycle();
             VerifyThemedChildFrame();
+            VerifyCommandIcons();
             var notesTools = ribbon.GetPresentedTabs().Single(t => t.Text == "Notes Tools");
             Require(ribbon.GetPresentedGroups(window).Any(g => g.Text == "Notes"), "Child group contribution");
             ribbon.SelectedTab = notesTools;
@@ -54,6 +55,7 @@ internal static class MdiShowcaseChecks
             Application.DoEvents();
             Require(ribbon.GetPresentedTabs().Contains(notesTools), "Merge survives ribbon focus");
             report.Activate();
+            VerifyCommandIcons();
             Require(ribbon.SelectedTab == window && ribbon.GetPresentedTabs().Select(t => t.Text).SequenceEqual(["Window", "Report Tools"]),
                 "Switching drops the previous tab, preserves fallback and merges the active tab");
             var reference = form.OpenDocument("Reference");
@@ -140,6 +142,15 @@ internal static class MdiShowcaseChecks
                 "Closing all MDI children returns to host commands");
             File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase startup, MDI merge, themed child frame and pressed buttons, minimized restore, trailing caption icon, Office 2007/2010 Solid Aero edge pixels, flush scrollbars, maximized document cycling and Backstage document retention at {form.DeviceDpi} DPI. Motion started: {animated}. Effective Mica: {mica}. Effective Acrylic: {acrylic}. Effective Aero: {aero}.");
             return 0;
+
+            void VerifyCommandIcons()
+            {
+                foreach (var group in ribbon.GetPresentedTabs().SelectMany(ribbon.GetPresentedGroups))
+                    foreach (var item in group.Items.SelectMany(item =>
+                        item is RibbonDropDownItem menu ? menu.Items.Prepend(item) : [item]))
+                        Require(item.Icon is RibbonSvgIcon, $"{item.Text} has an MDI command icon");
+                Require(ribbon.Backstage.Items.Single().Icon is RibbonSvgIcon, "The MDI Info page has an icon");
+            }
 
             void VerifyWorkspace()
             {

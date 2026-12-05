@@ -53,11 +53,13 @@ partial class MdiDocumentForm
         //
         // editGroup
         //
+        editGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:note", true);
         editGroup.Text = "Edit";
         editGroup.Items.Add(appendNote);
         //
         // appendNote
         //
+        appendNote.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:note-edit", true);
         appendNote.KeyTip = "A";
         appendNote.Text = "Append Note";
         appendNote.Click += AppendNote_Click;

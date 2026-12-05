@@ -29,17 +29,20 @@ partial class MdiWorkspaceForm
         //
         // documentsGroup
         //
+        documentsGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:document-copy", true);
         documentsGroup.Text = "Documents";
         documentsGroup.Items.AddRange(new RibbonItem[] { newDocument, tileDocuments });
         //
         // newDocument
         //
+        newDocument.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:new", true);
         newDocument.KeyTip = "N";
         newDocument.Text = "New Document";
         newDocument.Click += NewDocument_Click;
         //
         // tileDocuments
         //
+        tileDocuments.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:split-vertical", true);
         tileDocuments.KeyTip = "T";
         tileDocuments.Text = "Tile Vertically";
         tileDocuments.Click += TileDocuments_Click;

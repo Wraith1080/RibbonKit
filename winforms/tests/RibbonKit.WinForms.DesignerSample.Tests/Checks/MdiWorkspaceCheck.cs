@@ -24,6 +24,8 @@ internal static class MdiWorkspaceCheck
         var ribbon = workspace.Ribbon!;
         Require(workspace.IsMdiContainer && workspace.MergeMdiChildCaption && ribbon.Dock == DockStyle.Top,
             "Designer-authored parent enables native MDI and an associated ribbon");
+        Require(ribbon.Tabs.Single().Groups.Single().Items.All(item => item.Icon is RibbonSvgIcon),
+            "Designer-authored workspace commands have SVG icons");
         var documents = workspace.MdiChildren.Cast<MdiDocumentForm>().ToArray();
         Require(documents.Length == 2 && documents.All(doc => doc.MergeSource.Site is { Container: not null }),
             "Designer-authored child forms each site their source in their component container");
@@ -32,7 +34,9 @@ internal static class MdiWorkspaceCheck
             document.Activate();
             var tab = ribbon.GetPresentedTabs().Single(candidate => candidate.Text == "Document");
             Require(ReferenceEquals(tab, document.MergeSource.Tabs.Single()), "The active designer child contributes its own models");
-            tab.Groups.Single().Items.Single().PerformClick();
+            var append = tab.Groups.Single().Items.Single();
+            Require(append.Icon is RibbonSvgIcon, "The authored document command retains its SVG icon after merging");
+            append.PerformClick();
             Require(document.Controls.Find("documentEditor", searchAllChildren: true).Single().Text.Trim() == document.Text + " updated",
                 "Designer event handler uses the correct document instance");
         }

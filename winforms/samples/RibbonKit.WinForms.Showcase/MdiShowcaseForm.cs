@@ -34,16 +34,17 @@ internal sealed class MdiShowcaseForm : RibbonForm
         _ribbon.Backstage.Items.Add(new RibbonBackstagePageItem
         {
             Text = "Info",
+            Icon = RibbonStockIcons.Create("info"),
             Content = new Label { Text = "RibbonKit MDI Workspace", AutoSize = true, Location = new(24, 24) }
         });
         var window = new RibbonTab { Id = "mdi.window", Text = "Window", KeyTip = "W" };
-        var documents = new RibbonGroup { Text = "Documents" };
+        var documents = new RibbonGroup { Text = "Documents", Icon = RibbonStockIcons.Create("document-copy") };
         documents.Items.AddRange(
-            Command("New Notes", "N", () => OpenDocument("Notes")),
-            Command("New Report", "R", () => OpenDocument("Report")),
-            Command("Open Reference", "P", () => OpenDocument("Reference")));
-        var arrange = new RibbonGroup { Text = "Arrange" };
-        var windowList = new RibbonDropDownItem { Text = "Switch Window", KeyTip = "S" };
+            Command("New Notes", "N", RibbonStockIcons.Create("note-add"), () => OpenDocument("Notes")),
+            Command("New Report", "R", RibbonStockIcons.Create("new"), () => OpenDocument("Report")),
+            Command("Open Reference", "P", RibbonStockIcons.Create("book-open"), () => OpenDocument("Reference")));
+        var arrange = new RibbonGroup { Text = "Arrange", Icon = RibbonStockIcons.Create("layout-dynamic") };
+        var windowList = new RibbonDropDownItem { Text = "Switch Window", KeyTip = "S", Icon = RibbonStockIcons.Create("window-apps") };
         windowList.DropDownOpening += (_, e) =>
         {
             foreach (var entry in windowList.Items.ToArray()) entry.Dispose();
@@ -60,11 +61,17 @@ internal sealed class MdiShowcaseForm : RibbonForm
             }
             e.Cancel = windowList.Items.Count == 0;
         };
+        var tileHorizontally = new RibbonSvgIcon("""
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            """, useForegroundColor: true);
         arrange.Items.AddRange(
             windowList,
-            Command("Cascade", "C", () => LayoutMdi(MdiLayout.Cascade)),
-            Command("Tile Horizontally", "H", () => LayoutMdi(MdiLayout.TileHorizontal)),
-            Command("Tile Vertically", "V", () => LayoutMdi(MdiLayout.TileVertical)));
+            Command("Cascade", "C", RibbonStockIcons.Create("copy"), () => LayoutMdi(MdiLayout.Cascade)),
+            Command("Tile Horizontally", "H", tileHorizontally, () => LayoutMdi(MdiLayout.TileHorizontal)),
+            Command("Tile Vertically", "V", RibbonStockIcons.Create("split-vertical"), () => LayoutMdi(MdiLayout.TileVertical)));
         window.Groups.AddRange(documents, arrange);
         _ribbon.Tabs.Add(window);
         _ribbon.ThemeChanged += (_, _) =>
@@ -100,16 +107,20 @@ internal sealed class MdiShowcaseForm : RibbonForm
         ApplyDocumentTheme(document);
         if (kind is "Notes" or "Report")
         {
+            bool isNotes = kind == "Notes";
+            var documentIcon = RibbonStockIcons.Create(isNotes ? "note" : "document-data");
             var source = new RibbonMergeSource();
             child.Disposed += (_, _) => source.Dispose();
             var tools = new RibbonTab { Text = kind + " Tools", KeyTip = "T" };
-            var editing = new RibbonGroup { Text = "Document" };
-            editing.Items.Add(Command("Append " + kind, "A", () => editor.AppendText(Environment.NewLine + kind + " updated")));
+            var editing = new RibbonGroup { Text = "Document", Icon = documentIcon };
+            editing.Items.Add(Command("Append " + kind, "A", RibbonStockIcons.Create(isNotes ? "note-edit" : "document-edit"),
+                () => editor.AppendText(Environment.NewLine + kind + " updated")));
             tools.Groups.Add(editing);
             source.Tabs.Add(tools);
             var contribution = new RibbonGroupContribution { TargetTabId = "mdi.window" };
             contribution.Group.Text = kind;
-            contribution.Group.Items.Add(Command("Select " + kind + " Tools", "E", () => _ribbon.SelectedTab = tools));
+            contribution.Group.Icon = documentIcon;
+            contribution.Group.Items.Add(Command("Select " + kind + " Tools", "E", documentIcon, () => _ribbon.SelectedTab = tools));
             source.Groups.Add(contribution);
             SetMdiMergeSource(child, source);
         }
@@ -127,9 +138,9 @@ internal sealed class MdiShowcaseForm : RibbonForm
         RibbonContentTheming.ApplyChrome(document, new(theme, RibbonContentSurface.MdiDocument, new(theme.Surface)));
     }
 
-    private static RibbonButtonItem Command(string text, string keyTip, Action execute)
+    private static RibbonButtonItem Command(string text, string keyTip, IRibbonIcon icon, Action execute)
     {
-        var command = new RibbonButtonItem { Text = text, KeyTip = keyTip };
+        var command = new RibbonButtonItem { Text = text, KeyTip = keyTip, Icon = icon };
         command.Click += (_, _) => execute();
         return command;
     }
