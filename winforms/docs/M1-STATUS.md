@@ -223,6 +223,8 @@ well and explicitly authorized the next slice. Continue with the bounded
 [M2A split-button work](M2-STATUS.md); the remaining M1 gates above stay open and
 are not implied to have passed by that Showcase review.
 
+On 2026-12-05, the user confirmed that the new Report child works in the
+Designer Sample MDI workspace.
 Native MDI designer review remains open in Visual Studio. Open the packaged
 Designer Sample's `MdiDocumentForm` in the designer, edit the child form and
 its `RibbonMergeSource`, then save and reopen the form.
