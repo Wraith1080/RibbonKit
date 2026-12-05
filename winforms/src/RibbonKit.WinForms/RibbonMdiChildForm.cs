@@ -12,7 +12,7 @@ public class RibbonMdiChildForm : Form
     private const int NcButtonDown = 0xA1, NcButtonUp = 0xA2, NcButtonDoubleClick = 0xA3;
     private const int NcDrawCaption = 0xAE, NcDrawFrame = 0xAF;
     private const int ClientMouseMove = 0x200, ButtonUp = 0x202, CaptureChanged = 0x215, CancelMode = 0x1F;
-    private const int NcHitTest = 0x84, SysCommand = 0x112, Print = 0x317;
+    private const int NcCalcSize = 0x83, NcHitTest = 0x84, SysCommand = 0x112, Print = 0x317;
     private const int Caption = 2, SystemMenu = 3, Minimize = 8, Maximize = 9, CloseButton = 20, Help = 21;
     private RibbonBackdropBuffer? _captionBuffer;
     private RibbonBackdropBuffer?[]? _frameEdgeBuffers;
@@ -26,8 +26,9 @@ public class RibbonMdiChildForm : Form
     /// <inheritdoc />
     protected override void WndProc(ref Message m)
     {
-        if (MdiParent is not RibbonForm { Ribbon: { IsDisposed: false } ribbon } host || !Visible || Disposing ||
-            DesignMode || SystemInformation.HighContrast || FormBorderStyle == FormBorderStyle.None || IsZoomed(m.HWnd))
+        if (MdiParent is not RibbonForm { Ribbon: { IsDisposed: false } ribbon } host || Disposing ||
+            (!Visible && m.Msg != NcCalcSize) || DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime ||
+            SystemInformation.HighContrast || FormBorderStyle == FormBorderStyle.None || IsZoomed(m.HWnd))
         {
             if (_pressedCaptionButton != 0)
             {
@@ -38,8 +39,23 @@ public class RibbonMdiChildForm : Form
             return;
         }
 
-        // Preserve DefMDIChildProc's window geometry and system commands.
-        // Only the nonclient pixels and the caption button tracking are ours.
+        if (m.Msg == NcCalcSize && !IsIconic(m.HWnd))
+        {
+            // Keep the native caption height and reserve just the three edges
+            // we paint, so docked content meets the themed outline.
+            var window = Marshal.PtrToStructure<NativeRectangle>(m.LParam);
+            base.WndProc(ref m);
+            var client = Marshal.PtrToStructure<NativeRectangle>(m.LParam);
+            int edge = FrameEdge(window.Bounds.Size);
+            client.Left = window.Left + edge;
+            client.Right = window.Right - edge;
+            client.Bottom = Math.Max(client.Top, window.Bottom - edge);
+            Marshal.StructureToPtr(client, m.LParam, false);
+            m.Result = 0; // Keep child HWNDs aligned to the new client origin.
+            return;
+        }
+
+        // Keep DefMDIChildProc's placement and system commands.
         switch (m.Msg)
         {
             case NcHitTest:
@@ -163,6 +179,9 @@ public class RibbonMdiChildForm : Form
     private static Point UnpackPoint(nint point) => new(unchecked((short)point), unchecked((short)(point >> 16)));
     private static nint PackPoint(Point point) => (nint)((uint)(ushort)point.X | ((uint)(ushort)point.Y << 16));
 
+    private int FrameEdge(Size size) =>
+        Math.Min(RibbonLayoutEngine.Scale(3, DeviceDpi), Math.Max(0, (Math.Min(size.Width, size.Height) - 1) / 2));
+
     private bool TryGetCaptionLayout(nint window, out DocumentCaptionLayout layout)
     {
         layout = default;
@@ -173,7 +192,7 @@ public class RibbonMdiChildForm : Form
         var bounds = new Rectangle(Point.Empty, frame.Bounds.Size);
         var client = RectangleToScreen(ClientRectangle);
         client.Offset(-frame.Left, -frame.Top);
-        int edge = Math.Min(S(3), (Math.Min(bounds.Width, bounds.Height) - 1) / 2);
+        int edge = FrameEdge(bounds.Size);
         var interior = Rectangle.FromLTRB(edge, 1, bounds.Right - edge, bounds.Bottom - edge);
         var band = interior;
         if (!minimized) band.Height = Math.Min(client.Top, band.Bottom) - band.Top;

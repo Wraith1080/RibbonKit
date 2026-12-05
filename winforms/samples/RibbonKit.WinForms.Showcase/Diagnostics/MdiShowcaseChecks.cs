@@ -28,20 +28,26 @@ internal static class MdiShowcaseChecks
             var client = form.Controls.OfType<MdiClient>().Single();
             var notes = form.MdiChildren[0];
             var report = form.MdiChildren[1];
+            var notesEditor = (TextBox)notes.Controls.Find("documentEditor", searchAllChildren: true).Single();
             var window = ribbon.Tabs.Single();
             VerifyWorkspace();
             Require(notes.WindowState == FormWindowState.Normal && report.WindowState == FormWindowState.Normal, "Initial tiling");
+            var level = ribbon.AnimationLevel;
+            ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            report.Activate();
+            ribbon.AnimationLevel = level;
             notes.Activate();
             Require(ReferenceEquals(form.ActiveMdiChild, notes), "Document activation");
             bool animated = ribbon.IsAnimating;
             if (SystemParametersInfo(0x1042, 0, out bool motionEnabled, 0) && motionEnabled)
                 Require(animated, "MDI document tab arrival animates");
             ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            VerifyScrollbarAlignment();
+            VerifyMaximizedDocumentCycle();
             VerifyThemedChildFrame();
             var notesTools = ribbon.GetPresentedTabs().Single(t => t.Text == "Notes Tools");
             Require(ribbon.GetPresentedGroups(window).Any(g => g.Text == "Notes"), "Child group contribution");
             ribbon.SelectedTab = notesTools;
-            var notesEditor = (TextBox)notes.Controls.Find("documentEditor", searchAllChildren: true).Single();
             notesTools.Groups[0].Items[0].PerformClick();
             Require(notesEditor.Text.EndsWith("Notes updated"), "Child command routing");
             form.ActiveControl = ribbon;
@@ -132,7 +138,7 @@ internal static class MdiShowcaseChecks
             report.Close();
             Require(form.MdiChildren.Length == 0 && form.ActiveMdiChild is null && ribbon.GetPresentedTabs().SequenceEqual([window]),
                 "Closing all MDI children returns to host commands");
-            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase startup, MDI merge, themed child frame and pressed buttons, minimized restore, trailing caption icon, Office 2007/2010 Solid Aero edge pixels, document editors and Backstage document retention at {form.DeviceDpi} DPI. Motion started: {animated}. Effective Mica: {mica}. Effective Acrylic: {acrylic}. Effective Aero: {aero}.");
+            File.WriteAllText(Path.Combine(output, "result.log"), $"PASS: Showcase startup, MDI merge, themed child frame and pressed buttons, minimized restore, trailing caption icon, Office 2007/2010 Solid Aero edge pixels, flush scrollbars, maximized document cycling and Backstage document retention at {form.DeviceDpi} DPI. Motion started: {animated}. Effective Mica: {mica}. Effective Acrylic: {acrylic}. Effective Aero: {aero}.");
             return 0;
 
             void VerifyWorkspace()
@@ -215,6 +221,73 @@ internal static class MdiShowcaseChecks
                     "Document editor is themed over an opaque native surface on " + material);
             }
 
+            void VerifyScrollbarAlignment()
+            {
+                if (SystemInformation.HighContrast) return;
+                int edge = (int)Math.Round(3 * notes.DeviceDpi / 96d);
+                Require(GetWindowRect(notes.Handle, out var frame), "The restored child has native bounds");
+                Require(GetWindowRect(notesEditor.Handle, out var editor), "The document editor has native bounds");
+                var scrollbar = new ScrollbarInfo { Size = Marshal.SizeOf<ScrollbarInfo>() };
+                Require(GetScrollBarInfo(notesEditor.Handle, -5, ref scrollbar), "The editor has a native vertical scrollbar");
+                Require(scrollbar.Bounds.Right == editor.Right && editor.Right == frame.Right - edge &&
+                    scrollbar.Bounds.Bottom == editor.Bottom && editor.Bottom == frame.Bottom - edge,
+                    $"The scrollbar fills the editor and meets the two painted edges: scrollbar ({scrollbar.Bounds.Right}, {scrollbar.Bounds.Bottom}), " +
+                    $"editor ({editor.Right}, {editor.Bottom}), frame ({frame.Right}, {frame.Bottom}), inset {edge}, " +
+                    $"client {notes.ClientSize}, panel {notesEditor.Parent!.Bounds}, editor {notesEditor.Bounds}");
+            }
+
+            void VerifyMaximizedDocumentCycle()
+            {
+                var reportEditor = (TextBox)report.Controls.Find("documentEditor", searchAllChildren: true).Single();
+                var previousNotesColor = notesEditor.BackColor;
+                var previousReportColor = reportEditor.BackColor;
+                var previousBackdrop = form.Backdrop;
+                try
+                {
+                    notes.WindowState = FormWindowState.Maximized;
+                    notesEditor.BackColor = Color.LightYellow;
+                    reportEditor.BackColor = Color.LightCyan;
+                    form.Activate();
+                    notesEditor.Focus();
+                    foreach (var material in new[] { RibbonWindowBackdrop.Mica, RibbonWindowBackdrop.Acrylic })
+                    {
+                        form.Backdrop = material;
+                        if (form.EffectiveBackdrop != material) continue;
+                        Application.DoEvents();
+                        foreach (var (editor, reverse) in new[] { (reportEditor, false), (notesEditor, true), (reportEditor, true), (notesEditor, false) })
+                        {
+                            SendMessage(client.Handle, 0x224, 0, reverse ? 1 : 0); // WM_MDINEXT, the native MDI cycle command.
+                            Require(ReferenceEquals(form.ActiveMdiChild, editor.FindForm()) && form.ActiveMdiChild.WindowState == FormWindowState.Maximized,
+                                "The next or previous document takes over the maximized view");
+                            DwmFlush();
+                            Require(GetForegroundWindow() == form.Handle, "The document cycle check samples its visible workspace");
+                            var area = client.RectangleToScreen(client.ClientRectangle);
+                            using var image = new Bitmap(area.Width, area.Height);
+                            using (var graphics = Graphics.FromImage(image))
+                                graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
+                            foreach (var point in new Point[] { new(area.Width * 3 / 4, area.Height / 2), new(area.Width / 2, area.Height - 12) })
+                            {
+                                var actual = image.GetPixel(point.X, point.Y);
+                                if (actual.ToArgb() != editor.BackColor.ToArgb())
+                                    image.Save(Path.Combine(output, "document-cycle.png"));
+                                Require(actual.ToArgb() == editor.BackColor.ToArgb(),
+                                    $"Cycling to {editor.FindForm()?.Text} immediately paints {point} with {material}: expected {editor.BackColor}, got {actual}");
+                            }
+                            Application.DoEvents();
+                        }
+                    }
+                }
+                finally
+                {
+                    form.Backdrop = previousBackdrop;
+                    if (form.ActiveMdiChild is { } child) child.WindowState = FormWindowState.Normal;
+                    form.LayoutMdi(MdiLayout.TileVertical);
+                    notes.Activate();
+                    notesEditor.BackColor = previousNotesColor;
+                    reportEditor.BackColor = previousReportColor;
+                }
+            }
+
             void VerifyChildIcon()
             {
                 var file = ribbon.ApplicationButtonBounds;
@@ -284,10 +357,10 @@ internal static class MdiShowcaseChecks
                         Require(GetWindowRect(notes.Handle, out frame), "Child bounds after changing the backdrop");
                         y = notes.PointToScreen(Point.Empty).Y - frame.Top - S(12);
                         using var image = CaptureFrame();
-                        Require(image.GetPixel(resizeEdge, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
-                            image.GetPixel(image.Width - resizeEdge - 1, image.Height / 2).ToArgb() == surfaceColor.ToArgb() &&
-                            image.GetPixel(image.Width / 2, image.Height - resizeEdge - 1).ToArgb() == surfaceColor.ToArgb(),
-                            "The resize gutters use the ribbon surface color inside the outline");
+                        Require(image.GetPixel(resizeEdge, image.Height / 2).ToArgb() == Color.HotPink.ToArgb() &&
+                            image.GetPixel(image.Width - resizeEdge - 1, image.Height / 2).ToArgb() == Color.HotPink.ToArgb() &&
+                            image.GetPixel(image.Width / 2, image.Height - resizeEdge - 1).ToArgb() == Color.HotPink.ToArgb(),
+                            "The document client meets the three painted edges");
                         Require(image.GetPixel(image.Width / 2, image.Height / 2).ToArgb() == Color.HotPink.ToArgb(),
                             "Frame painting does not touch the document client area");
                         var ink = new Rectangle(S(29), y - S(6), S(52), S(12));
@@ -388,6 +461,7 @@ internal static class MdiShowcaseChecks
                     (Rectangle Icon, Rectangle Title) CaptureCaptionContent()
                     {
                         Application.DoEvents();
+                        form.Activate();
                         DwmFlush();
                         Require(GetForegroundWindow() == form.Handle, "The caption position check samples its visible workspace");
                         Require(GetWindowRect(notes.Handle, out var bounds), "The child caption has visible bounds");
@@ -522,6 +596,7 @@ internal static class MdiShowcaseChecks
                             notes.Location = new(notes.Left + S(12), notes.Top);
                             Application.DoEvents();
                             if (form.EffectiveBackdrop != material) continue;
+                            form.Activate();
                             DwmFlush();
                             Require(GetForegroundWindow() == form.Handle, "MDI workspace owns the foreground for the composed outline check");
                             Require(GetWindowRect(notes.Handle, out var bounds), "Moved child has a visible frame");
@@ -745,6 +820,16 @@ internal static class MdiShowcaseChecks
     {
         internal int Left, Top, Right, Bottom;
     }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScrollbarInfo
+    {
+        internal int Size;
+        internal NativeRectangle Bounds;
+        internal int LineButton, ThumbTop, ThumbBottom, Reserved;
+        internal uint BarState, TopButtonState, TopTrackState, ThumbState, BottomTrackState, BottomButtonState;
+    }
+    [DllImport("user32.dll")]
+    private static extern bool GetScrollBarInfo(nint window, int objectId, ref ScrollbarInfo info);
     [DllImport("user32.dll")]
     private static extern nint GetMenu(nint window);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]

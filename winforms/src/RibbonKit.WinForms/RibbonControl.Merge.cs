@@ -12,11 +12,16 @@ public partial class RibbonControl
         ObjectDisposedException.ThrowIf(_disposing || IsDisposed, this);
         VerifyAccess();
         ArgumentNullException.ThrowIfNull(source);
-        if (!source.IsMerged && source.Visible && source.Tabs.Any(t => t.Visible) && CanAnimateHeaderArrival)
-        {
-            bool merged = false; Motion.Change(false, () => merged = Merges.Merge(source), headers: true); return merged;
-        }
-        return Merges.Merge(source);
+        bool merged = false;
+        AnimateMergeChange(source, () => merged = Merges.Merge(source));
+        return merged;
+    }
+    internal void AnimateMergeChange(RibbonMergeSource? arrival, Action change)
+    {
+        if (arrival is { IsMerged: false, Visible: true } && CanAnimateHeaderArrival &&
+            (arrival.Tabs.Any(t => t.Visible) || arrival.Groups.Any(g => g.Visible)))
+            Motion.Change(false, change, headers: true, mergedGroups: true);
+        else change();
     }
     /// <summary>Removes this source's presentation by identity. Models remain owned by the source; QAT references and native presenters are parked for reuse.</summary>
     public bool Unmerge(RibbonMergeSource source) => Merges.Unmerge(source);

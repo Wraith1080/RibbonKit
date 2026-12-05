@@ -25,10 +25,11 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
     internal bool CanCoalesceHeaderSelection => _headerArrival && IsRunning && FrameIntervals.Count == 0;
     internal readonly List<double> FrameIntervals = new(64);
     internal int StartedCount { get; private set; }
+    internal bool CoversArrivingHeader(RibbonTab tab) => _headerArrival && _from?.Headers.ContainsKey(tab) == false;
     internal bool? SystemPolicyOverride;
     internal string? LastSkipReason;
     internal bool SystemEnabled => SystemPolicyOverride ?? (SystemParametersInfo(0x1042, 0, out bool enabled, 0) && enabled);
-    internal void Change(bool toolbar, Action mutation, bool headers = false, bool messages = false, bool tabContents = false, bool captionToolbar = false)
+    internal void Change(bool toolbar, Action mutation, bool headers = false, bool messages = false, bool tabContents = false, bool captionToolbar = false, bool mergedGroups = false)
     {
         if (Changing) { mutation(); return; }
         if (IsRunning)
@@ -42,11 +43,13 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
                 try
                 {
                     mutation();
-                    if (_hold is null || _from is null || ribbon.IsDisposed || !ribbon.IsHandleCreated || !SafeBounds()) { Release(); return; }
+                    if (_window is null || _from is null || ribbon.IsDisposed || !ribbon.IsHandleCreated || !SafeBounds()) { Release(); return; }
                     var next = new RibbonMotionScene(ribbon);
                     if (next.Dpi != _from.Dpi || next.Bounds.Width != _from.Bounds.Width) { next.Dispose(); Release(); return; }
                     if (messages && _messageChange && Math.Sign(next.MessageRows.Count - _to!.MessageRows.Count) != Math.Sign(_to.MessageRows.Count - _from.MessageRows.Count)) { next.Dispose(); Release(); return; }
+                    next.AnimateMergedGroups = (mergedGroups || _to!.AnimateMergedGroups) && _from.HasGroupChanges(ribbon);
                     _to!.Dispose(); _to = next; _window!.Render(ribbon, _from, _to, 0);
+                    RefreshMaterialHeaders();
                     _duration = Math.Max(_duration, Duration(toolbar));
                     _start = _last = Stopwatch.GetTimestamp();
                 }
@@ -84,8 +87,10 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
             mutation();
             if (_window is null || ribbon.IsDisposed || !ribbon.IsHandleCreated || !SafeBounds()) { Release(); return; }
             bool arrivals = _from!.HasHeaderArrivals(ribbon);
-            if (headers ? !arrivals : messages ? !_from.HasMessageChanges(ribbon) : before == (ribbon.LayoutMode, ribbon.Density, ribbon.QuickAccessPosition, ribbon.SelectedTab, ribbon.IsMinimized)) { Release(); return; }
+            bool groupChanges = mergedGroups && _from.HasGroupChanges(ribbon);
+            if (headers ? !arrivals && !groupChanges : messages ? !_from.HasMessageChanges(ribbon) : before == (ribbon.LayoutMode, ribbon.Density, ribbon.QuickAccessPosition, ribbon.SelectedTab, ribbon.IsMinimized)) { Release(); return; }
             _to = new(ribbon, captionToolbar);
+            _to.AnimateMergedGroups = groupChanges;
             if (_to.Dpi != _from!.Dpi || _to.Bounds.Width != _from.Bounds.Width) { Release(); return; }
             if (captionToolbar && (_from.Placement == _to.Placement || _from.Toolbar is null || _to.Toolbar is null)) { Release(); return; }
             // A host selection callback may change geometry as well. Commit
@@ -95,6 +100,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
             _headerArrival = headers && arrivals;
             _messageChange = messages;
             _window!.Render(ribbon, _from, _to, 0);
+            RefreshMaterialHeaders();
             _duration = Duration(toolbar);
             _start = _last = Stopwatch.GetTimestamp(); FrameIntervals.Clear(); StartedCount++;
             if (!_attached) { _timer.Tick += Tick; _attached = true; }
@@ -110,6 +116,12 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
         }
         catch { Release(); throw; }
         finally { Changing = false; }
+    }
+    private void RefreshMaterialHeaders()
+    {
+        if (!_headerArrival || !ribbon.HasWindowBackdrop) return;
+        ribbon.Invalidate(ribbon.Snapshot.TabViewport);
+        ribbon.Update();
     }
     private double Duration(bool toolbar) => (_from!.Minimized != ribbon.IsMinimized ? 180d : _from.HasMessageChanges(ribbon) ? 160d : toolbar ? 150d : 130d)
         * (ribbon.AnimationLevel == RibbonAnimationLevel.Expressive ? 1.4d : 1d);

@@ -19,6 +19,8 @@ internal sealed class RibbonMotionScene : IDisposable
     internal readonly RibbonTab? ActiveTab;
     internal readonly Rectangle TabViewport;
     internal readonly Dictionary<RibbonTab, Rectangle> Headers;
+    private readonly RibbonGroup[] _groups;
+    internal bool AnimateMergedGroups;
     internal readonly Dictionary<RibbonMessage, MessageRow> MessageRows;
     internal readonly record struct MessageRow(Rectangle Bounds, Rectangle Content);
     private readonly record struct MessageTrack(RibbonMotionScene Scene, MessageRow Row, Rectangle From, Rectangle To, bool Arriving, bool Leaving);
@@ -49,6 +51,7 @@ internal sealed class RibbonMotionScene : IDisposable
         ActiveTab = ribbon.SelectedTab; Minimized = ribbon.IsMinimized;
         TabViewport = snapshot.TabViewport;
         Headers = snapshot.Targets.Where(t => t.Kind == TargetKind.Tab && t.Element is RibbonTab).ToDictionary(t => (RibbonTab)t.Element!, t => t.Bounds);
+        _groups = snapshot.Groups.Select(slot => slot.Group).ToArray();
         if (ActiveTab is not null && snapshot.Targets.FirstOrDefault(t => t.Kind == TargetKind.Tab && ReferenceEquals(t.Element, ActiveTab)) is { } active)
         {
             using var measurement = Graphics.FromHwnd(ribbon.Handle);
@@ -60,7 +63,7 @@ internal sealed class RibbonMotionScene : IDisposable
         // live and is excluded from the body drawing.
         Image = new(ribbon.Width, ribbon.Height, ribbon.HasWindowBackdrop ? PixelFormat.Format32bppPArgb : PixelFormat.Format24bppRgb);
         bool previous = ribbon.CapturingMotionIndicators, material = ribbon.CapturingBackdropScene, omitToolbar = ribbon.CapturingMotionWithoutQuickAccess;
-        ribbon.CapturingMotionIndicators = true; ribbon.CapturingBackdropScene = ribbon.HasWindowBackdrop;
+        ribbon.CapturingMotionIndicators = !ribbon.HasWindowBackdrop; ribbon.CapturingBackdropScene = ribbon.HasWindowBackdrop;
         ribbon.CapturingMotionWithoutQuickAccess = separateToolbar;
         try
         {
@@ -90,6 +93,7 @@ internal sealed class RibbonMotionScene : IDisposable
         }
     }
     internal bool HasHeaderArrivals(RibbonControl ribbon) => ribbon.Snapshot.Targets.Any(t => t.Kind == TargetKind.Tab && t.Element is RibbonTab tab && !Headers.ContainsKey(tab) && t.VisibleBounds.Width > 0 && t.VisibleBounds.Height > 0);
+    internal bool HasGroupChanges(RibbonControl ribbon) => !_groups.SequenceEqual(ribbon.Snapshot.Groups.Select(slot => slot.Group));
     internal bool HasMessageChanges(RibbonControl ribbon) => ribbon.Snapshot.Messages.Count != MessageRows.Count || ribbon.Snapshot.Messages.Any(row => !MessageRows.ContainsKey(row.Message));
     private MessageTrack[] MessageTracksFrom(RibbonMotionScene from)
     {
@@ -140,7 +144,8 @@ internal sealed class RibbonMotionScene : IDisposable
         double remaining = 1 - Math.Clamp(progress, 0, 1);
         double p = 1 - remaining * remaining * remaining;
         bool slideDown = ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown;
-        bool slideTab = slideDown && from.ActiveTab is not null && to.ActiveTab is not null && !ReferenceEquals(from.ActiveTab, to.ActiveTab);
+        bool slideTab = slideDown && (to.AnimateMergedGroups ||
+            from.ActiveTab is not null && to.ActiveTab is not null && !ReferenceEquals(from.ActiveTab, to.ActiveTab));
         var state = graphics.Save();
         try
         {
@@ -166,6 +171,9 @@ internal sealed class RibbonMotionScene : IDisposable
             RenderCore(graphics, canvas, ribbon, from, to, p, remaining, slideTab, alpha);
         }
         finally { graphics.Restore(state); }
+        // Keep material and stationary tab chrome live. Only the arriving
+        // slots are taken from the alpha-preserving endpoint capture.
+        if (ribbon.HasWindowBackdrop) DrawHeaders(graphics, canvas, ribbon, from, to, p, alpha, arrivalsOnly: true);
         if (to._bodyScrollButtons.Length > 0 && (slideTab || (slideDown && ribbon.HasWindowBackdrop && ribbon.KeepsBackdropFrame && ReferenceEquals(from, to))))
         {
             // The scroll buttons stay anchored to the body. Copy their full
@@ -193,6 +201,30 @@ internal sealed class RibbonMotionScene : IDisposable
                 alpha.SetColorMatrix(new ColorMatrix { Matrix33 = (float)opacity });
                 graphics.DrawImage(image, new Rectangle(strip.Location, new(width, height)), 0, 0, width, height, GraphicsUnit.Pixel, alpha);
             }
+        }
+    }
+    private static void DrawHeaders(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from,
+        RibbonMotionScene to, double progress, ImageAttributes alpha, bool arrivalsOnly)
+    {
+        var viewport = Between(At(from.TabViewport, from.Bounds), At(to.TabViewport, to.Bounds), progress);
+        viewport.Offset(-canvas.X, -canvas.Y);
+        foreach (var track in to.HeaderTracksFrom(from))
+        {
+            if (arrivalsOnly && !track.Arriving) continue;
+            var slot = At(track.Bounds, to.Bounds);
+            slot.Offset(-canvas.X, -canvas.Y);
+            var clip = Rectangle.Intersect(slot, viewport);
+            if (clip.Width <= 0 || clip.Height <= 0) continue;
+            var position = slot.Location;
+            if (track.Arriving && ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown)
+                position.Y -= (int)Math.Round(to.ContentMotion.DeviceSlideDistance(ribbon.AnimationLevel, to.Dpi) * (1 - progress));
+            var crop = Rectangle.Intersect(new(Point.Empty, to.Image.Size), track.Bounds);
+            if (crop.Width <= 0 || crop.Height <= 0) continue;
+            position.Offset(crop.Left - track.Bounds.Left, crop.Top - track.Bounds.Top);
+            alpha.SetColorMatrix(new ColorMatrix { Matrix33 = track.Arriving && ribbon.TabContentAnimation == RibbonTabContentAnimation.Fade ? (float)progress : 1 });
+            var saved = graphics.Save();
+            try { graphics.SetClip(clip, CombineMode.Intersect); graphics.DrawImage(to.Image, new Rectangle(position, crop.Size), crop.X, crop.Y, crop.Width, crop.Height, GraphicsUnit.Pixel, alpha); }
+            finally { graphics.Restore(saved); }
         }
     }
     private static void RenderCore(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to,
@@ -330,25 +362,7 @@ internal sealed class RibbonMotionScene : IDisposable
             }
             finally { graphics.Restore(saved); }
         }
-        if (!ribbon.HasWindowBackdrop && headerTracks.Length > 0)
-        {
-            var viewport = Interpolate(from.TabViewport, to.TabViewport);
-            foreach (var track in headerTracks)
-            {
-                var slot = Local(At(track.Bounds, to.Bounds)); var clip = Rectangle.Intersect(slot, viewport);
-                if (clip.Width <= 0 || clip.Height <= 0) continue;
-                var position = slot.Location;
-                if (track.Arriving && ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown)
-                    position.Y -= (int)Math.Round(to.ContentMotion.DeviceSlideDistance(ribbon.AnimationLevel, to.Dpi) * (1 - p));
-                var crop = Rectangle.Intersect(new(Point.Empty, to.Image.Size), track.Bounds);
-                if (crop.Width <= 0 || crop.Height <= 0) continue;
-                position.Offset(crop.Left - track.Bounds.Left, crop.Top - track.Bounds.Top);
-                alpha.SetColorMatrix(new ColorMatrix { Matrix33 = track.Arriving && ribbon.TabContentAnimation == RibbonTabContentAnimation.Fade ? (float)p : 1 });
-                var saved = graphics.Save();
-                try { graphics.SetClip(clip, CombineMode.Intersect); graphics.DrawImage(to.Image, new Rectangle(position, crop.Size), crop.X, crop.Y, crop.Width, crop.Height, GraphicsUnit.Pixel, alpha); }
-                finally { graphics.Restore(saved); }
-            }
-        }
+        if (!ribbon.HasWindowBackdrop) DrawHeaders(graphics, canvas, ribbon, from, to, p, alpha, arrivalsOnly: false);
         if (!ribbon.HasWindowBackdrop && to.ActiveTab is { } activeTab && !to.Indicator.IsEmpty)
         {
             var indicator = from.Indicator.IsEmpty ? Local(At(to.Indicator, to.Bounds)) : Interpolate(from.Indicator, to.Indicator);

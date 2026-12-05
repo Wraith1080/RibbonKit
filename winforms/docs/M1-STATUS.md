@@ -228,3 +228,9 @@ Designer Sample's `MdiDocumentForm` in the designer, edit the child form and
 its `RibbonMergeSource`, then save and reopen the form.
 Live pointer and visual review for the themed MDI frame remains open for normal
 and minimized documents with Solid and Mica.
+
+The Showcase MDI checks at 120 DPI on .NET 10 and .NET 11 verify that maximized
+cycling paints the incoming layered editor on Mica and Acrylic and that the
+scrollbar meets the restored child's painted right and bottom insets. Focused
+motion tests verify that merging follows the tab-content animation setting for
+both the arriving header and changes to groups on the selected tab.

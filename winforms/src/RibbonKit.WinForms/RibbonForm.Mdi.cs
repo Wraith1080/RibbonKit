@@ -146,15 +146,17 @@ public partial class RibbonForm
                     && !documentSource.IsDisposed ? documentSource : null;
                 if (!ReferenceEquals(_mdiSource, source))
                 {
-                    var previous = _mdiSource;
-                    _mdiSource = null;
-                    if (previous?.MergedInto == ribbon) ribbon.Unmerge(previous);
-                    if (_mdiSyncPending) continue;
-                    if (source is not null)
+                    ribbon.AnimateMergeChange(source, () =>
                     {
-                        ribbon.Merge(source);
-                        _mdiSource = source;
-                    }
+                        var previous = _mdiSource;
+                        _mdiSource = null;
+                        if (previous?.MergedInto == ribbon) ribbon.Unmerge(previous);
+                        if (!_mdiSyncPending && source is not null)
+                        {
+                            ribbon.Merges.Merge(source);
+                            _mdiSource = source;
+                        }
+                    });
                 }
             }
         }

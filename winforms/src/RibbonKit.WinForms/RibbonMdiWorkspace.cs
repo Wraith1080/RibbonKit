@@ -46,6 +46,19 @@ internal sealed class RibbonMdiWorkspace : NativeWindow, IDisposable
 
     protected override void WndProc(ref Message message)
     {
+        const int activateChild = 0x222, cycleChild = 0x224;
+        if (message.Msg is activateChild or cycleChild &&
+            Client.FindForm() is RibbonForm { HasWindowBackdrop: true, ActiveMdiChild: { WindowState: FormWindowState.Maximized } previous } host)
+        {
+            base.WndProc(ref message);
+            // Native MDI transfers maximization after restoring the old child.
+            // Its layered controls have their own drawing surfaces, so finish
+            // their paint explicitly after the resize settles.
+            if (host.ActiveMdiChild is { IsHandleCreated: true, Visible: true, WindowState: FormWindowState.Maximized } active &&
+                !ReferenceEquals(active, previous))
+                RepaintLayeredContent(active);
+            return;
+        }
         if (message.Msg == StyleChanging && unchecked((int)message.WParam) == ExtendedStyle && !SystemInformation.HighContrast)
         {
             // DefMDIClientProc can reapply the sunken edge as children restore.
@@ -53,6 +66,16 @@ internal sealed class RibbonMdiWorkspace : NativeWindow, IDisposable
             Marshal.WriteInt32(message.LParam, sizeof(int), proposed & ~ClientEdge);
         }
         base.WndProc(ref message);
+    }
+
+    private static void RepaintLayeredContent(Control parent)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            if (!child.IsHandleCreated || !child.Visible) continue;
+            if (RibbonDrawingHold.HasOpacity(child.Handle)) RibbonDrawingHold.Repaint(child.Handle);
+            RepaintLayeredContent(child);
+        }
     }
 
     public void Dispose()

@@ -154,6 +154,77 @@ public sealed class GeometryMotionTests
     {
         public override void DrawTab(RibbonPaintContext c, RibbonTab tab, bool selected) { using var brush = new SolidBrush(tab.Id == "arriving" ? Color.Lime : Color.Red); c.Graphics.FillRectangle(brush, c.Bounds); }
     }
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.None, RibbonTabContentAnimation.SlideDown)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonTabContentAnimation.SlideDown)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonTabContentAnimation.SlideDown)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonTabContentAnimation.Fade)]
+    public void Mdi_merge_animates_new_headers_and_contributed_groups_on_the_same_selected_tab(
+        RibbonWindowBackdrop backdrop, RibbonTabContentAnimation style) => FoundationTests.Sta(() =>
+    {
+        if (backdrop != RibbonWindowBackdrop.None &&
+            (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast)) return;
+        using var form = new RibbonForm { IsMdiContainer = true, MergeMdiChildCaption = true, Backdrop = backdrop,
+            StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 1000, 600) };
+        using var renderer = new HeaderBlocks();
+        var ribbon = new RibbonControl { Renderer = renderer, TabContentAnimation = style };
+        var window = new RibbonTab { Id = "window", Text = "Window" };
+        ribbon.Tabs.Add(window);
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        using var previous = Document("previous", Color.Magenta);
+        using var arrival = Document("arriving", Color.Cyan);
+        using var notes = new Form { MdiParent = form };
+        using var report = new Form { MdiParent = form };
+        form.SetMdiMergeSource(notes, previous);
+        form.SetMdiMergeSource(report, arrival);
+        report.Show();
+        notes.Show();
+        notes.Activate();
+        Application.DoEvents();
+        Assert.Same(notes, form.ActiveMdiChild);
+        ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+        ribbon.Motion.SystemPolicyOverride = true;
+        report.Activate();
+
+        Assert.Same(window, ribbon.SelectedTab);
+        Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
+        Assert.False(previous.IsMerged);
+        Assert.True(arrival.IsMerged);
+        using var first = ribbon.Motion.CaptureFrame()!;
+        using var endpoint = new RibbonMotionScene(ribbon);
+        var header = endpoint.Headers[arrival.Tabs[0]];
+        int x = header.Left + header.Width / 2;
+        int y = header.Bottom - 2;
+        Assert.Equal(Color.Lime.ToArgb(), endpoint.Image.GetPixel(x, y).ToArgb());
+        Assert.NotEqual(Color.Lime.ToArgb(), first.GetPixel(x, y).ToArgb());
+        if (style == RibbonTabContentAnimation.SlideDown)
+        {
+            Assert.Equal(Color.Lime.ToArgb(), first.GetPixel(x, header.Top + header.Height / 2).ToArgb());
+            int offset = endpoint.ContentMotion.DeviceSlideDistance(ribbon.AnimationLevel, endpoint.Dpi);
+            Assert.Equal(FirstBodyRow(endpoint.Image, Color.Cyan) - offset, FirstBodyRow(first, Color.Cyan));
+        }
+        else
+        {
+            Assert.True(FirstBodyRow(first, Color.Magenta) >= endpoint.Body.Top);
+        }
+
+        RibbonMergeSource Document(string id, Color ink)
+        {
+            var source = new RibbonMergeSource();
+            source.Tabs.Add(new RibbonTab { Id = id, Text = id });
+            var contribution = new RibbonGroupContribution { TargetTabId = window.Id };
+            contribution.Group.Items.Add(new RibbonButtonItem { Text = id, Icon = new SolidIcon(ink) });
+            source.Groups.Add(contribution);
+            return source;
+        }
+
+        int FirstBodyRow(Bitmap image, Color ink) =>
+            Enumerable.Range(endpoint.Body.Top, endpoint.Body.Height).First(row => Enumerable.Range(endpoint.Body.Left, endpoint.Body.Width)
+                .Any(column => image.GetPixel(column, row).ToArgb() == ink.ToArgb()));
+    });
     [Theory] [InlineData(RibbonAnimationLevel.Subtle, null)] [InlineData(RibbonAnimationLevel.Expressive, null)]
     [InlineData(RibbonAnimationLevel.Subtle, 0)] [InlineData(RibbonAnimationLevel.Expressive, 24)]
     public void Slide_down_keeps_arriving_content_opaque_and_natural_size_without_departing_body(RibbonAnimationLevel level, int? distance) => FoundationTests.Sta(() =>

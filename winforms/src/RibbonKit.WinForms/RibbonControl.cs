@@ -763,6 +763,8 @@ public partial class RibbonControl : Control, ISupportInitialize
             // Caption/title animation must not rerender every command and SVG
             // in the body. Keep the native invalidation and caller clip intact.
             if (!target.Clip.IntersectsWith(e.ClipRectangle)) continue;
+            if (composited && !CapturingBackdropScene && target.Kind == TargetKind.Tab && target.Element is RibbonTab arrivingTab &&
+                _motion?.CoversArrivingHeader(arrivingTab) == true) continue;
             bool quickAccess = IsQuickAccessMotionTarget(target);
             if (hideToolbar && quickAccess) continue;
             if (maskContent && IsBodyContent(target) || target.DropDownPart || target.Element is RibbonItem field && RibbonEditorLayout.IsField(field, target.Size))
