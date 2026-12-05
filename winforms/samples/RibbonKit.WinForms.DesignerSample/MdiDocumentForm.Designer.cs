@@ -77,6 +77,7 @@ partial class MdiDocumentForm
         // 
         windowAppendNote.Icon = new RibbonSvgIcon("stock:note-edit", true);
         windowAppendNote.Id = "rk:42443ba37ced428aa4c7f4a91597909c";
+        windowAppendNote.SimplifiedPlacement = RibbonSimplifiedPlacement.Inline;
         windowAppendNote.Text = "Append Note";
         windowAppendNote.Click += AppendNote_Click;
         // 
@@ -86,6 +87,7 @@ partial class MdiDocumentForm
         windowCloseNote.Id = "rk:a7e03b28ba6345a181293d7dbe3e2cde";
         windowCloseNote.ScreenTipDescription = "Close current note";
         windowCloseNote.ScreenTipTitle = "Close Note";
+        windowCloseNote.SimplifiedPlacement = RibbonSimplifiedPlacement.Inline;
         windowCloseNote.Text = "Close Note";
         windowCloseNote.Click += windowCloseNote_Click;
         // 
@@ -105,6 +107,7 @@ partial class MdiDocumentForm
         reviewNote.DataBindings.Add(new Binding("Enabled", documentEditor, "Enabled", true, DataSourceUpdateMode.Never));
         reviewNote.Icon = new RibbonSvgIcon("stock:note", true);
         reviewNote.Id = "rk:428cc5b586104135913dd437126f6f02";
+        reviewNote.SimplifiedPlacement = RibbonSimplifiedPlacement.Inline;
         reviewNote.Text = "Review Note";
         reviewNote.Click += ReviewNote_Click;
         // 
@@ -127,6 +130,7 @@ partial class MdiDocumentForm
         appendNote.Icon = new RibbonSvgIcon("stock:note-edit", true);
         appendNote.Id = "rk:fe5c8d97ad134ce19e44268e878a8910";
         appendNote.KeyTip = "A";
+        appendNote.SimplifiedPlacement = RibbonSimplifiedPlacement.Inline;
         appendNote.Text = "Append Note";
         appendNote.Click += AppendNote_Click;
         // 
