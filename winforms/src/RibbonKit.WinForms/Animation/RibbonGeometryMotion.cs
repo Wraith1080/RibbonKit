@@ -48,7 +48,9 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
                     if (!CanUseEndpoint(next)) { next.Dispose(); Release(); return; }
                     if (messages && _messageChange && Math.Sign(next.MessageRows.Count - _to!.MessageRows.Count) != Math.Sign(_to.MessageRows.Count - _from.MessageRows.Count)) { next.Dispose(); Release(); return; }
                     next.AnimateMergedGroups = (mergedGroups || _to!.AnimateMergedGroups) && _from.HasGroupChanges(ribbon);
-                    _to!.Dispose(); _to = next; _window!.Render(ribbon, _from, _to, 0);
+                    _to!.Dispose(); _to = next;
+                    if (_headerArrival) next.CaptureMaterialHeaderArrivals(ribbon, _from);
+                    _window!.Render(ribbon, _from, _to, 0);
                     RefreshMaterialHeaders();
                     _duration = Math.Max(_duration, Duration(toolbar));
                     _start = _last = Stopwatch.GetTimestamp();
@@ -96,6 +98,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
             if (!CanUseEndpoint(_to)) { Release(); return; }
             if (captionToolbar && (_from.Placement == _to.Placement || _from.Toolbar is null || _to.Toolbar is null)) { Release(); return; }
             _headerArrival = headers && arrivals;
+            if (_headerArrival) _to.CaptureMaterialHeaderArrivals(ribbon, _from);
             _messageChange = messages;
             _window!.Render(ribbon, _from, _to, 0);
             RefreshMaterialHeaders();

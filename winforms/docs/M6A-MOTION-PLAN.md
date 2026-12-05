@@ -359,6 +359,12 @@ header slots and could clip captions until late in the effect. Frame inspection
 led to the full-slot approach, keeping labels natural size and complete. The
 selected marker remains independently painted through the shared renderer hooks.
 
+On Mica and Acrylic, arriving headers now capture their tab artwork on a
+transparent strip. The live ribbon paints the header fill and body shadow at
+their final positions. An MDI activation regression covers the migrating fill
+in Office 2010 Blue with Acrylic and the migrating shadow in Office 2024 with
+Mica.
+
 Showing/merging and immediately selecting a tab before the first timer tick
 retain the original departure and replace the arrival capture. Picture/Chart
 commands therefore produce one transition instead of cancelling their header

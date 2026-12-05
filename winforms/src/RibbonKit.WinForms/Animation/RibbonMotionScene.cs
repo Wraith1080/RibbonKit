@@ -28,6 +28,7 @@ internal sealed class RibbonMotionScene : IDisposable
     private MessageTrack[] _messageTracks = [];
     private RibbonMotionScene? _headerDeparture;
     private HeaderTrack[] _headerTracks = [];
+    private Bitmap? _materialHeaders;
     private readonly Rectangle[] _bodyScrollButtons;
     internal readonly record struct HeaderTrack(Rectangle Bounds, bool Arriving);
     internal RibbonMotionScene(RibbonControl ribbon, bool separateToolbar = false)
@@ -73,7 +74,12 @@ internal sealed class RibbonMotionScene : IDisposable
         catch { Dispose(); throw; }
         finally { ribbon.CapturingMotionIndicators = previous; ribbon.CapturingBackdropScene = material; ribbon.CapturingMotionWithoutQuickAccess = omitToolbar; }
     }
-    public void Dispose() { Toolbar?.Dispose(); Image.Dispose(); }
+    public void Dispose() { _materialHeaders?.Dispose(); Toolbar?.Dispose(); Image.Dispose(); }
+    internal void CaptureMaterialHeaderArrivals(RibbonControl ribbon, RibbonMotionScene from)
+    {
+        if (ribbon.HasWindowBackdrop && HasHeaderArrivalsFrom(from))
+            _materialHeaders = ribbon.CaptureMaterialTabHeaders(ribbon.Snapshot, from.Headers);
+    }
     internal static void Capture(RibbonControl ribbon, Control surface, Bitmap image, bool includeNonClient = false)
     {
         PrintClient(surface, image, includeNonClient);
@@ -117,11 +123,13 @@ internal sealed class RibbonMotionScene : IDisposable
     {
         if (ReferenceEquals(_headerDeparture, from)) return _headerTracks;
         _headerDeparture = from; _headerTracks = [];
-        if (!Headers.Any(h => !from.Headers.ContainsKey(h.Key) && Rectangle.Intersect(h.Value, TabViewport) is { Width: > 0, Height: > 0 })) return _headerTracks;
+        if (!HasHeaderArrivalsFrom(from)) return _headerTracks;
         // Header layout is already committed. Keep complete natural-size labels
         // in those slots; only incoming headers fade or travel vertically.
         return _headerTracks = Headers.Select(h => new HeaderTrack(h.Value, !from.Headers.ContainsKey(h.Key))).ToArray();
     }
+    private bool HasHeaderArrivalsFrom(RibbonMotionScene from) => Headers.Any(header =>
+        !from.Headers.ContainsKey(header.Key) && Rectangle.Intersect(header.Value, TabViewport) is { Width: > 0, Height: > 0 });
     internal static void PrintClient(Control control, Bitmap image, bool includeNonClient = false)
     {
         // WM_PRINT without PRF_CHILDREN uses the normal HWND paint context and
@@ -171,8 +179,7 @@ internal sealed class RibbonMotionScene : IDisposable
             RenderCore(graphics, canvas, ribbon, from, to, p, remaining, slideTab, alpha);
         }
         finally { graphics.Restore(state); }
-        // Keep material and stationary tab chrome live. Only the arriving
-        // slots are taken from the alpha-preserving endpoint capture.
+        // The material header stays live under the moving tab artwork.
         if (ribbon.HasWindowBackdrop) DrawHeaders(graphics, canvas, ribbon, from, to, p, alpha, arrivalsOnly: true);
         if (to._bodyScrollButtons.Length > 0 && (slideTab || (slideDown && ribbon.HasWindowBackdrop && ribbon.KeepsBackdropFrame && ReferenceEquals(from, to))))
         {
@@ -206,6 +213,9 @@ internal sealed class RibbonMotionScene : IDisposable
     private static void DrawHeaders(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from,
         RibbonMotionScene to, double progress, ImageAttributes alpha, bool arrivalsOnly)
     {
+        var image = arrivalsOnly ? to._materialHeaders : to.Image;
+        if (image is null) return;
+        var imageBounds = arrivalsOnly ? to.TabViewport : new Rectangle(Point.Empty, image.Size);
         var viewport = Between(At(from.TabViewport, from.Bounds), At(to.TabViewport, to.Bounds), progress);
         viewport.Offset(-canvas.X, -canvas.Y);
         foreach (var track in to.HeaderTracksFrom(from))
@@ -218,12 +228,13 @@ internal sealed class RibbonMotionScene : IDisposable
             var position = slot.Location;
             if (track.Arriving && ribbon.TabContentAnimation == RibbonTabContentAnimation.SlideDown)
                 position.Y -= (int)Math.Round(to.ContentMotion.DeviceSlideDistance(ribbon.AnimationLevel, to.Dpi) * (1 - progress));
-            var crop = Rectangle.Intersect(new(Point.Empty, to.Image.Size), track.Bounds);
+            var crop = Rectangle.Intersect(imageBounds, track.Bounds);
             if (crop.Width <= 0 || crop.Height <= 0) continue;
             position.Offset(crop.Left - track.Bounds.Left, crop.Top - track.Bounds.Top);
+            crop.Offset(-imageBounds.Left, -imageBounds.Top);
             alpha.SetColorMatrix(new ColorMatrix { Matrix33 = track.Arriving && ribbon.TabContentAnimation == RibbonTabContentAnimation.Fade ? (float)progress : 1 });
             var saved = graphics.Save();
-            try { graphics.SetClip(clip, CombineMode.Intersect); graphics.DrawImage(to.Image, new Rectangle(position, crop.Size), crop.X, crop.Y, crop.Width, crop.Height, GraphicsUnit.Pixel, alpha); }
+            try { graphics.SetClip(clip, CombineMode.Intersect); graphics.DrawImage(image, new Rectangle(position, crop.Size), crop.X, crop.Y, crop.Width, crop.Height, GraphicsUnit.Pixel, alpha); }
             finally { graphics.Restore(saved); }
         }
     }

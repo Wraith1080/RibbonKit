@@ -155,6 +155,45 @@ public sealed class GeometryMotionTests
         public override void DrawTab(RibbonPaintContext c, RibbonTab tab, bool selected) { using var brush = new SolidBrush(tab.Id == "arriving" ? Color.Lime : Color.Red); c.Graphics.FillRectangle(brush, c.Bounds); }
     }
     [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic)]
+    [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica)]
+    public void Sliding_mdi_tab_carries_its_caption_without_the_material_or_body_shadow(
+        RibbonBuiltInTheme theme, RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { IsMdiContainer = true, Backdrop = backdrop,
+            StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 900, 600) };
+        var ribbon = new RibbonControl { BuiltInTheme = theme, TabContentAnimation = RibbonTabContentAnimation.SlideDown };
+        ribbon.Tabs.Add(new RibbonTab { Text = "Window" });
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        form.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        using var source = new RibbonMergeSource();
+        var tools = new RibbonTab { Text = "Report Tools" }; source.Tabs.Add(tools);
+        using var report = new Form { MdiParent = form };
+        using var notes = new Form { MdiParent = form };
+        form.SetMdiMergeSource(report, source);
+        report.Show(); notes.Show(); notes.Activate();
+        Assert.Same(notes, form.ActiveMdiChild);
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+        report.Activate();
+        Assert.True(ribbon.Motion.IsRunning, ribbon.Motion.LastSkipReason);
+
+        var tab = ribbon.Snapshot.Targets.Single(target => ReferenceEquals(target.Element, tools)).VisibleBounds;
+        using var frame = ribbon.Motion.CaptureFrame()!;
+        int ink = 0;
+        for (int y = tab.Top; y < tab.Bottom; y++)
+        {
+            Assert.Equal(0, frame.GetPixel(tab.Left + 2, y).A);
+            Assert.Equal(0, frame.GetPixel(tab.Right - 3, y).A);
+            for (int x = tab.Left + 3; x < tab.Right - 3; x++)
+                if (frame.GetPixel(x, y).A > 0) ink++;
+        }
+        Assert.True(ink > 20, "The arriving caption remains visible on its own alpha layer.");
+    });
+
+    [Theory]
     [InlineData(RibbonWindowBackdrop.None, RibbonTabContentAnimation.SlideDown)]
     [InlineData(RibbonWindowBackdrop.Mica, RibbonTabContentAnimation.SlideDown)]
     [InlineData(RibbonWindowBackdrop.Acrylic, RibbonTabContentAnimation.SlideDown)]

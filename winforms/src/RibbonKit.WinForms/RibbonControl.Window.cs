@@ -167,6 +167,49 @@ public partial class RibbonControl
         graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
         graphics.DrawImageUnscaled(_backdropBuffer!.Image, Point.Empty);
     }
+    internal Bitmap CaptureMaterialTabHeaders(RibbonLayoutSnapshot snapshot, IReadOnlyDictionary<RibbonTab, Rectangle> departure)
+    {
+        var strip = snapshot.TabViewport;
+        var image = new Bitmap(strip.Width, strip.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        try
+        {
+            using var buffer = new RibbonBackdropBuffer();
+            using var output = Graphics.FromImage(image);
+            var theme = HeaderPaintTheme(composited: true);
+            var connection = GetHeaderBodyConnection(WindowPaintTheme);
+            if (!connection.IsEmpty) connection.Offset(-strip.X, -strip.Y);
+            // Only tab artwork moves. The live ribbon owns the backdrop tint
+            // and the shadow where the ribbon body meets the header.
+            buffer.Paint(output, strip.Size, strip.Height, Color.Transparent, graphics =>
+            {
+                var context = new RibbonPaintContext(graphics, Rectangle.Empty, theme, Font, DeviceDpi)
+                {
+                    Density = Density, RightToLeft = IsRtl, CompositedText = true,
+                    HeaderBodyConnectionBounds = connection
+                };
+                foreach (var target in snapshot.Targets)
+                {
+                    if (target.Kind != TargetKind.Tab || target.Element is not RibbonTab tab || departure.ContainsKey(tab) ||
+                        target.VisibleBounds.IsEmpty) continue;
+                    var bounds = target.Bounds;
+                    var clip = target.VisibleBounds;
+                    bounds.Offset(-strip.X, -strip.Y);
+                    clip.Offset(-strip.X, -strip.Y);
+                    var state = graphics.Save();
+                    try
+                    {
+                        graphics.SetClip(clip);
+                        Painter.DrawTab(TargetPaintContext(context, target, bounds), tab,
+                            !BackstageHeadersUnselected && ReferenceEquals(tab, DisplaySelectedTab));
+                    }
+                    finally { graphics.Restore(state); }
+                }
+            }, copyToDestination: false);
+            output.DrawImageUnscaled(buffer.Image, Point.Empty);
+            return image;
+        }
+        catch { image.Dispose(); throw; }
+    }
     internal void SetBackdropBodyMasked(bool masked)
     {
         if (_backdropBodyMasked == masked) return;

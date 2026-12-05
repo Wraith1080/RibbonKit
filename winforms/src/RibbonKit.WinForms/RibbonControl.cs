@@ -689,8 +689,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         }, false);
         var headerTheme = HeaderPaintTheme(composited);
         var headerChromeTheme = HeaderPaintTheme(composited, chrome: true);
-        if (!BackstageHeadersUnselected && RibbonHeaderBodyConnectionMetrics.Enabled(context.Theme) && _snapshot.Targets.FirstOrDefault(t => t.Kind == TargetKind.Tab && ReferenceEquals(t.Element, DisplaySelectedTab)) is { } selectedHeader)
-            context = context with { HeaderBodyConnectionBounds = RibbonHeaderBodyConnectionMetrics.Resolve(context.Theme, DeviceDpi, _snapshot.BodyFrameBounds, selectedHeader.Bounds, selectedHeader.Clip) };
+        context = context with { HeaderBodyConnectionBounds = GetHeaderBodyConnection(context.Theme) };
         var frame = WindowHost?.AeroFrameSettings;
         if (frame is { SeparateTabBand: false })
             WindowHost!.PaintAeroFrameBand(context with { Bounds = headerBackgroundBounds }, new(0, 0, Width, BackdropHeaderHeight), frame);
@@ -836,6 +835,11 @@ public partial class RibbonControl : Control, ISupportInitialize
         if (_keyTips && !_popups.HasOpen)
             DrawTips(e.Graphics, maskContent || hideToolbar ? TipTargets().Where(target => (!maskContent || !IsBodyContent(target)) && (!hideToolbar || !IsQuickAccessMotionTarget(target))).ToArray() : TipTargets(), composited);
     }
+    private Rectangle GetHeaderBodyConnection(RibbonTheme theme) =>
+        !BackstageHeadersUnselected && RibbonHeaderBodyConnectionMetrics.Enabled(theme) &&
+        _snapshot.Targets.FirstOrDefault(t => t.Kind == TargetKind.Tab && ReferenceEquals(t.Element, DisplaySelectedTab)) is { } selected
+            ? RibbonHeaderBodyConnectionMetrics.Resolve(theme, DeviceDpi, _snapshot.BodyFrameBounds, selected.Bounds, selected.Clip)
+            : Rectangle.Empty;
     private RibbonTarget? SplitArrow(RibbonTarget target) => RibbonSplitLayout.IsSplit(target.Element)
         ? _snapshot.Targets.First(t => ReferenceEquals(t.Element, target.Element) && t.DropDownPart) : null;
     private RibbonPaintContext TargetPaintContext(RibbonPaintContext context, RibbonTarget target, Rectangle bounds) => context with
