@@ -29,17 +29,20 @@ Sample project's `Appearance` directory. Visual Studio returned “No item can
 be placed here” while trying to create the linked form's missing resource.
 The three files now form a project-local designer item with the resource nested
 under the form. Showcase uses the same source and resource. The
-[theming guide](CONTROL-SAMPLES-THEMING.md) shows both sample groups and their
-VB.NET setup. Opening and saving the layout in Visual Studio remains pending.
+[theming guide](CONTROL-SAMPLES-THEMING.md) shows both tabs and their VB.NET
+setup.
 
 A designer save at 120 DPI filled the implicit editor row styles with fixed
-20-pixel heights. Selecting the second page in the designer continued to
-disrupt the layout. The widened form now shows **Lists and trees** and
-**Fields and buttons** as side-by-side groups. The editor rows use `AutoSize`
-and the multiline text box fills the remaining height. The sample check
-verifies both groups fit at the default and minimum sizes and checks for
-clipped editor controls in LTR and RTL. Runtime lookup names are assigned
-where the window is opened so designer saves can use their generated names.
+20-pixel heights. The restored **Fields and buttons** tab declares both
+editor rows as `AutoSize`. The multiline text box fills the remaining height.
+Runtime lookup names are assigned when the window opens so designer saves can
+use their generated names.
+
+On 2026-12-06, Visual Studio 2026 at 125% scaling switched between both pages
+and let us select the Name text box on the second page. The first header click
+selected `_tabs` when the form or one of its inner controls was selected. The
+next click switched pages. Saving an edited form and reopening it remains a
+separate check.
 
 ## Dropdown headings and descriptions — 2026-11-01
 

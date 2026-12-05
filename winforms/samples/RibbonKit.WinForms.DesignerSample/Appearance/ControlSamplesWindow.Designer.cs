@@ -13,7 +13,8 @@ partial class ControlSamplesWindow
     private RibbonContentFrame _arrowsFrame;
     private ComboBox _language;
     private ComboBox _scrollArrows;
-    private GroupBox _listsSection;
+    private TabControl _tabs;
+    private TabPage _listPage;
     private TableLayoutPanel _listGrid;
     private GroupBox _listGroup;
     private Panel _listWell;
@@ -33,7 +34,7 @@ partial class ControlSamplesWindow
     private ListView _details;
     private ColumnHeader _documentColumn;
     private ColumnHeader _revisionColumn;
-    private GroupBox _fieldsSection;
+    private TabPage _fieldPage;
     private UserControl _content;
     private TableLayoutPanel _fieldLayout;
     private GroupBox _inputs;
@@ -72,7 +73,8 @@ partial class ControlSamplesWindow
         _language = new ComboBox();
         _arrowsFrame = new RibbonContentFrame();
         _scrollArrows = new ComboBox();
-        _listsSection = new GroupBox();
+        _tabs = new TabControl();
+        _listPage = new TabPage();
         _listGrid = new TableLayoutPanel();
         _listGroup = new GroupBox();
         _listWell = new Panel();
@@ -92,7 +94,7 @@ partial class ControlSamplesWindow
         _details = new ListView();
         _documentColumn = new ColumnHeader();
         _revisionColumn = new ColumnHeader();
-        _fieldsSection = new GroupBox();
+        _fieldPage = new TabPage();
         _content = new UserControl();
         _fieldLayout = new TableLayoutPanel();
         _inputs = new GroupBox();
@@ -123,7 +125,8 @@ partial class ControlSamplesWindow
         _tools.SuspendLayout();
         _languageFrame.SuspendLayout();
         _arrowsFrame.SuspendLayout();
-        _listsSection.SuspendLayout();
+        _tabs.SuspendLayout();
+        _listPage.SuspendLayout();
         _listGrid.SuspendLayout();
         _listGroup.SuspendLayout();
         _listWell.SuspendLayout();
@@ -137,7 +140,7 @@ partial class ControlSamplesWindow
         _detailsGroup.SuspendLayout();
         _detailsWell.SuspendLayout();
         _detailsFrame.SuspendLayout();
-        _fieldsSection.SuspendLayout();
+        _fieldPage.SuspendLayout();
         _content.SuspendLayout();
         _fieldLayout.SuspendLayout();
         _inputs.SuspendLayout();
@@ -156,13 +159,10 @@ partial class ControlSamplesWindow
         // 
         // _layout
         // 
-        _layout.ColumnCount = 2;
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
-        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
+        _layout.ColumnCount = 1;
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         _layout.Controls.Add(_tools, 0, 0);
-        _layout.Controls.Add(_listsSection, 0, 1);
-        _layout.Controls.Add(_fieldsSection, 1, 1);
-        _layout.SetColumnSpan(_tools, 2);
+        _layout.Controls.Add(_tabs, 0, 1);
         _layout.Dock = DockStyle.Fill;
         _layout.Location = new Point(0, 0);
         _layout.Margin = new Padding(4, 4, 4, 4);
@@ -171,7 +171,7 @@ partial class ControlSamplesWindow
         _layout.RowCount = 2;
         _layout.RowStyles.Add(new RowStyle());
         _layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        _layout.Size = new Size(1560, 650);
+        _layout.Size = new Size(950, 650);
         _layout.TabIndex = 0;
         // 
         // _tools
@@ -187,7 +187,7 @@ partial class ControlSamplesWindow
         _tools.Location = new Point(19, 19);
         _tools.Margin = new Padding(4, 4, 4, 4);
         _tools.Name = "_tools";
-        _tools.Size = new Size(1522, 46);
+        _tools.Size = new Size(912, 46);
         _tools.TabIndex = 0;
         _tools.WrapContents = false;
         // 
@@ -266,18 +266,27 @@ partial class ControlSamplesWindow
         _scrollArrows.Size = new Size(139, 28);
         _scrollArrows.TabIndex = 0;
         // 
-        // _listsSection
-        // 
-        _listsSection.Controls.Add(_listGrid);
-        _listsSection.Dock = DockStyle.Fill;
-        _listsSection.Location = new Point(19, 73);
-        _listsSection.Margin = new Padding(4);
-        _listsSection.Name = "_listsSection";
-        _listsSection.Padding = new Padding(8);
-        _listsSection.Size = new Size(634, 558);
-        _listsSection.TabIndex = 1;
-        _listsSection.TabStop = false;
-        _listsSection.Text = "Lists and trees";
+        // _tabs
+        //
+        _tabs.Controls.Add(_listPage);
+        _tabs.Controls.Add(_fieldPage);
+        _tabs.Dock = DockStyle.Fill;
+        _tabs.Location = new Point(19, 73);
+        _tabs.Margin = new Padding(4, 4, 4, 4);
+        _tabs.Name = "_tabs";
+        _tabs.SelectedIndex = 0;
+        _tabs.Size = new Size(912, 558);
+        _tabs.TabIndex = 1;
+        //
+        // _listPage
+        //
+        _listPage.Controls.Add(_listGrid);
+        _listPage.Location = new Point(4, 29);
+        _listPage.Margin = new Padding(4, 4, 4, 4);
+        _listPage.Name = "_listPage";
+        _listPage.Size = new Size(904, 525);
+        _listPage.TabIndex = 0;
+        _listPage.Text = "Lists and trees";
         // 
         // _listGrid
         // 
@@ -289,14 +298,14 @@ partial class ControlSamplesWindow
         _listGrid.Controls.Add(_treeGroup, 0, 1);
         _listGrid.Controls.Add(_detailsGroup, 1, 1);
         _listGrid.Dock = DockStyle.Fill;
-        _listGrid.Location = new Point(8, 30);
+        _listGrid.Location = new Point(0, 0);
         _listGrid.Margin = new Padding(4, 4, 4, 4);
         _listGrid.Name = "_listGrid";
         _listGrid.Padding = new Padding(8, 8, 8, 8);
         _listGrid.RowCount = 2;
         _listGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
         _listGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        _listGrid.Size = new Size(618, 520);
+        _listGrid.Size = new Size(904, 525);
         _listGrid.TabIndex = 0;
         // 
         // _listGroup
@@ -307,7 +316,7 @@ partial class ControlSamplesWindow
         _listGroup.Margin = new Padding(4, 4, 4, 4);
         _listGroup.Name = "_listGroup";
         _listGroup.Padding = new Padding(10, 10, 10, 10);
-        _listGroup.Size = new Size(293, 244);
+        _listGroup.Size = new Size(436, 246);
         _listGroup.TabIndex = 0;
         _listGroup.TabStop = false;
         _listGroup.Text = "ListBox";
@@ -319,7 +328,7 @@ partial class ControlSamplesWindow
         _listWell.Location = new Point(10, 30);
         _listWell.Margin = new Padding(4, 4, 4, 4);
         _listWell.Name = "_listWell";
-        _listWell.Size = new Size(273, 204);
+        _listWell.Size = new Size(416, 206);
         _listWell.TabIndex = 0;
         // 
         // _listFrame
@@ -330,7 +339,7 @@ partial class ControlSamplesWindow
         _listFrame.Margin = new Padding(4, 4, 4, 4);
         _listFrame.Name = "_listFrame";
         _listFrame.Padding = new Padding(4, 4, 4, 4);
-        _listFrame.Size = new Size(273, 204);
+        _listFrame.Size = new Size(416, 206);
         _listFrame.TabIndex = 0;
         // 
         // _list
@@ -342,18 +351,18 @@ partial class ControlSamplesWindow
         _list.Location = new Point(4, 4);
         _list.Margin = new Padding(4, 4, 4, 4);
         _list.Name = "_list";
-        _list.Size = new Size(265, 196);
+        _list.Size = new Size(408, 198);
         _list.TabIndex = 0;
         // 
         // _checklistGroup
         // 
         _checklistGroup.Controls.Add(_checklistWell);
         _checklistGroup.Dock = DockStyle.Fill;
-        _checklistGroup.Location = new Point(313, 12);
+        _checklistGroup.Location = new Point(456, 12);
         _checklistGroup.Margin = new Padding(4, 4, 4, 4);
         _checklistGroup.Name = "_checklistGroup";
         _checklistGroup.Padding = new Padding(10, 10, 10, 10);
-        _checklistGroup.Size = new Size(293, 244);
+        _checklistGroup.Size = new Size(436, 246);
         _checklistGroup.TabIndex = 1;
         _checklistGroup.TabStop = false;
         _checklistGroup.Text = "CheckedListBox";
@@ -365,7 +374,7 @@ partial class ControlSamplesWindow
         _checklistWell.Location = new Point(10, 30);
         _checklistWell.Margin = new Padding(4, 4, 4, 4);
         _checklistWell.Name = "_checklistWell";
-        _checklistWell.Size = new Size(273, 204);
+        _checklistWell.Size = new Size(416, 206);
         _checklistWell.TabIndex = 0;
         // 
         // _checklistFrame
@@ -376,7 +385,7 @@ partial class ControlSamplesWindow
         _checklistFrame.Margin = new Padding(4, 4, 4, 4);
         _checklistFrame.Name = "_checklistFrame";
         _checklistFrame.Padding = new Padding(4, 4, 4, 4);
-        _checklistFrame.Size = new Size(273, 204);
+        _checklistFrame.Size = new Size(416, 206);
         _checklistFrame.TabIndex = 0;
         // 
         // _checklist
@@ -389,18 +398,18 @@ partial class ControlSamplesWindow
         _checklist.Location = new Point(4, 4);
         _checklist.Margin = new Padding(4, 4, 4, 4);
         _checklist.Name = "_checklist";
-        _checklist.Size = new Size(265, 196);
+        _checklist.Size = new Size(408, 198);
         _checklist.TabIndex = 0;
         // 
         // _treeGroup
         // 
         _treeGroup.Controls.Add(_treeWell);
         _treeGroup.Dock = DockStyle.Fill;
-        _treeGroup.Location = new Point(12, 264);
+        _treeGroup.Location = new Point(12, 266);
         _treeGroup.Margin = new Padding(4, 4, 4, 4);
         _treeGroup.Name = "_treeGroup";
         _treeGroup.Padding = new Padding(10, 10, 10, 10);
-        _treeGroup.Size = new Size(293, 244);
+        _treeGroup.Size = new Size(436, 247);
         _treeGroup.TabIndex = 2;
         _treeGroup.TabStop = false;
         _treeGroup.Text = "TreeView";
@@ -412,7 +421,7 @@ partial class ControlSamplesWindow
         _treeWell.Location = new Point(10, 30);
         _treeWell.Margin = new Padding(4, 4, 4, 4);
         _treeWell.Name = "_treeWell";
-        _treeWell.Size = new Size(273, 204);
+        _treeWell.Size = new Size(416, 207);
         _treeWell.TabIndex = 0;
         // 
         // _treeFrame
@@ -423,7 +432,7 @@ partial class ControlSamplesWindow
         _treeFrame.Margin = new Padding(4, 4, 4, 4);
         _treeFrame.Name = "_treeFrame";
         _treeFrame.Padding = new Padding(4, 4, 4, 4);
-        _treeFrame.Size = new Size(273, 204);
+        _treeFrame.Size = new Size(416, 207);
         _treeFrame.TabIndex = 0;
         // 
         // _tree
@@ -435,18 +444,18 @@ partial class ControlSamplesWindow
         _tree.Margin = new Padding(4, 4, 4, 4);
         _tree.Name = "_tree";
         _tree.RightToLeftLayout = true;
-        _tree.Size = new Size(265, 196);
+        _tree.Size = new Size(408, 199);
         _tree.TabIndex = 0;
         // 
         // _detailsGroup
         // 
         _detailsGroup.Controls.Add(_detailsWell);
         _detailsGroup.Dock = DockStyle.Fill;
-        _detailsGroup.Location = new Point(313, 264);
+        _detailsGroup.Location = new Point(456, 266);
         _detailsGroup.Margin = new Padding(4, 4, 4, 4);
         _detailsGroup.Name = "_detailsGroup";
         _detailsGroup.Padding = new Padding(10, 10, 10, 10);
-        _detailsGroup.Size = new Size(293, 244);
+        _detailsGroup.Size = new Size(436, 247);
         _detailsGroup.TabIndex = 3;
         _detailsGroup.TabStop = false;
         _detailsGroup.Text = "ListView";
@@ -458,7 +467,7 @@ partial class ControlSamplesWindow
         _detailsWell.Location = new Point(10, 30);
         _detailsWell.Margin = new Padding(4, 4, 4, 4);
         _detailsWell.Name = "_detailsWell";
-        _detailsWell.Size = new Size(273, 204);
+        _detailsWell.Size = new Size(416, 207);
         _detailsWell.TabIndex = 0;
         // 
         // _detailsFrame
@@ -469,7 +478,7 @@ partial class ControlSamplesWindow
         _detailsFrame.Margin = new Padding(4, 4, 4, 4);
         _detailsFrame.Name = "_detailsFrame";
         _detailsFrame.Padding = new Padding(4, 4, 4, 4);
-        _detailsFrame.Size = new Size(273, 204);
+        _detailsFrame.Size = new Size(416, 207);
         _detailsFrame.TabIndex = 0;
         // 
         // _details
@@ -484,7 +493,7 @@ partial class ControlSamplesWindow
         _details.Name = "_details";
         _details.RightToLeftLayout = true;
         _details.ShowGroups = false;
-        _details.Size = new Size(265, 196);
+        _details.Size = new Size(408, 199);
         _details.TabIndex = 0;
         _details.UseCompatibleStateImageBehavior = false;
         _details.View = View.Details;
@@ -499,28 +508,25 @@ partial class ControlSamplesWindow
         _revisionColumn.Text = "Revision";
         _revisionColumn.Width = 70;
         // 
-        // _fieldsSection
+        // _fieldPage
         // 
-        _fieldsSection.Controls.Add(_content);
-        _fieldsSection.Dock = DockStyle.Fill;
-        _fieldsSection.Location = new Point(661, 73);
-        _fieldsSection.Margin = new Padding(4);
-        _fieldsSection.Name = "_fieldsSection";
-        _fieldsSection.Padding = new Padding(8);
-        _fieldsSection.Size = new Size(880, 558);
-        _fieldsSection.TabIndex = 2;
-        _fieldsSection.TabStop = false;
-        _fieldsSection.Text = "Fields and buttons";
+        _fieldPage.Controls.Add(_content);
+        _fieldPage.Location = new Point(4, 29);
+        _fieldPage.Margin = new Padding(4, 4, 4, 4);
+        _fieldPage.Name = "_fieldPage";
+        _fieldPage.Size = new Size(904, 525);
+        _fieldPage.TabIndex = 1;
+        _fieldPage.Text = "Fields and buttons";
         // 
         // _content
         // 
         _content.Controls.Add(_fieldLayout);
         _content.Dock = DockStyle.Fill;
-        _content.Location = new Point(8, 30);
+        _content.Location = new Point(0, 0);
         _content.Margin = new Padding(4, 4, 4, 4);
         _content.Name = "_content";
         _content.Padding = new Padding(8, 8, 8, 8);
-        _content.Size = new Size(864, 520);
+        _content.Size = new Size(904, 525);
         _content.TabIndex = 0;
         // 
         // _fieldLayout
@@ -536,7 +542,7 @@ partial class ControlSamplesWindow
         _fieldLayout.RowCount = 2;
         _fieldLayout.RowStyles.Add(new RowStyle());
         _fieldLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        _fieldLayout.Size = new Size(848, 504);
+        _fieldLayout.Size = new Size(888, 509);
         _fieldLayout.TabIndex = 0;
         // 
         // _inputs
@@ -548,7 +554,7 @@ partial class ControlSamplesWindow
         _inputs.Margin = new Padding(4, 4, 4, 4);
         _inputs.Name = "_inputs";
         _inputs.Padding = new Padding(10, 10, 10, 10);
-        _inputs.Size = new Size(840, 156);
+        _inputs.Size = new Size(880, 156);
         _inputs.TabIndex = 0;
         _inputs.TabStop = false;
         _inputs.Text = "Editors and commands";
@@ -567,7 +573,7 @@ partial class ControlSamplesWindow
         _editorRows.RowCount = 2;
         _editorRows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _editorRows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _editorRows.Size = new Size(820, 116);
+        _editorRows.Size = new Size(860, 116);
         _editorRows.TabIndex = 0;
         // 
         // _commands
@@ -584,7 +590,7 @@ partial class ControlSamplesWindow
         _commands.Location = new Point(4, 4);
         _commands.Margin = new Padding(4, 4, 4, 4);
         _commands.Name = "_commands";
-        _commands.Size = new Size(812, 50);
+        _commands.Size = new Size(852, 50);
         _commands.TabIndex = 0;
         _commands.WrapContents = false;
         // 
@@ -710,7 +716,7 @@ partial class ControlSamplesWindow
         _choices.Location = new Point(4, 62);
         _choices.Margin = new Padding(4, 4, 4, 4);
         _choices.Name = "_choices";
-        _choices.Size = new Size(812, 50);
+        _choices.Size = new Size(852, 50);
         _choices.TabIndex = 1;
         _choices.WrapContents = false;
         // 
@@ -792,7 +798,7 @@ partial class ControlSamplesWindow
         _notesGroup.Margin = new Padding(4, 4, 4, 4);
         _notesGroup.Name = "_notesGroup";
         _notesGroup.Padding = new Padding(10, 10, 10, 10);
-        _notesGroup.Size = new Size(840, 332);
+        _notesGroup.Size = new Size(880, 337);
         _notesGroup.TabIndex = 1;
         _notesGroup.TabStop = false;
         _notesGroup.Text = "Multiline TextBox";
@@ -804,7 +810,7 @@ partial class ControlSamplesWindow
         _notesWell.Location = new Point(10, 30);
         _notesWell.Margin = new Padding(4, 4, 4, 4);
         _notesWell.Name = "_notesWell";
-        _notesWell.Size = new Size(820, 292);
+        _notesWell.Size = new Size(860, 297);
         _notesWell.TabIndex = 0;
         // 
         // _notesFrame
@@ -815,7 +821,7 @@ partial class ControlSamplesWindow
         _notesFrame.Margin = new Padding(4, 4, 4, 4);
         _notesFrame.Name = "_notesFrame";
         _notesFrame.Padding = new Padding(4, 4, 4, 4);
-        _notesFrame.Size = new Size(820, 292);
+        _notesFrame.Size = new Size(860, 297);
         _notesFrame.TabIndex = 0;
         // 
         // _notes
@@ -828,17 +834,17 @@ partial class ControlSamplesWindow
         _notes.Multiline = true;
         _notes.Name = "_notes";
         _notes.ScrollBars = ScrollBars.Vertical;
-        _notes.Size = new Size(812, 284);
+        _notes.Size = new Size(852, 289);
         _notes.TabIndex = 0;
         // 
         // ControlSamplesWindow
         // 
         AutoScaleDimensions = new SizeF(120F, 120F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1560, 650);
+        ClientSize = new Size(950, 650);
         Controls.Add(_layout);
         Margin = new Padding(4, 4, 4, 4);
-        MinimumSize = new Size(1480, 488);
+        MinimumSize = new Size(880, 488);
         Name = "ControlSamplesWindow";
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
@@ -849,7 +855,8 @@ partial class ControlSamplesWindow
         _tools.PerformLayout();
         _languageFrame.ResumeLayout(false);
         _arrowsFrame.ResumeLayout(false);
-        _listsSection.ResumeLayout(false);
+        _tabs.ResumeLayout(false);
+        _listPage.ResumeLayout(false);
         _listGrid.ResumeLayout(false);
         _listGroup.ResumeLayout(false);
         _listWell.ResumeLayout(false);
@@ -863,7 +870,7 @@ partial class ControlSamplesWindow
         _detailsGroup.ResumeLayout(false);
         _detailsWell.ResumeLayout(false);
         _detailsFrame.ResumeLayout(false);
-        _fieldsSection.ResumeLayout(false);
+        _fieldPage.ResumeLayout(false);
         _content.ResumeLayout(false);
         _fieldLayout.ResumeLayout(false);
         _fieldLayout.PerformLayout();

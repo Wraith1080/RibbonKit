@@ -19,6 +19,8 @@ internal static class LocalizationDirectionCheck
             Application.DoEvents();
             ControlSamplesWindow.Open(form, ribbon);
             var lab = form.OwnedForms.OfType<ControlSamplesWindow>().Single();
+            var tabs = Descendants(lab).OfType<TabControl>().Single();
+            tabs.SelectedIndex = 1;
             var direction = (CheckBox)lab.Controls.Find("RibbonDirection", true).Single();
             var language = (ComboBox)lab.Controls.Find("RibbonLanguage", true).Single();
             var hostedDirection = Descendants(lab).OfType<CheckBox>().Single(control => control.Text == "Right-to-left");

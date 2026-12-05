@@ -7,7 +7,7 @@ uses `RibbonContentFrame` for padding and a shared outline, and
 use VB.NET and the public `RibbonKit.WinForms` package.
 
 The sample puts **Lists and trees** and **Fields and buttons** in two
-side-by-side group boxes beneath a shared toolbar.
+tabs beneath a shared toolbar.
 
 ## Apply the ribbon palette
 
@@ -45,7 +45,7 @@ the palette alone.
 
 ## Lists, trees, and multiline editors
 
-![The Lists and trees group with Office 2024 Flat in light mode](images/control-samples-lists.png)
+![The Lists and trees tab with Office 2024 Flat in light mode](images/control-samples-lists.png)
 
 `ApplyChrome` gives a standard `ListBox`, `CheckedListBox`, `TreeView`, or
 `ListView` the ribbon palette and outlines existing native borders. Their
@@ -97,7 +97,7 @@ affects the thumb.
 
 ## Fields and buttons
 
-![The Fields and buttons group with Office 2024 Flat in light mode](images/control-samples-fields.png)
+![The Fields and buttons tab with Office 2024 Flat in light mode](images/control-samples-fields.png)
 
 The sample's single-line editors sit in their own 34-logical-pixel-high
 `RibbonContentFrame`, with `Padding(8, 3, 8, 3)`. The smaller toolbar combo
@@ -152,8 +152,8 @@ End Function
 ## Open the sample in Visual Studio
 
 In the Designer Sample project, choose **View Designer** on
-**Appearance → ControlSamplesWindow.cs**. Both groups are visible on the
-design surface with their native controls and `RibbonContentFrame` instances.
+**Appearance → ControlSamplesWindow.cs**. If a click on a tab heading selects
+`_tabs` in the Properties window, click the heading again to open that page.
 Run the sample and open
 **Control Samples → Themed Controls** for the scrollbar, live palette switches,
 and hover and focus behavior. The main sample window is

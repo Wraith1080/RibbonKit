@@ -148,7 +148,7 @@ selector worked as expected in Control Samples.
 [ListBox.TopIndex](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.listbox.topindex)
 
 Both native samples open the window via **Control Samples → Themed Controls**.
-Its two side-by-side groups cover the list, tree, and field variants plus the first-pass
+Its two tabs cover the list, tree, and field variants plus the first-pass
 containers, labels and buttons. The window subscribes to `RibbonControl.ThemeChanged`
 and reapplies the effective palette while it stays open. Switch direction and
 change the list size in the window to review layout and thumb behavior.
