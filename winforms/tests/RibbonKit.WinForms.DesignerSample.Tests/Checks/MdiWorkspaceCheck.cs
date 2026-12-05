@@ -26,8 +26,15 @@ internal static class MdiWorkspaceCheck
             "Designer-authored parent enables native MDI and an associated ribbon");
         Require(ribbon.Tabs.Single().Groups.Single().Items.All(item => item.Icon is RibbonSvgIcon),
             "Designer-authored workspace commands have SVG icons");
-        var documents = workspace.MdiChildren.Cast<MdiDocumentForm>().ToArray();
         var window = ribbon.Tabs.Single(tab => tab.Id == "mdi.window");
+        Require(workspace.MdiChildren.Length == 2 && workspace.MdiChildren.OfType<MdiDocumentForm>().Count() == 1,
+            "The workspace opens with one Document and one Report");
+        var report = workspace.MdiChildren.OfType<MdiReportForm>().Single();
+        CheckReport(report, ribbon, window);
+
+        window.Groups[0].Items.Single(item => item.Text == "New Document").PerformClick();
+        Application.DoEvents();
+        var documents = workspace.MdiChildren.OfType<MdiDocumentForm>().ToArray();
         Require(documents.Length == 2 && documents.All(doc => doc.MergeSource.Site is { Container: not null }),
             "Designer-authored child forms each site their source in their component container");
         foreach (var document in documents)
@@ -52,12 +59,48 @@ internal static class MdiWorkspaceCheck
             Require(document.Controls.Find("documentEditor", searchAllChildren: true).Single().Text.Trim().EndsWith(document.Text + " reviewed", StringComparison.Ordinal),
                 "The contributed group routes its command to the active document");
         }
-        foreach (var document in documents) document.Close();
+        ribbon.LayoutMode = RibbonLayoutMode.Simplified;
+        CheckReport(report, ribbon, window);
+        ribbon.SelectedTab = window;
+        window.Groups[0].Items.Single(item => item.Text == "New Report").PerformClick();
+        Application.DoEvents();
+        var secondReport = workspace.MdiChildren.OfType<MdiReportForm>().Single(candidate => !ReferenceEquals(candidate, report));
+        Require(!ReferenceEquals(report.MergeSource, secondReport.MergeSource), "New Report creates an independent merge source");
+        CheckReport(secondReport, ribbon, window);
+        foreach (var child in workspace.MdiChildren) child.Close();
         Require(ribbon.GetPresentedTabs().SequenceEqual(ribbon.Tabs), "Closing designer children removes all transient tabs");
         Require(ribbon.GetPresentedGroups(window).SequenceEqual(window.Groups), "Closing the children removes their contributed groups");
         workspace.Close();
         File.WriteAllText(Path.Combine(output, "result.log"),
-            $"PASS: Packaged Designer Sample MDI launch, authored parent and child settings, component metadata, same-type document switching and command routing at {sample.DeviceDpi} DPI.");
+            $"PASS: Packaged Designer Sample MDI launch, authored Document and Report sources, same-type and mixed-type switching, and Report command routing in Classic and Simplified at {sample.DeviceDpi} DPI.");
+    }
+
+    private static void CheckReport(MdiReportForm report, RibbonControl ribbon, RibbonTab window)
+    {
+        report.Activate();
+        Require(report.MergeSource.Site is { Container: not null }, "The Report owns a designer-sited merge source");
+        var tools = report.MergeSource.Tabs.Single();
+        Require(tools.Text == "Report Tools" && ribbon.GetPresentedTabs().SequenceEqual([window, tools]),
+            "Activating a Report projects its tools tab and drops the Document tab");
+        var groups = ribbon.GetPresentedGroups(window);
+        var contribution = report.MergeSource.Groups.Single();
+        Require(contribution.TargetTabId == window.Id && contribution.PreviewTabLabel == "Window"
+            && groups.Select(group => group.Text).SequenceEqual(["Documents", "Report"])
+            && ReferenceEquals(groups[1], contribution.Group),
+            "Report replaces the Document contributions on Window and has a child-owned preview label");
+        ribbon.SelectedTab = window;
+        var selectTools = contribution.Group.Items.Single();
+        selectTools.PerformClick();
+        Require(ReferenceEquals(ribbon.SelectedTab, tools), "The Report group selects the active child's Report Tools tab");
+        var append = tools.Groups.Single().Items.Single();
+        Require(append.Icon is RibbonSvgIcon && append.SimplifiedPlacement == RibbonSimplifiedPlacement.Inline
+            && selectTools.SimplifiedPlacement == RibbonSimplifiedPlacement.Inline,
+            "The Report commands have authored artwork and inline Simplified settings");
+        var editor = report.Controls.Find("reportEditor", searchAllChildren: true).Single();
+        var before = editor.Text;
+        append.PerformClick();
+        Require(editor.Text == before + Environment.NewLine + report.Text + " updated",
+            "Append Report updates the active Report instance");
     }
 
     private static void Require(bool condition, string message)

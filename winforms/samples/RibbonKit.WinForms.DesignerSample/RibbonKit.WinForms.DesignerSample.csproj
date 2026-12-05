@@ -31,6 +31,8 @@
     <Compile Update="MdiWorkspaceForm.Designer.cs"><DependentUpon>MdiWorkspaceForm.cs</DependentUpon></Compile>
     <Compile Update="MdiDocumentForm.cs"><SubType>Form</SubType></Compile>
     <Compile Update="MdiDocumentForm.Designer.cs"><DependentUpon>MdiDocumentForm.cs</DependentUpon></Compile>
+    <Compile Update="MdiReportForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="MdiReportForm.Designer.cs"><DependentUpon>MdiReportForm.cs</DependentUpon></Compile>
     <EmbeddedResource Update="DesignerForm.resx"><DependentUpon>DesignerForm.cs</DependentUpon></EmbeddedResource>
     <Compile Update="BackstageInfoControl.cs"><SubType>UserControl</SubType></Compile>
     <Compile Update="BackstageInfoControl.Designer.cs"><DependentUpon>BackstageInfoControl.cs</DependentUpon></Compile>
