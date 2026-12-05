@@ -31,8 +31,11 @@ internal sealed class RibbonMergeSourceDialog : Form
     private readonly ToolStripButton _down = new("Move &down") { Name = "MoveDown" };
     private readonly Button _icon = new() { Text = "Choose &icon…", AutoSize = true };
     private readonly Button _clearIcon = new() { Text = "Clear icon", AutoSize = true };
+    private readonly Button _editEvent = new() { Name = "EditDefaultEvent", AutoSize = true, Visible = false };
     private readonly Timer _timer;
     private bool _showing;
+    internal string? AcceptedComponentId { get; private set; }
+    internal bool EditDefaultEventRequested { get; private set; }
 
     internal RibbonMergeSourceDialog(RibbonMergeSourceSnapshot draft, bool groups,
         Func<RibbonMergeSourceSnapshot, string?> commit, Func<RibbonMergeSourceSnapshot, string> render)
@@ -69,14 +72,22 @@ internal sealed class RibbonMergeSourceDialog : Form
         details.Controls.Add(_properties, 0, 0);
         _choiceBox.Controls.Add(_choices);
         details.Controls.Add(_choiceBox, 0, 1);
-        var icons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
-        icons.Controls.AddRange(new Control[] { _icon, _clearIcon });
-        details.Controls.Add(icons, 0, 2);
+        var componentActions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
+        componentActions.Controls.AddRange(new Control[] { _icon, _clearIcon, _editEvent });
+        details.Controls.Add(componentActions, 0, 2);
         split.Panel2.Controls.Add(details);
         layout.Controls.Add(split, 0, 1);
         var caption = new Label { Text = "Ribbon preview", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 3) };
         var previewHeader = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         previewHeader.Controls.Add(caption);
+        var simplified = new CheckBox { Name = "PreviewSimplified", Text = "Simplified", AccessibleName = "Preview in Simplified mode",
+            AutoSize = true, Checked = draft.PreviewSimplified, Margin = new Padding(8, 6, 3, 0) };
+        simplified.CheckedChanged += (_, _) =>
+        {
+            _draft.PreviewSimplified = simplified.Checked;
+            QueuePreview();
+        };
+        previewHeader.Controls.Add(simplified);
         previewHeader.Controls.Add(_status);
         _status.Padding = new Padding(6, 8, 0, 3);
         layout.Controls.Add(previewHeader, 0, 2);
@@ -131,6 +142,7 @@ internal sealed class RibbonMergeSourceDialog : Form
             row.Icon = new RibbonDesignIcon();
             QueuePreview();
         };
+        _editEvent.Click += (_, _) => AcceptDraft(editDefaultEvent: true);
         _timer.Tick += (_, _) => { _timer.Stop(); RefreshPreview(); };
         _previewPanel.SizeChanged += (_, _) => QueuePreview();
         Shown += (_, _) => QueuePreview();
@@ -181,6 +193,9 @@ internal sealed class RibbonMergeSourceDialog : Form
             _choiceBox.Visible = model?.Kind == "ComboBox";
             _choices.Lines = model?.Choices.ToArray() ?? Array.Empty<string>();
             _icon.Visible = _clearIcon.Visible = model is not null && model.Kind is not ("Tab" or "Separator");
+            string? eventName = model is not null && _draft.DefaultEvents.TryGetValue(model.Kind, out var name) ? name : null;
+            _editEvent.Visible = eventName is not null;
+            if (eventName is not null) _editEvent.Text = "Apply and Edit " + eventName + " Handler…";
             _remove.Enabled = row is not null;
             _up.Enabled = row is not null && tree!.PrevNode is not null;
             _down.Enabled = row is not null && tree!.NextNode is not null;
@@ -289,11 +304,14 @@ internal sealed class RibbonMergeSourceDialog : Form
         _picture.Size = image?.Size ?? Size.Empty;
         previous?.Dispose();
     }
-    internal void AcceptDraft()
+    internal void AcceptDraft(bool editDefaultEvent = false)
     {
         try
         {
             if (_commit(_draft) is { } error) { _status.Text = error; return; }
+            AcceptedComponentId = (_tree.SelectedNode?.Tag as RibbonDesignNode)?.Properties
+                .FirstOrDefault(property => property.Name == "Id")?.Value;
+            EditDefaultEventRequested = editDefaultEvent;
             DialogResult = DialogResult.OK;
         }
         catch (Exception error) { _status.Text = error.Message; }

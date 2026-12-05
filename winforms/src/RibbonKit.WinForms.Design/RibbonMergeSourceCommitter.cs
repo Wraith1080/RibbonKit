@@ -45,6 +45,8 @@ internal static class RibbonMergeSourceCommitter
         {
             using var element = (RibbonElement)Activator.CreateInstance(type)!;
             snapshot.Templates.Add(new() { Kind = kind, Properties = Properties(element) });
+            if (element is RibbonItem && TypeDescriptor.GetDefaultEvent(element) is { IsBrowsable: true } defaultEvent)
+                snapshot.DefaultEvents.Add(kind, defaultEvent.Name);
         }
         return snapshot;
 
@@ -67,6 +69,24 @@ internal static class RibbonMergeSourceCommitter
             }
             return result;
         }
+    }
+
+    internal static void SelectComponent(RibbonMergeSource source, IDesignerHost host, string id, bool editDefaultEvent)
+    {
+        var component = source.Tree().FirstOrDefault(element => element.Id == id && element.Site is not null);
+        if (component is null)
+        {
+            if (editDefaultEvent) throw new InvalidOperationException("The selected component is no longer available in this merge source.");
+            return;
+        }
+        var selection = (ISelectionService?)host.GetService(typeof(ISelectionService))
+            ?? throw new InvalidOperationException("The designer selection service is unavailable.");
+        selection.SetSelectedComponents(new[] { component }, SelectionTypes.Replace);
+        if (!editDefaultEvent) return;
+        if (component is not RibbonItem || TypeDescriptor.GetDefaultEvent(component) is not { IsBrowsable: true }
+            || host.GetDesigner(component) is not { } designer)
+            throw new InvalidOperationException("The default event editor is unavailable. Use Events in Visual Studio Properties for the selected component.");
+        designer.DoDefaultAction();
     }
 
     private static void SaveImage(Image? image, Dictionary<string, string> images, string key)

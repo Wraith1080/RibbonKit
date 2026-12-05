@@ -87,6 +87,16 @@ child stores the friendly caption in `PreviewTabLabel` and targets
 `mdi.window` through `TargetTabId`. Run the MDI sample to see those groups
 alongside the workspace's **Documents** group.
 
+Select a button in the merge-source tree and choose **Apply and Edit Click
+Handler…** to apply your edits and open the handler in the child form's code.
+If you choose **OK**, the selected component is available in Visual Studio's
+Properties window, where the Events tab lists its other events.
+
+In the editor property pane, use the **Simplified** category to set command
+placement, size, and priority. Set **SimplifiedPlacement** to **Inline** and
+check **Simplified** beside **Ribbon preview** to see the contributed command
+in the compact row. The preview checkbox is local to the editor.
+
 The ordinary application rejects verification/profile/generator/trace commands
 with exit code 2. Use the runner so old automation cannot silently open the sample
 and report success. Retired review-tab builders and their UI-only smoke checks

@@ -30,6 +30,7 @@ internal static class RibbonMergeSourcePreviewRenderer
             Width = Math.Clamp(draft.PreviewWidth, 320, 2000),
             RightToLeft = draft.RightToLeft ? RightToLeft.Yes : RightToLeft.No,
             AnimationLevel = RibbonAnimationLevel.None,
+            LayoutMode = draft.PreviewSimplified ? RibbonLayoutMode.Simplified : RibbonLayoutMode.Classic,
             QuickAccessVisible = false
         };
         try

@@ -48,6 +48,95 @@ public sealed class MergeSourceDesignerTests
         Assert.StartsWith("iVBOR", RibbonMergeSourcePreviewRenderer.Render(draft));
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Simplified_properties_drive_the_draft_preview_and_the_merged_ribbon(bool groupContribution) => FoundationTests.Sta(() =>
+    {
+        using var host = new DesignerAuthoringTests.Host();
+        using var source = new RibbonMergeSource();
+        RibbonGroup group;
+        if (groupContribution) group = AddGroup(source, "Notes", "window", "Window", 0).Group;
+        else
+        {
+            group = new RibbonGroup { Text = "Notes" };
+            var tab = new RibbonTab { Text = "Document" };
+            tab.Groups.Add(group);
+            source.Tabs.Add(tab);
+        }
+        var inline = new RibbonButtonItem { Text = "Close note", Icon = new RibbonSvgIcon("stock:close", true) };
+        var overflow = new RibbonButtonItem { Text = "Archive note" };
+        group.Items.AddRange(inline, overflow);
+
+        var draft = RibbonMergeSourceCommitter.Read(source, host, artwork: true);
+        using var dialog = new RibbonMergeSourceDialog(draft, groupContribution, candidate =>
+        {
+            RibbonMergeSourceCommitter.Apply(source, host, candidate);
+            return null;
+        }, RibbonMergeSourcePreviewRenderer.Render);
+        var tree = (TreeView)dialog.Controls.Find("StructureTree", true).Single();
+        var properties = (PropertyGrid)dialog.Controls.Find("ComponentProperties", true).Single();
+        var mode = (CheckBox)dialog.Controls.Find("PreviewSimplified", true).Single();
+        _ = tree.Handle;
+        var owner = groupContribution ? tree.Nodes[1].Nodes[0] : tree.Nodes[0].Nodes[0].Nodes[0];
+        tree.SelectedNode = owner.Nodes[0];
+        var selected = properties.SelectedObject!;
+        var descriptors = TypeDescriptor.GetProperties(selected);
+        var placement = descriptors[nameof(RibbonItem.SimplifiedPlacement)]!;
+        var size = descriptors[nameof(RibbonItem.SimplifiedSize)]!;
+        var priority = descriptors[nameof(RibbonItem.SimplifiedPriority)]!;
+        Assert.All(new[] { placement, size, priority }, property => Assert.Equal("Simplified", property.Category));
+        Assert.Equal(new[] { "Overflow", "Inline" }, placement.Converter.GetStandardValues()!.Cast<string>());
+        Assert.Equal(new[] { "Small", "Medium" }, size.Converter.GetStandardValues()!.Cast<string>());
+        Assert.Equal(typeof(int), priority.PropertyType);
+
+        mode.Checked = true;
+        Assert.True(draft.PreviewSimplified);
+        Assert.False(RibbonMergeSourceCommitter.Apply(source, host, draft));
+        Assert.Equal(0, host.Transactions);
+        placement.SetValue(selected, "Inline");
+        size.SetValue(selected, "Small");
+        priority.SetValue(selected, 27);
+
+        var previewDraft = RibbonMergeSourceSnapshot.Deserialize(draft.Serialize());
+        using var preview = RibbonMergeSourcePreviewRenderer.Build(previewDraft, []);
+        Assert.Equal(RibbonLayoutMode.Simplified, preview.LayoutMode);
+        var previewGroup = preview.DesignPreviewTab!.Groups.Single();
+        AssertPresentation(preview, previewGroup.Items[0], previewGroup.Items[1]);
+        Assert.Equal(27, previewGroup.Items[0].SimplifiedPriority);
+        Assert.StartsWith("iVBOR", RibbonMergeSourcePreviewRenderer.Render(previewDraft));
+        Assert.Equal(RibbonSimplifiedPlacement.Overflow, inline.SimplifiedPlacement);
+
+        mode.Checked = false;
+        using var classic = RibbonMergeSourcePreviewRenderer.Build(draft, []);
+        Assert.Equal(RibbonLayoutMode.Classic, classic.LayoutMode);
+        Assert.Contains(classic.Snapshot.Targets, target => target.Element == classic.DesignPreviewTab!.Groups[0].Items[1]);
+        mode.Checked = true;
+        dialog.AcceptDraft();
+        Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        Assert.Equal(1, host.Committed);
+        Assert.Same(inline, group.Items[0]);
+        Assert.Equal(RibbonSimplifiedPlacement.Inline, inline.SimplifiedPlacement);
+        Assert.Equal(RibbonItemSize.Small, inline.SimplifiedSize);
+        Assert.Equal(27, inline.SimplifiedPriority);
+
+        using var runtime = new RibbonControl { Width = 720, AnimationLevel = RibbonAnimationLevel.None };
+        var window = new RibbonTab { Id = "window", Text = "Window" };
+        runtime.Tabs.Add(window);
+        Assert.True(runtime.Merge(source));
+        runtime.SelectedTab = groupContribution ? window : source.Tabs.Single();
+        Assert.Equal(RibbonLayoutMode.Classic, runtime.LayoutMode);
+        runtime.LayoutMode = RibbonLayoutMode.Simplified;
+        AssertPresentation(runtime, inline, overflow);
+
+        static void AssertPresentation(RibbonControl ribbon, RibbonItem inline, RibbonItem overflow)
+        {
+            Assert.Contains(ribbon.Snapshot.Targets, target => target.Element == inline && target.Size == RibbonItemSize.Small);
+            Assert.DoesNotContain(ribbon.Snapshot.Targets, target => target.Element == overflow);
+            Assert.Contains(ribbon.Simplified.More.Entries.OfType<RibbonQuickAccessGroupReference>(), entry => entry.Source == overflow.Parent);
+        }
+    });
+
     [Fact]
     public void Cancel_noop_and_stale_drafts_leave_the_source_and_its_bindings_intact() => FoundationTests.Sta(() =>
     {
@@ -106,6 +195,73 @@ public sealed class MergeSourceDesignerTests
         Assert.Equal("Notes", Assert.Single(source.Groups).Group.Text);
         Assert.Equal(0, host.Transactions);
     });
+
+    [Fact]
+    public void Event_shortcut_applies_a_new_button_before_requesting_the_handler() => FoundationTests.Sta(() =>
+    {
+        using var host = new DesignerAuthoringTests.Host();
+        using var source = new RibbonMergeSource();
+        AddGroup(source, "Notes", "mdi.window", "", 0);
+        var draft = RibbonMergeSourceCommitter.Read(source, host);
+        using var dialog = new RibbonMergeSourceDialog(draft, true, candidate =>
+        {
+            RibbonMergeSourceCommitter.Apply(source, host, candidate);
+            return null;
+        }, RibbonMergeSourcePreviewRenderer.Render);
+        dialog.StartPosition = FormStartPosition.Manual;
+        dialog.Location = new Point(-16000, -16000);
+        dialog.Show();
+        var tree = (TreeView)dialog.Controls.Find("StructureTree", true).Single();
+        var tools = (ToolStrip)dialog.Controls.Find("StructureTools", true).Single();
+        var shortcut = (Button)dialog.Controls.Find("EditDefaultEvent", true).Single();
+        tree.SelectedNode = tree.Nodes[1].Nodes[0];
+        Assert.False(shortcut.Visible);
+        var add = (ToolStripDropDownButton)tools.Items["Add"]!;
+        add.DropDownItems.Cast<ToolStripItem>().Single(item => item.Text == "Button").PerformClick();
+        Assert.True(shortcut.Visible);
+        Assert.Contains("Click", shortcut.Text);
+        shortcut.PerformClick();
+        var button = Assert.IsType<RibbonButtonItem>(Assert.Single(source.Groups[0].Group.Items));
+        Assert.Equal(button.Id, dialog.AcceptedComponentId);
+        Assert.True(dialog.EditDefaultEventRequested);
+        Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        Assert.Equal(1, host.Committed);
+        Assert.Equal(1, host.Transactions);
+    });
+
+    [Fact]
+    public void Handler_request_uses_the_committed_components_designer_action() => FoundationTests.Sta(() =>
+    {
+        using var surface = new DesignSurface(typeof(Form));
+        var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
+        var source = (RibbonMergeSource)host.CreateComponent(typeof(RibbonMergeSource), "mergeSource");
+        var contribution = AddGroup(source, "Notes", "mdi.window", "", 0);
+        var button = (EventTestButton)host.CreateComponent(typeof(EventTestButton), "appendNote");
+        contribution.Group.Items.Add(button);
+        int runtimeClicks = 0;
+        button.Click += (_, _) => runtimeClicks++;
+        var designer = Assert.IsType<TrackingEventDesigner>(host.GetDesigner(button));
+        RibbonMergeSourceCommitter.SelectComponent(source, host, button.Id, editDefaultEvent: false);
+        Assert.Equal(0, designer.Calls);
+        RibbonMergeSourceCommitter.SelectComponent(source, host, button.Id, editDefaultEvent: true);
+        Assert.Equal(1, designer.Calls);
+        Assert.Same(button, designer.SelectionAtAction);
+        Assert.Equal(0, runtimeClicks);
+    });
+
+    [Designer(typeof(TrackingEventDesigner))]
+    public sealed class EventTestButton : RibbonButtonItem { }
+
+    public sealed class TrackingEventDesigner : ComponentDesigner
+    {
+        internal int Calls { get; private set; }
+        internal object? SelectionAtAction { get; private set; }
+        public override void DoDefaultAction()
+        {
+            Calls++;
+            SelectionAtAction = (GetService(typeof(ISelectionService)) as ISelectionService)?.PrimarySelection;
+        }
+    }
 
     [Fact]
     public void One_undo_redo_round_trips_owned_group_and_retains_command_binding_and_handler() => FoundationTests.Sta(() =>

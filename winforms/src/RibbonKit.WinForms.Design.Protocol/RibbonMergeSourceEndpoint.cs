@@ -23,13 +23,37 @@ public sealed class RibbonMergeSourceRequest : Request
     public object? Source { get; private set; }
     public string Draft { get; private set; } = "";
     public bool Preview { get; private set; }
-    public RibbonMergeSourceRequest(SessionId session, object source, string draft = "", bool preview = false)
-    { SessionId = session; Source = source; Draft = draft; Preview = preview; }
+    public string ComponentId { get; private set; } = "";
+    public bool EditDefaultEvent { get; private set; }
+    public RibbonMergeSourceRequest(SessionId session, object source, string draft = "", bool preview = false,
+        string componentId = "", bool editDefaultEvent = false)
+    {
+        SessionId = session;
+        Source = source;
+        Draft = draft;
+        Preview = preview;
+        ComponentId = componentId;
+        EditDefaultEvent = editDefaultEvent;
+    }
     public RibbonMergeSourceRequest(IDataPipeReader reader) : base(reader) { }
     protected override void ReadProperties(IDataPipeReader reader)
-    { SessionId = reader.ReadSessionId(nameof(SessionId)); Source = reader.ReadObject(nameof(Source)); Draft = reader.ReadString(nameof(Draft)) ?? ""; Preview = reader.ReadBoolean(nameof(Preview)); }
+    {
+        SessionId = reader.ReadSessionId(nameof(SessionId));
+        Source = reader.ReadObject(nameof(Source));
+        Draft = reader.ReadString(nameof(Draft)) ?? "";
+        Preview = reader.ReadBoolean(nameof(Preview));
+        ComponentId = reader.ReadString(nameof(ComponentId)) ?? "";
+        EditDefaultEvent = reader.ReadBoolean(nameof(EditDefaultEvent));
+    }
     protected override void WriteProperties(IDataPipeWriter writer)
-    { writer.Write(nameof(SessionId), SessionId); writer.WriteObject(nameof(Source), Source); writer.Write(nameof(Draft), Draft); writer.Write(nameof(Preview), Preview); }
+    {
+        writer.Write(nameof(SessionId), SessionId);
+        writer.WriteObject(nameof(Source), Source);
+        writer.Write(nameof(Draft), Draft);
+        writer.Write(nameof(Preview), Preview);
+        writer.Write(nameof(ComponentId), ComponentId);
+        writer.Write(nameof(EditDefaultEvent), EditDefaultEvent);
+    }
 }
 public sealed class RibbonMergeSourceResponse : Response
 {

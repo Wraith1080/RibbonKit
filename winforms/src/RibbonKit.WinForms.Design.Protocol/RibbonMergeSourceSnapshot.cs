@@ -13,11 +13,13 @@ public sealed class RibbonMergeSourceSnapshot
     [DataMember] public List<RibbonDesignNode> Tabs { get; set; } = new();
     [DataMember] public List<RibbonDesignNode> Contributions { get; set; } = new();
     [DataMember] public List<RibbonDesignNode> Templates { get; set; } = new();
+    [DataMember] public Dictionary<string, string> DefaultEvents { get; set; } = new();
     [DataMember] public List<string> ReservedNames { get; set; } = new();
     [DataMember] public Dictionary<string, string> Images { get; set; } = new();
     [DataMember] public Dictionary<string, string> LargeImages { get; set; } = new();
     [DataMember] public List<RibbonDesignNode> ComboBaselines { get; set; } = new();
     [DataMember] public int PreviewWidth { get; set; } = 720;
+    [DataMember(EmitDefaultValue = false)] public bool PreviewSimplified { get; set; }
     [DataMember] public bool RightToLeft { get; set; }
 
     public IEnumerable<RibbonDesignNode> Nodes => RibbonDesignSnapshot.Flatten(Tabs.Concat(Contributions));

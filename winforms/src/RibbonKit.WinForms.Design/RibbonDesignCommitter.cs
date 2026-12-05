@@ -26,7 +26,8 @@ internal static partial class RibbonDesignCommitter
         "Id", "Text", "KeyTip", "Enabled", "Visible", "IsContextual", "ContextualColor", "ContextualPlacement", "ContextualIndex", "CanClose", "CloseButtonText",
         "CheckOnClick", "Priority", "ReductionMode", "Layout", "Row", "SizePolicy", "Checked", "CheckState", "GroupName", "MenuDescription", "DropDownHeader", "MenuPresentation",
         "ScreenTipTitle", "ScreenTipDescription", "ShowLabel", "IsEditable", "Value", "InputWidth", "FillMenuWidth", "ReadOnly", "MaxLength", "SelectedIndex",
-        "IsInRibbon", "InRibbonColumnCount", "ColumnCount", "TileWidth", "TileHeight", "MaxVisibleRows", "DropDownKeyTip", "DropDownPresenterType", "InRibbonPresenterType", "ContentType"
+        "IsInRibbon", "InRibbonColumnCount", "ColumnCount", "TileWidth", "TileHeight", "MaxVisibleRows", "DropDownKeyTip", "DropDownPresenterType", "InRibbonPresenterType", "ContentType",
+        nameof(RibbonItem.SimplifiedPlacement), nameof(RibbonItem.SimplifiedSize), nameof(RibbonItem.SimplifiedPriority)
     ];
     private static readonly string[] SizePolicies = new[]
     {
@@ -368,12 +369,16 @@ internal static partial class RibbonDesignCommitter
                 "MenuPresentation" => "Standard uses normal command rows. IllustratedChoices uses larger artwork, bold titles and descriptions for leaf commands.",
                 "MenuDescription" => "Explanation displayed below this command's Text inside a dropdown, up to two wrapped lines. Separate from the hover ScreenTip.",
                 "SizePolicy" => "Command sizes in the expanded, intermediate and minimum group states.",
+                nameof(RibbonItem.SimplifiedPlacement) => "Show the command inline when space permits, or keep it in its full group under More Commands.",
+                nameof(RibbonItem.SimplifiedSize) => "Small shows the icon. Medium shows the icon and label.",
+                nameof(RibbonItem.SimplifiedPriority) => "Higher-priority commands stay inline longer when space is limited.",
                 _ => property.Description
             },
             Type = property.PropertyType == typeof(Type) ? "String" : property.PropertyType.Name,
             Value = property.PropertyType == typeof(Type) ? RibbonGalleryPresenterTypes.Label(property.GetValue(element) as Type)
                 : property.PropertyType == typeof(string) ? (string?)property.GetValue(element) ?? "" : property.Converter.ConvertToInvariantString(property.GetValue(element)) ?? "",
             Options = property.PropertyType == typeof(Type) ? new[] { RibbonGalleryPresenterTypes.None }.Concat((controlTypes ?? []).Where(type => property.Name is not ("DropDownPresenterType" or "InRibbonPresenterType") || RibbonGalleryItem.IsPresenterType(type)).Select(RibbonGalleryPresenterTypes.Label)).ToArray()
+                : property.Name == nameof(RibbonItem.SimplifiedSize) ? [nameof(RibbonItemSize.Small), nameof(RibbonItemSize.Medium)]
                 : property.PropertyType.IsEnum ? Enum.GetNames(property.PropertyType) : property.PropertyType == typeof(RibbonSizePolicy)
                 ? SizePolicies.Concat(new[] { property.Converter.ConvertToInvariantString(property.GetValue(element))! }).Distinct(StringComparer.Ordinal).ToArray() : [] }).ToList();
     internal static string Kind(RibbonElement element) => Kinds.FirstOrDefault(pair => pair.Value == element.GetType()).Key

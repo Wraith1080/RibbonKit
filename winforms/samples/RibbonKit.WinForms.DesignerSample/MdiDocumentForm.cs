@@ -16,4 +16,9 @@ public partial class MdiDocumentForm : RibbonMdiChildForm
 
     private void ReviewNote_Click(object? sender, EventArgs e)
         => documentEditor.AppendText(Environment.NewLine + Text + " reviewed");
+
+    private void windowCloseNote_Click(object sender, EventArgs e)
+    {
+        this.Close();
+    }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Drawing.Design;
+using System.Threading;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
 using Microsoft.DotNet.DesignTools.Client;
@@ -37,7 +38,28 @@ internal sealed class RibbonMergeSourceEditor : UITypeEditor
                 if (result.Error.Length != 0) throw new InvalidOperationException(result.Error);
                 return result.Snapshot;
             });
-        provider.GetRequiredService<IWindowsFormsEditorService>().ShowDialog(dialog);
+        if (provider.GetRequiredService<IWindowsFormsEditorService>().ShowDialog(dialog) == DialogResult.OK
+            && dialog.AcceptedComponentId is { Length: > 0 } componentId)
+        {
+            bool editDefaultEvent = dialog.EditDefaultEventRequested;
+            void SelectAccepted()
+            {
+                try
+                {
+                    var result = sender.SendRequest(new RibbonMergeSourceRequest(session.Id, source,
+                        componentId: componentId, editDefaultEvent: editDefaultEvent));
+                    if (result.Error.Length != 0)
+                        MessageBox.Show(result.Error, "Edit Merge Source", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                catch (Exception error)
+                {
+                    MessageBox.Show(error.Message, "Edit Merge Source", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            // Let VS finish restoring the editor's property owner before selecting the command.
+            if (SynchronizationContext.Current is { } ui) ui.Post(_ => SelectAccepted(), null);
+            else SelectAccepted();
+        }
         return value;
     }
 }
