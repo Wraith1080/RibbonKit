@@ -52,6 +52,7 @@ public sealed class RibbonMergeSource : RibbonElement
 public sealed class RibbonGroupContribution : RibbonElement
 {
     private string _targetTabId = "";
+    private string _previewTabLabel = "";
     private int _order;
     /// <summary>Initializes the owned group.</summary>
     public RibbonGroupContribution() => Group = new() { Parent = this };
@@ -64,6 +65,13 @@ public sealed class RibbonGroupContribution : RibbonElement
     {
         get => _targetTabId;
         set { Ribbon?.VerifyAccess(); value ??= ""; if (_targetTabId == value) return; _targetTabId = value; Changed(); }
+    }
+    /// <summary>Gets or sets the optional caption for this target in the merge source editor preview.</summary>
+    [Category("Design"), DefaultValue(""), Description("Optional caption for this target in the merge source preview. An empty caption uses the target ID.")]
+    public string PreviewTabLabel
+    {
+        get => _previewTabLabel;
+        set => _previewTabLabel = value ?? "";
     }
     /// <summary>Gets or sets group ordering relative to host groups (zero). Equal orders retain source first-merge sequence and declaration order.</summary>
     [Category("Layout"), DefaultValue(0)]

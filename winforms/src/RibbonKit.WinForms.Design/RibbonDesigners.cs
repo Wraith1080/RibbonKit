@@ -52,6 +52,15 @@ public sealed class RibbonControlDesigner : ControlDesigner
 }
 public sealed class RibbonElementDesigner : ComponentDesigner
 {
+    public override void Initialize(IComponent component)
+    {
+        base.Initialize(component);
+        if (component is RibbonGroupContribution contribution)
+            RibbonMergeSourceCommitter.SiteOwnedGroup(contribution);
+    }
+
+    internal void EditMergeSource() => this.InvokePropertyEditor(nameof(RibbonMergeSource.Tabs));
+
     protected override void PreFilterProperties(IDictionary properties)
     {
         base.PreFilterProperties(properties);
@@ -75,11 +84,26 @@ public sealed class RibbonElementDesigner : ComponentDesigner
                 if (properties[name] is PropertyDescriptor items)
                     properties[name] = TypeDescriptor.CreateProperty(typeof(RibbonBackstage), items,
                         new EditorAttribute(RibbonBackstageEndpoint.EditorName, "System.Drawing.Design.UITypeEditor, System.Drawing"));
+        if (Component is RibbonMergeSource)
+            foreach (string name in new[] { nameof(RibbonMergeSource.Tabs), nameof(RibbonMergeSource.Groups) })
+                if (properties[name] is PropertyDescriptor collection)
+                    properties[name] = TypeDescriptor.CreateProperty(typeof(RibbonMergeSource), collection,
+                        new EditorAttribute(RibbonMergeSourceEndpoint.EditorName, "System.Drawing.Design.UITypeEditor, System.Drawing"));
     }
-    public override DesignerActionListCollection ActionLists => ((RibbonElement)Component).Ribbon is { } ribbon
+    public override DesignerActionListCollection ActionLists => Component is RibbonMergeSource
+        ? new() { new RibbonMergeSourceActions(Component, this) } : ((RibbonElement)Component).Ribbon is { } ribbon
         && (GetService(typeof(IDesignerHost)) as IDesignerHost)?.GetDesigner(ribbon) is RibbonControlDesigner designer
             ? new() { new RibbonSurfaceActions(Component, designer) } : new();
     public override IReadOnlyCollection<IComponent> AssociatedComponents => ((RibbonElement)Component).TreeForDesigner().Skip(1).ToArray();
+}
+internal sealed class RibbonMergeSourceActions(IComponent component, RibbonElementDesigner designer) : DesignerActionList(component)
+{
+    public void EditMergeSource() => designer.EditMergeSource();
+    public override DesignerActionItemCollection GetSortedActionItems() => new()
+    {
+        new DesignerActionMethodItem(this, nameof(EditMergeSource), "Edit Merge Source…", "Ribbon",
+            "Edit and preview this child's contributed tabs and groups.", true)
+    };
 }
 internal sealed class RibbonSurfaceActions(IComponent component, RibbonControlDesigner designer) : DesignerActionList(component)
 {

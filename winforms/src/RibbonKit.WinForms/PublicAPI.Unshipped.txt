@@ -358,6 +358,8 @@ RibbonKit.WinForms.RibbonGroupContribution.RibbonGroupContribution() -> void
 RibbonKit.WinForms.RibbonGroupContribution.Group.get -> RibbonKit.WinForms.RibbonGroup!
 RibbonKit.WinForms.RibbonGroupContribution.TargetTabId.get -> string!
 RibbonKit.WinForms.RibbonGroupContribution.TargetTabId.set -> void
+RibbonKit.WinForms.RibbonGroupContribution.PreviewTabLabel.get -> string!
+RibbonKit.WinForms.RibbonGroupContribution.PreviewTabLabel.set -> void
 RibbonKit.WinForms.RibbonGroupContribution.Order.get -> int
 RibbonKit.WinForms.RibbonGroupContribution.Order.set -> void
 RibbonKit.WinForms.RibbonGroupContributionCollection

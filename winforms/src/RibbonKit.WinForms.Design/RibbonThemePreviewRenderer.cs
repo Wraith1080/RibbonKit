@@ -25,7 +25,6 @@ internal static class RibbonThemePreviewRenderer
         _ = RibbonDesignCommitter.ParseQuickAccessPosition(draft.QuickAccessPosition);
         RibbonDesignCommitter.ValidateQuickAccessDraft(ribbon, host, before, draft);
         using var probe = new PreviewRibbon();
-        probe.Site = new PreviewSite(probe);
         probe.Theme = ribbon.ApplicationTheme; probe.BuiltInTheme = theme; probe.DarkMode = draft.DarkMode ?? ribbon.DarkMode;
         probe.Renderer = ribbon.Renderer; probe.Font = ribbon.Font;
         probe.RightToLeft = (draft.PreviewRightToLeft ?? ribbon.IsRtl) ? RightToLeft.Yes : RightToLeft.No;
@@ -119,8 +118,9 @@ internal static class RibbonThemePreviewRenderer
             paint(graphics);
         });
     }
-    private sealed class PreviewRibbon : RibbonControl
+    internal sealed class PreviewRibbon : RibbonControl
     {
+        internal PreviewRibbon() => Site = new PreviewSite(this);
         internal void PaintPreview(Graphics graphics) => OnPaint(new PaintEventArgs(graphics, ClientRectangle));
     }
     private sealed class PreviewSite(IComponent component) : ISite

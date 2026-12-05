@@ -11,7 +11,7 @@ namespace RibbonKit.WinForms.Design;
 // bindings, event descriptors and external references keep their owners.
 internal static partial class RibbonDesignCommitter
 {
-    private static readonly Dictionary<string, Type> Kinds = new()
+    internal static readonly IReadOnlyDictionary<string, Type> Kinds = new Dictionary<string, Type>
     {
         ["Tab"] = typeof(RibbonTab), ["Group"] = typeof(RibbonGroup), ["Button"] = typeof(RibbonButtonItem),
         ["Toggle"] = typeof(RibbonToggleItem), ["CheckBox"] = typeof(RibbonCheckBoxItem), ["RadioButton"] = typeof(RibbonRadioButtonItem),
@@ -322,7 +322,7 @@ internal static partial class RibbonDesignCommitter
         }
         catch { element.Dispose(); throw; }
     }
-    private static RibbonDesignProperty? SelectionProperty(RibbonComboBoxItem selection, RibbonDesignNode node, RibbonDesignNode baseline, bool choicesChanged)
+    internal static RibbonDesignProperty? SelectionProperty(RibbonComboBoxItem selection, RibbonDesignNode node, RibbonDesignNode baseline, bool choicesChanged)
     {
         var value = node.Properties.Single(property => property.Name == "Value");
         var index = node.Properties.Single(property => property.Name == "SelectedIndex");
@@ -338,13 +338,13 @@ internal static partial class RibbonDesignCommitter
             || choicesChanged && !indexEdited && !sameChoiceAtIndex;
         return useValue ? value : index;
     }
-    private static PropertyDescriptor CheckedProperty(RibbonElement element, string name)
+    internal static PropertyDescriptor CheckedProperty(RibbonElement element, string name)
     {
         var property = TypeDescriptor.GetProperties(element)[name];
         if (!ScalarNames.Contains(name) || property is null || property.IsReadOnly) throw new ArgumentException("Unsupported property: " + name);
         return property;
     }
-    private static object? ConvertValue(PropertyDescriptor property, string value, IEnumerable<Type>? controlTypes = null) => property.Name == "ContentType"
+    internal static object? ConvertValue(PropertyDescriptor property, string value, IEnumerable<Type>? controlTypes = null) => property.Name == "ContentType"
         ? RibbonDropDownContentTypes.Resolve(value, controlTypes ?? []) : property.Name is "DropDownPresenterType" or "InRibbonPresenterType"
         ? RibbonGalleryPresenterTypes.Resolve(value, controlTypes ?? []) : property.PropertyType == typeof(string) ? value : property.Converter.ConvertFromInvariantString(value);
     internal static bool SameIcon(RibbonDesignIcon first, RibbonDesignIcon second) => first.Kind == second.Kind && first.Source == second.Source && first.UseForegroundColor == second.UseForegroundColor;
@@ -376,10 +376,10 @@ internal static partial class RibbonDesignCommitter
             Options = property.PropertyType == typeof(Type) ? new[] { RibbonGalleryPresenterTypes.None }.Concat((controlTypes ?? []).Where(type => property.Name is not ("DropDownPresenterType" or "InRibbonPresenterType") || RibbonGalleryItem.IsPresenterType(type)).Select(RibbonGalleryPresenterTypes.Label)).ToArray()
                 : property.PropertyType.IsEnum ? Enum.GetNames(property.PropertyType) : property.PropertyType == typeof(RibbonSizePolicy)
                 ? SizePolicies.Concat(new[] { property.Converter.ConvertToInvariantString(property.GetValue(element))! }).Distinct(StringComparer.Ordinal).ToArray() : [] }).ToList();
-    private static string Kind(RibbonElement element) => Kinds.FirstOrDefault(pair => pair.Value == element.GetType()).Key
+    internal static string Kind(RibbonElement element) => Kinds.FirstOrDefault(pair => pair.Value == element.GetType()).Key
         ?? throw new ArgumentException("Edit Ribbon currently supports built-in component types. Use the existing property editor for " + element.GetType().Name + ".");
     internal static string Key(RibbonElement element) => element.Site?.Name is { Length: > 0 } name ? "site:" + name : "id:" + element.Id;
-    private static string UniqueName(string type, HashSet<string> used)
+    internal static string UniqueName(string type, HashSet<string> used)
     {
         string stem = char.ToLowerInvariant(type[0]) + type.Substring(1); int suffix = 1; string name;
         do { name = stem + suffix++; } while (!used.Add(name)); return name;
@@ -438,7 +438,7 @@ internal static partial class RibbonDesignCommitter
     private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot { ComponentName = snapshot.ComponentName, Tabs = snapshot.Tabs, CatalogCommands = snapshot.CatalogCommands, QuickAccessItems = snapshot.QuickAccessItems, QuickAccessVisible = snapshot.QuickAccessVisible, QuickAccessPosition = snapshot.QuickAccessPosition, BuiltInTheme = snapshot.BuiltInTheme, DarkMode = snapshot.DarkMode, ThemeRevision = snapshot.ThemeRevision, AnimationLevel = snapshot.AnimationLevel, TabContentAnimation = snapshot.TabContentAnimation, CanSetBackdrop = snapshot.CanSetBackdrop, Backdrop = snapshot.Backdrop, AeroFrame = snapshot.AeroFrame, NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity }.Serialize())));
     private static IEnumerable<RibbonElement> Elements(IEnumerable<RibbonElement> elements)
     { foreach (var element in elements) { yield return element; foreach (var child in Elements(ChildElements(element))) yield return child; } }
-    private static IEnumerable<RibbonElement> ChildElements(RibbonElement element) => element switch
+    internal static IEnumerable<RibbonElement> ChildElements(RibbonElement element) => element switch
     {
         RibbonTab tab => tab.Groups, RibbonGroup group => group.Items, RibbonDropDownItem drop => drop.Items,
         RibbonApplicationMenu application => application.Children,
@@ -446,6 +446,6 @@ internal static partial class RibbonDesignCommitter
         RibbonMessageBar messages => messages.Items, RibbonMessage message => [message.Action], _ => []
     };
     private static IEnumerable<RibbonElement> OutsideElements(RibbonControl ribbon) => Elements(new RibbonElement[] { ribbon.FileMenu, ribbon.ApplicationMenu, ribbon.Backstage, ribbon.CommandCatalog, ribbon.MessageBar }.Concat(ribbon.QuickAccessItems));
-    private static IList? Collection(object owner) => owner switch { RibbonControl ribbon => ribbon.Tabs, RibbonTab tab => tab.Groups, RibbonGroup group => group.Items, RibbonDropDownItem drop => drop.Items, _ => null };
-    private static string CollectionName(object owner) => owner is RibbonControl ? "Tabs" : owner is RibbonTab ? "Groups" : "Items";
+    internal static IList? Collection(object owner) => owner switch { RibbonControl ribbon => ribbon.Tabs, RibbonTab tab => tab.Groups, RibbonGroup group => group.Items, RibbonDropDownItem drop => drop.Items, _ => null };
+    internal static string CollectionName(object owner) => owner is RibbonControl ? "Tabs" : owner is RibbonTab ? "Groups" : "Items";
 }

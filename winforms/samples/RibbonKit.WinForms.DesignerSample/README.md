@@ -78,6 +78,15 @@ public package. The sample application does not compile or reference that host.
 & winforms/eng/Test-DesignerSample.ps1 -Check --verify-mdi
 ```
 
+To review merge-source authoring, open `MdiDocumentForm.cs` in the Visual Studio
+designer and choose **Edit Merge Source…** on `documentSource` in the component
+tray. You can also open it through the **Tabs** or **Groups** property. The
+preview shows the authored **Document** tab and a **Window** tab with **Notes**
+and **Review**. Select a command under either group to preview **Window**. The
+child stores the friendly caption in `PreviewTabLabel` and targets
+`mdi.window` through `TargetTabId`. Run the MDI sample to see those groups
+alongside the workspace's **Documents** group.
+
 The ordinary application rejects verification/profile/generator/trace commands
 with exit code 2. Use the runner so old automation cannot silently open the sample
 and report success. Retired review-tab builders and their UI-only smoke checks

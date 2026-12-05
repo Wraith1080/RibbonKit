@@ -17,7 +17,8 @@ internal sealed class RibbonTypeRouting : TypeRoutingDefinitionProvider
     public override IEnumerable<TypeRoutingDefinition> GetDefinitions() => new[]
     { new TypeRoutingDefinition(TypeRoutingKinds.Editor, RibbonDesignEndpoint.EditorName, typeof(RibbonEditor)),
       new TypeRoutingDefinition(TypeRoutingKinds.Editor, RibbonBackstageEndpoint.EditorName, typeof(RibbonBackstageEditor)),
-      new TypeRoutingDefinition(TypeRoutingKinds.Editor, RibbonApplicationMenuEndpoint.EditorName, typeof(RibbonApplicationMenuEditor)) };
+      new TypeRoutingDefinition(TypeRoutingKinds.Editor, RibbonApplicationMenuEndpoint.EditorName, typeof(RibbonApplicationMenuEditor)),
+      new TypeRoutingDefinition(TypeRoutingKinds.Editor, RibbonMergeSourceEndpoint.EditorName, typeof(RibbonMergeSourceEditor)) };
 }
 
 internal sealed class RibbonBackstageEditor : UITypeEditor

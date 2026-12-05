@@ -24,6 +24,10 @@ partial class MdiDocumentForm
         documentTab = new RibbonTab();
         editGroup = new RibbonGroup();
         appendNote = new RibbonButtonItem();
+        notesContribution = new RibbonGroupContribution();
+        reviewContribution = new RibbonGroupContribution();
+        windowAppendNote = new RibbonButtonItem();
+        reviewNote = new RibbonButtonItem();
         documentSurface.SuspendLayout();
         SuspendLayout();
         //
@@ -44,6 +48,8 @@ partial class MdiDocumentForm
         // documentSource
         //
         documentSource.Tabs.Add(documentTab);
+        documentSource.Groups.Add(notesContribution);
+        documentSource.Groups.Add(reviewContribution);
         //
         // documentTab
         //
@@ -63,6 +69,32 @@ partial class MdiDocumentForm
         appendNote.KeyTip = "A";
         appendNote.Text = "Append Note";
         appendNote.Click += AppendNote_Click;
+        //
+        // notesContribution
+        //
+        notesContribution.TargetTabId = "mdi.window";
+        notesContribution.PreviewTabLabel = "Window";
+        notesContribution.Group.Text = "Notes";
+        notesContribution.Group.Items.Add(windowAppendNote);
+        //
+        // windowAppendNote
+        //
+        windowAppendNote.Icon = new RibbonSvgIcon("stock:note-edit", true);
+        windowAppendNote.Text = "Append Note";
+        windowAppendNote.Click += AppendNote_Click;
+        //
+        // reviewContribution
+        //
+        reviewContribution.TargetTabId = "mdi.window";
+        reviewContribution.Group.Text = "Review";
+        reviewContribution.Group.Items.Add(reviewNote);
+        //
+        // reviewNote
+        //
+        reviewNote.DataBindings.Add(new Binding("Enabled", documentEditor, "Enabled", true, DataSourceUpdateMode.Never));
+        reviewNote.Icon = new RibbonSvgIcon("stock:note", true);
+        reviewNote.Text = "Review Note";
+        reviewNote.Click += ReviewNote_Click;
         //
         // MdiDocumentForm
         //
@@ -84,4 +116,8 @@ partial class MdiDocumentForm
     private RibbonTab documentTab = null!;
     private RibbonGroup editGroup = null!;
     private RibbonButtonItem appendNote = null!;
+    private RibbonGroupContribution notesContribution = null!;
+    private RibbonGroupContribution reviewContribution = null!;
+    private RibbonButtonItem windowAppendNote = null!;
+    private RibbonButtonItem reviewNote = null!;
 }

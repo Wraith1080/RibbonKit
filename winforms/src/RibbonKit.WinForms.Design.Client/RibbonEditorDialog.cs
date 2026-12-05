@@ -651,13 +651,15 @@ internal sealed partial class RibbonEditorDialog : Form
         public Placement Position { get => (Placement)Enum.Parse(typeof(Placement), draft.QuickAccessPosition); set => draft.QuickAccessPosition = value.ToString(); }
         [Category("Toolbar"), ReadOnly(true)] public int Entries => draft.QuickAccessItems.Count;
     }
-    internal sealed class DraftProperties(RibbonDesignNode node, bool named = true) : CustomTypeDescriptor
+    internal sealed class DraftProperties(RibbonDesignNode node, bool named = true,
+        IEnumerable<RibbonDesignProperty>? extra = null, bool showContextual = false, RibbonDesignNode? nameOwner = null) : CustomTypeDescriptor
     {
         public override string GetClassName() => node.Kind;
         public override string GetComponentName() => node.ComponentName;
         public override PropertyDescriptorCollection GetProperties() => GetProperties(null);
-        public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes) => new((named ? new PropertyDescriptor[] { new ComponentNameProperty(node) } : Array.Empty<PropertyDescriptor>())
-            .Concat(node.Properties.Where(property => node.Kind != "Tab" || property.Name is not ("IsContextual" or "ContextualColor")).Select(property => (PropertyDescriptor)new DraftProperty(property))).ToArray());
+        public override PropertyDescriptorCollection GetProperties(Attribute[]? attributes) => new((named ? new PropertyDescriptor[] { new ComponentNameProperty(nameOwner ?? node) } : Array.Empty<PropertyDescriptor>())
+            .Concat(node.Properties.Where(property => showContextual || node.Kind != "Tab" || property.Name is not ("IsContextual" or "ContextualColor"))
+                .Concat(extra ?? Enumerable.Empty<RibbonDesignProperty>()).Select(property => (PropertyDescriptor)new DraftProperty(property))).ToArray());
         public override object GetPropertyOwner(PropertyDescriptor? propertyDescriptor) => this;
     }
     private sealed class ComponentNameProperty(RibbonDesignNode node) : PropertyDescriptor("(Name)", new Attribute[]
