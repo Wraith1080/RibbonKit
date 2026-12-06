@@ -109,6 +109,7 @@ partial class DesignerForm
         office2024FlatThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         aeroFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
         acrylicBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        micaBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
         accentGroup = new RibbonKit.WinForms.RibbonGroup();
         accentGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         defaultAccentTile = new RibbonKit.WinForms.RibbonGalleryTile();
@@ -790,7 +791,7 @@ partial class DesignerForm
         // 
         themesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         themesGroup.Id = "view.themes";
-        themesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle });
+        themesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle, micaBackdropToggle });
         themesGroup.Text = "Themes";
         // 
         // themeGallery
@@ -888,6 +889,15 @@ partial class DesignerForm
         acrylicBackdropToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         acrylicBackdropToggle.Text = "Acrylic backdrop";
         acrylicBackdropToggle.Click += AcrylicBackdropToggle_Click;
+        // 
+        // micaBackdropToggle
+        // 
+        micaBackdropToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-flow", true);
+        micaBackdropToggle.Id = "view.frame.mica";
+        micaBackdropToggle.ScreenTipDescription = "Request Mica from Windows 11";
+        micaBackdropToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        micaBackdropToggle.Text = "Mica backdrop";
+        micaBackdropToggle.Click += MicaBackdropToggle_Click;
         // 
         // accentGroup
         // 
@@ -1335,4 +1345,5 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonButtonItem applicationExit;
     private RibbonKit.WinForms.RibbonMenuSeparatorItem applicationMainSeparator;
     private RibbonKit.WinForms.RibbonMenuSeparatorItem applicationCloseSeparator;
+    private RibbonKit.WinForms.RibbonToggleItem micaBackdropToggle;
 }

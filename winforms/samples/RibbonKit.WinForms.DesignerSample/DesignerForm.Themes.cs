@@ -58,6 +58,7 @@ public partial class DesignerForm
         aeroFrameToggle.Enabled = ribbon.Theme.AeroFrameAppearance is not null;
         aeroFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
         acrylicBackdropToggle.Checked = Backdrop == RibbonWindowBackdrop.Acrylic;
+        micaBackdropToggle.Checked = Backdrop == RibbonWindowBackdrop.Mica;
     }
 
     private void Ribbon_ThemeGallerySelectedTabChanged(object? sender, EventArgs e)
@@ -94,6 +95,11 @@ public partial class DesignerForm
     private void AcrylicBackdropToggle_Click(object? sender, EventArgs e)
     {
         Backdrop = acrylicBackdropToggle.Checked ? RibbonWindowBackdrop.Acrylic : RibbonWindowBackdrop.None;
+        SynchronizeThemeGallery();
+    }
+    private void MicaBackdropToggle_Click(object? sender, EventArgs e)
+    {
+        Backdrop = micaBackdropToggle.Checked ? RibbonWindowBackdrop.Mica : RibbonWindowBackdrop.None;
         SynchronizeThemeGallery();
     }
 }
