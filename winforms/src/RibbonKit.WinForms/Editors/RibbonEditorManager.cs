@@ -14,7 +14,51 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
     }
     internal void SetBackdropOpacity(byte alpha) { foreach (var presenter in _editors.Values) presenter.SetBackdropOpacity(alpha); }
     private readonly Dictionary<RibbonItem, Presenter> _editors = [];
+    private System.Windows.Forms.Timer? _preloadTimer;
+    private bool _painted;
     private bool _syncing, _disposed;
+    internal void NotifyPainted()
+    {
+        if (_painted) return;
+        _painted = true;
+        if (ribbon.RetainedElements.OfType<RibbonItem>().Any(NeedsPreload)) SchedulePreload();
+    }
+    internal void PausePreload()
+    {
+        _painted = false;
+        _preloadTimer?.Stop();
+    }
+    internal void SchedulePreload()
+    {
+        if (!_painted || _disposed || ribbon.IsInDesignMode) return;
+        if (_preloadTimer is null)
+        {
+            _preloadTimer = new() { Interval = 32 };
+            _preloadTimer.Tick += PreloadTick;
+        }
+        _preloadTimer.Start();
+    }
+    private bool NeedsPreload(RibbonItem item) =>
+        item is IRibbonEditorItem { PreloadEditor: true } && !item.IsDisposed && !_editors.ContainsKey(item);
+    private void PreloadTick(object? sender, EventArgs e)
+    {
+        if (!ribbon.CanPreloadEditors || _syncing) return;
+        if (!PreloadNext()) _preloadTimer!.Stop();
+    }
+    internal bool PreloadNext()
+    {
+        if (ribbon.RetainedElements.OfType<RibbonItem>().FirstOrDefault(NeedsPreload) is not { } item) return false;
+        _syncing = true;
+        try
+        {
+            var presenter = new Presenter(ribbon, item);
+            _editors.Add(item, presenter);
+            try { presenter.Preload(); }
+            catch { _editors.Remove(item); presenter.Dispose(); throw; }
+            return true;
+        }
+        finally { _syncing = false; }
+    }
     internal bool HasOpenList => _editors.Values.Any(p => p.ListOpen);
     internal bool ContainsFocus => _editors.Values.Any(p => p.Editor.ContainsFocus || p.ListOpen);
     internal Action? ParkInlineHandlesForDirectionChange()
@@ -125,7 +169,11 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 bool shown = slots.TryGetValue(item, out var slot);
                 if (!_editors.TryGetValue(item, out var presenter))
                 {
-                    if (!shown) continue;
+                    if (!shown)
+                    {
+                        if (item is IRibbonEditorItem { PreloadEditor: true }) SchedulePreload();
+                        continue;
+                    }
                     _editors[item] = presenter = new(ribbon, item);
                 }
                 if (shown) presenter.Present(slot.Surface, slot.Target);
@@ -147,6 +195,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _preloadTimer?.Dispose();
         foreach (var presenter in _editors.Values.ToArray()) presenter.Dispose();
         _editors.Clear();
     }
@@ -293,6 +342,34 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             Controls.Add(_editor);
             _editor.TextChanged += (_, _) => ReadNativeValue();
         }
+        internal void Preload()
+        {
+            _applying = true;
+            try
+            {
+                Visible = false;
+                Parent = _ribbon;
+                Font = _ribbon.Font;
+                if (_editor is ComboBox native && _item is RibbonComboBoxItem choice) PrepareChoices(native, choice);
+                // Create the real handles while parked. Present applies the current
+                // slot, palette and value when the editor actually becomes visible.
+                _ = Handle;
+                _ = _editor.Handle;
+            }
+            finally { _applying = false; }
+        }
+        private void PrepareChoices(ComboBox native, RibbonComboBoxItem choice)
+        {
+            var style = choice.IsEditable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList;
+            if (_choicesVersion == choice.ChoicesVersion && native.DropDownStyle == style) return;
+            CloseChoice(false);
+            native.DropDownStyle = style;
+            if (_choicesVersion == choice.ChoicesVersion) return;
+            native.BeginUpdate();
+            try { native.Items.Clear(); native.Items.AddRange(choice.Items.Cast<object>().ToArray()); }
+            finally { native.EndUpdate(); }
+            _choicesVersion = choice.ChoicesVersion;
+        }
         private (int Start, int Length) Selection => _editor switch
         {
             TextBox text => (text.SelectionStart, text.SelectionLength),
@@ -341,19 +418,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 if (_editor is ComboBox native && _item is RibbonComboBoxItem choice)
                 {
                     external |= _choicesVersion != choice.ChoicesVersion;
-                    var style = choice.IsEditable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList;
-                    if (_choicesVersion != choice.ChoicesVersion || native.DropDownStyle != style)
-                    {
-                        CloseChoice(false);
-                        native.DropDownStyle = style;
-                        if (_choicesVersion != choice.ChoicesVersion)
-                        {
-                            native.BeginUpdate();
-                            try { native.Items.Clear(); native.Items.AddRange(choice.Items.Cast<object>().ToArray()); }
-                            finally { native.EndUpdate(); }
-                            _choicesVersion = choice.ChoicesVersion;
-                        }
-                    }
+                    PrepareChoices(native, choice);
                 }
                 if (!ReferenceEquals(Parent, surface))
                 {

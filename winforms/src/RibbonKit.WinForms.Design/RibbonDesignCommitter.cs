@@ -26,6 +26,7 @@ internal static partial class RibbonDesignCommitter
         "Id", "Text", "KeyTip", "Enabled", "Visible", "IsContextual", "ContextualColor", "ContextualPlacement", "ContextualIndex", "CanClose", "CloseButtonText",
         "CheckOnClick", "Priority", "ReductionMode", "Layout", "Row", "SizePolicy", "Checked", "CheckState", "GroupName", "MenuDescription", "DropDownHeader", "MenuPresentation",
         "ScreenTipTitle", "ScreenTipDescription", "ShowLabel", "IsEditable", "Value", "InputWidth", "FillMenuWidth", "ReadOnly", "MaxLength", "SelectedIndex",
+        nameof(RibbonTextBoxItem.PreloadEditor),
         "IsInRibbon", "InRibbonColumnCount", "ColumnCount", "TileWidth", "TileHeight", "MaxVisibleRows", "DropDownKeyTip", "DropDownPresenterType", "InRibbonPresenterType", "ContentType",
         nameof(RibbonItem.SimplifiedPlacement), nameof(RibbonItem.SimplifiedSize), nameof(RibbonItem.SimplifiedPriority)
     ];

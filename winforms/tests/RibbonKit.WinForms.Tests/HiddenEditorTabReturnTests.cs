@@ -83,5 +83,82 @@ public sealed class HiddenEditorTabReturnTests
         Assert.Equal(0, invalidations);
     });
 
+    [Fact]
+    public void Preloaded_fields_stay_hidden_and_reuse_handles_when_selected_midway() => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { Size = new(1200, 650) };
+        var ribbon = new RibbonControl();
+        var other = new RibbonTab { Text = "Other" };
+        var inputs = new RibbonTab { Text = "Inputs" };
+        var group = new RibbonGroup { Text = "Fields" };
+        var choice = new RibbonComboBoxItem { PreloadEditor = true };
+        choice.Items.AddRange("First", "Second");
+        choice.SelectedIndex = 1;
+        var text = new RibbonTextBoxItem { PreloadEditor = true, Value = "Name" };
+        var lazy = new RibbonTextBoxItem { Value = "On demand" };
+        group.Items.AddRange(choice, text, lazy);
+        inputs.Groups.Add(group);
+        ribbon.Tabs.AddRange(other, inputs);
+        form.Controls.Add(ribbon);
+        _ = form.Handle;
+        _ = ribbon.Handle;
+        form.PerformLayout();
+
+        int selections = 0, changes = 0;
+        ribbon.SelectedTabChanged += (_, _) => selections++;
+        choice.ValueChanged += (_, _) => changes++;
+        Assert.Null(ribbon.Editors.EditorFor(choice));
+        Assert.True(ribbon.Editors.PreloadNext());
+        var warmed = Assert.IsAssignableFrom<ComboBox>(ribbon.Editors.EditorFor(choice));
+        Assert.True(warmed.IsHandleCreated);
+        nint handle = warmed.Handle;
+        Assert.False(warmed.Parent!.Visible);
+        Assert.Null(ribbon.Editors.EditorFor(text));
+        Assert.Null(ribbon.Editors.EditorFor(lazy));
+        Assert.Same(other, ribbon.SelectedTab);
+        Assert.Equal(1, choice.SelectedIndex);
+        Assert.Equal(0, selections);
+        Assert.Equal(0, changes);
+
+        ribbon.SelectedTab = inputs;
+        Assert.Same(warmed, ribbon.Editors.EditorFor(choice));
+        Assert.Equal(handle, warmed.Handle);
+        Assert.Equal("Second", warmed.Text);
+        Assert.Equal("Name", ribbon.Editors.EditorFor(text)!.Text);
+        Assert.Equal("On demand", ribbon.Editors.EditorFor(lazy)!.Text);
+        Assert.False(ribbon.Editors.PreloadNext());
+        Assert.Equal(1, selections);
+        Assert.Equal(0, changes);
+    });
+
+    [Fact]
+    public void Preloading_skips_unmarked_and_removed_fields_and_releases_detached_handles() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = new RibbonControl();
+        var tab = new RibbonTab { Text = "Inputs" };
+        var group = new RibbonGroup { Text = "Fields" };
+        var lazy = new RibbonTextBoxItem();
+        var removed = new RibbonTextBoxItem { PreloadEditor = true };
+        var text = new RibbonTextBoxItem();
+        group.Items.AddRange(lazy, removed, text);
+        tab.Groups.Add(group);
+        ribbon.Tabs.AddRange(new RibbonTab { Text = "Other" }, tab);
+        _ = ribbon.Handle;
+
+        group.Items.Remove(removed);
+        Assert.False(ribbon.Editors.PreloadNext());
+        text.PreloadEditor = true;
+        Assert.True(ribbon.Editors.PreloadNext());
+        Assert.Null(ribbon.Editors.EditorFor(lazy));
+        Assert.Null(ribbon.Editors.EditorFor(removed));
+        var warmed = Assert.IsAssignableFrom<TextBox>(ribbon.Editors.EditorFor(text));
+        Assert.True(warmed.IsHandleCreated);
+        group.Items.Remove(text);
+        Assert.True(warmed.IsDisposed);
+        Assert.False(ribbon.Editors.PreloadNext());
+        removed.Dispose();
+        text.Dispose();
+    });
+
     [DllImport("user32.dll")] private static extern nint SetParent(nint child, nint parent);
 }

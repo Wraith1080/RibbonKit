@@ -54,6 +54,7 @@ public sealed class DesignerAuthoringTests
         var draft = RibbonDesignCommitter.Read(ribbon, host);
         var children = draft.Tabs[0].Children[0].Children; children.Reverse();
         children.Single(node => node.Kind == "Button").Properties.Single(property => property.Name == "Text").Value = "Authored command";
+        children.Single(node => node.Kind == "TextBox").Properties.Single(property => property.Name == nameof(field.PreloadEditor)).Value = "True";
         var newTab = New(draft, "Tab", "extraTab"); draft.Tabs.Add(newTab);
         var newGroup = New(draft, "Group", "extraGroup"); newTab.Children.Add(newGroup);
         newGroup.Children.Add(New(draft, "CheckBox", "extraCheck"));
@@ -62,6 +63,7 @@ public sealed class DesignerAuthoringTests
         Assert.Equal("Edit Ribbon", host.TransactionDescription);
         Assert.Same(button, group.Items[2]); Assert.Same(field, group.Items[1]); Assert.Same(image, button.Image);
         Assert.Same(binding, field.DataBindings[0]); Assert.Same(button, reference.Source);
+        Assert.True(field.PreloadEditor);
         Assert.Same(selected, gallery.SelectedItem); Assert.Equal("Authored command", button.Text);
         button.PerformClick(); Assert.Equal(1, clicks);
         field.Value = "Bound value"; Assert.Equal("Bound value", ((State)source.DataSource!).Value);
@@ -89,8 +91,10 @@ public sealed class DesignerAuthoringTests
         var group = ribbon.Tabs[0].Groups[0]; var choice = new RibbonComboBoxItem { Id = "choice" }; choice.Items.AddRange("Alpha", "Beta"); choice.SelectedIndex = 1;
         group.Items.Add(choice); host.Container.Add(choice, "choice");
         var draft = RibbonDesignCommitter.Read(ribbon, host); var node = draft.Nodes.Single(node => node.Kind == "ComboBox"); node.Choices.Add("Gamma");
+        node.Properties.Single(property => property.Name == nameof(choice.PreloadEditor)).Value = "True";
         RibbonDesignCommitter.Apply(ribbon, host, draft);
         Assert.Equal(1, choice.SelectedIndex); Assert.Equal("Beta", choice.Value);
+        Assert.True(choice.PreloadEditor);
         choice.IsEditable = true; choice.Value = "Exact free text";
         draft = RibbonDesignCommitter.Read(ribbon, host); node = draft.Nodes.Single(node => node.Kind == "ComboBox"); node.Choices.Add("Delta");
         RibbonDesignCommitter.Apply(ribbon, host, draft);

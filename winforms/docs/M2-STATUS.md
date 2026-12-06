@@ -931,6 +931,29 @@ Evidence: `TestResults/startup-{debug,release,tests,lifecycle-tests,package,rend
 `TestResults/visual/startup-{editor-office,editor-flat-retry,package-office-click,package-flat-click}/`.
 `TestResults/startup-consumer-path.txt` records the fresh external consumer.
 
+### Optional native editor preloading
+
+`RibbonTextBoxItem.PreloadEditor` and `RibbonComboBoxItem.PreloadEditor` default
+to false and appear under Behavior in the Properties pane and ribbon editors.
+After the first live ribbon paint, a UI timer prepares one marked editor at a
+time while the ribbon is out of motion and its menus are closed. The manager
+parks the real native window and reuses it on selection. Tabs selected during
+preloading create any outstanding editors on demand. Showcase marks its six
+inline Inputs fields.
+
+In the .NET 10 Debug Showcase at 120 DPI with Subtle motion, two offscreen runs
+per setting measured first Inputs selection and preparation at 133–136 ms
+without preloading and 92–99 ms with preloading on Solid. Mica measured
+194–201 ms versus 140–147 ms. Acrylic measured 159–175 ms versus 122–151 ms,
+with overlap in earlier runs. All six handles were prepared about 0.25–0.34 s
+after the first message pump. These timings cover preparation, before the
+animation finishes.
+
+The Showcase Debug build passed. An in-process invocation passed 72 focused
+editor and designer assertions after VSTest timed out connecting to its host.
+On 2026-12-06, the user reported that opening Inputs in Showcase felt faster.
+Live Visual Studio designer review is pending.
+
 ## M2D compact check and radio options
 
 2026-10-27: the user accepted the startup/editor polish and authorized continuing.

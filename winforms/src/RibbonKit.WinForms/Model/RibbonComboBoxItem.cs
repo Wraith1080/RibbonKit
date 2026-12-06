@@ -9,7 +9,20 @@ public sealed class RibbonComboBoxItem : RibbonItem, IRibbonEditorItem
 {
     private string _value = "";
     private int _selectedIndex = -1, _inputWidth = 120, _maxLength = 32767;
-    private bool _isEditable, _showLabel = true, _fillMenuWidth;
+    private bool _isEditable, _showLabel = true, _fillMenuWidth, _preloadEditor;
+    /// <summary>Gets or sets whether the ribbon prepares the native editor in the background on the UI thread after the ribbon first paints.</summary>
+    [DefaultValue(false), Category("Behavior"), Description("Prepare the native editor after the ribbon first paints to reduce the delay when opening it.")]
+    public bool PreloadEditor
+    {
+        get => _preloadEditor;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            if (_preloadEditor == value) return;
+            _preloadEditor = value;
+            if (value) Ribbon?.Editors.SchedulePreload();
+        }
+    }
     /// <summary>Gets or sets whether the native field shows its Text label. Text remains the command name for compact, QAT and customization presentations.</summary>
     [DefaultValue(true), Category("Appearance"), Description("Show the label beside the native field. Hiding it preserves Text as the command name for compact buttons, Quick Access and customization.")]
     public bool ShowLabel

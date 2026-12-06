@@ -100,6 +100,12 @@ partial class MainForm
         disabledChoice.Id = "input.disabledChoice"; disabledChoice.Text = "Unavailable"; disabledChoice.InputWidth = 180; disabledChoice.Items.Add("Disabled choice"); disabledChoice.SelectedIndex = 0; disabledChoice.Enabled = false;
         popupChoice.Id = "input.popupChoice"; popupChoice.Text = "Choice"; popupChoice.InputWidth = 180; popupChoice.Items.AddRange(new string[] { "First", "Second", "Third" }); popupChoice.SelectedIndex = 1; popupChoice.KeyTip = "C";
         inputMenu.Items.AddRange(new RibbonItem[] { popupInput, popupChoice });
+        nameInput.PreloadEditor = true;
+        fontInput.PreloadEditor = true;
+        zoomInput.PreloadEditor = true;
+        readOnlyInput.PreloadEditor = true;
+        disabledInput.PreloadEditor = true;
+        disabledChoice.PreloadEditor = true;
         fields.Items.AddRange(new RibbonItem[] { nameInput, fontInput, zoomInput });
         inputStates.Items.AddRange(new RibbonItem[] { readOnlyInput, disabledInput, disabledChoice });
         inputActions.Items.AddRange(new RibbonItem[] { resetName, inputMenu });

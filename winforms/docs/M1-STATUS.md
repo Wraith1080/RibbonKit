@@ -21,6 +21,9 @@ and native top-edge capture limits are tracked in the
 
 The [designer checkpoint](DESIGNER-AUTHORING.md) records the pending Visual
 Studio review of the Control Samples layout.
+Live Visual Studio authoring of the
+[editor preload property](M2-STATUS.md#optional-native-editor-preloading) is
+also pending.
 
 Office 2007 Backstage header text is editable under **Edit Backstage → Backstage → Office 2007 header**.
 STA tests cover both designer previews, generated property assignments, the empty

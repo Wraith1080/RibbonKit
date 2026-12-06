@@ -8,7 +8,20 @@ public sealed class RibbonTextBoxItem : RibbonItem, IRibbonEditorItem
 {
     private string _value = "";
     private int _inputWidth = 120, _maxLength = 32767;
-    private bool _readOnly, _fillMenuWidth;
+    private bool _readOnly, _fillMenuWidth, _preloadEditor;
+    /// <summary>Gets or sets whether the ribbon prepares the native editor in the background on the UI thread after the ribbon first paints.</summary>
+    [DefaultValue(false), Category("Behavior"), Description("Prepare the native editor after the ribbon first paints to reduce the delay when opening it.")]
+    public bool PreloadEditor
+    {
+        get => _preloadEditor;
+        set
+        {
+            Ribbon?.VerifyAccess();
+            if (_preloadEditor == value) return;
+            _preloadEditor = value;
+            if (value) Ribbon?.Editors.SchedulePreload();
+        }
+    }
     /// <summary>Gets or sets the live text, including uncommitted user edits.</summary>
     [DefaultValue(""), Bindable(true), Localizable(true), Category("Data")]
     public string Value

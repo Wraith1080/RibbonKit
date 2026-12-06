@@ -7,6 +7,7 @@ internal interface IRibbonEditorItem
     string Value { get; set; }
     int InputWidth { get; }
     bool FillMenuWidth { get; }
+    bool PreloadEditor { get; }
     int MaxLength { get; }
     object CaptureEdit();
     bool IsEditChanged(object baseline);

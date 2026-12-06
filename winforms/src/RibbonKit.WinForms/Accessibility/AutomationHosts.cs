@@ -17,6 +17,10 @@ public partial class RibbonControl
             return;
         }
         base.WndProc(ref m);
+        // WM_PAINT completes a live paint. WM_PRINT captures and designer previews
+        // do not start the editor preload timer.
+        if (m.Msg == 0x000F && !_disposing && IsHandleCreated && Visible && !IsInDesignMode)
+            _editors.NotifyPainted();
     }
     internal void AccessibilityChanged()
     {

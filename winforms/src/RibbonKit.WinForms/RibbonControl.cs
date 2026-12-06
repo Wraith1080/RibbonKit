@@ -507,6 +507,8 @@ public partial class RibbonControl : Control, ISupportInitialize
         _editors.Sync();
         _galleryStrips.Sync();
     }
+    internal bool CanPreloadEditors => !_disposing && _updateDepth == 0 && !_changingDirection &&
+        IsHandleCreated && Visible && !IsAnimating && !IsBackstageOpen && !_popups.HasOpen && !_editors.HasOpenList;
     /// <inheritdoc />
     protected override void OnLayout(LayoutEventArgs e)
     {
@@ -581,6 +583,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         RefreshBackstage();
         if (!Visible)
         {
+            _editors.PausePreload();
             _screenTips.Cancel();
             _popups.CloseAll(false);
             _editors.Release(this);
@@ -623,6 +626,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        _editors.PausePreload();
         _scrollMotion?.Cancel();
         _backdropBuffer?.Dispose(); _backdropBuffer = null;
         _groupMotion?.Settle();

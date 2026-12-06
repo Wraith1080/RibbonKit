@@ -820,6 +820,8 @@ RibbonKit.WinForms.RibbonComboBoxItem.SelectedIndex.get -> int
 RibbonKit.WinForms.RibbonComboBoxItem.SelectedIndex.set -> void
 RibbonKit.WinForms.RibbonComboBoxItem.IsEditable.get -> bool
 RibbonKit.WinForms.RibbonComboBoxItem.IsEditable.set -> void
+RibbonKit.WinForms.RibbonComboBoxItem.PreloadEditor.get -> bool
+RibbonKit.WinForms.RibbonComboBoxItem.PreloadEditor.set -> void
 RibbonKit.WinForms.RibbonComboBoxItem.InputWidth.get -> int
 RibbonKit.WinForms.RibbonComboBoxItem.InputWidth.set -> void
 RibbonKit.WinForms.RibbonComboBoxItem.FillMenuWidth.get -> bool
@@ -856,6 +858,8 @@ override RibbonKit.WinForms.RibbonOffice2024Renderer.DrawScrollButton(RibbonKit.
 RibbonKit.WinForms.RibbonTextBoxItem.RibbonTextBoxItem() -> void
 RibbonKit.WinForms.RibbonTextBoxItem.Value.get -> string!
 RibbonKit.WinForms.RibbonTextBoxItem.Value.set -> void
+RibbonKit.WinForms.RibbonTextBoxItem.PreloadEditor.get -> bool
+RibbonKit.WinForms.RibbonTextBoxItem.PreloadEditor.set -> void
 RibbonKit.WinForms.RibbonTextBoxItem.InputWidth.get -> int
 RibbonKit.WinForms.RibbonTextBoxItem.InputWidth.set -> void
 RibbonKit.WinForms.RibbonTextBoxItem.FillMenuWidth.get -> bool
