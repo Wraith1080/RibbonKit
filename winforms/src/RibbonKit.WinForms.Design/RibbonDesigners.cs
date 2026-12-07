@@ -64,6 +64,11 @@ public sealed class RibbonElementDesigner : ComponentDesigner
     protected override void PreFilterProperties(IDictionary properties)
     {
         base.PreFilterProperties(properties);
+        if (Component is RibbonGroupLauncherItem)
+            foreach (string name in new[] { nameof(RibbonItem.Row), nameof(RibbonItem.SizePolicy), nameof(RibbonItem.SimplifiedPlacement),
+                nameof(RibbonItem.SimplifiedSize), nameof(RibbonItem.SimplifiedPriority), nameof(RibbonItem.BackstageNavigationLayout), nameof(RibbonItem.MenuDescription) })
+                if (properties[name] is PropertyDescriptor property)
+                    properties[name] = TypeDescriptor.CreateProperty(typeof(RibbonGroupLauncherItem), property, BrowsableAttribute.No);
         if (Component is RibbonBackstagePageItem && properties[nameof(RibbonBackstagePageItem.ContentType)] is PropertyDescriptor contentType)
             properties[contentType.Name] = TypeDescriptor.CreateProperty(typeof(RibbonBackstagePageItem), contentType,
                 new TypeConverterAttribute(typeof(RibbonBackstageContentTypeConverter)));
@@ -157,7 +162,7 @@ internal static class ComponentTree
             RibbonMergeSource source => source.Tabs.Cast<RibbonElement>().Concat(source.Groups),
             RibbonGroupContribution contribution => [contribution.Group],
             RibbonTab tab => tab.Groups,
-            RibbonGroup group => group.Items,
+            RibbonGroup group => group.Children,
             RibbonDropDownItem drop => drop.Items,
             RibbonApplicationMenu application => application.Children,
             RibbonBackstage backstage => backstage.NavigationItems,

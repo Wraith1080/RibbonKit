@@ -204,9 +204,9 @@ internal sealed class RibbonMergeSourceDialog : Form
             {
                 string[] kinds = tree == _tabs ? new[] { "Tab" } : tree == _groups ? new[] { "Contribution" }
                     : RibbonDesignSnapshot.ChildKinds(model!.Kind);
-                foreach (string kind in kinds)
+                foreach (string kind in kinds.Where(kind => model is null || RibbonDesignSnapshot.CanAddChild(model, kind)))
                 {
-                    string caption = kind == "Contribution" ? "Group contribution" : kind;
+                    string caption = kind == "Contribution" ? "Group contribution" : RibbonEditorDialog.KindLabel(kind);
                     _add.DropDownItems.Add(caption, null, (_, _) => Add(tree, kind));
                 }
             }
@@ -233,7 +233,7 @@ internal sealed class RibbonMergeSourceDialog : Form
         var row = RibbonBackstageSnapshot.FromJson<RibbonDesignNode>(RibbonBackstageSnapshot.Json(template));
         row.Key = "new:" + Guid.NewGuid().ToString("N");
         row.Properties.Single(property => property.Name == "Id").Value = "rk:" + Guid.NewGuid().ToString("N");
-        if (row.Properties.FirstOrDefault(property => property.Name == "Text") is { } text)
+        if (kind != "DialogLauncher" && row.Properties.FirstOrDefault(property => property.Name == "Text") is { } text)
             text.Value = "New " + kind.ToLowerInvariant();
         if (!owned)
         {

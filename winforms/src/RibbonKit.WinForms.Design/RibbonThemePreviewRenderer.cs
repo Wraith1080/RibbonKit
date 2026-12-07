@@ -56,13 +56,8 @@ internal static class RibbonThemePreviewRenderer
                 if (components.GetValueOrDefault(node.Key) is RibbonItem original)
                 { command.Image = original.Image; command.LargeImage = original.LargeImage; }
             }
-            var children = element switch
-            {
-                RibbonTab tab => tab.Groups.Cast<RibbonElement>(), RibbonGroup owner => owner.Items,
-                RibbonGalleryItem gallery => gallery.Items, RibbonDropDownItem menu => menu.Items,
-                _ => Enumerable.Empty<RibbonElement>()
-            };
-            foreach (var pair in node.Children.Zip(children)) CopyArtwork(pair.First, pair.Second);
+            var children = RibbonDesignCommitter.ChildElements(element);
+            foreach (var pair in node.Children.OrderBy(child => child.Kind == "DialogLauncher").Zip(children)) CopyArtwork(pair.First, pair.Second);
         }
         var owned = draft.QuickAccessItems.Where(node => node.Kind == "OwnedQat").Select(node => node.SourceKey).ToHashSet(StringComparer.Ordinal);
         foreach (var node in draft.CatalogCommands)

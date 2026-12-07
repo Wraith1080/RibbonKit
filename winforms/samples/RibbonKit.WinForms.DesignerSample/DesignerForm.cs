@@ -56,6 +56,12 @@ public partial class DesignerForm : RibbonForm
     private void ApplicationCommand_Click(object? sender, EventArgs e) => statusLabel.Text = "Application Menu: " + (sender as RibbonItem)?.Text;
 
     private void ApplyButton_Click(object? sender, EventArgs e) => statusLabel.Text = "Applied: " + nameField.Value;
+    private void FormattingLauncher_Click(object? sender, EventArgs e)
+    {
+        using var dialog = new FontDialog { Font = Font };
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+            statusLabel.Text = $"Font options: {dialog.Font.Name}, {dialog.Font.SizeInPoints:G} pt";
+    }
     private void BackstageSaveCommand_Click(object? sender, EventArgs e) => statusLabel.Text = "Backstage Save: " + ((BackstageInfoControl?)infoPage.Content)?.NotesEditor.Text;
     private void BackstageOptionsCommand_Click(object? sender, EventArgs e) => statusLabel.Text = "Backstage Options";
 

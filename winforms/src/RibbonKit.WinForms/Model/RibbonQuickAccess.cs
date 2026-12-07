@@ -159,6 +159,7 @@ internal static class RibbonQuickAccess
     internal static void ValidateSource(RibbonButtonItem? source, RibbonControl? ribbon)
     {
         if (source is null) return;
+        if (source is RibbonGroupLauncherItem) throw new ArgumentException("Pin the group to access its dialog launcher from Quick Access.", nameof(source));
         if (source.IsDisposed) throw new ObjectDisposedException(nameof(source));
         if (ribbon is not null && source.Ribbon is not null && !ReferenceEquals(source.Ribbon, ribbon))
             throw new ArgumentException("A Quick Access source must belong to the same ribbon.", nameof(source));

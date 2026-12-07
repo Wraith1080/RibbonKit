@@ -241,6 +241,8 @@ internal sealed partial class RibbonLayoutEngine
                     items[index] = entry with { Bounds = entry.Bounds with { Y = entry.Bounds.Y + verticalOffset } };
         }
         int header = includeCaption ? TextRenderer.MeasureText(group.DisplayText, font).Width + S(20) : 0;
+        if (includeCaption && group.VisibleLauncher is not null)
+            header += RibbonGroupPanelMetrics.LauncherWidth(dpi, group.Ribbon?.Density ?? RibbonDensity.Compact);
         // Drop the final column gap. The divider has its own device-pixel lane.
         int contentWidth = items.Count == 0 ? 0 : items.Max(i => i.Bounds.Right) - side;
         int groupWidth = Math.Max(contentWidth + 2 * side, header);
@@ -435,8 +437,16 @@ internal sealed partial class RibbonLayoutEngine
             if (state == 3)
                 result.Targets.Add(new(TargetKind.Group, groups[i], bounds, viewport));
             else
+            {
                 foreach (var item in measure.Items)
                     result.Targets.Add(new(TargetKind.Item, item.Item, new(x + item.Bounds.X, body.Top + item.Bounds.Y, item.Bounds.Width, item.Bounds.Height), viewport, item.Size, item.ReserveIcon, LabelWidth: item.LabelWidth, GalleryDropDown: item.GalleryDropDown));
+                if (groups[i].VisibleLauncher is { } launcher)
+                {
+                    var caption = RibbonGroupPanelMetrics.CaptionBounds(bounds, ribbon.Font, dpi);
+                    var button = RibbonGroupPanelMetrics.LauncherBounds(caption, dpi, ribbon.Density);
+                    result.Targets.Add(new(TargetKind.Item, launcher, button, viewport, RibbonItemSize.Small));
+                }
+            }
             x += measure.Width;
         }
         if (overflow)

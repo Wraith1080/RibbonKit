@@ -82,7 +82,7 @@ internal static class RibbonMergeSourcePreviewRenderer
                     item.Image = ReadImage(draft.Images, row.Key);
                     item.LargeImage = ReadImage(draft.LargeImages, row.Key);
                 }
-                foreach (var (child, node) in RibbonDesignCommitter.ChildElements(model).Zip(row.Children))
+                foreach (var (child, node) in RibbonDesignCommitter.ChildElements(model).Zip(row.Children.OrderBy(node => node.Kind == "DialogLauncher")))
                     CopyArtwork(child, node);
             }
             Image? ReadImage(Dictionary<string, string> values, string key)

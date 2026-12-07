@@ -171,7 +171,7 @@ public abstract class RibbonElement : Component, IBindableComponent
     {
         if (Ribbon is { } ribbon) ribbon.ModelChanged(layout, ribbon.Popups.IsPreparingContent(this), this);
     }
-    internal string DisplayText => Ribbon?.CommandCatalog?.Structure.Label(this) ?? Text;
+    internal virtual string DisplayText => Ribbon?.CommandCatalog?.Structure.Label(this) ?? Text;
     internal IEnumerable<RibbonElement> Tree()
     {
         yield return this;

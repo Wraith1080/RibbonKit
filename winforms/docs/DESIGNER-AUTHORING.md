@@ -44,7 +44,35 @@ selected `_tabs` when the form or one of its inner controls was selected. The
 next click switched pages. Saving an edited form and reopening it remains a
 separate check.
 
-## Dropdown headings and descriptions — 2026-11-01
+## Group dialog launchers
+
+Select a group in **Edit Ribbon**, choose **Add > Dialog launcher**, and keep the
+launcher selected when you press **OK**. The Form designer selects its named
+component. You can also select the ribbon and click the corner arrow on an expanded
+group. In the Properties window, open **Events** and double-click **Click** to create a handler,
+or choose an existing handler from the event row. The preview selection leaves
+the runtime command idle. In **Edit Merge Source**, the launcher also supports
+**Apply and Edit Click Handler**.
+
+`RibbonGroup.DialogLauncher` accepts one `RibbonGroupLauncherItem`. The button
+uses the group's trailing corner in Classic mode and appears in full-group
+flyouts, including the groups under **More Commands** in Simplified mode. It
+supports keyboard focus, a KeyTip and a ScreenTip. The Designer Sample's **Home
+> Formatting** launcher opens Font Options through its `Click` handler.
+
+On 2026-12-07, Visual Studio 2026 at 125% scaling selected `formattingLauncher`
+from the corner arrow and showed `FormattingLauncher_Click` in the Click row.
+The user confirmed that clicking the launcher opens Font Options in the packaged
+Designer Sample. The 35 focused in-process cases passed, including launcher picking,
+CodeDOM serialization, undo/redo, flyout activation and the Merge Source event shortcut.
+
+The idle glyph follows the active theme's group caption color, including any
+custom caption color. Hover and press use the theme's command foreground, and
+disabled launchers use its disabled foreground. SVG icons that opt into theme
+tinting follow the same colors. Bitmap checks cover all built-in light and dark
+palettes at 96, 120, 144 and 192 DPI. Live palette review remains pending.
+
+## Dropdown headings and descriptions - 2026-11-01
 
 Status: **user confirmed the reviewed popup authoring works, 2026-11-02**.
 Exhaustive VS save/reopen coverage remains separate. The user's four follow-up

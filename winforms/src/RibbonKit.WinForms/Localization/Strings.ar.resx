@@ -423,4 +423,7 @@
   <data name="MdiClose" xml:space="preserve">
     <value>إغلاق نافذة المستند</value>
   </data>
+  <data name="GroupDialogLauncher" xml:space="preserve">
+    <value>خيارات إضافية</value>
+  </data>
 </root>

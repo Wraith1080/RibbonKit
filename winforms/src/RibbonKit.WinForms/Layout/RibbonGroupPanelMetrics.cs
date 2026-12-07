@@ -8,6 +8,17 @@ internal readonly record struct RibbonGroupPanelMetrics(Rectangle Panel, Rectang
         int height = Math.Min(bounds.Height, Math.Max(font.Height + RibbonLayoutEngine.Scale(6, dpi), RibbonLayoutEngine.Scale(20, dpi)));
         return new(bounds.Left, bounds.Bottom - height, bounds.Width, height);
     }
+    internal static int LauncherWidth(int dpi, RibbonDensity density) => RibbonLayoutEngine.Scale(density == RibbonDensity.Touch ? 24 : 16, dpi);
+    internal static Rectangle LauncherBounds(Rectangle caption, int dpi, RibbonDensity density, bool rtl = false)
+    {
+        int S(int value) => RibbonLayoutEngine.Scale(value, dpi);
+        int inset = S(4);
+        int width = Math.Min(LauncherWidth(dpi, density), caption.Width - 2 * inset);
+        int height = Math.Min(S(16), caption.Height - inset);
+        if (width <= 0 || height <= 0) return Rectangle.Empty;
+        var bounds = new Rectangle(caption.Right - inset - width, caption.Top + (caption.Height - inset - height) / 2, width, height);
+        return rtl ? RibbonDirection.Mirror(bounds, caption) : bounds;
+    }
     internal static RibbonGroupPanelMetrics Resolve(RibbonPaintContext context, bool collapsed)
     {
         var settings = context.Theme.BodyAppearance?.GroupPanel;

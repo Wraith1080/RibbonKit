@@ -536,7 +536,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     {
         Bounds = new(t.Bounds.X + AutoScrollPosition.X, t.Bounds.Y + (OwnerElement is RibbonQuickAccessOverflow ? OverflowViewport.Top - _overflowOffset : AutoScrollPosition.Y),
             OwnerElement is RibbonQuickAccessOverflow ? Math.Max(0, ClientSize.Width - 2 * _contentPadding)
-                : _singleColumn ? Math.Max(t.Bounds.Width, ClientSize.Width - t.Bounds.X - _contentPadding) : t.Bounds.Width, t.Bounds.Height),
+                : _singleColumn && t.Element is not RibbonGroupLauncherItem ? Math.Max(t.Bounds.Width, ClientSize.Width - t.Bounds.X - _contentPadding) : t.Bounds.Width, t.Bounds.Height),
         Clip = OwnerElement is RibbonQuickAccessOverflow ? OverflowViewport : _bodyLayout is null ? ClientRectangle : Rectangle.Intersect(ClientRectangle,
             new(t.Clip.X + AutoScrollPosition.X, t.Clip.Y + AutoScrollPosition.Y, t.Clip.Width, t.Clip.Height))
     }).SelectMany(t => RibbonSplitLayout.Expand(t, _ribbon.DeviceDpi, MenuSource is not null || OwnerElement is RibbonQuickAccessOverflow, _ribbon.IsRtl)).ToArray();
@@ -580,6 +580,15 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
             height = bottom - top + 2 * _contentPadding;
             foreach (var item in measured.Items)
                 _targets.Add(new(TargetKind.Item, item.Item, new(item.Bounds.X - left + _contentPadding, item.Bounds.Y - top + _contentPadding, item.Bounds.Width, item.Bounds.Height), Rectangle.Empty, item.Size, item.ReserveIcon, LabelWidth: item.LabelWidth, GalleryDropDown: item.GalleryDropDown));
+            if (group.VisibleLauncher is { } launcher)
+            {
+                width = Math.Max(width, RibbonGroupPanelMetrics.LauncherWidth(ribbon.DeviceDpi, ribbon.Density) + S(12));
+                var caption = RibbonGroupPanelMetrics.CaptionBounds(new(0, 0, width, height), Font, ribbon.DeviceDpi);
+                caption.Y = height - _contentPadding;
+                var button = RibbonGroupPanelMetrics.LauncherBounds(caption, ribbon.DeviceDpi, ribbon.Density);
+                _targets.Add(new(TargetKind.Item, launcher, button, Rectangle.Empty, RibbonItemSize.Small));
+                height = caption.Bottom;
+            }
         }
         else if (GallerySource is { } gallery)
         {
@@ -622,7 +631,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         _logicalWidth = width;
         if (_layoutRtl && owner is not RibbonTab)
             MirrorTargets(width);
-        _singleColumn = GallerySource is null && owner is not RibbonTab && _targets.Select(t => t.Bounds.Left).Distinct().Take(2).Count() <= 1;
+        _singleColumn = GallerySource is null && owner is not RibbonTab && _targets.Where(t => t.Element is not RibbonGroupLauncherItem).Select(t => t.Bounds.Left).Distinct().Take(2).Count() <= 1;
         ApplyMeasuredSize(width, height, galleryViewport);
     }
 

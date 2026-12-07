@@ -21,6 +21,8 @@ and native top-edge capture limits are tracked in the
 
 The [designer checkpoint](DESIGNER-AUTHORING.md) records the pending Visual
 Studio review of the Control Samples layout.
+The [group dialog launcher checkpoint](DESIGNER-AUTHORING.md#group-dialog-launchers)
+records the live designer selection, the confirmed runtime click and the glyph colors.
 Live Visual Studio authoring of the
 [editor preload property](M2-STATUS.md#optional-native-editor-preloading) is
 also pending.

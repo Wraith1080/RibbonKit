@@ -146,6 +146,7 @@ public enum RibbonItemRow
 public sealed class RibbonGroup : RibbonElement
 {
     private IRibbonIcon? _icon;
+    private RibbonGroupLauncherItem? _dialogLauncher;
     private RibbonGroupReductionMode _reductionMode;
     private int? _priority;
     private bool _canResize = true;
@@ -174,6 +175,39 @@ public sealed class RibbonGroup : RibbonElement
     public RibbonItemCollection Items
     {
         get;
+    }
+    /// <summary>Gets or sets the owned button shown in the trailing corner of the group caption and in full-group flyouts.</summary>
+    [Category("Behavior"), DefaultValue(null), Description("The group's dialog launcher. Use Edit Ribbon to create and select the component.")]
+    public RibbonGroupLauncherItem? DialogLauncher
+    {
+        get => _dialogLauncher;
+        set
+        {
+            var ribbon = Ribbon;
+            ribbon?.VerifyAccess();
+            if (ReferenceEquals(value, _dialogLauncher)) return;
+            if (value is not null)
+            {
+                if (value.IsDisposed) throw new ObjectDisposedException(nameof(value));
+                if (value.Parent is not null) throw new InvalidOperationException("The dialog launcher already has an owner.");
+                if (ribbon is not null) ribbon.ValidateAddition(value, _dialogLauncher);
+                else
+                {
+                    RibbonElement root = this;
+                    while (root.Parent is RibbonElement parent) root = parent;
+                    if (root.Tree().Any(element => !ReferenceEquals(element, _dialogLauncher) && element.Id == value.Id))
+                        throw new ArgumentException("Duplicate component identity: " + value.Id, nameof(value));
+                }
+            }
+            if (_dialogLauncher is not null) _dialogLauncher.Parent = null;
+            _dialogLauncher = value;
+            if (value is not null)
+            {
+                value.Parent = this;
+                value.BindingContext = BindingContext;
+            }
+            Changed();
+        }
     }
     /// <summary>Gets or sets the permitted group reduction steps.</summary>
     [DefaultValue(RibbonGroupReductionMode.Collapse), Category("Layout")]
@@ -216,7 +250,8 @@ public sealed class RibbonGroup : RibbonElement
             Changed();
         }
     }
-    internal override IEnumerable<RibbonElement> Children => Items;
+    internal RibbonGroupLauncherItem? VisibleLauncher => _dialogLauncher is { Visible: true } launcher ? launcher : null;
+    internal override IEnumerable<RibbonElement> Children => _dialogLauncher is { } launcher ? Items.Append(launcher) : Items;
 }
 
 /// <summary>The base for ribbon commands and popup rows.</summary>
@@ -410,6 +445,15 @@ public class RibbonButtonItem : RibbonItem
     protected virtual void BeforeClick()
     {
     }
+}
+
+/// <summary>An optional group-caption button with a standard Click event. Assign it to <see cref="RibbonGroup.DialogLauncher"/>.</summary>
+public sealed class RibbonGroupLauncherItem : RibbonButtonItem
+{
+    /// <summary>Initializes a launcher. An empty Text uses the localized More options label.</summary>
+    public RibbonGroupLauncherItem() { }
+
+    internal override string DisplayText => Text.Length == 0 ? RibbonLocalization.GetString("GroupDialogLauncher") : Text;
 }
 
 /// <summary>A two-state command that changes Checked before Click.</summary>

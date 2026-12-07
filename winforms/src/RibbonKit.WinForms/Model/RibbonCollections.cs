@@ -17,6 +17,8 @@ public class RibbonElementCollection<T> : Collection<T> where T : RibbonElement
     private void Verify(T item, T? replacing = null)
     {
         ArgumentNullException.ThrowIfNull(item);
+        if (item is RibbonGroupLauncherItem)
+            throw new ArgumentException("A dialog launcher belongs to a group's DialogLauncher property.", nameof(item));
         if (item is RibbonGalleryTile && _owner is not RibbonGalleryItem)
             throw new ArgumentException("Gallery tiles belong to a gallery's Items collection.", nameof(item));
         if (_owner is RibbonGalleryItem && item is not RibbonGalleryTile)

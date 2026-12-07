@@ -381,8 +381,17 @@ public partial class RibbonRenderer : IDisposable
         {
             int height = Math.Max(context.Font.Height + RibbonLayoutEngine.Scale(6, context.DeviceDpi), RibbonLayoutEngine.Scale(20, context.DeviceDpi));
             var caption = new Rectangle(context.Bounds.X + 4, context.Bounds.Bottom - height, Math.Max(0, context.Bounds.Width - 8), height);
-            var ink = context.Theme.SecondaryText;
-            if (context.Theme.BodyAppearance?.GroupPanel is not { HasOverrides: true } panel)
+            if (group.VisibleLauncher is not null)
+            {
+                var band = RibbonGroupPanelMetrics.CaptionBounds(context.Bounds, context.Font, context.DeviceDpi);
+                var launcher = RibbonGroupPanelMetrics.LauncherBounds(band, context.DeviceDpi, context.Density, context.RightToLeft);
+                if (!launcher.IsEmpty)
+                    caption = context.RightToLeft ? Rectangle.FromLTRB(launcher.Right, caption.Top, caption.Right, caption.Bottom)
+                        : Rectangle.FromLTRB(caption.Left, caption.Top, launcher.Left, caption.Bottom);
+            }
+            if (caption.Width <= 0 || caption.Height <= 0) return;
+            var ink = GroupCaptionForeground(context.Theme);
+            if (context.Theme.BodyAppearance?.GroupPanel is not { HasOverrides: true })
             {
                 DrawText(context with { Bounds = caption }, group.DisplayText, ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 return;
@@ -393,12 +402,15 @@ public partial class RibbonRenderer : IDisposable
                 caption = Rectangle.Intersect(caption, RibbonGroupPanelMetrics.Resolve(context, false).Caption);
                 if (caption.Width <= 0 || caption.Height <= 0) return;
                 context.Graphics.SetClip(caption, CombineMode.Intersect);
-                ink = !group.EffectiveEnabled ? context.Theme.DisabledColor : panel.LabelForeground.IsEmpty ? ink : panel.LabelForeground;
+                if (!group.EffectiveEnabled) ink = context.Theme.DisabledColor;
                 DrawText(context with { Bounds = caption }, group.DisplayText, ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             finally { context.Graphics.Restore(saved); }
         }
     }
+    private static Color GroupCaptionForeground(RibbonTheme theme) => theme.BodyAppearance?.GroupPanel is { LabelForeground.IsEmpty: false } panel
+        ? panel.LabelForeground : theme.SecondaryText;
+
     /// <summary>Paints a command using library-measured bounds and shared content alignment.</summary>
     public virtual void DrawItem(RibbonPaintContext context, RibbonItem item, RibbonItemSize size, bool menu)
     {
@@ -411,6 +423,11 @@ public partial class RibbonRenderer : IDisposable
         }
         bool enabled = item.EffectiveEnabled;
         context = EnabledContext(context, enabled);
+        if (item is RibbonGroupLauncherItem)
+        {
+            DrawGroupLauncher(context, item, enabled);
+            return;
+        }
         if (context.ApplicationMenuPart != RibbonApplicationMenuPart.None) { DrawApplicationMenuItem(context, item); return; }
         if (!menu && item is RibbonComboBoxItem combo && size == RibbonItemSize.Small)
         {
@@ -452,6 +469,36 @@ public partial class RibbonRenderer : IDisposable
         DrawItemContent(context, item, size, menu);
         if (context.Focused)
             DrawFocus(context);
+    }
+    private void DrawGroupLauncher(RibbonPaintContext context, RibbonItem item, bool enabled)
+    {
+        bool interacting = context.Hot || context.Pressed;
+        if (interacting)
+            PaintCommandState(context, context.Pressed ? context.Theme.Pressed : context.Theme.Hover, Color.Transparent);
+        var ink = !enabled ? context.Theme.DisabledColor : interacting ? context.Theme.Foreground : GroupCaptionForeground(context.Theme);
+        var bounds = context.Bounds;
+        bool customIcon = item.Icon is not null || item.Image is not null || item.LargeImage is not null;
+        int side = Math.Min(Math.Min(bounds.Width, bounds.Height) - 2, RibbonLayoutEngine.Scale(customIcon ? 12 : 8, context.DeviceDpi));
+        if (side > 0)
+        {
+            int left = bounds.Left + (bounds.Width - side) / 2, top = bounds.Top + (bounds.Height - side) / 2;
+            if (customIcon)
+            {
+                var theme = enabled && item.Icon is not null && ink != context.Theme.Foreground
+                    ? context.Theme with { Foreground = ink } : context.Theme;
+                DrawItemImage(context with { Bounds = new(left, top, side, side), Theme = theme }, item, RibbonItemSize.Small);
+            }
+            else
+            {
+                int last = side - 1, half = last / 2;
+                Point At(int x, int y) => new(left + (context.RightToLeft ? last - x : x), top + y);
+                using var pen = new Pen(ink, Math.Max(1, RibbonLayoutEngine.Scale(1, context.DeviceDpi)));
+                context.Graphics.DrawLines(pen, [At(half, 0), At(0, 0), At(0, last), At(half - 1, last)]);
+                context.Graphics.DrawLine(pen, At(half, half), At(last, last));
+                context.Graphics.DrawLines(pen, [At(half + 1, last), At(last, last), At(last, half + 1)]);
+            }
+        }
+        if (context.Focused) DrawFocus(context);
     }
     /// <summary>Paints a noninteractive command-dropdown heading. Uses the renderer's existing themed heading treatment.</summary>
     public virtual void DrawMenuHeader(RibbonPaintContext context, string text)

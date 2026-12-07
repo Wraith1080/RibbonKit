@@ -347,6 +347,9 @@ public partial class RibbonControl : Control, ISupportInitialize
             case RibbonTab t when element is RibbonGroup group:
                 t.Groups.Remove(group);
                 break;
+            case RibbonGroup g when element is RibbonGroupLauncherItem launcher && ReferenceEquals(g.DialogLauncher, launcher):
+                g.DialogLauncher = null;
+                break;
             case RibbonGroup g when element is RibbonItem item:
                 g.Items.Remove(item);
                 break;

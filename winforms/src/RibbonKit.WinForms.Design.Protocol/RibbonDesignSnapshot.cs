@@ -63,13 +63,15 @@ public sealed class RibbonDesignSnapshot
     {
         "Ribbon" => new[] { "Tab" },
         "Tab" => new[] { "Group" },
-        "Group" => new[] { "Button", "Toggle", "CheckBox", "RadioButton", "DropDown", "SplitButton", "TextBox", "ComboBox", "Gallery", "Separator" },
+        "Group" => new[] { "Button", "Toggle", "CheckBox", "RadioButton", "DropDown", "SplitButton", "TextBox", "ComboBox", "Gallery", "Separator", "DialogLauncher" },
         "DropDown" or "SplitButton" => new[] { "Button", "Toggle", "CheckBox", "RadioButton", "DropDown", "SplitButton", "TextBox", "ComboBox", "Gallery", "Separator" },
         "Gallery" => new[] { "GalleryTile" },
         "Catalog" => new[] { "Button", "Toggle", "CheckBox", "RadioButton", "DropDown", "SplitButton", "TextBox", "ComboBox", "Gallery", "Separator", "GalleryTile" },
         "QuickAccess" => new[] { "QatReference", "QatMenuReference", "QatComboReference", "QatGroupReference" },
         _ => Array.Empty<string>()
     };
+    public static bool CanAddChild(RibbonDesignNode parent, string kind) => ChildKinds(parent.Kind).Contains(kind)
+        && (kind != "DialogLauncher" || parent.Children.All(child => child.Kind != kind));
     public void Validate()
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -102,6 +104,7 @@ public sealed class RibbonDesignSnapshot
                 var id = node.Properties.SingleOrDefault(property => property.Name == "Id")?.Value;
                 if (string.IsNullOrWhiteSpace(id) || !ids.Add(id!)) throw new ArgumentException("Each component needs a nonempty, unique Id.");
                 if (node.Properties.GroupBy(property => property.Name, StringComparer.Ordinal).Any(group => group.Count() != 1)) throw new ArgumentException("Duplicate property in the draft.");
+                if (node.Children.Count(child => child.Kind == "DialogLauncher") > 1) throw new ArgumentException("A group can have only one dialog launcher.");
                 Check(node.Children, node.Kind);
             }
         }

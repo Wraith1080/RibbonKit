@@ -196,8 +196,10 @@ public sealed class MergeSourceDesignerTests
         Assert.Equal(0, host.Transactions);
     });
 
-    [Fact]
-    public void Event_shortcut_applies_a_new_button_before_requesting_the_handler() => FoundationTests.Sta(() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Event_shortcut_applies_a_new_button_before_requesting_the_handler(bool launcher) => FoundationTests.Sta(() =>
     {
         using var host = new DesignerAuthoringTests.Host();
         using var source = new RibbonMergeSource();
@@ -217,11 +219,12 @@ public sealed class MergeSourceDesignerTests
         tree.SelectedNode = tree.Nodes[1].Nodes[0];
         Assert.False(shortcut.Visible);
         var add = (ToolStripDropDownButton)tools.Items["Add"]!;
-        add.DropDownItems.Cast<ToolStripItem>().Single(item => item.Text == "Button").PerformClick();
+        add.DropDownItems.Cast<ToolStripItem>().Single(item => item.Text == (launcher ? "Dialog launcher" : "Button")).PerformClick();
         Assert.True(shortcut.Visible);
         Assert.Contains("Click", shortcut.Text);
         shortcut.PerformClick();
-        var button = Assert.IsType<RibbonButtonItem>(Assert.Single(source.Groups[0].Group.Items));
+        var group = source.Groups[0].Group;
+        var button = launcher ? Assert.IsType<RibbonGroupLauncherItem>(group.DialogLauncher) : Assert.IsType<RibbonButtonItem>(Assert.Single(group.Items));
         Assert.Equal(button.Id, dialog.AcceptedComponentId);
         Assert.True(dialog.EditDefaultEventRequested);
         Assert.Equal(DialogResult.OK, dialog.DialogResult);

@@ -14,6 +14,7 @@ internal static partial class RibbonDesignCommitter
     internal static readonly IReadOnlyDictionary<string, Type> Kinds = new Dictionary<string, Type>
     {
         ["Tab"] = typeof(RibbonTab), ["Group"] = typeof(RibbonGroup), ["Button"] = typeof(RibbonButtonItem),
+        ["DialogLauncher"] = typeof(RibbonGroupLauncherItem),
         ["Toggle"] = typeof(RibbonToggleItem), ["CheckBox"] = typeof(RibbonCheckBoxItem), ["RadioButton"] = typeof(RibbonRadioButtonItem),
         ["DropDown"] = typeof(RibbonDropDownItem), ["SplitButton"] = typeof(RibbonSplitButtonItem),
         ["TextBox"] = typeof(RibbonTextBoxItem), ["ComboBox"] = typeof(RibbonComboBoxItem),
@@ -239,6 +240,7 @@ internal static partial class RibbonDesignCommitter
             foreach (var collection in collections) changes.OnComponentChanging(collection.Owner, collection.Property);
             ribbon.BeginInit(); initializing = true;
             foreach (var collection in collections) collection.Collection.Clear();
+            var attachLaunchers = StageDialogLaunchers(target, draft.Nodes, changes);
             foreach (var node in draft.Nodes)
             {
                 var element = target[node.Key]; var original = originalNodes.GetValueOrDefault(node.Key);
@@ -280,10 +282,11 @@ internal static partial class RibbonDesignCommitter
                 foreach (var node in nodes)
                 {
                     var element = target[node.Key]; if (Collection(element) is not null) Fill(element, node.Children);
-                    collection.Add(element);
+                    if (element is not RibbonGroupLauncherItem) collection.Add(element);
                 }
             }
             Fill(ribbon, draft.Tabs);
+            attachLaunchers();
             foreach (var pair in gallerySelections)
                 if (retainedComponents.Contains(pair.Key) && pair.Value is not null && pair.Key.Items.Contains(pair.Value)) pair.Key.SelectedItem = pair.Value;
             if (selected is not null && ribbon.Tabs.Contains(selected)) ribbon.SelectedTab = selected;
@@ -319,7 +322,13 @@ internal static partial class RibbonDesignCommitter
                     ?? node.Properties.Single(property => property.Name == "SelectedIndex");
                 var property = CheckedProperty(element, value.Name); property.SetValue(element, ConvertValue(property, value.Value));
             }
-            if (Collection(element) is { } children) foreach (var child in node.Children) children.Add(BuildProbe(child, originals, templates, controlTypes));
+            if (Collection(element) is { } children)
+                foreach (var child in node.Children)
+                {
+                    var model = BuildProbe(child, originals, templates, controlTypes);
+                    if (element is RibbonGroup group && model is RibbonGroupLauncherItem launcher) group.DialogLauncher = launcher;
+                    else children.Add(model);
+                }
             return element;
         }
         catch { element.Dispose(); throw; }
@@ -361,6 +370,7 @@ internal static partial class RibbonDesignCommitter
         .Where(name => name != "ContentType" || element is RibbonDropDownItem and not RibbonGalleryItem)
         .Where(name => name != "Checked" || element is not RibbonCheckBoxItem)
         .Where(name => name is not ("DropDownHeader" or "MenuPresentation") || element is not RibbonGalleryItem)
+        .Where(name => element is not RibbonGroupLauncherItem || name is "Id" or "Text" or "KeyTip" or "Enabled" or "Visible" or "ScreenTipTitle" or "ScreenTipDescription")
         .Select(name => TypeDescriptor.GetProperties(element)[name]).Where(property => property is { IsReadOnly: false })
         .Select(property => new RibbonDesignProperty { Name = property!.Name, Category = property.Category,
             Description = property.Name switch
@@ -446,7 +456,7 @@ internal static partial class RibbonDesignCommitter
     { foreach (var element in elements) { yield return element; foreach (var child in Elements(ChildElements(element))) yield return child; } }
     internal static IEnumerable<RibbonElement> ChildElements(RibbonElement element) => element switch
     {
-        RibbonTab tab => tab.Groups, RibbonGroup group => group.Items, RibbonDropDownItem drop => drop.Items,
+        RibbonTab tab => tab.Groups, RibbonGroup group => group.Children, RibbonDropDownItem drop => drop.Items,
         RibbonApplicationMenu application => application.Children,
         RibbonBackstage backstage => backstage.NavigationItems, RibbonCommandCatalog catalog => catalog.Commands,
         RibbonMessageBar messages => messages.Items, RibbonMessage message => [message.Action], _ => []
@@ -454,4 +464,28 @@ internal static partial class RibbonDesignCommitter
     private static IEnumerable<RibbonElement> OutsideElements(RibbonControl ribbon) => Elements(new RibbonElement[] { ribbon.FileMenu, ribbon.ApplicationMenu, ribbon.Backstage, ribbon.CommandCatalog, ribbon.MessageBar }.Concat(ribbon.QuickAccessItems));
     internal static IList? Collection(object owner) => owner switch { RibbonControl ribbon => ribbon.Tabs, RibbonTab tab => tab.Groups, RibbonGroup group => group.Items, RibbonDropDownItem drop => drop.Items, _ => null };
     internal static string CollectionName(object owner) => owner is RibbonControl ? "Tabs" : owner is RibbonTab ? "Groups" : "Items";
+
+    internal static Action StageDialogLaunchers(IReadOnlyDictionary<string, RibbonElement> models, IEnumerable<RibbonDesignNode> nodes, IComponentChangeService changes)
+    {
+        var launchers = nodes.Where(node => node.Kind == "Group")
+            .ToDictionary(node => node.Key, node => node.Children.SingleOrDefault(child => child.Kind == "DialogLauncher"));
+        var updates = new List<(RibbonGroup Group, PropertyDescriptor Property, RibbonGroupLauncherItem? Old, RibbonGroupLauncherItem? Next)>();
+        foreach (var pair in models)
+        {
+            if (pair.Value is not RibbonGroup group) continue;
+            var next = launchers.GetValueOrDefault(pair.Key) is { } node ? (RibbonGroupLauncherItem)models[node.Key] : null;
+            if (ReferenceEquals(group.DialogLauncher, next)) continue;
+            updates.Add((group, TypeDescriptor.GetProperties(group)[nameof(group.DialogLauncher)]!, group.DialogLauncher, next));
+        }
+        foreach (var update in updates) changes.OnComponentChanging(update.Group, update.Property);
+        foreach (var update in updates) update.Group.DialogLauncher = null;
+        return () =>
+        {
+            foreach (var update in updates)
+            {
+                update.Group.DialogLauncher = update.Next;
+                changes.OnComponentChanged(update.Group, update.Property, update.Old, update.Next);
+            }
+        };
+    }
 }

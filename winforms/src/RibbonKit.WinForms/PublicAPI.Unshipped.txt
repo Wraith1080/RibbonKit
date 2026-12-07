@@ -2796,3 +2796,7 @@ RibbonKit.WinForms.RibbonMdiChildForm
 RibbonKit.WinForms.RibbonMdiChildForm.RibbonMdiChildForm() -> void
 override RibbonKit.WinForms.RibbonMdiChildForm.Dispose(bool disposing) -> void
 override RibbonKit.WinForms.RibbonMdiChildForm.WndProc(ref System.Windows.Forms.Message m) -> void
+RibbonKit.WinForms.RibbonGroup.DialogLauncher.get -> RibbonKit.WinForms.RibbonGroupLauncherItem?
+RibbonKit.WinForms.RibbonGroup.DialogLauncher.set -> void
+RibbonKit.WinForms.RibbonGroupLauncherItem
+RibbonKit.WinForms.RibbonGroupLauncherItem.RibbonGroupLauncherItem() -> void

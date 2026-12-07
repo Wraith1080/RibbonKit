@@ -7,7 +7,8 @@ namespace RibbonKit.WinForms;
 internal sealed record RibbonScreenTipLayout(Size Size, Rectangle Title, Rectangle Description)
 {
     internal const TextFormatFlags TextFlags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.TextBoxControl;
-    internal static string TitleFor(RibbonItem item) => string.IsNullOrEmpty(item.ScreenTipTitle) ? item.Text : item.ScreenTipTitle;
+    internal static string TitleFor(RibbonItem item) => item.ScreenTipTitle.Length != 0 ? item.ScreenTipTitle
+        : item is RibbonGroupLauncherItem launcher ? launcher.DisplayText : item.Text;
 
     internal static RibbonScreenTipLayout Measure(string title, string description, Font font, int dpi, Size available, RibbonTheme? theme = null, int frameInset = 1)
     {

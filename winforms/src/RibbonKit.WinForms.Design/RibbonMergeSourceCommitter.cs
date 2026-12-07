@@ -177,6 +177,8 @@ internal static class RibbonMergeSourceCommitter
                     throw new ArgumentException("Unsupported icon for " + node.Kind + ".");
                 if (node.Kind == ContributionKind && node.Children.Count != 1)
                     throw new ArgumentException("A contribution owns exactly one group.");
+                if (node.Children.Count(child => child.Kind == "DialogLauncher") > 1)
+                    throw new ArgumentException("A group can have only one dialog launcher.");
                 Check(node.Children, node.Kind == ContributionKind ? ["Group"] : RibbonDesignSnapshot.ChildKinds(node.Kind), node.Key);
             }
         }
@@ -240,12 +242,13 @@ internal static class RibbonMergeSourceCommitter
             {
                 var element = target[node.Key];
                 if (RibbonDesignCommitter.Collection(element) is { } items)
-                    collections.Add((element, RibbonDesignCommitter.CollectionName(element), items, node.Children));
+                    collections.Add((element, RibbonDesignCommitter.CollectionName(element), items, node.Children.Where(child => child.Kind != "DialogLauncher").ToList()));
             }
             var modified = collections.Where(collection => !collection.Items.Cast<RibbonElement>()
                 .SequenceEqual(collection.Rows.Select(row => target[row.Key]))).ToArray();
             foreach (var (owner, property, _, _) in modified)
                 changes.OnComponentChanging(owner, TypeDescriptor.GetProperties(owner)[property]!);
+            var attachLaunchers = RibbonDesignCommitter.StageDialogLaunchers(target, nodes, changes);
             foreach (var (_, _, items, rows) in modified)
             {
                 var remaining = rows.Select(row => target[row.Key]).ToHashSet();
@@ -299,6 +302,7 @@ internal static class RibbonMergeSourceCommitter
                 }
                 changes.OnComponentChanged(owner, TypeDescriptor.GetProperties(owner)[property]!, null, null);
             }
+            attachLaunchers();
             DestroyDeleted(existing.Where(pair => !rowsByKey.ContainsKey(pair.Key)).Select(pair => pair.Value), host, changes);
             names.Apply(changes);
             transaction.Commit();

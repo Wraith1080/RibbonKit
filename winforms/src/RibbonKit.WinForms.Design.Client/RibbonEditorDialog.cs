@@ -228,7 +228,7 @@ internal sealed partial class RibbonEditorDialog : Form
         }
         finally { _sizing = false; }
     }
-    private static string KindLabel(string kind) => kind switch { "CheckBox" => "Check box", "RadioButton" => "Radio button", "DropDown" => "Drop-down", "SplitButton" => "Split button", "TextBox" => "Text box", "ComboBox" => "Combo box", "GalleryTile" => "Gallery tile", _ => kind };
+    internal static string KindLabel(string kind) => kind switch { "CheckBox" => "Check box", "RadioButton" => "Radio button", "DropDown" => "Drop-down", "SplitButton" => "Split button", "TextBox" => "Text box", "ComboBox" => "Combo box", "GalleryTile" => "Gallery tile", "DialogLauncher" => "Dialog launcher", _ => kind };
     private static bool IsContextual(RibbonDesignNode node) => node.Kind == "Tab" && node.Properties.Single(property => property.Name == "IsContextual").Value == "True";
     private static string Label(RibbonDesignNode node) => (string.IsNullOrWhiteSpace(node.Caption) ? node.ComponentName : node.Caption) + "  [" + (IsContextual(node) ? "Contextual tab" : KindLabel(node.Kind)) + "]";
     private static TreeNode CreateTree(RibbonDesignNode node)
@@ -244,7 +244,7 @@ internal sealed partial class RibbonEditorDialog : Form
     private TreeNode? ParentFor(string kind)
     {
         for (var parent = _tree.SelectedNode; parent != null; parent = parent.Parent)
-            if (parent.Tag is RibbonDesignNode owner && RibbonDesignSnapshot.ChildKinds(owner.Kind).Contains(kind)) return parent;
+            if (parent.Tag is RibbonDesignNode owner && RibbonDesignSnapshot.CanAddChild(owner, kind)) return parent;
         return null;
     }
     private List<RibbonDesignNode> Children(TreeNode? parent) => ReferenceEquals(parent, _qatEntries) ? _draft.QuickAccessItems
@@ -379,7 +379,7 @@ internal sealed partial class RibbonEditorDialog : Form
             Properties = template.Properties.Select(property => new RibbonDesignProperty { Name = property.Name, Category = property.Category, Description = property.Description, Type = property.Type, Value = property.Value, Options = property.Options.ToArray() }).ToList(),
             Choices = template.Choices.ToList() };
         created.Properties.Single(property => property.Name == "Id").Value = "rk:" + Guid.NewGuid().ToString("N");
-        var caption = created.Properties.FirstOrDefault(property => property.Name == "Text"); if (caption != null) caption.Value = RibbonDesignSnapshot.IsQuickAccessReference(kind) ? "" : contextual ? "Contextual tab" : "New " + KindLabel(kind).ToLowerInvariant();
+        var caption = created.Properties.FirstOrDefault(property => property.Name == "Text"); if (caption != null && kind != "DialogLauncher") caption.Value = RibbonDesignSnapshot.IsQuickAccessReference(kind) ? "" : contextual ? "Contextual tab" : "New " + KindLabel(kind).ToLowerInvariant();
         if (contextual) created.Properties.Single(property => property.Name == "IsContextual").Value = "True";
         return created;
     }
@@ -404,7 +404,7 @@ internal sealed partial class RibbonEditorDialog : Form
         var excluded = new HashSet<string>(RibbonDesignSnapshot.Flatten(new[] { model }).Select(node => node.Key), StringComparer.Ordinal);
         foreach (var tree in Descendants(_root))
             if (!InQuickAccess(tree) && tree.Tag is RibbonDesignNode parent && !excluded.Contains(parent.Key)
-                && RibbonDesignSnapshot.ChildKinds(parent.Kind).Contains(model.Kind)) yield return tree;
+                && RibbonDesignSnapshot.CanAddChild(parent, model.Kind)) yield return tree;
     }
     internal bool MoveSelectionTo(string parentKey, string? row = null)
     {

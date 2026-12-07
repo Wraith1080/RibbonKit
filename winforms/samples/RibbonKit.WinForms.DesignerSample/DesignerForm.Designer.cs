@@ -56,6 +56,7 @@ partial class DesignerForm
         pasteSpecialButton = new RibbonKit.WinForms.RibbonButtonItem();
         pasteNoFormattingButton = new RibbonKit.WinForms.RibbonButtonItem();
         ribbonGroup1 = new RibbonKit.WinForms.RibbonGroup();
+        formattingLauncher = new RibbonKit.WinForms.RibbonGroupLauncherItem();
         cmbFont = new RibbonKit.WinForms.RibbonComboBoxItem();
         cmbFontSize = new RibbonKit.WinForms.RibbonComboBoxItem();
         boldToggle = new RibbonKit.WinForms.RibbonToggleItem();
@@ -485,10 +486,15 @@ partial class DesignerForm
         // 
         ribbonGroup1.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:text-font-info", true);
         ribbonGroup1.Id = "rk:5ca74e4a0f0442a3ba05a1ab382e38b3";
+        ribbonGroup1.DialogLauncher = formattingLauncher;
         ribbonGroup1.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { cmbFont, cmbFontSize, boldToggle, btnItalic, btnUnderline });
         ribbonGroup1.Layout = RibbonKit.WinForms.RibbonGroupLayout.TwoRows;
         ribbonGroup1.ReductionMode = RibbonKit.WinForms.RibbonGroupReductionMode.ResizeThenCollapse;
         ribbonGroup1.Text = "Formatting";
+        formattingLauncher.Id = "demo.formatting.launcher";
+        formattingLauncher.KeyTip = "FL";
+        formattingLauncher.Text = "Font options";
+        formattingLauncher.Click += FormattingLauncher_Click;
         // 
         // cmbFont
         // 
@@ -1304,6 +1310,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonMenuSeparatorItem ribbonSeparator1;
     private RibbonKit.WinForms.RibbonMenuSeparatorItem ribbonSeparator2;
     private RibbonKit.WinForms.RibbonGroup ribbonGroup1;
+    private RibbonKit.WinForms.RibbonGroupLauncherItem formattingLauncher;
     private RibbonKit.WinForms.RibbonComboBoxItem cmbFont;
     private RibbonKit.WinForms.RibbonComboBoxItem cmbFontSize;
     private RibbonKit.WinForms.RibbonToggleItem btnItalic;
