@@ -14,24 +14,27 @@ internal readonly record struct RibbonGroupPanelMetrics(Rectangle Panel, Rectang
         int S(int value) => RibbonLayoutEngine.Scale(value, dpi);
         int inset = S(4);
         int width = Math.Min(LauncherWidth(dpi, density), caption.Width - 2 * inset);
-        int height = Math.Min(S(16), caption.Height - inset);
+        int height = Math.Min(S(16), caption.Height);
         if (width <= 0 || height <= 0) return Rectangle.Empty;
-        var bounds = new Rectangle(caption.Right - inset - width, caption.Top + (caption.Height - inset - height) / 2, width, height);
+        var bounds = new Rectangle(caption.Right - inset - width, caption.Top + (caption.Height - height) / 2, width, height);
         return rtl ? RibbonDirection.Mirror(bounds, caption) : bounds;
     }
     internal static RibbonGroupPanelMetrics Resolve(RibbonPaintContext context, bool collapsed)
     {
-        var settings = context.Theme.BodyAppearance?.GroupPanel;
         var frame = !context.GroupFrameBounds.IsEmpty ? context.GroupFrameBounds : !context.GroupSeparatorBounds.IsEmpty ? context.GroupSeparatorBounds : context.Bounds;
+        var caption = collapsed || context.IsSimplifiedGroup ? Rectangle.Empty
+            : context.GroupCaptionBounds.IsEmpty ? CaptionBounds(context.Bounds, context.Font, context.DeviceDpi) : context.GroupCaptionBounds;
+        return Resolve(frame, caption, context.Theme.BodyAppearance?.GroupPanel, context.DeviceDpi);
+    }
+    internal static RibbonGroupPanelMetrics Resolve(Rectangle frame, Rectangle caption, RibbonGroupPanelAppearanceSettings? settings, int dpi)
+    {
         int limit = Math.Max(0, (Math.Min(frame.Width, frame.Height) - 1) / 2);
-        int inset = Math.Clamp(RibbonLayoutEngine.Scale(settings?.Inset ?? 2, context.DeviceDpi), 0, limit);
+        int inset = Math.Clamp(RibbonLayoutEngine.Scale(settings?.Inset ?? 2, dpi), 0, limit);
         var panel = Rectangle.Inflate(frame, -inset, -inset);
-        int stroke = Math.Clamp(RibbonLayoutEngine.Scale(settings?.BorderWidth ?? 1, context.DeviceDpi), 0, Math.Max(0, Math.Min(panel.Width, panel.Height) / 2));
+        int stroke = Math.Clamp(RibbonLayoutEngine.Scale(settings?.BorderWidth ?? 1, dpi), 0, Math.Max(0, Math.Min(panel.Width, panel.Height) / 2));
         var interior = Rectangle.Inflate(panel, -stroke, -stroke);
-        var caption = collapsed || context.IsSimplifiedGroup ? Rectangle.Empty : Rectangle.Intersect(interior,
-            context.GroupCaptionBounds.IsEmpty ? CaptionBounds(context.Bounds, context.Font, context.DeviceDpi) : context.GroupCaptionBounds);
-        int radius = Math.Clamp(RibbonLayoutEngine.Scale(settings?.CornerRadius ?? 3, context.DeviceDpi), 0, Math.Max(0, Math.Min(panel.Width, panel.Height) / 2));
-        return new(panel, interior, caption, radius, stroke);
+        int radius = Math.Clamp(RibbonLayoutEngine.Scale(settings?.CornerRadius ?? 3, dpi), 0, Math.Max(0, Math.Min(panel.Width, panel.Height) / 2));
+        return new(panel, interior, Rectangle.Intersect(interior, caption), radius, stroke);
     }
     internal static IEnumerable<(RibbonGroup Group, Rectangle Bounds)> CompactFrames(RibbonLayoutSnapshot snapshot)
     {

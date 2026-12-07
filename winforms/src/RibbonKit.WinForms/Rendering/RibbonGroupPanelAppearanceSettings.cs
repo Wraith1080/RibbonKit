@@ -15,7 +15,7 @@ public sealed record RibbonGroupPanelAppearanceSettings
     public int BorderWidth { get; init; } = 1;
     /// <summary>Gets panel corner radius in logical pixels, 0..64, clamped to available bounds.</summary>
     public int CornerRadius { get; init; } = 3;
-    /// <summary>Gets uniform inset inside the measured group frame in logical pixels, 0..1024. This reserves paint space only; content and targets do not move.</summary>
+    /// <summary>Gets uniform inset inside the measured group frame in logical pixels, 0..1024. Command slots retain their measured positions; the dialog launcher follows the caption band.</summary>
     public int Inset { get; init; } = 2;
     /// <summary>Gets the independent inner highlight ink. Empty/Transparent paints none.</summary>
     public Color InnerBorderColor { get; init; } = Color.Empty;

@@ -65,10 +65,12 @@ public sealed class GroupLauncherTests
         Assert.Equal(Color.Red.ToArgb(), image.GetPixel(12, 12).ToArgb());
     });
 
-    [Fact]
-    public void Launcher_tracks_the_caption_direction_and_group_state() => FoundationTests.Sta(() =>
+    [Theory]
+    [InlineData(RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonBuiltInTheme.Office2007Blue)]
+    public void Launcher_tracks_the_caption_alignment_direction_and_group_state(RibbonBuiltInTheme theme) => FoundationTests.Sta(() =>
     {
-        using var ribbon = new RibbonControl { Width = 900 };
+        using var ribbon = new RibbonControl { Width = 900, BuiltInTheme = theme };
         var tab = new RibbonTab();
         var group = new RibbonGroup { Text = "Formatting" };
         var command = new RibbonButtonItem { Text = "Bold" };
@@ -80,10 +82,18 @@ public sealed class GroupLauncherTests
         Assert.Throws<InvalidOperationException>(() => new RibbonGroup().DialogLauncher = launcher);
         var leftToRight = Target();
         Assert.Equal(RibbonLocalization.GetString("GroupDialogLauncher"), RibbonScreenTipLayout.TitleFor(launcher));
-        var groupBounds = ribbon.Snapshot.Groups.Single().Bounds;
-        Assert.True(RibbonGroupPanelMetrics.CaptionBounds(groupBounds, ribbon.Font, ribbon.DeviceDpi).Contains(leftToRight.Bounds));
+        var slot = ribbon.Snapshot.Groups.Single();
+        var caption = RibbonGroupPanelMetrics.CaptionBounds(slot.Bounds, ribbon.Font, ribbon.DeviceDpi);
+        using var bitmap = new Bitmap(slot.Frame.Right, slot.Frame.Bottom);
+        using var graphics = Graphics.FromImage(bitmap);
+        using var painter = new CaptionRecordingRenderer();
+        painter.DrawGroup(new(graphics, slot.Bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi)
+            { GroupFrameBounds = slot.Frame, GroupCaptionBounds = caption }, group, collapsed: false);
+        Assert.False(painter.Label.IsEmpty);
+        Assert.InRange((leftToRight.Bounds.Top + leftToRight.Bounds.Bottom) - (painter.Label.Top + painter.Label.Bottom), -1, 1);
+        Assert.True(caption.Contains(leftToRight.Bounds));
         Assert.False(leftToRight.Bounds.IntersectsWith(ribbon.Snapshot.Targets.Single(target => target.Element == command).Bounds));
-        Assert.True(leftToRight.Bounds.Left >= groupBounds.Left + groupBounds.Width / 2);
+        Assert.True(leftToRight.Bounds.Left >= slot.Bounds.Left + slot.Bounds.Width / 2);
         Assert.Equal("FO", leftToRight.PreferredKeyTip);
         ribbon.RightToLeft = RightToLeft.Yes;
         Assert.Equal(RibbonDirection.Mirror(leftToRight.Bounds, ribbon.ClientRectangle), Target().Bounds);
@@ -184,6 +194,12 @@ public sealed class GroupLauncherTests
             Assert.Empty(serializerManager.Errors.Cast<object>());
         }
     });
+
+    private sealed class CaptionRecordingRenderer : RibbonOffice2024Renderer
+    {
+        internal Rectangle Label { get; private set; }
+        public override void DrawText(RibbonPaintContext context, string text, Color color, TextFormatFlags flags) => Label = context.Bounds;
+    }
 
     private sealed class Recorder(IServiceProvider services) : UndoEngine(services)
     {

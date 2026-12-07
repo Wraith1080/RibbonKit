@@ -379,11 +379,10 @@ public partial class RibbonRenderer : IDisposable
         }
         else
         {
-            int height = Math.Max(context.Font.Height + RibbonLayoutEngine.Scale(6, context.DeviceDpi), RibbonLayoutEngine.Scale(20, context.DeviceDpi));
-            var caption = new Rectangle(context.Bounds.X + 4, context.Bounds.Bottom - height, Math.Max(0, context.Bounds.Width - 8), height);
+            var band = RibbonGroupPanelMetrics.CaptionBounds(context.Bounds, context.Font, context.DeviceDpi);
+            var caption = new Rectangle(band.Left + 4, band.Top, Math.Max(0, band.Width - 8), band.Height);
             if (group.VisibleLauncher is not null)
             {
-                var band = RibbonGroupPanelMetrics.CaptionBounds(context.Bounds, context.Font, context.DeviceDpi);
                 var launcher = RibbonGroupPanelMetrics.LauncherBounds(band, context.DeviceDpi, context.Density, context.RightToLeft);
                 if (!launcher.IsEmpty)
                     caption = context.RightToLeft ? Rectangle.FromLTRB(launcher.Right, caption.Top, caption.Right, caption.Bottom)

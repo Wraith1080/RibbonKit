@@ -444,6 +444,12 @@ internal sealed partial class RibbonLayoutEngine
                 {
                     var caption = RibbonGroupPanelMetrics.CaptionBounds(bounds, ribbon.Font, dpi);
                     var button = RibbonGroupPanelMetrics.LauncherBounds(caption, dpi, ribbon.Density);
+                    if (!button.IsEmpty && ribbon.Theme.BodyAppearance?.GroupPanel is { HasOverrides: true } panel)
+                    {
+                        var label = RibbonGroupPanelMetrics.Resolve(frame, caption, panel, dpi).Caption;
+                        if (label.Width > 0 && label.Height > 0)
+                            button.Y = Math.Clamp(label.Top + (label.Height - button.Height) / 2, caption.Top, caption.Bottom - button.Height);
+                    }
                     result.Targets.Add(new(TargetKind.Item, launcher, button, viewport, RibbonItemSize.Small));
                 }
             }

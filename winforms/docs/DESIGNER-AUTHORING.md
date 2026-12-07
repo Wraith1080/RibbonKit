@@ -55,15 +55,16 @@ the runtime command idle. In **Edit Merge Source**, the launcher also supports
 **Apply and Edit Click Handler**.
 
 `RibbonGroup.DialogLauncher` accepts one `RibbonGroupLauncherItem`. The button
-uses the group's trailing corner in Classic mode and appears in full-group
-flyouts, including the groups under **More Commands** in Simplified mode. It
+is vertically centered beside the group label in Classic mode and appears in
+full-group flyouts, including the groups under **More Commands** in Simplified mode. It
 supports keyboard focus, a KeyTip and a ScreenTip. The Designer Sample's **Home
 > Formatting** launcher opens Font Options through its `Click` handler.
 
 On 2026-12-07, Visual Studio 2026 at 125% scaling selected `formattingLauncher`
 from the corner arrow and showed `FormattingLauncher_Click` in the Click row.
 The user confirmed that clicking the launcher opens Font Options in the packaged
-Designer Sample. The 35 focused in-process cases passed, including launcher picking,
+Designer Sample and approved its vertical alignment beside the group label on
+2026-12-07. The 35 focused in-process cases passed, including launcher picking,
 CodeDOM serialization, undo/redo, flyout activation and the Merge Source event shortcut.
 
 The idle glyph follows the active theme's group caption color, including any

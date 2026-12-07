@@ -585,7 +585,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
                 width = Math.Max(width, RibbonGroupPanelMetrics.LauncherWidth(ribbon.DeviceDpi, ribbon.Density) + S(12));
                 var caption = RibbonGroupPanelMetrics.CaptionBounds(new(0, 0, width, height), Font, ribbon.DeviceDpi);
                 caption.Y = height - _contentPadding;
-                var button = RibbonGroupPanelMetrics.LauncherBounds(caption, ribbon.DeviceDpi, ribbon.Density);
+                var button = RibbonGroupPanelMetrics.LauncherBounds(caption with { Height = caption.Height - _contentPadding }, ribbon.DeviceDpi, ribbon.Density);
                 _targets.Add(new(TargetKind.Item, launcher, button, Rectangle.Empty, RibbonItemSize.Small));
                 height = caption.Bottom;
             }
