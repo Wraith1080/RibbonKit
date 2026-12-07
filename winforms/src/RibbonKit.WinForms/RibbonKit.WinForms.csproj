@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>RibbonKit.WinForms</PackageId>
+    <Description>Native Windows Forms ribbon controls. Foundation preview.</Description>
+    <Authors>RibbonKit contributors</Authors>
+    <PackageLicenseExpression>MIT AND MS-PL</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591;RS0016;RS0017</WarningsAsErrors>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackDesignSupport</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <PackageReference Include="Svg" Version="3.4.8" />
+    <Compile Include="../Shared/Icons/*.cs" Link="Imaging/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Shared/Icons/Stock/*.svg" LogicalName="RibbonKit.StockIcons.%(Filename)%(Extension)" />
+    <None Include="../Shared/Icons/Stock/LICENSE.txt" Pack="true" PackagePath="licenses/Fluent-System-Icons.txt" />
+    <None Include="../Shared/Icons/Stock/PROVENANCE.md" Pack="true" PackagePath="assets/icons/stock/" />
+    <None Include="../../licenses/*.txt" Pack="true" PackagePath="licenses/" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+    <InternalsVisibleTo Include="RibbonKit.WinForms.Tests" />
+    <InternalsVisibleTo Include="RibbonKit.WinForms.NativeTests" />
+    <InternalsVisibleTo Include="RibbonKit.WinForms.Design" />
+    <EmbeddedResource Include="Assets/Icons/Import.svg;Assets/Icons/Export.svg" />
+    <None Update="Assets/Icons/*.svg" Pack="true" PackagePath="assets/icons/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="" />
+    <None Include="../../README.md" Pack="true" PackagePath="" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <Target Name="PackDesignSupport">
+    <PropertyGroup>
+      <!-- NuGet uses the platform version in lib paths even when the project uses the unversioned Windows TFM. -->
+      <DesignPackagePath>lib/$(TargetFramework)$(TargetPlatformVersion)/Design/WinForms</DesignPackagePath>
+      <DesignerClientOutput>$(MSBuildProjectDirectory)/../RibbonKit.WinForms.Design.Client/bin/$(Configuration)/net472</DesignerClientOutput>
+      <DesignerProtocolOutput>$(MSBuildProjectDirectory)/../RibbonKit.WinForms.Design.Protocol/bin/$(Configuration)</DesignerProtocolOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(MSBuildProjectDirectory)/../RibbonKit.WinForms.Design/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.dll;$(DesignerProtocolOutput)/$(TargetFramework)/RibbonKit.WinForms.Design.Protocol.dll" PackagePath="$(DesignPackagePath)/Server/" />
+      <TfmSpecificPackageFile Include="$(DesignerProtocolOutput)/net472/RibbonKit.WinForms.Design.Protocol.dll" PackagePath="$(DesignPackagePath)/" />
+      <DesignerClientFile Include="RibbonKit.WinForms.Design.Client.dll;Svg.dll;ExCSS.dll;System.Memory.dll;System.Buffers.dll;System.Numerics.Vectors.dll;System.Runtime.CompilerServices.Unsafe.dll" />
+      <TfmSpecificPackageFile Include="@(DesignerClientFile->'$(DesignerClientOutput)/%(Identity)')" PackagePath="$(DesignPackagePath)/" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(TfmSpecificPackageFile.Identity)')" Text="Missing designer package file %(TfmSpecificPackageFile.Identity). Build the WinForms solution with the same configuration and target frameworks before packing." />
+  </Target>
+</Project>

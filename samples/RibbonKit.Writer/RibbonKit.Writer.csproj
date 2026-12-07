@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RibbonKitIncludeNet11)' != 'true'">net8.0-windows</TargetFramework>
+    <TargetFrameworks Condition="'$(RibbonKitIncludeNet11)' == 'true'">net8.0-windows;net11.0-windows</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <RootNamespace>RibbonKit.Writer</RootNamespace>
     <AssemblyName>RibbonKit.Writer</AssemblyName>

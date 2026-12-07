@@ -494,3 +494,12 @@ implementation record is [§3.263](history/library/04-office2007-and-popup-motio
 77 focused Writer tests passed. The combined window run hit the known WPF WindowChrome
 cross-thread cache issue; the affected table check passed in a fresh process. No new live UI
 or full-suite acceptance is claimed.
+
+### Clipboard access during .NET 11 startup
+
+The .NET 11 Writer integration checks reproduced `UnauthorizedAccessException`
+while the editing adapter queried clipboard formats at startup. Writer now
+treats access denied as an unavailable clipboard during Paste and Paste Text Only
+availability checks and when retrieving plain text. The adapter waits for a
+clipboard sequence change before retrying a denied availability query, so
+keyboard and selection changes can still refresh command state promptly.

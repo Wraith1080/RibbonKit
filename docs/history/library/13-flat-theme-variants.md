@@ -453,3 +453,39 @@ No public API, runtime source, settings schema or new selector was required.
 Seven mapping regressions fail before the change and pass afterward. Current
 focused evidence and native limits are in the
 [active theme plan](../../09-FUTURE-THEMES-PLAN.md#theme-preferred-backstage-layouts).
+
+### 3.283 Office 2021 theme trial - 2026-11-29
+
+`RibbonTheme.Office2021` appends enum value 7. Light and dark token overlays
+inherit Office 2019 and keep its compact, square controls. The body override
+removes the outer line and command-row inset while retaining a downward shadow.
+Tabs and File use the shared underline template. The selected marker follows a
+custom accent and uses a lighter mix on dark surfaces.
+
+The existing title-bar option colors the caption row and caption QAT. The tab
+row stays neutral. Showcase selects Classic Backstage with the Office 2021
+palette, which has a light neutral page and an accent rail. Backstage instances
+can still choose their own design. Writer and the XAML designer share the same
+palette through their existing theme selectors.
+
+The four Office 2021 snapshots use the disconnected theme fixture so font
+rasterization is consistent between selected and full runs. All 199 scenes
+passed. A realized RibbonWindow regression covers the actual caption, ribbon
+body, selection marker and Classic Backstage rail in both palettes.
+
+#### Ribbon shadow and message panel border
+
+Office 2021 uses the regular Office 2024 shadow parameters. A clipped caster
+paints below the tab/body and below-ribbon QAT rows. The same caster follows the
+visible ribbon height when the body is minimized. The clip excludes the source
+surface and the side and top halo. The Office 2021 body delegates shadow paint to
+this layer so the expanded state has one ribbon shadow.
+
+The message stack reserves a one-DIP top edge using the existing message border
+brush. Reusing the stack border leaves the individual row borders and dismiss
+behavior intact. The top edge also appears when a minimized ribbon has a lower
+QAT, and disappears when the last message closes.
+
+The lower QAT matches the ribbon fill in both palettes. It uses the group
+separator color for a one-DIP top border in expanded and minimized layouts, with
+the ribbon shadow defining its lower edge.

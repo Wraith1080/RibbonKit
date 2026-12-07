@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Persistent editable designer sample; the refresh command never copies over authored files. -->
+  <Import Project=".local/DesignerPackage.props" Condition="Exists('.local/DesignerPackage.props')" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>RibbonKitDesignerConsumer</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/SampleAppearance.cs" Link="Appearance/SampleAppearance.cs" />
+    <Compile Update="Appearance/ControlSamplesWindow.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="Appearance/ControlSamplesWindow.Designer.cs"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></Compile>
+    <EmbeddedResource Update="Appearance/ControlSamplesWindow.resx"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></EmbeddedResource>
+    <PackageReference Include="RibbonKit.WinForms" Version="$(RibbonKitDesignerSamplePackageVersion)" />
+    <Compile Update="DesignerForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="DesignerForm.InputMode.cs"><DependentUpon>DesignerForm.cs</DependentUpon></Compile>
+    <Compile Update="DesignerForm.Themes.cs"><DependentUpon>DesignerForm.cs</DependentUpon></Compile>
+    <Compile Update="GalleryStylesControl.cs"><SubType>UserControl</SubType></Compile>
+    <Compile Update="GalleryStylesControl.Designer.cs"><DependentUpon>GalleryStylesControl.cs</DependentUpon></Compile>
+    <Compile Update="GalleryStylesStripControl.cs"><SubType>UserControl</SubType></Compile>
+    <Compile Update="GalleryStylesStripControl.Designer.cs"><DependentUpon>GalleryStylesStripControl.cs</DependentUpon></Compile>
+    <Compile Update="GalleryStyleTileControl.cs"><SubType>UserControl</SubType></Compile>
+    <Compile Update="GalleryStyleTileControl.Designer.cs"><DependentUpon>GalleryStyleTileControl.cs</DependentUpon></Compile>
+    <Compile Update="DesignerForm.Designer.cs"><DependentUpon>DesignerForm.cs</DependentUpon></Compile>
+    <Compile Update="MdiWorkspaceForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="MdiWorkspaceForm.Designer.cs"><DependentUpon>MdiWorkspaceForm.cs</DependentUpon></Compile>
+    <Compile Update="MdiDocumentForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="MdiDocumentForm.Designer.cs"><DependentUpon>MdiDocumentForm.cs</DependentUpon></Compile>
+    <Compile Update="MdiReportForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="MdiReportForm.Designer.cs"><DependentUpon>MdiReportForm.cs</DependentUpon></Compile>
+    <EmbeddedResource Update="DesignerForm.resx"><DependentUpon>DesignerForm.cs</DependentUpon></EmbeddedResource>
+    <Compile Update="BackstageInfoControl.cs"><SubType>UserControl</SubType></Compile>
+    <Compile Update="BackstageInfoControl.Designer.cs"><DependentUpon>BackstageInfoControl.cs</DependentUpon></Compile>
+    <Compile Update="BackstagePrintControl.cs"><SubType>UserControl</SubType></Compile>
+    <Compile Update="BackstagePrintControl.Designer.cs"><DependentUpon>BackstagePrintControl.cs</DependentUpon></Compile>
+  </ItemGroup>
+  <Target Name="RequireDesignerSamplePackage" BeforeTargets="CollectPackageReferences;PrepareForBuild" Condition="'$(RibbonKitDesignerSamplePackageVersion)' == ''">
+    <Error Text="Run winforms/eng/Update-DesignerSample.ps1 once to build the local designer package, then reopen this solution." />
+  </Target>
+</Project>

@@ -321,6 +321,8 @@
          title bar is coloured), so it already separates itself from the white content below.
          0 means the divider takes no layout height either — set it to 1 if one is ever wanted. -->
     <system:Double x:Key="RibbonKit.Metrics.MinimizedDividerHeight">0</system:Double>
+    <x:Null x:Key="RibbonKit.Effects.RibbonEdgeShadow" />
+    <Thickness x:Key="RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness">0</Thickness>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadiusTop">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadiusQatBelow">0</CornerRadius>

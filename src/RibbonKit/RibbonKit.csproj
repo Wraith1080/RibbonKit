@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0-windows;net9.0-windows</TargetFrameworks>
+    <TargetFrameworks Condition="'$(RibbonKitIncludeNet11)' == 'true'">$(TargetFrameworks);net11.0-windows</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <RootNamespace>RibbonKit</RootNamespace>
     <AssemblyName>RibbonKit</AssemblyName>
@@ -58,12 +59,16 @@
        RibbonKit.dll, where the new XAML designer finds it. The lib folder names carry the WPF default
        Windows platform version (net8.0-windows -> net8.0-windows7.0), so the paths are spelled out
        explicitly (an earlier attempt with $(NuGetShortFolderName) resolved empty and dumped the dll in
-       lib/Design/). If the TargetFrameworks above change, update these two paths to match. -->
+       lib/Design/). -->
+  <PropertyGroup>
+    <WpfDesignPackagePaths>lib\net8.0-windows7.0\Design\;lib\net9.0-windows7.0\Design\</WpfDesignPackagePaths>
+    <WpfDesignPackagePaths Condition="'$(RibbonKitIncludeNet11)' == 'true'">$(WpfDesignPackagePaths);lib\net11.0-windows7.0\Design\</WpfDesignPackagePaths>
+  </PropertyGroup>
   <ItemGroup>
     <None Include="..\RibbonKit.Design\bin\$(Configuration)\net472\RibbonKit.DesignTools.dll"
           Pack="true"
           Visible="false"
-          PackagePath="lib\net8.0-windows7.0\Design\;lib\net9.0-windows7.0\Design\" />
+          PackagePath="$(WpfDesignPackagePaths)" />
   </ItemGroup>
 
 </Project>

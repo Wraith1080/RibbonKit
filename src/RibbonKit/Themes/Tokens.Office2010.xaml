@@ -525,6 +525,8 @@
     <Thickness x:Key="RibbonKit.Metrics.ContentMargin">0</Thickness>
     <!-- Minimized: stands in for the vanished body outline's top edge — see the 2007 token. -->
     <system:Double x:Key="RibbonKit.Metrics.MinimizedDividerHeight">1</system:Double>
+    <x:Null x:Key="RibbonKit.Effects.RibbonEdgeShadow" />
+    <Thickness x:Key="RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness">0</Thickness>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadiusTop">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.ContentCornerRadiusQatBelow">0</CornerRadius>

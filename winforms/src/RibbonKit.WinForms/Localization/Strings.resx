@@ -1,0 +1,429 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Add" xml:space="preserve">
+    <value>Add »</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>&amp;Add »</value>
+  </data>
+  <data name="AddToQuickAccessToolbar" xml:space="preserve">
+    <value>Add to Quick Access Toolbar</value>
+  </data>
+  <data name="AllCommands" xml:space="preserve">
+    <value>All commands</value>
+  </data>
+  <data name="ApplicationCommands" xml:space="preserve">
+    <value>Application commands</value>
+  </data>
+  <data name="ApplicationMenu" xml:space="preserve">
+    <value>Application Menu</value>
+  </data>
+  <data name="ApplicationMenuContent" xml:space="preserve">
+    <value>Application menu content</value>
+  </data>
+  <data name="ApplicationMenuFooterScroll" xml:space="preserve">
+    <value>Application menu footer scroll</value>
+  </data>
+  <data name="ApplicationMenuNavigationScroll" xml:space="preserve">
+    <value>Application menu navigation scroll</value>
+  </data>
+  <data name="ApplicationMenuPaneScroll" xml:space="preserve">
+    <value>Application menu pane scroll</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>&amp;Apply</value>
+  </data>
+  <data name="AvailableCommandTab" xml:space="preserve">
+    <value>Available command tab</value>
+  </data>
+  <data name="AvailableCommands" xml:space="preserve">
+    <value>Available commands</value>
+  </data>
+  <data name="AvailableCommandsGroupedBySource" xml:space="preserve">
+    <value>Available commands grouped by source</value>
+  </data>
+  <data name="AvailableRibbonCommands" xml:space="preserve">
+    <value>Available ribbon commands</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BackToDocument" xml:space="preserve">
+    <value>Back to document</value>
+  </data>
+  <data name="Backstage" xml:space="preserve">
+    <value>Backstage</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ChooseCommandsFromRibbon" xml:space="preserve">
+    <value>Choose commands from the ribbon:</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="CloseMessage" xml:space="preserve">
+    <value>Close message</value>
+  </data>
+  <data name="CommandSize" xml:space="preserve">
+    <value>Command size</value>
+  </data>
+  <data name="CommandsOnTheQuickAccessToolbar" xml:space="preserve">
+    <value>Commands on the Quick Access Toolbar</value>
+  </data>
+  <data name="CompleteTheHighlightedRibbonInputBeforeApplying" xml:space="preserve">
+    <value>Complete the highlighted ribbon input before applying.</value>
+  </data>
+  <data name="CompleteTheHighlightedRibbonInputBeforeChangingSimplifiedChoices" xml:space="preserve">
+    <value>Complete the highlighted ribbon input before changing Simplified choices.</value>
+  </data>
+  <data name="CompleteTheHighlightedRibbonInputBeforeChangingTheToolbar" xml:space="preserve">
+    <value>Complete the highlighted ribbon input before changing the toolbar.</value>
+  </data>
+  <data name="CreateGroup" xml:space="preserve">
+    <value>Create Group</value>
+  </data>
+  <data name="CurrentQuickAccessToolbar" xml:space="preserve">
+    <value>Current Quick Access Toolbar:</value>
+  </data>
+  <data name="CustomSuffix" xml:space="preserve">
+    <value> (Custom)</value>
+  </data>
+  <data name="CustomizationStatus" xml:space="preserve">
+    <value>Customization status</value>
+  </data>
+  <data name="CustomizeQuickAccessToolbar" xml:space="preserve">
+    <value>Customize Quick Access Toolbar…</value>
+  </data>
+  <data name="CustomizeRibbon" xml:space="preserve">
+    <value>Customize Ribbon…</value>
+  </data>
+  <data name="CustomizeRibbonLabel" xml:space="preserve">
+    <value>Customize the ribbon:</value>
+  </data>
+  <data name="CustomizeRibbonPage" xml:space="preserve">
+    <value>Customize Ribbon</value>
+  </data>
+  <data name="CustomizeTheRibbon" xml:space="preserve">
+    <value>Customize the ribbon</value>
+  </data>
+  <data name="DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="DisplayNameLabel" xml:space="preserve">
+    <value>Display name:</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit… ▾</value>
+  </data>
+  <data name="EditButton" xml:space="preserve">
+    <value>&amp;Edit…</value>
+  </data>
+  <data name="EditGroup" xml:space="preserve">
+    <value>Edit Group</value>
+  </data>
+  <data name="EditGroupLabel" xml:space="preserve">
+    <value>Edit group…</value>
+  </data>
+  <data name="EditRibbonItem" xml:space="preserve">
+    <value>Edit ribbon item</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="ExpandGallery" xml:space="preserve">
+    <value>Expand gallery</value>
+  </data>
+  <data name="ExportCustomizationProfile" xml:space="preserve">
+    <value>Export customization profile</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="GroupIconFromRibbonCommands" xml:space="preserve">
+    <value>Group icon from ribbon commands</value>
+  </data>
+  <data name="GroupLayout" xml:space="preserve">
+    <value>Group layout</value>
+  </data>
+  <data name="GroupLayoutLabel" xml:space="preserve">
+    <value>Group layout:</value>
+  </data>
+  <data name="GroupName" xml:space="preserve">
+    <value>Group name</value>
+  </data>
+  <data name="HideQuickAccessToolbar" xml:space="preserve">
+    <value>Hide Quick Access Toolbar</value>
+  </data>
+  <data name="IconFromThisRibbonSCommands" xml:space="preserve">
+    <value>Icon (from this ribbon's commands):</value>
+  </data>
+  <data name="ImportCustomizationProfile" xml:space="preserve">
+    <value>Import customization profile</value>
+  </data>
+  <data name="Invoke" xml:space="preserve">
+    <value>Invoke</value>
+  </data>
+  <data name="KeepAtLeastOneRibbonTabVisible" xml:space="preserve">
+    <value>Keep at least one ribbon tab visible.</value>
+  </data>
+  <data name="Large" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Messages" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More…</value>
+  </data>
+  <data name="MoreQuickAccessCommands" xml:space="preserve">
+    <value>More Quick Access commands</value>
+  </data>
+  <data name="MoreRibbonCommands" xml:space="preserve">
+    <value>More Commands</value>
+  </data>
+  <data name="MoveCommandDown" xml:space="preserve">
+    <value>Move command down</value>
+  </data>
+  <data name="MoveCommandUp" xml:space="preserve">
+    <value>Move command up</value>
+  </data>
+  <data name="MoveRibbonItemDown" xml:space="preserve">
+    <value>Move ribbon item down</value>
+  </data>
+  <data name="MoveRibbonItemUp" xml:space="preserve">
+    <value>Move ribbon item up</value>
+  </data>
+  <data name="MoveTabDown" xml:space="preserve">
+    <value>Move tab down</value>
+  </data>
+  <data name="MoveTabUp" xml:space="preserve">
+    <value>Move tab up</value>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Name:</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>New ▾</value>
+  </data>
+  <data name="NewGroup" xml:space="preserve">
+    <value>New Group</value>
+  </data>
+  <data name="NewGroupAction" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="NewGroupButton" xml:space="preserve">
+    <value>New &amp;Group</value>
+  </data>
+  <data name="NewTab" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="NewTabAction" xml:space="preserve">
+    <value>New tab</value>
+  </data>
+  <data name="NewTabButton" xml:space="preserve">
+    <value>New &amp;Tab</value>
+  </data>
+  <data name="NextGalleryRow" xml:space="preserve">
+    <value>Next gallery row</value>
+  </data>
+  <data name="NoItems" xml:space="preserve">
+    <value>No items</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="OpenPane" xml:space="preserve">
+    <value>Open pane</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="OptionsPages" xml:space="preserve">
+    <value>Options pages</value>
+  </data>
+  <data name="PinToSimplifiedRibbon" xml:space="preserve">
+    <value>Pin to Simplified Ribbon</value>
+  </data>
+  <data name="PopupCommandsFormat" xml:space="preserve">
+    <value>{0} commands</value>
+  </data>
+  <data name="PreviousGalleryRow" xml:space="preserve">
+    <value>Previous gallery row</value>
+  </data>
+  <data name="QuickAccess" xml:space="preserve">
+    <value>Quick Access</value>
+  </data>
+  <data name="QuickAccessToolbar" xml:space="preserve">
+    <value>Quick Access Toolbar</value>
+  </data>
+  <data name="ReloadButton" xml:space="preserve">
+    <value>Re&amp;load</value>
+  </data>
+  <data name="ReloadCurrentSettings" xml:space="preserve">
+    <value>Reload current settings</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>« Remove</value>
+  </data>
+  <data name="RemoveButton" xml:space="preserve">
+    <value>« &amp;Remove</value>
+  </data>
+  <data name="RemoveCustomGroup" xml:space="preserve">
+    <value>Remove custom group</value>
+  </data>
+  <data name="RemoveCustomTab" xml:space="preserve">
+    <value>Remove custom tab</value>
+  </data>
+  <data name="RemoveFromQuickAccessToolbar" xml:space="preserve">
+    <value>Remove from Quick Access Toolbar</value>
+  </data>
+  <data name="RemoveFromSimplifiedRibbon" xml:space="preserve">
+    <value>Remove from Simplified Ribbon</value>
+  </data>
+  <data name="RenameCommand" xml:space="preserve">
+    <value>Rename command…</value>
+  </data>
+  <data name="RenameCommandLabel" xml:space="preserve">
+    <value>Rename command</value>
+  </data>
+  <data name="RenameGroup" xml:space="preserve">
+    <value>Rename group…</value>
+  </data>
+  <data name="RenameGroupLabel" xml:space="preserve">
+    <value>Rename group</value>
+  </data>
+  <data name="RenameTab" xml:space="preserve">
+    <value>Rename tab…</value>
+  </data>
+  <data name="RenameTabLabel" xml:space="preserve">
+    <value>Rename tab</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset ▾</value>
+  </data>
+  <data name="ResetAllSimplifiedChoices" xml:space="preserve">
+    <value>Reset all Simplified choices</value>
+  </data>
+  <data name="ResetButton" xml:space="preserve">
+    <value>&amp;Reset</value>
+  </data>
+  <data name="ResetRibbonStructureAndSimplifiedChoices" xml:space="preserve">
+    <value>Reset Ribbon structure and Simplified choices</value>
+  </data>
+  <data name="ResetThisTabSSimplifiedChoices" xml:space="preserve">
+    <value>Reset this tab's Simplified choices</value>
+  </data>
+  <data name="Ribbon" xml:space="preserve">
+    <value>Ribbon</value>
+  </data>
+  <data name="RibbonCustomizationStatus" xml:space="preserve">
+    <value>Ribbon customization status</value>
+  </data>
+  <data name="RibbonTabToCustomize" xml:space="preserve">
+    <value>Ribbon tab to customize</value>
+  </data>
+  <data name="RibbonTabs" xml:space="preserve">
+    <value>Ribbon tabs</value>
+  </data>
+  <data name="SearchAvailableCommands" xml:space="preserve">
+    <value>Search available commands</value>
+  </data>
+  <data name="SearchAvailableRibbonCommands" xml:space="preserve">
+    <value>Search available ribbon commands</value>
+  </data>
+  <data name="SearchCommands" xml:space="preserve">
+    <value>Search commands</value>
+  </data>
+  <data name="SearchCurrentToolbarCommands" xml:space="preserve">
+    <value>Search current toolbar commands</value>
+  </data>
+  <data name="SearchRibbon" xml:space="preserve">
+    <value>Search ribbon</value>
+  </data>
+  <data name="SearchRibbonHierarchy" xml:space="preserve">
+    <value>Search ribbon hierarchy</value>
+  </data>
+  <data name="SearchSelectedCommands" xml:space="preserve">
+    <value>Search selected commands</value>
+  </data>
+  <data name="SearchToolbarCommands" xml:space="preserve">
+    <value>Search toolbar commands</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="ShowLabel" xml:space="preserve">
+    <value>Show label</value>
+  </data>
+  <data name="ShowQuickAccessAboveRibbon" xml:space="preserve">
+    <value>Show Quick Access Toolbar above the ribbon</value>
+  </data>
+  <data name="ShowQuickAccessBelowRibbon" xml:space="preserve">
+    <value>Show Quick Access Toolbar below the ribbon</value>
+  </data>
+  <data name="ShowQuickAccessBesideTabs" xml:space="preserve">
+    <value>Show Quick Access Toolbar beside tabs</value>
+  </data>
+  <data name="ShowQuickAccessInTitleBar" xml:space="preserve">
+    <value>Show Quick Access Toolbar in title bar</value>
+  </data>
+  <data name="ShowQuickAccessToolbar" xml:space="preserve">
+    <value>Show Quick Access Toolbar</value>
+  </data>
+  <data name="SimplifiedCommandsGroupedBySource" xml:space="preserve">
+    <value>Simplified commands grouped by source</value>
+  </data>
+  <data name="SimplifiedRibbon" xml:space="preserve">
+    <value>Simplified Ribbon</value>
+  </data>
+  <data name="Small" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="SplitOptionsFormat" xml:space="preserve">
+    <value>{0} options</value>
+  </data>
+  <data name="Stacked" xml:space="preserve">
+    <value>Stacked</value>
+  </data>
+  <data name="SwitchToClassicRibbonToApplyThisPage" xml:space="preserve">
+    <value>Switch to Classic Ribbon to apply this page.</value>
+  </data>
+  <data name="SwitchToSimplifiedRibbonToApplyThisPage" xml:space="preserve">
+    <value>Switch to Simplified Ribbon to apply this page.</value>
+  </data>
+  <data name="UserControlFormat" xml:space="preserve">
+    <value>UserControl: {0}</value>
+  </data>
+  <data name="MdiMinimize" xml:space="preserve">
+    <value>Minimize document window</value>
+  </data>
+  <data name="MdiRestore" xml:space="preserve">
+    <value>Restore document window</value>
+  </data>
+  <data name="MdiClose" xml:space="preserve">
+    <value>Close document window</value>
+  </data>
+  <data name="GroupDialogLauncher" xml:space="preserve">
+    <value>More options</value>
+  </data>
+</root>

@@ -39,6 +39,7 @@ public sealed class WriterEditingAdapter : IDisposable
     private readonly WriterCaretFormattingRetention _caretFormatting;
     private readonly DependencyPropertyDescriptor? _isEnabledDescriptor;
     private readonly DependencyPropertyDescriptor? _isReadOnlyDescriptor;
+    private uint? _deniedClipboardSequence;
     private bool _disposed;
     private bool _refreshingState;
 
@@ -344,11 +345,7 @@ public sealed class WriterEditingAdapter : IDisposable
         {
             text = Clipboard.GetText(TextDataFormat.UnicodeText);
         }
-        catch (ExternalException)
-        {
-            return;
-        }
-        catch (InvalidOperationException)
+        catch (Exception error) when (error is ExternalException or InvalidOperationException or UnauthorizedAccessException)
         {
             return;
         }
@@ -970,7 +967,7 @@ public sealed class WriterEditingAdapter : IDisposable
     private bool CanCopy => Editor.IsEnabled && HasSelection;
     private bool CanCut => CanFormat && HasSelection;
     private bool CanPaste => CanFormat && CanReadClipboard();
-    private bool CanPasteTextOnly => CanFormat && CanReadPlainTextClipboard();
+    private bool CanPasteTextOnly => CanFormat && CanReadClipboard(plainTextOnly: true);
     private bool CanSelectAll => Editor.IsEnabled && HasDocumentText();
     private bool CanUndo => CanFormat && Editor.CanUndo;
     private bool CanRedo => CanFormat
@@ -996,18 +993,29 @@ public sealed class WriterEditingAdapter : IDisposable
     private static bool HasTextCharacters(string? text) => !string.IsNullOrEmpty(text) &&
         text.Any(character => character is not '\r' and not '\n');
 
-    private bool CanReadClipboard()
+    [DllImport("user32.dll")]
+    private static extern uint GetClipboardSequenceNumber();
+
+    private bool CanReadClipboard(bool plainTextOnly = false)
     {
+        // Command requery can run on every edit. Avoid retrying the same denied clipboard contents.
+        uint sequence = GetClipboardSequenceNumber();
+        if (sequence == 0 || sequence == _deniedClipboardSequence)
+            return false;
+
         try
         {
+            if (plainTextOnly)
+                return Clipboard.ContainsText(TextDataFormat.UnicodeText) || Clipboard.ContainsText();
             return Clipboard.ContainsData(DataFormats.Rtf) || Clipboard.ContainsData(DataFormats.Xaml) ||
                 Clipboard.ContainsData(DataFormats.XamlPackage) || Clipboard.ContainsText();
         }
-        catch (ExternalException)
+        catch (UnauthorizedAccessException)
         {
+            _deniedClipboardSequence = sequence;
             return false;
         }
-        catch (InvalidOperationException)
+        catch (Exception error) when (error is ExternalException or InvalidOperationException)
         {
             return false;
         }
@@ -1031,22 +1039,6 @@ public sealed class WriterEditingAdapter : IDisposable
 
         sizeInDips = WriterFontSizePolicy.PointsToDip(adjustedPoints);
         return true;
-    }
-
-    private static bool CanReadPlainTextClipboard()
-    {
-        try
-        {
-            return Clipboard.ContainsText(TextDataFormat.UnicodeText) || Clipboard.ContainsText();
-        }
-        catch (ExternalException)
-        {
-            return false;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
     }
 
     private void EditorStateChanged(object? sender, RoutedEventArgs e) => RefreshState();

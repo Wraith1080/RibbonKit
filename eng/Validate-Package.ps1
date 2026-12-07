@@ -2,7 +2,8 @@
 param(
     [string]$PackageDirectory = (Join-Path $PSScriptRoot '..\artifacts'),
     [switch]$KeepConsumer,
-    [switch]$RunConsumer
+    [switch]$RunConsumer,
+    [switch]$IncludeNet11
 )
 
 Set-StrictMode -Version Latest
@@ -113,7 +114,9 @@ Assert-Condition ($symbolPackages.Count -eq 1) "Expected exactly one RibbonKit .
 $mainPackage = $mainPackages[0]
 $symbolPackage = $symbolPackages[0]
 
-$runtimeTfms = @('net8.0-windows7.0', 'net9.0-windows7.0')
+$consumerTfms = @('net8.0-windows', 'net9.0-windows')
+if ($IncludeNet11) { $consumerTfms += 'net11.0-windows' }
+$runtimeTfms = @($consumerTfms | ForEach-Object { $_ + '7.0' })
 $mainRequiredEntries = @(
     'RibbonKit.nuspec',
     'README.md',
@@ -156,7 +159,7 @@ Assert-Condition (-not [string]::IsNullOrWhiteSpace([string]$metadata.releaseNot
 
 $dependencyGroups = @($metadata.dependencies.group)
 $dependencyTfms = @($dependencyGroups | ForEach-Object { [string]$_.targetFramework })
-Assert-Condition ($dependencyGroups.Count -eq 2) 'NuSpec must contain exactly two dependency groups.'
+Assert-Condition ($dependencyGroups.Count -eq $runtimeTfms.Count) 'NuSpec dependency groups must match the expected target frameworks.'
 foreach ($tfm in $runtimeTfms) {
     Assert-Condition ($dependencyTfms -contains $tfm) "NuSpec is missing the '$tfm' dependency group."
 }
@@ -208,7 +211,7 @@ Write-Utf8File $consumerProject @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net8.0-windows;net9.0-windows</TargetFrameworks>
+    <TargetFrameworks>$($consumerTfms -join ';')</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -412,10 +415,11 @@ try {
         'build', $consumerProject,
         '--configuration', 'Release',
         '--no-restore',
+        '-m:1',
         "-p:RestorePackagesPath=$consumerPackages"
     )
 
-    foreach ($tfm in @('net8.0-windows', 'net9.0-windows')) {
+    foreach ($tfm in $consumerTfms) {
         $consumerAssembly = Join-Path $consumerRoot "bin\Release\$tfm\PackageConsumer.dll"
         Assert-Condition (Test-Path -LiteralPath $consumerAssembly -PathType Leaf) "Clean consumer did not produce '$consumerAssembly'."
     }
@@ -462,4 +466,4 @@ finally {
     }
 }
 
-Write-Host "Validated RibbonKit $packageVersion package contents and clean net8/net9 WPF consumption."
+Write-Host "Validated RibbonKit $packageVersion package contents and clean WPF consumption for $($consumerTfms -join ', ')."

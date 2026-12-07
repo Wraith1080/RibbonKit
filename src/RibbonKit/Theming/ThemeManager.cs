@@ -40,6 +40,9 @@ public enum RibbonTheme
 
     /// <summary>Office 2024 with stronger one-DIP borders and soft shadows behind connected ribbon surfaces.</summary>
     Office2024Flat,
+
+    /// <summary>A square, full-width ribbon with modern tab indicators and Classic Backstage colors.</summary>
+    Office2021,
 }
 
 /// <summary>
@@ -282,7 +285,7 @@ public static class ThemeManager
     /// <summary>
     /// Enables or disables the active theme's dark/black palette when available. Office 2007
     /// and 2010 use their historical hybrid Black schemes; Office 2013 uses Dark Gray;
-    /// Office 2019 and 2024 use fully dark palettes. Crystal uses a dark glass palette.
+    /// Office 2019, 2021 and 2024 use fully dark palettes. Crystal uses a dark glass palette.
     /// The preference survives <see cref="Apply"/> calls.
     /// </summary>
     public static void SetDarkMode(Application application, bool enabled)
@@ -302,6 +305,7 @@ public static class ThemeManager
             or RibbonTheme.Office2010
             or RibbonTheme.Office2013
             or RibbonTheme.Office2019
+            or RibbonTheme.Office2021
             or RibbonTheme.Office2024
             or RibbonTheme.Office2024Flat
             or RibbonTheme.CrystalLight;
@@ -333,7 +337,7 @@ public static class ThemeManager
 
     /// <summary>
     /// Sets the accent color used across the current theme — the selection highlight,
-    /// toggled-button fills, light-palette backstage highlights, the 2024 selected-tab underline/text,
+    /// toggled-button fills, light-palette backstage highlights, the 2021 and 2024 selected-tab underline/text,
     /// and the 2013 File button. Crystal Light keeps its reflective marker and checked
     /// material while updating semantic accent and selected-tab text. The preference persists
     /// across <see cref="Apply"/> calls, re-deriving per theme (for example, the flat
@@ -488,6 +492,11 @@ public static class ThemeManager
             case RibbonTheme.Office2024Flat:
                 resources[SelectedUnderlineKey] = Frozen(accent);
                 resources[SelectedForegroundKey] = Frozen(accent);
+                break;
+            case RibbonTheme.Office2021:
+                Color tabAccent = dark ? Mix(accent, Colors.White, 0.45) : accent;
+                resources[SelectedUnderlineKey] = Frozen(tabAccent);
+                resources[SelectedForegroundKey] = resources[SelectedUnderlineKey];
                 break;
             case RibbonTheme.Office2013:
                 resources[SelectedForegroundKey] = Frozen(accent);

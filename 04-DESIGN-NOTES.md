@@ -1145,6 +1145,10 @@ records the bounded one-pixel test allowance and early CI gate.
 [First-Apply fixtures and long matrix deadlines](docs/history/library/20-release-preparation.md#first-apply-fixtures-and-long-matrix-deadlines--2026-10-25)
 records shared-state isolation and bounded test-only timeout exceptions.
 
+### 3.283 Office 2021 theme trial - 2026-11-29
+
+[Shared palette, caption, tab and Backstage decisions](docs/history/library/13-flat-theme-variants.md#3283-office-2021-theme-trial--2026-11-29).
+
 ## 5. Current State & Next Steps
 
 > Subsystem summary; linked active plans own current slice and acceptance status.
@@ -1171,6 +1175,10 @@ records shared-state isolation and bounded test-only timeout exceptions.
 
 ### Remaining or intentionally deferred
 
+- **Future WPF improvements:** deferred checkbox/radio QAT icon buttons and
+  designer-configurable Backstage navigation width are
+  recorded in the [future improvements plan](docs/22-FUTURE-WPF-IMPROVEMENTS.md).
+
 - **RibbonKit 1.1 acceptance and release:** campaign scope, inherited Writer
   evidence and execution gates are in the
   [acceptance plan](docs/20-V1.1-ACCEPTANCE-AND-RELEASE-PLAN.md).
@@ -1193,6 +1201,9 @@ records shared-state isolation and bounded test-only timeout exceptions.
 
 - **Office 2024 Flat:** implementation and visual review status are in the
   [flat theme trial](docs/09-FUTURE-THEMES-PLAN.md#office-2024-flat-trial).
+
+- **Office 2021:** implementation and visual review status are in the
+  [theme trial](docs/09-FUTURE-THEMES-PLAN.md#office-2021-reference-direction).
 
 - **Theme gallery review and deferred test follow-up:** implementation and
   automated evidence are in §3.214–§3.215. Native Theme gallery review and the

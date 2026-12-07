@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><ApplicationManifest>app.manifest</ApplicationManifest><DefineConstants>$(DefineConstants);RKWF_F4;RKWF_REVIEW;RKWF_F6</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/SampleAppearance.cs" Link="Appearance/SampleAppearance.cs" />
+    <Compile Include="../RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.cs" Link="Appearance/ControlSamplesWindow.cs"><SubType>Form</SubType></Compile>
+    <Compile Include="../RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.Designer.cs" Link="Appearance/ControlSamplesWindow.Designer.cs"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></Compile>
+    <EmbeddedResource Include="../RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.resx" Link="Appearance/ControlSamplesWindow.resx"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></EmbeddedResource>
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/ControlSamplesChecks.cs" Link="Diagnostics/ControlSamplesChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.DesignerSample.Tests/Checks/TabMotionHandoffCheck.cs" Link="Diagnostics/TabMotionHandoffCheck.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2013CompositionChecks.cs" Link="Diagnostics/Office2013CompositionChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010ShellChecks.cs" Link="Diagnostics/Office2010ShellChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2007ShellChecks.cs" Link="Diagnostics/Office2007ShellChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2007ApplicationMenuChecks.cs" Link="Diagnostics/Office2007ApplicationMenuChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2007CompanionChecks.cs" Link="Diagnostics/Office2007CompanionChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2007BackstageChecks.cs" Link="Diagnostics/Office2007BackstageChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010BackstageChecks.cs" Link="Diagnostics/Office2010BackstageChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010ReviewChecks.cs" Link="Diagnostics/Office2010ReviewChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010NavigationChecks.cs" Link="Diagnostics/Office2010NavigationChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010ApplicationMenuChecks.cs" Link="Diagnostics/Office2010ApplicationMenuChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010OptionsChecks.cs" Link="Diagnostics/Office2010OptionsChecks.cs" />
+    <Compile Include="../../tests/RibbonKit.WinForms.Consumer/Office2010CompositionChecks.cs" Link="Diagnostics/Office2010CompositionChecks.cs" />
+    <EmbeddedResource Include="Assets/CommandIcons/*.svg" />
+    <ProjectReference Include="../../src/RibbonKit.WinForms/RibbonKit.WinForms.csproj" />
+    <ProjectReference Include="../../src/RibbonKit.WinForms.Design/RibbonKit.WinForms.Design.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyDesignSupport" AfterTargets="Build" Condition="'$(IsCrossTargetingBuild)' != 'true'">
+    <Copy SourceFiles="../../src/RibbonKit.WinForms.Design/bin/$(Configuration)/$(TargetFramework)/RibbonKit.WinForms.Design.dll" DestinationFolder="$(OutDir)" />
+  </Target>
+</Project>

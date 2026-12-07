@@ -76,6 +76,10 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="HasOpenMessages" Value="True">
+                            <Setter TargetName="ExposedTopBorder" Property="Tag"
+                                    Value="{DynamicResource RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness}" />
+                        </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding HasOpenMessages, RelativeSource={RelativeSource Self}}" Value="True" />
@@ -86,11 +90,15 @@
                             <Setter TargetName="ExposedTopBorder" Property="CornerRadius"
                                     Value="{DynamicResource RibbonKit.Metrics.MessageBar.ExposedTopCornerRadius}" />
                         </MultiDataTrigger>
-                        <DataTrigger Binding="{Binding QuickAccessPosition, RelativeSource={RelativeSource AncestorType={x:Type controls:Ribbon}}}"
-                                     Value="BelowRibbon">
-                            <Setter TargetName="ExposedTopBorder" Property="Tag" Value="{StaticResource MessageZeroThickness}" />
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding HasOpenMessages, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding QuickAccessPosition, RelativeSource={RelativeSource AncestorType={x:Type controls:Ribbon}}}" Value="BelowRibbon" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="ExposedTopBorder" Property="Tag"
+                                    Value="{DynamicResource RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness}" />
                             <Setter TargetName="ExposedTopBorder" Property="CornerRadius" Value="0" />
-                        </DataTrigger>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

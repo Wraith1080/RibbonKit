@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
+  <data name="applyButton.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAS
+        cQAAEnEB89x6jgAAACRJREFUOE9jSJn69j8lmAFdgFQ8CA0gBNDVjxowPA0gFQ8DAwBrIiru3ka+iQAA
+        AABJRU5ErkJggg==
+</value>
+  </data>
+  <data name="inputModeSelector.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"&gt;
+  &lt;title&gt;Mouse spacing&lt;/title&gt;
+  &lt;g stroke="#5b6577" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="white"&gt;
+    &lt;path d="M5 12 A10 10 0 0 1 25 12 L25 23 A10 10 0 0 1 5 23 Z"/&gt;
+    &lt;path d="M5 13 H25 M15 2 V13" fill="none"/&gt;
+    &lt;path d="M21 16 L36 30 H29 L33 37 L29 39 L25 32 L21 36 Z"/&gt;
+  &lt;/g&gt;
+  &lt;path d="M11 5 V10" stroke="#0078d4" stroke-width="2"/&gt;
+&lt;/svg&gt;</value>
+  </data>
+  <data name="mouseModeOption.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"&gt;
+  &lt;title&gt;Mouse spacing&lt;/title&gt;
+  &lt;g stroke="#5b6577" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="white"&gt;
+    &lt;path d="M5 12 A10 10 0 0 1 25 12 L25 23 A10 10 0 0 1 5 23 Z"/&gt;
+    &lt;path d="M5 13 H25 M15 2 V13" fill="none"/&gt;
+    &lt;path d="M21 16 L36 30 H29 L33 37 L29 39 L25 32 L21 36 Z"/&gt;
+  &lt;/g&gt;
+  &lt;path d="M11 5 V10" stroke="#0078d4" stroke-width="2"/&gt;
+&lt;/svg&gt;</value>
+  </data>
+  <data name="touchModeOption.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"&gt;
+  &lt;title&gt;Touch spacing&lt;/title&gt;
+  &lt;g fill="none" stroke="#0078d4" stroke-width="2"&gt;
+    &lt;circle cx="12.5" cy="8.5" r="7.5"/&gt;
+    &lt;circle cx="12.5" cy="8.5" r="3.5"/&gt;
+  &lt;/g&gt;
+  &lt;path d="M12 26 V10 C12 6 17 6 17 10 V22 C17 18 23 18 23 22 C23 19 29 20 29 24 C29 21 35 23 35 27 V31 C35 37 32 39 26 39 H21 C17 39 15 36 13 34 L6 27 C6 27 4 22 8 22 C8 22 10 23 12 26 Z"
+        fill="white" stroke="#5b6577" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/&gt;
+&lt;/svg&gt;</value>
+  </data>
+  <data name="applicationThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Application theme&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' rx='4' fill='#ffffff' stroke='#8a8886'/&gt;&lt;path d='M2 17h156' stroke='#c8c6c4'/&gt;&lt;path d='M65 29a15 15 0 1 1-1 19M65 29v12H53' fill='none' stroke='#605e5c' stroke-width='4'/&gt;&lt;path d='M10 9h26m102 0h12' stroke='#8a8886' stroke-width='3'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2007ThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2007 Blue&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' fill='#d9e8f6' stroke='#8db2e3'/&gt;&lt;path d='M2 2h156v29H2z' fill='#bfdbff'/&gt;&lt;path d='M31 18h35v14H31z' fill='#dbE6f5' stroke='#8db2e3'/&gt;&lt;circle cx='16' cy='18' r='13' fill='#dde4ec' stroke='#f0f4f9'/&gt;&lt;path d='M10 12h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm7 0h5v5h-5z' fill='#15428b'/&gt;&lt;path d='M37 24h19m20 0h16' stroke='#15428b' stroke-width='2'/&gt;&lt;path d='M5 35h46v25H5zm51 0h46v25H56zm51 0h46v25h-46z' fill='#dee8f5' stroke='#a8bfd4'/&gt;&lt;path d='M6 54h44v5H6zm51 0h44v5H57zm51 0h44v5h-44z' fill='#c1d9f1'/&gt;&lt;path d='M12 39h17v12H12z' fill='#ffd758'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2010ThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2010 Blue&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' fill='#dae5f1' stroke='#8da5c4'/&gt;&lt;path d='M2 2h156v29H2z' fill='#d8e5f3'/&gt;&lt;path d='M29 18h35v14H29z' fill='#f6f9fc' stroke='#8da5c4'/&gt;&lt;path d='M2 17h23v14H2z' fill='#2470b2'/&gt;&lt;path d='M8 10h35m94 0h14' stroke='#5c6b7f' stroke-width='3'/&gt;&lt;path d='M7 24h12' stroke='#ffffff' stroke-width='2'/&gt;&lt;path d='M36 24h18m20 0h16' stroke='#15428b' stroke-width='2'/&gt;&lt;path d='M2 57h156M50 35v16m50-16v16' stroke='#b4c9e1'/&gt;&lt;path d='M10 37h17v15H10z' fill='#ffdc8c' stroke='#e9c25e'/&gt;&lt;path d='M59 37h17v15H59zM109 37h17v15h-17z' fill='#ffffff'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2013ThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2013 Light&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#919191'/&gt;&lt;path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/&gt;&lt;path d='M2 17h23v14H2z' fill='#2b579a'/&gt;&lt;path d='M7 24h12' stroke='#ffffff' stroke-width='2'/&gt;&lt;path d='M36 24h18' stroke='#2b579a' stroke-width='2'/&gt;&lt;path d='M70 24h18' stroke='#605e5c' stroke-width='2'/&gt;&lt;path d='M2 57h156M50 35v16m50-16v16' stroke='#c8c6c4'/&gt;&lt;path d='M10 37h17v15H10zM59 37h17v15H59zM109 37h17v15h-17z' fill='#dae5f2'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2019ThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2019 Light&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#8a8886'/&gt;&lt;path d='M2 2h156v28H2z' fill='#e6e6e6'/&gt;&lt;path d='M29 18h35v13H29z' fill='#ffffff'/&gt;&lt;path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/&gt;&lt;path d='M8 24h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/&gt;&lt;path d='M2 57h156M50 35v16m50-16v16' stroke='#c8c6c4'/&gt;&lt;path d='M10 37h17v15H10zM59 37h17v15H59zM109 37h17v15h-17z' fill='#dae5f2'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2021ThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2021 Light&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' fill='#ffffff' stroke='#8a8886'/&gt;&lt;path d='M2 2h156v14H2z' fill='#ededed'/&gt;&lt;path d='M2 16h156v42H2z' fill='#f4f4f4'/&gt;&lt;path d='M2 58h156' stroke='#d6d6d6'/&gt;&lt;path d='M8 10h35m94 0h14M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/&gt;&lt;path d='M34 28h24' stroke='#2b579a' stroke-width='3'/&gt;&lt;path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2024ThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2024 Light&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' rx='5' fill='#f3f3f3' stroke='#8a8886'/&gt;&lt;path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/&gt;&lt;path d='M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/&gt;&lt;path d='M34 28h24' stroke='#2b579a' stroke-width='3'/&gt;&lt;rect x='5' y='33' width='150' height='25' rx='5' fill='#ffffff' stroke='#dddddd'/&gt;&lt;path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/&gt;&lt;path d='M51 38v14m49-14v14' stroke='#e6e6e6'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="office2024FlatThemeTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64'&gt;&lt;title&gt;Office 2024 Flat&lt;/title&gt;&lt;rect x='1' y='1' width='158' height='62' rx='5' fill='#f3f3f3' stroke='#8a8886'/&gt;&lt;path d='M8 10h35m94 0h14' stroke='#605e5c' stroke-width='3'/&gt;&lt;path d='M8 23h13m16 0h18m19 0h16' stroke='#605e5c' stroke-width='2'/&gt;&lt;path d='M34 28h24' stroke='#2b579a' stroke-width='3'/&gt;&lt;rect x='5' y='33' width='150' height='25' rx='4' fill='#ffffff' stroke='#a6a6a6'/&gt;&lt;path d='M13 38h17v14H13zM62 38h17v14H62zM111 38h17v14h-17z' fill='#dae5f2'/&gt;&lt;path d='M51 38v14m49-14v14' stroke='#e6e6e6'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <data name="defaultAccentTile.Icon" xml:space="preserve">
+    <value>&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28'&gt;&lt;title&gt;Default accent&lt;/title&gt;&lt;path d='M2 2h22v12H2z' fill='#2b579a'/&gt;&lt;path d='M24 2h22v12H24z' fill='#007070'/&gt;&lt;path d='M2 14h22v12H2z' fill='#80397b'/&gt;&lt;path d='M24 14h22v12H24z' fill='#217346'/&gt;&lt;/svg&gt;</value>
+  </data>
+  <metadata name="statusStrip.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
+    <value>17, 17</value>
+  </metadata>
+</root>

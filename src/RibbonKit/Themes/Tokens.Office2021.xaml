@@ -1,0 +1,43 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/RibbonKit;component/Themes/Tokens.Office2019.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- The tab strip and command area read as one surface under the separate caption. -->
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.Background" Color="#F4F4F4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Ribbon.BodyBackground" Color="#F4F4F4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.QatExtender.Background" Color="#F4F4F4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.TabStrip.ScrollButtonBackground" Color="#F4F4F4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.Background" Color="#EDEDED" />
+
+    <!-- Keep the inherited square body geometry, with only a downward shadow at its edge. -->
+    <Thickness x:Key="RibbonKit.Metrics.ContentBorderThickness">0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.GroupsRowMargin">0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.SimplifiedGroupsRowMargin">0</Thickness>
+    <!-- The inherited QAT border brush matches the group separator. The ribbon shadow defines the lower edge. -->
+    <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThickness">0,1,0,0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThicknessMinimized">0,1,0,0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.MessageBar.ConnectedTopBorderThickness">0,1,0,0</Thickness>
+    <DropShadowEffect x:Key="RibbonKit.Effects.ContentShadow"
+                      Color="Black" Direction="270" BlurRadius="3" ShadowDepth="3" Opacity="0.22" />
+    <DropShadowEffect x:Key="RibbonKit.Effects.RibbonEdgeShadow"
+                      BlurRadius="12" ShadowDepth="2" Direction="270"
+                      Opacity="0.16" Color="#000000" RenderingBias="Performance" />
+
+    <!-- Share the 2024 tab and File hover indicators over the compact 2019 geometry. -->
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverUnderline" Color="#B8B8B8" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.SelectedBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.SelectedUnderline" Color="#2B579A" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.SelectedForeground" Color="#2B579A" />
+    <system:Double x:Key="RibbonKit.Metrics.ContextualUnderlineHeight">3</system:Double>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.HoverBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.HoverUnderline" Color="#B8B8B8" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.PressedBackground" Color="#DADADA" />
+
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.ContentBackground" Color="#F0F0F0" />
+</ResourceDictionary>

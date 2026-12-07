@@ -1,0 +1,429 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Add" xml:space="preserve">
+    <value>« إضافة</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>« &amp;إضافة</value>
+  </data>
+  <data name="AddToQuickAccessToolbar" xml:space="preserve">
+    <value>إضافة إلى شريط أدوات الوصول السريع</value>
+  </data>
+  <data name="AllCommands" xml:space="preserve">
+    <value>جميع الأوامر</value>
+  </data>
+  <data name="ApplicationCommands" xml:space="preserve">
+    <value>أوامر التطبيق</value>
+  </data>
+  <data name="ApplicationMenu" xml:space="preserve">
+    <value>قائمة التطبيق</value>
+  </data>
+  <data name="ApplicationMenuContent" xml:space="preserve">
+    <value>محتوى قائمة التطبيق</value>
+  </data>
+  <data name="ApplicationMenuFooterScroll" xml:space="preserve">
+    <value>تمرير تذييل قائمة التطبيق</value>
+  </data>
+  <data name="ApplicationMenuNavigationScroll" xml:space="preserve">
+    <value>تمرير التنقل في قائمة التطبيق</value>
+  </data>
+  <data name="ApplicationMenuPaneScroll" xml:space="preserve">
+    <value>تمرير جزء قائمة التطبيق</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>&amp;تطبيق</value>
+  </data>
+  <data name="AvailableCommandTab" xml:space="preserve">
+    <value>علامة تبويب للأوامر المتاحة</value>
+  </data>
+  <data name="AvailableCommands" xml:space="preserve">
+    <value>الأوامر المتاحة</value>
+  </data>
+  <data name="AvailableCommandsGroupedBySource" xml:space="preserve">
+    <value>الأوامر المتاحة حسب المصدر</value>
+  </data>
+  <data name="AvailableRibbonCommands" xml:space="preserve">
+    <value>أوامر الشريط المتاحة</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
+  <data name="BackToDocument" xml:space="preserve">
+    <value>العودة إلى المستند</value>
+  </data>
+  <data name="Backstage" xml:space="preserve">
+    <value>صفحة الملف</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="ChooseCommandsFromRibbon" xml:space="preserve">
+    <value>اختيار أوامر من الشريط:</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="CloseMessage" xml:space="preserve">
+    <value>إغلاق الرسالة</value>
+  </data>
+  <data name="CommandSize" xml:space="preserve">
+    <value>حجم الأمر</value>
+  </data>
+  <data name="CommandsOnTheQuickAccessToolbar" xml:space="preserve">
+    <value>الأوامر في شريط أدوات الوصول السريع</value>
+  </data>
+  <data name="CompleteTheHighlightedRibbonInputBeforeApplying" xml:space="preserve">
+    <value>أكمل الإدخال المميز في الشريط قبل التطبيق.</value>
+  </data>
+  <data name="CompleteTheHighlightedRibbonInputBeforeChangingSimplifiedChoices" xml:space="preserve">
+    <value>أكمل الإدخال المميز في الشريط قبل تغيير خيارات الشريط المبسط.</value>
+  </data>
+  <data name="CompleteTheHighlightedRibbonInputBeforeChangingTheToolbar" xml:space="preserve">
+    <value>أكمل الإدخال المميز في الشريط قبل تغيير شريط الأدوات.</value>
+  </data>
+  <data name="CreateGroup" xml:space="preserve">
+    <value>إنشاء مجموعة</value>
+  </data>
+  <data name="CurrentQuickAccessToolbar" xml:space="preserve">
+    <value>شريط أدوات الوصول السريع الحالي:</value>
+  </data>
+  <data name="CustomSuffix" xml:space="preserve">
+    <value> (مخصص)</value>
+  </data>
+  <data name="CustomizationStatus" xml:space="preserve">
+    <value>حالة التخصيص</value>
+  </data>
+  <data name="CustomizeQuickAccessToolbar" xml:space="preserve">
+    <value>تخصيص شريط أدوات الوصول السريع…</value>
+  </data>
+  <data name="CustomizeRibbon" xml:space="preserve">
+    <value>تخصيص الشريط…</value>
+  </data>
+  <data name="CustomizeRibbonLabel" xml:space="preserve">
+    <value>تخصيص الشريط:</value>
+  </data>
+  <data name="CustomizeRibbonPage" xml:space="preserve">
+    <value>تخصيص الشريط</value>
+  </data>
+  <data name="CustomizeTheRibbon" xml:space="preserve">
+    <value>تخصيص الشريط</value>
+  </data>
+  <data name="DisplayName" xml:space="preserve">
+    <value>اسم العرض</value>
+  </data>
+  <data name="DisplayNameLabel" xml:space="preserve">
+    <value>اسم العرض:</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>تحرير… ▾</value>
+  </data>
+  <data name="EditButton" xml:space="preserve">
+    <value>ت&amp;حرير…</value>
+  </data>
+  <data name="EditGroup" xml:space="preserve">
+    <value>تحرير المجموعة</value>
+  </data>
+  <data name="EditGroupLabel" xml:space="preserve">
+    <value>تحرير المجموعة…</value>
+  </data>
+  <data name="EditRibbonItem" xml:space="preserve">
+    <value>تحرير عنصر الشريط</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>خروج</value>
+  </data>
+  <data name="ExpandGallery" xml:space="preserve">
+    <value>توسيع المعرض</value>
+  </data>
+  <data name="ExportCustomizationProfile" xml:space="preserve">
+    <value>تصدير ملف التخصيص</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>ملف</value>
+  </data>
+  <data name="GroupIconFromRibbonCommands" xml:space="preserve">
+    <value>أيقونة المجموعة من أوامر الشريط</value>
+  </data>
+  <data name="GroupLayout" xml:space="preserve">
+    <value>تخطيط المجموعة</value>
+  </data>
+  <data name="GroupLayoutLabel" xml:space="preserve">
+    <value>تخطيط المجموعة:</value>
+  </data>
+  <data name="GroupName" xml:space="preserve">
+    <value>اسم المجموعة</value>
+  </data>
+  <data name="HideQuickAccessToolbar" xml:space="preserve">
+    <value>إخفاء شريط أدوات الوصول السريع</value>
+  </data>
+  <data name="IconFromThisRibbonSCommands" xml:space="preserve">
+    <value>الأيقونة من أوامر هذا الشريط:</value>
+  </data>
+  <data name="ImportCustomizationProfile" xml:space="preserve">
+    <value>استيراد ملف التخصيص</value>
+  </data>
+  <data name="Invoke" xml:space="preserve">
+    <value>تنفيذ</value>
+  </data>
+  <data name="KeepAtLeastOneRibbonTabVisible" xml:space="preserve">
+    <value>أبقِ علامة تبويب واحدة على الأقل مرئية في الشريط.</value>
+  </data>
+  <data name="Large" xml:space="preserve">
+    <value>كبير</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>متوسط</value>
+  </data>
+  <data name="Messages" xml:space="preserve">
+    <value>الرسائل</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>المزيد…</value>
+  </data>
+  <data name="MoreQuickAccessCommands" xml:space="preserve">
+    <value>المزيد من أوامر الوصول السريع</value>
+  </data>
+  <data name="MoreRibbonCommands" xml:space="preserve">
+    <value>المزيد من الأوامر</value>
+  </data>
+  <data name="MoveCommandDown" xml:space="preserve">
+    <value>نقل الأمر لأسفل</value>
+  </data>
+  <data name="MoveCommandUp" xml:space="preserve">
+    <value>نقل الأمر لأعلى</value>
+  </data>
+  <data name="MoveRibbonItemDown" xml:space="preserve">
+    <value>نقل عنصر الشريط لأسفل</value>
+  </data>
+  <data name="MoveRibbonItemUp" xml:space="preserve">
+    <value>نقل عنصر الشريط لأعلى</value>
+  </data>
+  <data name="MoveTabDown" xml:space="preserve">
+    <value>نقل علامة التبويب لأسفل</value>
+  </data>
+  <data name="MoveTabUp" xml:space="preserve">
+    <value>نقل علامة التبويب لأعلى</value>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>الاسم:</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>جديد ▾</value>
+  </data>
+  <data name="NewGroup" xml:space="preserve">
+    <value>مجموعة جديدة</value>
+  </data>
+  <data name="NewGroupAction" xml:space="preserve">
+    <value>مجموعة جديدة</value>
+  </data>
+  <data name="NewGroupButton" xml:space="preserve">
+    <value>م&amp;جموعة جديدة</value>
+  </data>
+  <data name="NewTab" xml:space="preserve">
+    <value>علامة تبويب جديدة</value>
+  </data>
+  <data name="NewTabAction" xml:space="preserve">
+    <value>علامة تبويب جديدة</value>
+  </data>
+  <data name="NewTabButton" xml:space="preserve">
+    <value>علامة &amp;تبويب جديدة</value>
+  </data>
+  <data name="NextGalleryRow" xml:space="preserve">
+    <value>الصف التالي في المعرض</value>
+  </data>
+  <data name="NoItems" xml:space="preserve">
+    <value>لا توجد عناصر</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>بلا</value>
+  </data>
+  <data name="Ok" xml:space="preserve">
+    <value>موافق</value>
+  </data>
+  <data name="OpenPane" xml:space="preserve">
+    <value>فتح الجزء</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>خيارات</value>
+  </data>
+  <data name="OptionsPages" xml:space="preserve">
+    <value>صفحات الخيارات</value>
+  </data>
+  <data name="PinToSimplifiedRibbon" xml:space="preserve">
+    <value>تثبيت في الشريط المبسط</value>
+  </data>
+  <data name="PopupCommandsFormat" xml:space="preserve">
+    <value>أوامر {0}</value>
+  </data>
+  <data name="PreviousGalleryRow" xml:space="preserve">
+    <value>الصف السابق في المعرض</value>
+  </data>
+  <data name="QuickAccess" xml:space="preserve">
+    <value>الوصول السريع</value>
+  </data>
+  <data name="QuickAccessToolbar" xml:space="preserve">
+    <value>شريط أدوات الوصول السريع</value>
+  </data>
+  <data name="ReloadButton" xml:space="preserve">
+    <value>إعادة ال&amp;تحميل</value>
+  </data>
+  <data name="ReloadCurrentSettings" xml:space="preserve">
+    <value>إعادة تحميل الإعدادات الحالية</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>إزالة »</value>
+  </data>
+  <data name="RemoveButton" xml:space="preserve">
+    <value>&amp;إزالة »</value>
+  </data>
+  <data name="RemoveCustomGroup" xml:space="preserve">
+    <value>إزالة المجموعة المخصصة</value>
+  </data>
+  <data name="RemoveCustomTab" xml:space="preserve">
+    <value>إزالة علامة التبويب المخصصة</value>
+  </data>
+  <data name="RemoveFromQuickAccessToolbar" xml:space="preserve">
+    <value>إزالة من شريط أدوات الوصول السريع</value>
+  </data>
+  <data name="RemoveFromSimplifiedRibbon" xml:space="preserve">
+    <value>إزالة من الشريط المبسط</value>
+  </data>
+  <data name="RenameCommand" xml:space="preserve">
+    <value>إعادة تسمية الأمر…</value>
+  </data>
+  <data name="RenameCommandLabel" xml:space="preserve">
+    <value>إعادة تسمية الأمر</value>
+  </data>
+  <data name="RenameGroup" xml:space="preserve">
+    <value>إعادة تسمية المجموعة…</value>
+  </data>
+  <data name="RenameGroupLabel" xml:space="preserve">
+    <value>إعادة تسمية المجموعة</value>
+  </data>
+  <data name="RenameTab" xml:space="preserve">
+    <value>إعادة تسمية علامة التبويب…</value>
+  </data>
+  <data name="RenameTabLabel" xml:space="preserve">
+    <value>إعادة تسمية علامة التبويب</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>إعادة تعيين ▾</value>
+  </data>
+  <data name="ResetAllSimplifiedChoices" xml:space="preserve">
+    <value>إعادة تعيين جميع خيارات الشريط المبسط</value>
+  </data>
+  <data name="ResetButton" xml:space="preserve">
+    <value>إ&amp;عادة تعيين</value>
+  </data>
+  <data name="ResetRibbonStructureAndSimplifiedChoices" xml:space="preserve">
+    <value>إعادة تعيين بنية الشريط وخيارات الشريط المبسط</value>
+  </data>
+  <data name="ResetThisTabSSimplifiedChoices" xml:space="preserve">
+    <value>إعادة تعيين خيارات الشريط المبسط لعلامة التبويب هذه</value>
+  </data>
+  <data name="Ribbon" xml:space="preserve">
+    <value>الشريط</value>
+  </data>
+  <data name="RibbonCustomizationStatus" xml:space="preserve">
+    <value>حالة تخصيص الشريط</value>
+  </data>
+  <data name="RibbonTabToCustomize" xml:space="preserve">
+    <value>علامة تبويب الشريط للتخصيص</value>
+  </data>
+  <data name="RibbonTabs" xml:space="preserve">
+    <value>علامات تبويب الشريط</value>
+  </data>
+  <data name="SearchAvailableCommands" xml:space="preserve">
+    <value>بحث عن الأوامر المتاحة</value>
+  </data>
+  <data name="SearchAvailableRibbonCommands" xml:space="preserve">
+    <value>بحث عن أوامر الشريط المتاحة</value>
+  </data>
+  <data name="SearchCommands" xml:space="preserve">
+    <value>بحث عن أوامر</value>
+  </data>
+  <data name="SearchCurrentToolbarCommands" xml:space="preserve">
+    <value>بحث في أوامر شريط الأدوات الحالي</value>
+  </data>
+  <data name="SearchRibbon" xml:space="preserve">
+    <value>بحث في الشريط</value>
+  </data>
+  <data name="SearchRibbonHierarchy" xml:space="preserve">
+    <value>بحث في بنية الشريط</value>
+  </data>
+  <data name="SearchSelectedCommands" xml:space="preserve">
+    <value>بحث عن الأوامر المحددة</value>
+  </data>
+  <data name="SearchToolbarCommands" xml:space="preserve">
+    <value>بحث في أوامر شريط الأدوات</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>تحديد</value>
+  </data>
+  <data name="ShowLabel" xml:space="preserve">
+    <value>إظهار التسمية</value>
+  </data>
+  <data name="ShowQuickAccessAboveRibbon" xml:space="preserve">
+    <value>إظهار شريط أدوات الوصول السريع أعلى الشريط</value>
+  </data>
+  <data name="ShowQuickAccessBelowRibbon" xml:space="preserve">
+    <value>إظهار شريط أدوات الوصول السريع أسفل الشريط</value>
+  </data>
+  <data name="ShowQuickAccessBesideTabs" xml:space="preserve">
+    <value>إظهار شريط أدوات الوصول السريع بجانب علامات التبويب</value>
+  </data>
+  <data name="ShowQuickAccessInTitleBar" xml:space="preserve">
+    <value>إظهار شريط أدوات الوصول السريع في شريط العنوان</value>
+  </data>
+  <data name="ShowQuickAccessToolbar" xml:space="preserve">
+    <value>إظهار شريط أدوات الوصول السريع</value>
+  </data>
+  <data name="SimplifiedCommandsGroupedBySource" xml:space="preserve">
+    <value>الأوامر المبسطة حسب المصدر</value>
+  </data>
+  <data name="SimplifiedRibbon" xml:space="preserve">
+    <value>الشريط المبسط</value>
+  </data>
+  <data name="Small" xml:space="preserve">
+    <value>صغير</value>
+  </data>
+  <data name="SplitOptionsFormat" xml:space="preserve">
+    <value>خيارات {0}</value>
+  </data>
+  <data name="Stacked" xml:space="preserve">
+    <value>مكدس</value>
+  </data>
+  <data name="SwitchToClassicRibbonToApplyThisPage" xml:space="preserve">
+    <value>انتقل إلى الشريط الكلاسيكي لتطبيق تغييرات هذه الصفحة.</value>
+  </data>
+  <data name="SwitchToSimplifiedRibbonToApplyThisPage" xml:space="preserve">
+    <value>انتقل إلى الشريط المبسط لتطبيق تغييرات هذه الصفحة.</value>
+  </data>
+  <data name="UserControlFormat" xml:space="preserve">
+    <value>عنصر تحكم: {0}</value>
+  </data>
+  <data name="MdiMinimize" xml:space="preserve">
+    <value>تصغير نافذة المستند</value>
+  </data>
+  <data name="MdiRestore" xml:space="preserve">
+    <value>استعادة نافذة المستند</value>
+  </data>
+  <data name="MdiClose" xml:space="preserve">
+    <value>إغلاق نافذة المستند</value>
+  </data>
+  <data name="GroupDialogLauncher" xml:space="preserve">
+    <value>خيارات إضافية</value>
+  </data>
+</root>
