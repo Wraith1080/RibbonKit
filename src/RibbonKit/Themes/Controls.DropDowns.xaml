@@ -1073,6 +1073,7 @@
                                    Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="2,0,8,0">
                                 <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" FontWeight="SemiBold" />
+                                <ContentPresenter x:Name="HeaderContent" RecognizesAccessKey="True" Visibility="Collapsed" />
                                 <TextBlock x:Name="DescriptionText" Text="{TemplateBinding Description}"
                                            Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}"
                                            TextWrapping="Wrap" MaxWidth="260" Margin="0,2,0,0" />
@@ -1091,6 +1092,10 @@
                         <Trigger Property="Description" Value="">
                             <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="HeaderText" Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                        <Trigger Property="HasContent" Value="True">
+                            <Setter TargetName="HeaderText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HeaderContent" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="controls:Ribbon.Density" Value="Touch">
                             <Setter TargetName="LargeImage" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.LargeIconSize}" />

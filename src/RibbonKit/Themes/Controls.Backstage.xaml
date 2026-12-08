@@ -9,6 +9,24 @@
         <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.CrystalBackstage.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
+    <Style x:Key="RibbonKit.Backstage.NavigationPanel" TargetType="controls:BackstageNavPanel">
+        <Setter Property="SeparatorBrush" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+        <Style.Triggers>
+            <Trigger Property="controls:Backstage.Design" Value="Classic">
+                <Setter Property="SeparatorBrush" Value="White" />
+            </Trigger>
+            <Trigger Property="controls:Backstage.Design" Value="Modern">
+                <Setter Property="SeparatorBrush" Value="{DynamicResource RibbonKit.Brushes.Backstage.Modern.Foreground}" />
+            </Trigger>
+            <Trigger Property="controls:Backstage.Design" Value="Glass2007">
+                <Setter Property="SeparatorBrush" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.AeroTitleForeground}" />
+            </Trigger>
+            <Trigger Property="controls:Backstage.Design" Value="Classic2007">
+                <Setter Property="SeparatorBrush" Value="{DynamicResource RibbonKit.Brushes.Backstage.Classic2007.Foreground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Part of the shared RibbonKit control-template dictionary; merged by Office2024.xaml.
          Modern backstage brushes, Backstage, BackstageTabItem.
          Colours/metrics come from Tokens.Office20XX.xaml via {DynamicResource}. -->
@@ -188,11 +206,17 @@
                                 <!-- Top items pack from the top, Bottom items pin to the bottom
                                      (Word's Account / Options footer), with a divider between. The
                                      bottom margin keeps footer items off the window's bottom edge. -->
-                                <controls:BackstageNavPanel
-                                          IsItemsHost="True"
-                                          Background="Transparent"
-                                          Margin="0,0,0,14"
-                                          SeparatorBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type controls:Backstage}}}" />
+                                <Grid Margin="0,0,0,14">
+                                    <controls:BackstageNavPanel
+                                              IsItemsHost="True"
+                                              Background="Transparent"
+                                              ClipToBounds="True"
+                                              Style="{StaticResource RibbonKit.Backstage.NavigationPanel}" />
+                                    <controls:BackstageMoreButton x:Name="PART_NavigationMore"
+                                                                  Style="{DynamicResource {x:Type controls:BackstageTabItem}}"
+                                                                  Header="{localization:RibbonString Key=BackstageMore}"
+                                                                  Visibility="Hidden" VerticalAlignment="Bottom" />
+                                </Grid>
                                 </DockPanel>
                             </Grid>
                         </Border>
@@ -527,12 +551,12 @@
                              left gutter. Panel.ZIndex=1 keeps it ABOVE the pill (it's declared before
                              Chrome, so without this the pill would paint over it). -->
                          <Rectangle x:Name="SelBar"
-                                   Width="3" Height="16"
+                                   Width="4" Height="24"
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Center"
                                    Margin="8,0,0,0"
                                    Panel.ZIndex="1"
-                                   RadiusX="1.5" RadiusY="1.5"
+                                   RadiusX="2" RadiusY="2"
                                     Fill="{DynamicResource RibbonKit.Brushes.Accent}"
                                     Visibility="Collapsed" />
                         <!-- The glass state fill is a sibling of Chrome so its opacity affects only
@@ -567,7 +591,7 @@
                                             </Rectangle.OpacityMask>
                                         </Rectangle>
                                     </Grid>
-                                    <ContentPresenter ContentSource="Header"
+                                    <ContentPresenter x:Name="NavLabel" ContentSource="Header"
                                                       VerticalAlignment="Center"
                                                       RecognizesAccessKey="True" />
                                 </StackPanel>
@@ -584,7 +608,7 @@
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.ItemHoverBackground}" />
                         </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
+                        <Trigger Property="controls:BackstageNavigationChrome.IsActive" Value="True">
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.ItemSelectedBackground}" />
                         </Trigger>
@@ -612,7 +636,7 @@
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="controls:Backstage.Design" Value="Modern" />
-                                <Condition Property="IsSelected" Value="True" />
+                                <Condition Property="controls:BackstageNavigationChrome.IsActive" Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.Modern.ItemSelected}" />
@@ -629,7 +653,7 @@
                              the material instead of covering it. MultiDataTriggers (not
                              MultiTriggers) because Translucent lives on the ancestor Backstage,
                              not on the item; in a template trigger binding, Self is the templated
-                             BackstageTabItem, so the attached Design and IsSelected read from it
+                             BackstageTabItem, so the attached Design and the active state read from it
                              directly. Background is the ONLY property overridden — the SelBar /
                              accent-text setters of the opaque triggers above still apply (a later
                              trigger wins only the properties it sets). Placed after them so these
@@ -647,7 +671,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Path=(controls:Backstage.Design), RelativeSource={RelativeSource Self}}" Value="Modern" />
                                 <Condition Binding="{Binding Translucent, RelativeSource={RelativeSource AncestorType={x:Type controls:Backstage}}}" Value="True" />
-                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding Path=(controls:BackstageNavigationChrome.IsActive), RelativeSource={RelativeSource Self}}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.Modern.ItemSelectedTranslucent}" />
@@ -682,7 +706,7 @@
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="controls:Backstage.Design" Value="Glass2007" />
-                                <Condition Property="IsSelected" Value="True" />
+                                <Condition Property="controls:BackstageNavigationChrome.IsActive" Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Glass2007StateChrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.ItemSelectedGlass}" />
@@ -724,7 +748,7 @@
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="controls:Backstage.Design" Value="Classic2007" />
-                                <Condition Property="IsSelected" Value="True" />
+                                <Condition Property="controls:BackstageNavigationChrome.IsActive" Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.HoverBackground}" />
@@ -756,7 +780,7 @@
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="controls:Backstage.Design" Value="Classic2010" />
-                                <Condition Property="IsSelected" Value="True" />
+                                <Condition Property="controls:BackstageNavigationChrome.IsActive" Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.ItemSelectedGlass}" />
@@ -772,11 +796,49 @@
                         <Trigger Property="controls:Ribbon.Density" Value="Touch">
                             <Setter TargetName="Chrome" Property="Padding" Value="{DynamicResource RibbonKit.Metrics.Touch.NavigationPadding}" />
                         </Trigger>
+                        <Trigger Property="controls:BackstageNavigationChrome.IsSquare" Value="True">
+                            <Setter TargetName="NavText" Property="Orientation" Value="Vertical" />
+                            <Setter TargetName="NavText" Property="HorizontalAlignment" Value="Center" />
+                            <Setter TargetName="NavText" Property="VerticalAlignment" Value="Center" />
+                            <Setter TargetName="NavLabel" Property="HorizontalAlignment" Value="Center" />
+                            <Setter TargetName="Chrome" Property="Margin" Value="8" />
+                            <Setter TargetName="Glass2007StateChrome" Property="Margin" Value="8" />
+                            <Setter TargetName="Chrome" Property="Padding" Value="6" />
+                            <Setter TargetName="NavIconHost" Property="Width" Value="{Binding Path=(controls:BackstageNavigationChrome.SquareTileMetrics).IconSize, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="NavIconHost" Property="Height" Value="{Binding Path=(controls:BackstageNavigationChrome.SquareTileMetrics).IconSize, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="NavIconHost" Property="Margin" Value="0,0,0,8" />
+                            <Setter TargetName="SelBar" Property="Margin" Value="8,0,0,0" />
+                            <Setter TargetName="SelBar" Property="Width" Value="{Binding Path=(controls:BackstageNavigationChrome.SquareTileMetrics).SelectionWidth, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="SelBar" Property="Height" Value="{Binding Path=(controls:BackstageNavigationChrome.SquareTileMetrics).SelectionHeight, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="SelBar" Property="RadiusX" Value="{Binding Path=(controls:BackstageNavigationChrome.SquareTileMetrics).SelectionRadius, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="SelBar" Property="RadiusY" Value="{Binding Path=(controls:BackstageNavigationChrome.SquareTileMetrics).SelectionRadius, RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                        <Trigger Property="controls:BackstageNavigationChrome.IsCenteredRow" Value="True">
+                            <Setter TargetName="NavText" Property="HorizontalAlignment" Value="Center" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:BackstageNavigationChrome.IsSquare" Value="True" />
+                                <Condition Property="Icon" Value="{x:Null}" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="NavIconHost" Property="Visibility" Value="Collapsed" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:BackstageNavigationChrome.IsCenteredRow" Value="True" />
+                                <Condition Property="Icon" Value="{x:Null}" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="NavIconHost" Property="Visibility" Value="Collapsed" />
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
+            <Trigger Property="controls:BackstageNavigationChrome.IsOverflowed" Value="True">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="IsTabStop" Value="False" />
+            </Trigger>
             <Trigger Property="controls:Ribbon.Density" Value="Touch">
                 <Setter Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.Touch.NavigationHeight}" />
                 <Setter Property="MinWidth" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />

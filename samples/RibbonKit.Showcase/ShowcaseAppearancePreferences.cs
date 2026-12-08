@@ -52,6 +52,11 @@ internal sealed record ShowcaseAppearancePreferences
 
     public RibbonBackstageDesign BackstageDesign { get; init; } = RibbonBackstageDesign.Modern;
 
+    public BackstageNavigationItemLayout BackstageNavigationLayout { get; init; }
+
+    /// <summary>Null uses the Backstage rail's automatic width.</summary>
+    public double? BackstageNavigationWidth { get; init; }
+
     public bool BackstageTranslucent { get; init; }
 
     public ShowcaseFileSurface FileSurface { get; init; } = ShowcaseFileSurface.Backstage;
@@ -117,6 +122,8 @@ internal static class ShowcaseAppearancePreferencesSerializer
             || !Enum.IsDefined(parsed.FrameAppearance)
             || !IsValidAeroFrameTintIntensity(parsed.AeroFrameTintIntensity)
             || !Enum.IsDefined(parsed.BackstageDesign)
+            || !Enum.IsDefined(parsed.BackstageNavigationLayout)
+            || parsed.BackstageNavigationWidth is double width && (!double.IsFinite(width) || width <= 0)
             || !Enum.IsDefined(parsed.FileSurface)
             || !Enum.IsDefined(parsed.Backdrop))
         {

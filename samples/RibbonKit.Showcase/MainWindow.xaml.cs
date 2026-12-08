@@ -256,6 +256,8 @@ public partial class MainWindow : RibbonWindow
             ApplyAeroFrameTintPreference();
 
             ShowcaseBackstage.Design = preferences.BackstageDesign;
+            ShowcaseBackstage.NavigationItemLayout = preferences.BackstageNavigationLayout;
+            ShowcaseBackstage.NavigationWidth = preferences.BackstageNavigationWidth ?? double.NaN;
             SyncBackstageLayoutLabel();
             BackstageTranslucentToggle.IsChecked = preferences.BackstageTranslucent;
             ApplicationMenuToggle.IsChecked =
@@ -304,6 +306,8 @@ public partial class MainWindow : RibbonWindow
             UseAccentForAeroFrame = _useAccentForAeroFrame,
             AeroFrameTintIntensity = _aeroFrameTintIntensity,
             BackstageDesign = ShowcaseBackstage.Design,
+            BackstageNavigationLayout = ShowcaseBackstage.NavigationItemLayout,
+            BackstageNavigationWidth = double.IsNaN(ShowcaseBackstage.NavigationWidth) ? null : ShowcaseBackstage.NavigationWidth,
             BackstageTranslucent = ShowcaseBackstage.Translucent,
             FileSurface = MainRibbon.ApplicationMenu is null
                 ? ShowcaseFileSurface.Backstage
@@ -643,8 +647,25 @@ public partial class MainWindow : RibbonWindow
     private void OnToggleRespectSystemMotion(object sender, RoutedEventArgs e) =>
         RibbonAnimation.RespectSystemReduceMotion = (sender as RibbonToggleButton)?.IsChecked == true;
 
-    // Pick one of the Backstage designs from the menu row's Tag. Keep the
-    // dropdown label in sync with both a click and restored preferences.
+    private void OnSetBackstageNavigationLayout(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string label } && Enum.TryParse(label, out BackstageNavigationItemLayout layout))
+        {
+            ShowcaseBackstage.NavigationItemLayout = layout;
+            SaveAppearancePreferences();
+        }
+    }
+
+    private void OnSetBackstageNavigationWidth(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string width })
+        {
+            ShowcaseBackstage.NavigationWidth = width == "Auto" ? double.NaN
+                : double.Parse(width, CultureInfo.InvariantCulture);
+            SaveAppearancePreferences();
+        }
+    }
+
     private void OnSelectBackstageDesign(object sender, RoutedEventArgs e)
     {
         if (ShowcaseBackstage is not null

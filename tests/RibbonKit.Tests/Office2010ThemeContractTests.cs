@@ -181,7 +181,7 @@ public sealed class Office2010ThemeContractTests
                 && trigger
                     .Element(Presentation + "MultiTrigger.Conditions")!
                     .Elements(Presentation + "Condition")
-                    .Any(condition => (string?)condition.Attribute("Property") == "IsSelected"
+                    .Any(condition => (string?)condition.Attribute("Property") == "controls:BackstageNavigationChrome.IsActive"
                         && (string?)condition.Attribute("Value") == "True"));
         Assert.Contains(
             selectedTrigger.Elements(Presentation + "Setter"),

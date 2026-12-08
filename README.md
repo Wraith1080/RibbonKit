@@ -46,6 +46,11 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 
 - File tab or Office 2007 orb, two-pane application menu, and Backstage with Modern,
   Classic, Classic2010, Glass2007, Classic2007, CrystalSidebar and CrystalFloating designs.
+- Backstage rails support `NavigationWidth="Auto"` or an explicit width in DIPs.
+  `NavigationItemLayout="IconAboveText"` opts into square tiles and
+  `BackstageTabItem.NavigationLayout` overrides the presentation for one entry.
+  The rail returns to rows when space is tight and puts additional pages and
+  commands under **More…**. Crystal Floating uses its horizontal navigation.
 - Repeatable message bars with actions/dismissal; Backstage page/footer/recent patterns.
 - Three QAT placements, overflow and source-linked button/toggle/split/dropdown/combo/gallery/group proxies.
 - Colored-surface QAT icons support white silhouettes, original colors with glow, or adaptive vector colors.

@@ -38,7 +38,7 @@ internal sealed class PopupDismissHelper : IDisposable
     // native popup window at the final layout position until the next placement pass.
     internal static bool HasOpenPopupWithin(FrameworkElement surface)
     {
-        var window = Window.GetWindow(surface);
+        var window = GetHostWindow(surface);
         return window is not null && OpenStackByWindow.TryGetValue(window, out var stack)
             && stack.Any(helper => helper._getPopup()?.IsOpen == true
                 && (ReferenceEquals(surface, helper._owner) || surface.IsAncestorOf(helper._owner)));
@@ -48,7 +48,7 @@ internal sealed class PopupDismissHelper : IDisposable
     // nested owners or return borrowed content to a different tree.
     internal static void DismissOpenPopupsWithin(FrameworkElement surface)
     {
-        var window = Window.GetWindow(surface);
+        var window = GetHostWindow(surface);
         var stack = window is not null && OpenStackByWindow.TryGetValue(window, out var open)
             ? open.ToArray() : Array.Empty<PopupDismissHelper>();
         var owned = stack.Where(helper => helper._getPopup()?.IsOpen == true
@@ -158,7 +158,7 @@ internal sealed class PopupDismissHelper : IDisposable
         OnClosed(); // Defensive: never double-subscribe.
         DismissedByOutsidePress = false;
 
-        _window = Window.GetWindow(_owner);
+        _window = GetHostWindow(_owner);
         if (_window is null)
         {
             return;
@@ -363,4 +363,9 @@ internal sealed class PopupDismissHelper : IDisposable
         node is Visual or Visual3D
             ? VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node)
             : LogicalTreeHelper.GetParent(node);
+
+    // Adorner-hosted surfaces can be in the window's presentation source without
+    // inheriting Window.GetWindow from its logical content tree.
+    private static Window? GetHostWindow(FrameworkElement element) =>
+        Window.GetWindow(element) ?? PresentationSource.FromVisual(element)?.RootVisual as Window;
 }

@@ -1157,6 +1157,12 @@
                                            ToolTip="Full-height glass navigation beside the document." />
                         <rk:RibbonMenuItem Header="Crystal Floating" Tag="CrystalFloating" Click="OnSelectBackstageDesign"
                                            ToolTip="Floating navigation above the document." />
+                        <Separator />
+                        <rk:RibbonMenuItem Header="Square navigation tiles" Tag="IconAboveText" Click="OnSetBackstageNavigationLayout" />
+                        <rk:RibbonMenuItem Header="Navigation rows" Tag="Row" Click="OnSetBackstageNavigationLayout" />
+                        <rk:RibbonMenuItem Header="Automatic navigation width" Tag="Auto" Click="OnSetBackstageNavigationWidth" />
+                        <rk:RibbonMenuItem Header="Narrow navigation rail" Tag="160" Click="OnSetBackstageNavigationWidth" />
+                        <rk:RibbonMenuItem Header="Wide navigation rail" Tag="280" Click="OnSetBackstageNavigationWidth" />
                     </rk:RibbonDropDownButton>
                 </rk:RibbonGroup>
             </rk:RibbonTab>

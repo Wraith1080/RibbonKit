@@ -142,7 +142,7 @@ public sealed class ShowcaseViewChoiceTests
             void SelectTheme(RibbonTheme value) => window.ThemeGallery.SelectedItem = window.ThemeGallery.Items
                 .Cast<RibbonGalleryItem>().Single(item => Equals(item.Tag, value.ToString()));
             void SelectLayout(RibbonBackstageDesign value) => window.BackstageLayoutSelector.Items
-                .Cast<RibbonMenuItem>().Single(item => Equals(item.Tag, value.ToString()))
+                .OfType<RibbonMenuItem>().Single(item => Equals(item.Tag, value.ToString()))
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
         finally { demo.Close(); window.Close(); Sta.ResetApplication(); }
@@ -328,7 +328,10 @@ public sealed class ShowcaseViewChoiceTests
                 Assert.Equal(Enum.GetValues<RibbonTheme>().Length, window.ThemeGallery.Items.Count);
                 Assert.Equal("Office2024",
                     ((FrameworkElement)window.ThemeGallery.SelectedItem).Tag);
-                Assert.Equal(7, window.BackstageLayoutSelector.Items.Count);
+                var backstageChoices = window.BackstageLayoutSelector.Items.OfType<RibbonMenuItem>().ToArray();
+                Assert.Equal(7, backstageChoices.Count(item => item.Tag is string label && Enum.TryParse<RibbonBackstageDesign>(label, out var design) && Enum.IsDefined(design)));
+                Assert.Contains(backstageChoices, item => Equals(item.Tag, "IconAboveText"));
+                Assert.Contains(backstageChoices, item => Equals(item.Tag, "Auto"));
                 Assert.Equal("2024 Rail", window.BackstageLayoutSelector.Header);
                 Assert.False(window.GlassTreatmentToggle.IsChecked);
                 Assert.Equal(RibbonControlSize.Large, window.GlassTreatmentToggle.Size);

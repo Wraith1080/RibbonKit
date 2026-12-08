@@ -232,4 +232,5 @@
   <data name="TargetTabLabel" xml:space="preserve"><value>Target tab:</value></data>
   <data name="RemoveTab" xml:space="preserve"><value>Remove tab</value></data>
   <data name="BackstageNavigation" xml:space="preserve"><value>File navigation</value></data>
+  <data name="BackstageMore" xml:space="preserve"><value>More…</value></data>
 </root>

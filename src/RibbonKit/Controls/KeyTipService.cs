@@ -819,7 +819,7 @@ internal sealed class KeyTipService
             {
                 BackstageTabItem? item = entry as BackstageTabItem
                     ?? backstage.ItemContainerGenerator.ContainerFromItem(entry) as BackstageTabItem;
-                if (item is { IsVisible: true })
+                if (item is { IsVisible: true, IsNavigationOverflowed: false })
                 {
                     items.Add(new KeyTipItem(
                         item,
@@ -828,6 +828,9 @@ internal sealed class KeyTipService
                         KeyTip.GetKeys(item)));
                 }
             }
+
+            if (backstage is Backstage { NavigationMoreButton: { IsVisible: true } more })
+                items.Add(new KeyTipItem(more, KeyTipKind.Leaf, GetLabel(more), KeyTip.GetKeys(more)));
 
             AddContentItems(GetBackstageContentKeyTipTargets(backstage), items);
         }

@@ -1,2 +1,29 @@
 #nullable enable
+RibbonKit.Controls.Backstage.MaximumNavigationWidth.get -> double
+RibbonKit.Controls.Backstage.MaximumNavigationWidth.set -> void
+RibbonKit.Controls.Backstage.MinimumNavigationWidth.get -> double
+RibbonKit.Controls.Backstage.MinimumNavigationWidth.set -> void
+RibbonKit.Controls.Backstage.MinimumVisibleSquareItems.get -> int
+RibbonKit.Controls.Backstage.MinimumVisibleSquareItems.set -> void
+RibbonKit.Controls.Backstage.NavigationItemLayout.get -> RibbonKit.Controls.BackstageNavigationItemLayout
+RibbonKit.Controls.Backstage.NavigationItemLayout.set -> void
+RibbonKit.Controls.Backstage.NavigationWidth.get -> double
+RibbonKit.Controls.Backstage.NavigationWidth.set -> void
+RibbonKit.Controls.BackstageNavigationEntryLayout
+RibbonKit.Controls.BackstageNavigationEntryLayout.Auto = 0 -> RibbonKit.Controls.BackstageNavigationEntryLayout
+RibbonKit.Controls.BackstageNavigationEntryLayout.Row = 1 -> RibbonKit.Controls.BackstageNavigationEntryLayout
+RibbonKit.Controls.BackstageNavigationEntryLayout.IconAboveText = 2 -> RibbonKit.Controls.BackstageNavigationEntryLayout
+RibbonKit.Controls.BackstageNavigationItemLayout
+RibbonKit.Controls.BackstageNavigationItemLayout.Row = 0 -> RibbonKit.Controls.BackstageNavigationItemLayout
+RibbonKit.Controls.BackstageNavigationItemLayout.IconAboveText = 1 -> RibbonKit.Controls.BackstageNavigationItemLayout
+RibbonKit.Controls.BackstageTabItem.NavigationLayout.get -> RibbonKit.Controls.BackstageNavigationEntryLayout
+RibbonKit.Controls.BackstageTabItem.NavigationLayout.set -> void
+RibbonKit.Localization.RibbonString.BackstageMore = 92 -> RibbonKit.Localization.RibbonString
 RibbonKit.Theming.RibbonTheme.Office2021 = 7 -> RibbonKit.Theming.RibbonTheme
+override RibbonKit.Controls.Backstage.MeasureOverride(System.Windows.Size constraint) -> System.Windows.Size
+static readonly RibbonKit.Controls.Backstage.MaximumNavigationWidthProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.Backstage.MinimumNavigationWidthProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.Backstage.MinimumVisibleSquareItemsProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.Backstage.NavigationItemLayoutProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.Backstage.NavigationWidthProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.BackstageTabItem.NavigationLayoutProperty -> System.Windows.DependencyProperty!

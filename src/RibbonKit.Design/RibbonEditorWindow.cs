@@ -1192,10 +1192,20 @@ internal sealed class RibbonEditorWindow : Window
     };
 
     // Type-specific editors, keyed by simple type name. Shown ahead of the kind-based specs.
+    private static readonly PropSpec[] BackstageSpecs =
+    {
+        new PropSpec("NavigationWidth", "Navigation width (Auto or DIPs)", EditorKind.Text),
+        new PropSpec("MinimumNavigationWidth", "Minimum navigation width", EditorKind.Text),
+        new PropSpec("MaximumNavigationWidth", "Maximum navigation width", EditorKind.Text),
+        new PropSpec("NavigationItemLayout", "Navigation layout", EditorKind.Enum, new[] { "Row", "IconAboveText" }),
+        new PropSpec("MinimumVisibleSquareItems", "Minimum visible square items", EditorKind.Text),
+    };
+
     private static readonly PropSpec[] BackstageItemSpecs =
     {
         new PropSpec("IsButton", "Is button (action)", EditorKind.Bool),
         new PropSpec("Placement", "Placement", EditorKind.Enum, new[] { "Top", "Bottom" }),
+        new PropSpec("NavigationLayout", "Navigation layout", EditorKind.Enum, new[] { "Auto", "Row", "IconAboveText" }),
     };
 
     private static readonly PropSpec[] ComboSpecs =
@@ -1312,6 +1322,7 @@ internal sealed class RibbonEditorWindow : Window
 
     private static PropSpec[] TypeSpecs(string typeName) => typeName switch
     {
+        "Backstage" => BackstageSpecs,
         "BackstageTabItem" => BackstageItemSpecs,
         "RibbonComboBox" => ComboSpecs,
         "RibbonTextBox" => TextBoxSpecs,
