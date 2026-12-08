@@ -737,8 +737,10 @@ internal static class TouchDensityPortabilityChecks
                     first.IsOpen = state is 1 or 2; second.IsOpen = state is 2 or 3; ribbon.IsMinimized = true;
                     Layout(window);
                     var topEdge = Part<Border>(messages, "ExposedTopBorder");
+                    // Office 2021 keeps a top border on connected message stacks too.
+                    double connectedTop = theme == RibbonTheme.Office2021 && count > 0 ? 1 : 0;
                     double expectedTop = theme != RibbonTheme.CrystalLight && count > 0
-                        && position != RibbonQuickAccessPosition.BelowRibbon ? 1 : 0;
+                        && position != RibbonQuickAccessPosition.BelowRibbon ? 1 : connectedTop;
                     Assert.Equal(new Thickness(0, expectedTop, 0, 0), topEdge.Tag);
                     Assert.Same(messages.FindResource("RibbonKit.Brushes.MessageBar.Border"), topEdge.BorderBrush);
                     double radius = expectedTop > 0 ? theme switch
@@ -800,7 +802,7 @@ internal static class TouchDensityPortabilityChecks
                         && position is RibbonQuickAccessPosition.TitleBar or RibbonQuickAccessPosition.BelowRibbon && count is 0 or 2)
                         SavePreview(dock, $"{theme}-{(dark ? "dark" : "light")}-{density}-{position}-minimized-divider-{count}-messages");
                     ribbon.IsMinimized = false; Layout(window);
-                    Assert.Equal(new Thickness(0), topEdge.BorderThickness);
+                    Assert.Equal(new Thickness(0, connectedTop, 0, 0), topEdge.BorderThickness);
                     Assert.Equal(new CornerRadius(), topEdge.CornerRadius);
                     Assert.Null(stack.Clip);
                     Assert.Null(content.Clip);

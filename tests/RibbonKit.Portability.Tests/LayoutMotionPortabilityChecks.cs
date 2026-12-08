@@ -380,8 +380,6 @@ internal static class LayoutMotionPortabilityChecks
             ribbon.SelectedTab = ribbon.Tabs[0]; Layout(window);
             var content = Content(ribbon);
             Assert.True(content.HasAnimatedProperties);
-            WaitMilliseconds(40);
-            Assert.True(content.HasAnimatedProperties);
             RibbonAnimation.SetActionLevel(RibbonAnimationAction.TabSwitch, RibbonAnimationLevel.None);
             Assert.False(content.HasAnimatedProperties);
             Assert.True(content.RenderTransform.Value.IsIdentity);

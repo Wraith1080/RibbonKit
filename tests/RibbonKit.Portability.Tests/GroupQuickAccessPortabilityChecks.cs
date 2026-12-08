@@ -68,17 +68,23 @@ internal static class GroupQuickAccessPortabilityChecks
             available.SelectedItem = entry;
             Part<ButtonBase>(qatPage, "PART_AddButton").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Layout(window);
             var proxy = Assert.IsAssignableFrom<RibbonDropDownButton>(Assert.Single(ribbon.QuickAccessItems));
+            var themes = Enum.GetValues<RibbonTheme>();
+            bool[] darkModes = [false, true];
+            var densities = Enum.GetValues<RibbonDensity>();
+            var flows = Enum.GetValues<FlowDirection>();
+            double[] scales = [1.25, 2d];
+            var placements = Enum.GetValues<RibbonQuickAccessPosition>();
             int cases = 0;
-            foreach (RibbonTheme theme in Enum.GetValues<RibbonTheme>())
+            foreach (RibbonTheme theme in themes)
             {
                 ThemeManager.Apply(application, theme);
-                foreach (bool dark in new[] { false, true })
+                foreach (bool dark in darkModes)
                 {
                     ThemeManager.SetDarkMode(application, dark);
-                    foreach (RibbonDensity density in Enum.GetValues<RibbonDensity>())
-                    foreach (FlowDirection flow in Enum.GetValues<FlowDirection>())
-                    foreach (double scale in new[] { 1.25, 2d })
-                    foreach (RibbonQuickAccessPosition placement in Enum.GetValues<RibbonQuickAccessPosition>())
+                    foreach (RibbonDensity density in densities)
+                    foreach (FlowDirection flow in flows)
+                    foreach (double scale in scales)
+                    foreach (RibbonQuickAccessPosition placement in placements)
                     {
                         ribbon.Density = density; ribbon.FlowDirection = flow; ribbon.QuickAccessPosition = placement;
                         VisualTreeHelper.SetRootDpi(window, new DpiScale(scale, scale)); Layout(window);
@@ -118,7 +124,7 @@ internal static class GroupQuickAccessPortabilityChecks
                     }
                 }
             }
-            Assert.Equal(336, cases);
+            Assert.Equal(themes.Length * darkModes.Length * densities.Length * flows.Length * scales.Length * placements.Length, cases);
             string json = RibbonCustomizationSerializer.Serialize(ribbon);
             ribbon.QuickAccessItems.Clear(); Layout(window);
             RibbonCustomizationSerializer.Apply(ribbon, json); Layout(window);

@@ -199,7 +199,7 @@ internal sealed class RibbonGeometryMotion(RibbonControl ribbon) : IDisposable
         if (!held && _window is not null && !ribbon.IsDisposed && ribbon.IsHandleCreated)
         {
             if (restoredBackdrop) RibbonDrawingHold.UpdatePending(ribbon.Handle);
-            else RibbonDrawingHold.Repaint(ribbon.Handle, erase: false);
+            else RibbonDrawingHold.RefreshWithoutErase(ribbon.Handle);
         }
         if (_window is not null) GdiFlush();
         _window?.Dispose(); _window = null; _from?.Dispose(); _from = null; _to?.Dispose(); _to = null;

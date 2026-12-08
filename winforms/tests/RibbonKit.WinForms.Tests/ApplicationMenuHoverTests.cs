@@ -58,8 +58,9 @@ public sealed class ApplicationMenuHoverTests
         for (int i = 0; i < 30; i++) ribbon.FileMenu.Items.Add(new RibbonButtonItem { Text = "Command " + i });
         var drop = new RibbonDropDownItem { Text = "Formats" }; var plain = new RibbonButtonItem { Text = "Save" }; ribbon.FileMenu.Items.AddRange(drop, plain);
         form.Show(); Application.DoEvents(); ribbon.FileMenu.ShowDropDown(); var surface = ribbon.Popups.Top!; surface.FocusElement(plain);
-        int offset = surface.Controls.OfType<VScrollBar>().Single(b => b.Name == "Application menu navigation scroll").Value; Assert.True(offset > 0);
-        Hover(surface, drop); Assert.Same(drop, surface.ApplicationPane); Assert.Equal(offset, surface.Controls.OfType<VScrollBar>().Single(b => b.Name == "Application menu navigation scroll").Value);
-        Hover(surface, plain); Assert.Same(ribbon.ApplicationMenu.DefaultPane, surface.ApplicationPane); Assert.Equal(offset, surface.Controls.OfType<VScrollBar>().Single(b => b.Name == "Application menu navigation scroll").Value); form.Close();
+        int NavigationOffset() => surface.Controls.OfType<VScrollBar>().Single(b => b.Name == "ApplicationMenuNavigationScroll").Value;
+        int offset = NavigationOffset(); Assert.True(offset > 0);
+        Hover(surface, drop); Assert.Same(drop, surface.ApplicationPane); Assert.Equal(offset, NavigationOffset());
+        Hover(surface, plain); Assert.Same(ribbon.ApplicationMenu.DefaultPane, surface.ApplicationPane); Assert.Equal(offset, NavigationOffset()); form.Close();
     });
 }

@@ -67,7 +67,10 @@ public sealed class GradientFoundationTests
         Assert.Null(color.BackgroundFill); Assert.Null(color.QuickAccessBackgroundFill); Assert.Null(color.PopupBackgroundFill); Assert.Null(color.TitleBarBackgroundFill); Assert.Null(color.BackstageNavigationBackgroundFill);
         Assert.Equal(Ramp, (color with { BackgroundFill = Ramp }).BackgroundFill);
         using var form = new RibbonForm(); using var ribbon = new RibbonControl { Theme = theme }; form.Controls.Add(ribbon); form.Ribbon = ribbon;
-        Assert.Equal(Ramp, form.CaptionFill(theme, false)); Assert.Equal(153, form.CaptionFill(theme, true)!.Value.IntermediateStops![0].Color.A);
+        Assert.Equal(Ramp, form.CaptionFill(theme, false));
+        Assert.Equal(255, form.CaptionFill(theme, true)!.Value.IntermediateStops![0].Color.A);
+        form.TitleBarTintOpacity = .6f;
+        Assert.Equal(153, form.CaptionFill(theme, true)!.Value.IntermediateStops![0].Color.A);
         form.TitleBarColor = Color.Purple; Assert.Null(form.CaptionFill(theme, false)); Assert.Equal(Color.Purple, form.CaptionColor(theme, false));
         form.TitleBarColor = Color.Empty; Assert.Equal(Ramp, form.CaptionFill(theme, false));
         Assert.Equal(Ramp, (theme with { PopupBackgroundFill = null }).BackgroundFill);

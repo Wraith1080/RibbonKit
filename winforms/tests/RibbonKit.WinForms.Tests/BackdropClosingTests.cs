@@ -21,20 +21,26 @@ public sealed class BackdropClosingTests
         host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
         Assert.Equal(material, host.EffectiveBackdrop); ribbon.Motion.SystemPolicyOverride = true;
         ribbon.IsBackstageOpen = true; ribbon.SettleMotion(); var surface = ribbon.BackstageSurface!;
+        Point openLocation = surface.Location;
         nint handle = field.Handle; var parent = page.Parent; int closed = 0; ribbon.Backstage.Closed += (_, _) => closed++;
         surface.Refresh(); Assert.Equal(255, painter.LastPageAlpha);
 
-        ribbon.IsBackstageOpen = false; Assert.True(ribbon.BackstageOpeningMotion!.IsClosing);
+        ribbon.IsBackstageOpen = false;
+        var motion = ribbon.BackstageOpeningMotion!;
+        Assert.True(motion.IsClosing);
         Assert.True(surface.Visible);
-        Assert.Equal(surface.RectangleToScreen(surface.ClientRectangle), ribbon.BackstageOpeningMotion.Bounds);
+        Assert.Equal(surface.RectangleToScreen(surface.ClientRectangle), motion.Bounds);
         Assert.Equal(0, page.PrintRequests); Assert.Equal(handle, field.Handle); Assert.Same(parent, page.Parent);
         Assert.True(ribbon.IsBackstageOpen); Assert.Equal(0, closed);
-        ribbon.BackstageOpeningMotion.SetProgress(.25); Assert.True(surface.Left < 0);
+        motion.SetProgress(.25); Assert.True(surface.Left < 0);
         Assert.False(RibbonDrawingHold.HasOpacity(surface.Handle));
-        Assert.True(GetLayeredWindowAttributes(surface.PageArea.Handle, out _, out byte movingAlpha, out _)); Assert.InRange(movingAlpha, 2, 254);
+        Assert.InRange(motion.Opacity, 2, 254);
+        Assert.True(GetLayeredWindowAttributes(surface.PageArea.Handle, out _, out byte movingAlpha, out _));
+        Assert.Equal(motion.BlendsFromOwner ? 255 : motion.Opacity, movingAlpha);
 
         ribbon.IsBackstageOpen = true; surface.Refresh();
         Assert.False(ribbon.IsAnimating); Assert.True(surface.Visible); Assert.Equal(255, painter.LastPageAlpha); Assert.Equal(0, closed);
+        Assert.Equal(openLocation, surface.Location);
         Assert.True(GetLayeredWindowAttributes(surface.PageArea.Handle, out _, out byte alpha, out _)); Assert.Equal(255, alpha);
         ribbon.IsBackstageOpen = false;
         if (navigationOpacity < 1)

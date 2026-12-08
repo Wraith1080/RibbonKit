@@ -7,6 +7,9 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class FoundationTests
 {
+    // Initialize visual styles before any STA fixture creates a native control.
+    static FoundationTests() => Application.EnableVisualStyles();
+
     internal static void Sta(Action action)
     {
         Exception? failure = null;

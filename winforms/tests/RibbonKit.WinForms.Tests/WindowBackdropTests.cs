@@ -341,7 +341,10 @@ public sealed class WindowBackdropTests
         Assert.False(RibbonDrawingHold.HasOpacity(ribbon.Handle));
         using (var frame = ribbon.Motion.CaptureFrame()) Assert.Equal(0, frame!.GetPixel(20, 10).A);
         ribbon.SettleMotion(); form.Backdrop = RibbonWindowBackdrop.None;
-        ribbon.SelectedTab = ribbon.Tabs[0]; Assert.True(ribbon.IsAnimating); Assert.True(RibbonDrawingHold.HasOpacity(ribbon.Handle));
+        ribbon.SelectedTab = ribbon.Tabs[0];
+        Assert.True(ribbon.IsAnimating, ribbon.Motion.LastSkipReason);
+        Assert.True(ribbon.Motion.KeepsBodyFrame);
+        Assert.False(RibbonDrawingHold.HasOpacity(ribbon.Handle));
         ribbon.SettleMotion();
     });
     [Fact]
@@ -378,7 +381,9 @@ public sealed class WindowBackdropTests
         Assert.True(ribbon.IsBackstageOpen); var surface = ribbon.BackstageSurface!; nint child = page.Controls[0].Handle;
         form.Backdrop = RibbonWindowBackdrop.Mica; Application.DoEvents();
         Assert.Equal(RibbonWindowBackdrop.Mica, form.EffectiveBackdrop);
-        Assert.True(RibbonDrawingHold.HasOpacity(surface.Handle)); Assert.Equal(child, page.Controls[0].Handle);
+        Assert.False(RibbonDrawingHold.HasOpacity(surface.Handle));
+        Assert.True(RibbonDrawingHold.HasOpacity(surface.PageArea.Handle));
+        Assert.Equal(child, page.Controls[0].Handle);
         Assert.Equal("Retained native page", page.Controls[0].Text);
         ribbon.IsBackstageOpen = false; form.Backdrop = RibbonWindowBackdrop.None;
     });
