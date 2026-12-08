@@ -1864,6 +1864,10 @@ the native presentation; the detached model retains its value and bindings.
 selection. The library owns one real TextBox per item and transfers it into/out
 of collapsed-group popups; applications must not reparent or dispose that child.
 Ordinary typing, caret movement, selection and clipboard commands remain native.
+Right-click, Shift+F10, or the Menu key opens a themed editing menu in the
+TextBox or the editable part of a ComboBox. Undo, Cut, Copy, Paste, Delete, and
+Select All work on the native text field. Read-only text still supports Copy and
+Select All. Escape dismisses the menu and leaves the current edit active.
 The renderer's `DrawTextBox` callback paints the label/frame around the native
 text area. Native editor appearance is opaque; accessibility compatibility and
 actual VS authoring remain unverified.

@@ -426,4 +426,10 @@
   <data name="GroupDialogLauncher" xml:space="preserve">
     <value>خيارات إضافية</value>
   </data>
+  <data name="TextEditUndo" xml:space="preserve"><value>تراجع</value></data>
+  <data name="TextEditCut" xml:space="preserve"><value>قص</value></data>
+  <data name="TextEditCopy" xml:space="preserve"><value>نسخ</value></data>
+  <data name="TextEditPaste" xml:space="preserve"><value>لصق</value></data>
+  <data name="TextEditDelete" xml:space="preserve"><value>حذف</value></data>
+  <data name="TextEditSelectAll" xml:space="preserve"><value>تحديد الكل</value></data>
 </root>

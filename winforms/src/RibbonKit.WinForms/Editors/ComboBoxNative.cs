@@ -18,6 +18,12 @@ internal static class ComboBoxNative
         internal nint Combo, Edit, List;
     }
     internal static void SetEditableText(ComboBox combo, string value) => SetWindowText(combo.Handle, value);
+    internal static nint EditHandle(ComboBox combo)
+    {
+        if (!combo.IsHandleCreated || combo.DropDownStyle != ComboBoxStyle.DropDown) return 0;
+        var info = new Info { Size = Marshal.SizeOf<Info>() };
+        return GetComboBoxInfo(combo.Handle, ref info) ? info.Edit : 0;
+    }
     internal static nint ListHandle(ComboBox combo)
     {
         var info = new Info { Size = Marshal.SizeOf<Info>() };

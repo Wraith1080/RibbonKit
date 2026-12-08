@@ -109,6 +109,58 @@ public sealed class ComboBoxTests
         }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Editable_input_validates_on_focus_change_and_close_with_or_without_preloading(bool preload) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { Width = 800 };
+        var ribbon = new RibbonControl();
+        var document = new TextBox { Dock = DockStyle.Fill };
+        var inputs = new RibbonTab { Text = "Inputs" };
+        var group = new RibbonGroup { Text = "Fields" };
+        var item = new RibbonComboBoxItem { IsEditable = true, PreloadEditor = preload };
+        item.Items.AddRange("75%", "100%");
+        item.SelectedIndex = 1;
+        item.ValueValidating += (_, e) => e.Cancel = item.Value == "invalid";
+        group.Items.Add(item);
+        inputs.Groups.Add(group);
+        ribbon.Tabs.AddRange(new RibbonTab { Text = "Home" }, inputs);
+        form.Controls.Add(document);
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        _ = form.Handle;
+        _ = ribbon.Handle;
+        Assert.Equal(preload, ribbon.Editors.PreloadNext());
+        var warmed = ribbon.Editors.EditorFor(item);
+
+        form.Show();
+        Application.DoEvents();
+        ribbon.SelectedTab = inputs;
+        item.PerformClick();
+        var editor = ribbon.Editors.EditorFor(item)!;
+        if (preload) Assert.Same(warmed, editor);
+        Assert.True(editor.ContainsFocus);
+
+        editor.Text = "125%";
+        document.Focus();
+        Assert.True(document.Focused);
+        Assert.Equal("125%", item.Value);
+
+        item.PerformClick();
+        editor.Text = "invalid";
+        document.Focus();
+        Assert.True(editor.ContainsFocus);
+        Assert.Equal("invalid", item.Value);
+        form.Close();
+        Assert.False(form.IsDisposed);
+
+        editor.Text = "150%";
+        form.Close();
+        Assert.True(form.IsDisposed);
+        Assert.Equal("150%", item.Value);
+    });
+
     private sealed class PositionWatch : NativeWindow, IDisposable
     {
         internal int Changes;

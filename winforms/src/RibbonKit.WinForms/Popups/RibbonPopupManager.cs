@@ -653,20 +653,22 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         if (header.Length > 0) width = Math.Max(width, Math.Min(S(420), TextRenderer.MeasureText(header, Font).Width + menuMetrics.HeaderWidthPadding(ribbon.DeviceDpi)));
         int labelWidth = items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.LabelWidth(i, Font, ribbon.DeviceDpi)).DefaultIfEmpty(0).Max();
         width = Math.Max(width, items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.MenuWidth(i, labelWidth, Font, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme)).DefaultIfEmpty(0).Max());
-        int top = S(4);
+        int padding = S(RibbonMenuMetrics.ContentPadding);
+        int rowWidth = width - S(2 * RibbonMenuMetrics.ContentPadding);
+        int top = padding;
         if (header.Length > 0)
         {
             int headerHeight = menuMetrics.HeaderHeight(Font, ribbon.DeviceDpi);
-            _menuHeader = new(S(4), top, width - S(8), headerHeight); top += headerHeight + S(menuMetrics.MenuHeaderBottomGap);
+            _menuHeader = new(padding, top, rowWidth, headerHeight); top += headerHeight + S(menuMetrics.MenuHeaderBottomGap);
         }
-        var heights = RibbonMenuLayout.RowHeights(items, width - S(8), Font, ribbon.DeviceDpi, ribbon.Density, theme: ribbon.Theme);
+        var heights = RibbonMenuLayout.RowHeights(items, rowWidth, Font, ribbon.DeviceDpi, ribbon.Density, theme: ribbon.Theme);
         for (int i = 0; i < items.Count; i++)
         {
             int rowHeight = heights[i];
-            _targets.Add(new(TargetKind.Item, items[i], new(S(4), top, width - S(8), rowHeight), Rectangle.Empty, RibbonItemSize.Medium, LabelWidth: labelWidth));
+            _targets.Add(new(TargetKind.Item, items[i], new(padding, top, rowWidth, rowHeight), Rectangle.Empty, RibbonItemSize.Medium, LabelWidth: labelWidth));
             top += rowHeight;
         }
-        return new(width, Math.Max(S(32), top + S(4)));
+        return new(width, Math.Max(S(32), top + padding));
     }
 
     private void ApplyMeasuredSize(int width, int height, int galleryViewport = 0)

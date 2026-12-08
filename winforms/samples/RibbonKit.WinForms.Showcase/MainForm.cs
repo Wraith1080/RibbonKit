@@ -32,7 +32,7 @@ public partial class MainForm : RibbonForm
         bold.DataBindings.Add(new Binding(nameof(RibbonToggleItem.Checked), formattingSource, nameof(FormattingState.Bold), true, DataSourceUpdateMode.OnPropertyChanged));
         nameInput.DataBindings.Add(new Binding(nameof(RibbonTextBoxItem.Value), formattingSource, nameof(FormattingState.Name), true, DataSourceUpdateMode.OnPropertyChanged));
         fontInput.DataBindings.Add(new Binding(nameof(RibbonComboBoxItem.Value), formattingSource, nameof(FormattingState.FontName), true, DataSourceUpdateMode.OnPropertyChanged));
-        zoomInput.DataBindings.Add(new Binding(nameof(RibbonComboBoxItem.Value), formattingSource, nameof(FormattingState.Zoom), true, DataSourceUpdateMode.OnPropertyChanged));
+        zoomInput.DataBindings.Add(new Binding(nameof(RibbonComboBoxItem.Value), formattingSource, nameof(FormattingState.Zoom), true, DataSourceUpdateMode.OnValidation));
         showRuler.DataBindings.Add(new Binding(nameof(RibbonCheckBoxItem.Checked), formattingSource, nameof(FormattingState.Ruler), true, DataSourceUpdateMode.OnPropertyChanged));
         popupRuler.DataBindings.Add(new Binding(nameof(RibbonCheckBoxItem.Checked), formattingSource, nameof(FormattingState.Ruler), true, DataSourceUpdateMode.OnPropertyChanged));
         showGrid.DataBindings.Add(new Binding(nameof(RibbonCheckBoxItem.CheckState), formattingSource, nameof(FormattingState.Grid), false, DataSourceUpdateMode.OnPropertyChanged));
@@ -42,7 +42,7 @@ public partial class MainForm : RibbonForm
         var moveQuickAccess = new RibbonButtonItem { Id = "cmd.qat.move", Text = "Move Quick Access Toolbar", ScreenTipDescription = "Move the toolbar between the title bar, tab row and below the ribbon." };
         moveQuickAccess.Click += (_, _) => ribbon.QuickAccessPosition = ribbon.QuickAccessPosition switch { RibbonQuickAccessPosition.TitleBar => RibbonQuickAccessPosition.TabRow, RibbonQuickAccessPosition.TabRow => RibbonQuickAccessPosition.BelowRibbon, _ => RibbonQuickAccessPosition.TitleBar };
         ribbon.CommandCatalog.Commands.Add(moveQuickAccess);
-        document.Text = "Native RibbonKit.WinForms\r\n\r\nInputs demonstrates native TextBox and ComboBox editing, binding, read-only/disabled fields and popup ownership. Font selects a choice; Zoom also accepts typed percentages (25% to 500%). Resize to open the same editors in collapsed groups.\r\n\r\nF4 or Alt+Down opens the choice popup. Escape closes that list first, then its containing ribbon popup. Enter validates and commits; Escape outside a list restores the last committed value. Tab visits fields; F6 returns to this document. Alt/F10, E, F focuses Font.\r\n\r\nThe document, status text, validation rules and data belong to this application. Home still demonstrates split buttons.";
+        document.Text = "Native RibbonKit.WinForms\r\n\r\nInputs demonstrates native TextBox and ComboBox editing, binding, read-only/disabled fields and popup ownership. Font selects a choice. Zoom accepts 25% to 500% and restores the last accepted value if the new value is invalid. Resize to open the same editors in collapsed groups.\r\n\r\nF4 or Alt+Down opens the choice popup. Escape closes that list first, then its containing ribbon popup. Enter validates and commits; Escape outside a list restores the last committed value. Tab visits fields; F6 returns to this document. Alt/F10, E, F focuses Font.\r\n\r\nThe document, status text, validation rules and data belong to this application. Home still demonstrates split buttons.";
         document.AppendText("\r\n\r\nOptions demonstrates compact check/radio choices. Gridlines cycles through three states. Ruler and its popup entry share an application binding. Resize to open the same options in collapsed groups.");
         document.AppendText("\r\n\r\nScreenTips: pause over Home's shortened Find caption to read it in full. Copy/Paste have descriptions; Unavailable explains its disabled state. Inputs and popup editors retain focus and selection while their tips are shown. Options includes check/radio examples.");
         document.AppendText("\r\n\r\nQuick Access starts with Bold, Italic and Mouse/Touch mode. Right-click to change toolbar placement or visibility, or open Customize Quick Access Toolbar to add other commands. Font and Zoom offer choice lists; Select opens its source menu, while Paste and Track changes retain their split primary/menu actions. F10 shows toolbar KeyTips; 0 opens overflow when the window is narrow.");
@@ -79,8 +79,9 @@ public partial class MainForm : RibbonForm
     private void NameCommitted(object? sender, EventArgs e) => status.Text = $"Name committed: {_formatting.Name}";
     private void ZoomValidating(object? sender, CancelEventArgs e)
     {
-        e.Cancel = !int.TryParse(zoomInput.Value.Trim().TrimEnd('%'), out int value) || value is < 25 or > 500;
-        if (e.Cancel) status.Text = "Enter a zoom from 25% to 500%, or press Escape.";
+        if (int.TryParse(zoomInput.Value.Trim().TrimEnd('%'), out int value) && value is >= 25 and <= 500) return;
+        zoomInput.Value = _formatting.Zoom;
+        status.Text = $"Zoom must be 25% to 500%. Restored {_formatting.Zoom}.";
     }
     private void ChoiceCommitted(object? sender, EventArgs e) => status.Text = $"Font: {_formatting.FontName}; Zoom: {_formatting.Zoom}";
     private void ResetNameClick(object? sender, EventArgs e) { _formatting.Name = "Untitled document"; status.Text = "Bound name reset by the application."; }

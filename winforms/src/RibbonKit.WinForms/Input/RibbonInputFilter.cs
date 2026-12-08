@@ -51,6 +51,8 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
             ribbon.ExitKeyTips(false);
             uint position = GetMessagePos();
             var point = new Point(unchecked((short)position), unchecked((short)(position >> 16)));
+            if (ribbon.Editors.TextMenuContains(point)) return false;
+            ribbon.Editors.CloseTextMenu();
             if (ribbon.Popups.Surfaces.Any(surface => surface.ContainsContentListPoint(point))) return false;
             if (!ribbon.Editors.ContainsListPoint(point))
             {
@@ -63,6 +65,7 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
         if (m.Msg is 0x104 or 0x100)
         {
             var key = (Keys)(int)m.WParam;
+            if (ribbon.Editors.ProcessTextMenuKey(key | Control.ModifierKeys)) return true;
             bool altClose = key == Keys.F4 && (Control.ModifierKeys & (Keys.Control | Keys.Shift)) == 0
                 && (Control.ModifierKeys.HasFlag(Keys.Alt) || m.Msg == 0x104 && ((long)m.LParam & (1L << 29)) != 0);
             var origin = key == Keys.F4 ? Control.FromChildHandle(m.HWnd) : null;

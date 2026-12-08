@@ -4,6 +4,7 @@ namespace RibbonKit.WinForms.Layout;
 // illustrated-choice, native field and ComboBox-list geometry independent.
 internal readonly record struct RibbonMenuMetrics(RibbonDensity Density, RibbonTheme? Theme)
 {
+    internal const int ContentPadding = 4;
     internal static RibbonMenuMetrics For(RibbonDensity density, RibbonTheme? theme = null) => new(density, theme);
     internal bool Touch => Density == RibbonDensity.Touch;
     internal int MenuRow => Math.Max(Theme?.MenuMinimumRowHeight ?? (Touch ? 44 : 28), Touch ? 44 : 1);
