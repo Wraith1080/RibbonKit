@@ -408,6 +408,8 @@ public class RibbonQuickAccessToolBar : ItemsControl
             case RibbonDropDownButton dropDown:
                 dropDown.MenuItemInvoked += OnOverflowMenuItemInvoked;
                 break;
+            case RibbonOptionQuickAccessProxy:
+                break;
             case ButtonBase button:
                 button.Click += OnOverflowEntryInvoked;
                 break;

@@ -52,7 +52,7 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
   The rail returns to rows when space is tight and puts additional pages and
   commands under **More…**. Crystal Floating uses its horizontal navigation.
 - Repeatable message bars with actions/dismissal; Backstage page/footer/recent patterns.
-- Three QAT placements, overflow and source-linked button/toggle/split/dropdown/combo/gallery/group proxies.
+- Three QAT placements, overflow and source-linked button, toggle, checkbox, radio, split, dropdown, combo, gallery and group commands.
 - Colored-surface QAT icons support white silhouettes, original colors with glow, or adaptive vector colors.
 - Contextual tabs, tab/group merging and modal-tab lifetimes.
 - Ribbon/QAT customization with JSON Import/Export/Reset and application-controlled storage.

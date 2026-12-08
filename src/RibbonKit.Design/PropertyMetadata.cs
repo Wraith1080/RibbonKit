@@ -90,6 +90,8 @@ internal static class PropertyMetadata
         })
         {
             Describe(b, type, "Header", "The option label shown beside its selection indicator.");
+            Describe(b, type, "Icon", "Small action icon for Quick Access and custom group copies.");
+            Describe(b, type, "LargeIcon", "Large action icon for custom group copies (falls back to Icon).");
             Describe(b, type, "ScreenTipTitle", "Bold first line of the rich ScreenTip tooltip.");
             Describe(b, type, "ScreenTipText", "Descriptive body of the ScreenTip tooltip.");
         }

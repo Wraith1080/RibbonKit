@@ -382,6 +382,12 @@
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
                             </Grid>
+                            <TextBlock x:Name="SmallOptionLabel" Text="{TemplateBinding Header}"
+                                       Margin="5,3" MaxWidth="100" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" Visibility="Collapsed" />
+                            <Rectangle x:Name="MixedOptionMark" Fill="{TemplateBinding Foreground}"
+                                       Width="8" Height="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                       Margin="0,0,0,1" IsHitTestVisible="False" Visibility="Collapsed" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -397,6 +403,22 @@
                             <Setter TargetName="LargeLayout" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="SmallLayout" Property="Visibility" Value="Visible" />
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:RibbonOptionQuickAccessProxy.IsProjection" Value="True" />
+                                <Condition Property="Size" Value="Small" />
+                                <Condition Property="Icon" Value="{x:Null}" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="SmallLayout" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="SmallOptionLabel" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:RibbonOptionQuickAccessProxy.IsProjection" Value="True" />
+                                <Condition Property="IsChecked" Value="{x:Null}" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="MixedOptionMark" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
                         <!-- Hover/press/checked highlight is a cross-fade of HoverWash/PressWash/
                              CheckWash, driven in code (RibbonToggleButton.OnPropertyChanged ->
                              RibbonMotion.FadeWash) so it honors the animation level / reduced-motion.
@@ -420,6 +442,8 @@
                         <Trigger Property="controls:Ribbon.QatOnColoredSurface" Value="True">
                             <Setter TargetName="SmallImage" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="SmallImageTint" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SmallOptionLabel" Property="Foreground" Value="White" />
+                            <Setter TargetName="MixedOptionMark" Property="Fill" Value="White" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

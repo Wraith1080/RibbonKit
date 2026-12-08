@@ -1158,7 +1158,7 @@ public partial class Ribbon : Control
             return false;
         }
 
-        if (_declaredQuickAccessCommands.Contains(source) && source is not (RibbonComboBox or RibbonGallery or RibbonGroup))
+        if (_declaredQuickAccessCommands.Contains(source) && !RequiresDeclaredQuickAccessProxy(source))
         {
             // Restore the authored item itself, including its command bindings/handlers.
             QuickAccessItems.Add(source);
@@ -1183,7 +1183,10 @@ public partial class Ribbon : Control
     }
 
     private static bool IsSupportedQuickAccessSource(FrameworkElement source) =>
-        source is RibbonButton or RibbonToggleButton or RibbonDropDownButton or RibbonComboBox or RibbonGallery or RibbonGroup;
+        source is RibbonButton or RibbonToggleButton or RibbonDropDownButton || RequiresDeclaredQuickAccessProxy(source);
+
+    private static bool RequiresDeclaredQuickAccessProxy(FrameworkElement source) =>
+        source is RibbonComboBox or RibbonGallery or RibbonGroup or RibbonCheckBox or RibbonRadioButton;
 
     // Directly declared QAT commands may have no ribbon-group counterpart. Keep their
     // source objects for this ribbon's lifetime so Remove/Clear/Apply cannot erase the
@@ -1239,7 +1242,7 @@ public partial class Ribbon : Control
                     }
                 }
 
-                if (item is FrameworkElement choice && item is (RibbonComboBox or RibbonGallery or RibbonGroup))
+                if (item is FrameworkElement choice && RequiresDeclaredQuickAccessProxy(choice))
                 {
                     // Normalize directly authored QAT choices after collection notification.
                     // The source stays retained/logically owned for bindings and Reset.
@@ -1300,6 +1303,10 @@ public partial class Ribbon : Control
                     : new RibbonComboBoxQuickAccessProxy(combo, this) { Size = size };
                 // Title-bar and overflow hosts can be outside this ribbon's tree.
                 proxy.SetBinding(FlowDirectionProperty, new Binding(nameof(FlowDirection)) { Source = this });
+                break;
+
+            case RibbonCheckBox or RibbonRadioButton:
+                proxy = new RibbonOptionQuickAccessProxy((ToggleButton)source, size);
                 break;
 
             case RibbonToggleButton toggle:
@@ -1411,7 +1418,7 @@ public partial class Ribbon : Control
     // and overflow copies. Combo/gallery/group copies already bind their own captions.
     internal static void MirrorCommandPresentation(FrameworkElement proxy, FrameworkElement source)
     {
-        if (source is not (RibbonButton or RibbonToggleButton or RibbonDropDownButton)) return;
+        if (source is not (RibbonButton or RibbonToggleButton or RibbonDropDownButton or RibbonCheckBox or RibbonRadioButton)) return;
         foreach (string name in new[] { "Header", "Icon", "LargeIcon", "ScreenTipTitle", "ScreenTipText" })
         {
             var property = DependencyPropertyDescriptor.FromName(name, proxy.GetType(), proxy.GetType())?.DependencyProperty;
@@ -1420,8 +1427,13 @@ public partial class Ribbon : Control
             {
                 var binding = new MultiBinding { Converter = ProxyPresentationConverter.Instance, ConverterParameter = name };
                 binding.Bindings.Add(new Binding(name) { Source = source });
+                bool option = source is RibbonCheckBox or RibbonRadioButton;
+                if (name == "Header" && option)
+                    binding.Bindings.Add(new Binding(nameof(ContentControl.Content)) { Source = source });
                 binding.Bindings.Add(new Binding(name switch
                     { "Header" => "ScreenTipTitle", "ScreenTipTitle" => "Header", "Icon" => "LargeIcon", _ => "Icon" }) { Source = source });
+                if (name == "ScreenTipTitle" && option)
+                    binding.Bindings.Add(new Binding(nameof(ContentControl.Content)) { Source = source });
                 proxy.SetBinding(property, binding);
             }
             else proxy.SetBinding(property, new Binding(name) { Source = source });
@@ -1434,7 +1446,11 @@ public partial class Ribbon : Control
         public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             object? primary = values[0] == DependencyProperty.UnsetValue ? null : values[0];
-            object? fallback = values[1] == DependencyProperty.UnsetValue ? null : values[1];
+            object? fallback = values[^1] == DependencyProperty.UnsetValue ? null : values[^1];
+            if (parameter is "Header" && values.Length == 3 && values[1] is string caption)
+                return primary ?? caption;
+            if (parameter is "ScreenTipTitle" && values.Length == 3)
+                return primary ?? values[1] as string ?? fallback as string;
             return primary ?? (parameter is "Header" && fallback is string title ? StripShortcutSuffix(title) : fallback);
         }
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();

@@ -90,6 +90,9 @@ internal static class RibbonCommandCatalog
             case RibbonToggleButton toggle:
                 results.Add(toggle);
                 return;
+            case RibbonCheckBox or RibbonRadioButton:
+                results.Add((FrameworkElement)node);
+                return;
             case RibbonButton button:
                 results.Add(button);
                 return;
@@ -122,6 +125,8 @@ internal static class RibbonCommandCatalog
         (string? header, string? tipTitle, ImageSource? icon) = subject switch
         {
             RibbonToggleButton t => (t.Header, t.ScreenTipTitle, t.Icon ?? t.LargeIcon),
+            RibbonCheckBox c => (c.Header ?? c.Content as string, c.ScreenTipTitle, c.Icon ?? c.LargeIcon),
+            RibbonRadioButton r => (r.Header ?? r.Content as string, r.ScreenTipTitle, r.Icon ?? r.LargeIcon),
             RibbonButton b => (b.Header, b.ScreenTipTitle, b.Icon ?? b.LargeIcon),
             RibbonDropDownButton d => (d.Header, d.ScreenTipTitle, d.Icon ?? d.LargeIcon),
             RibbonComboBox c => (c.Header, c.ScreenTipTitle, c.Icon),

@@ -1302,24 +1302,27 @@
                 <rk:RibbonGroup Header="Inputs" rk:Ribbon.CommandId="group.view.inputs" Icon="{StaticResource Icon.Gear}">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <StackPanel VerticalAlignment="Center">
-                            <rk:RibbonCheckBox Header="Show ruler"
+                            <rk:RibbonCheckBox Header="Show ruler" rk:Ribbon.CommandId="view.show-ruler"
                                                IsChecked="True"
                                                rk:KeyTip.Keys="VR"
                                                ScreenTipTitle="Show ruler"
                                                ScreenTipText="Demonstrates a checked RibbonCheckBox." />
-                            <rk:RibbonCheckBox Header="Show gridlines"
+                            <rk:RibbonCheckBox Header="Show gridlines" rk:Ribbon.CommandId="view.show-gridlines"
+                                               Icon="{StaticResource Icon.Table}"
                                                rk:KeyTip.Keys="VG"
                                                ScreenTipTitle="Show gridlines"
                                                ScreenTipText="Demonstrates an unchecked RibbonCheckBox." />
                         </StackPanel>
                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                            <rk:RibbonRadioButton Header="Compact"
+                            <rk:RibbonRadioButton Header="Compact" rk:Ribbon.CommandId="view.compact-spacing"
+                                                  Icon="{StaticResource Icon.Sliders}"
                                                   GroupName="RibbonDensity"
                                                   IsChecked="True"
                                                   rk:KeyTip.Keys="DC"
                                                   ScreenTipTitle="Compact spacing"
                                                   ScreenTipText="Demonstrates the selected RibbonRadioButton state." />
-                            <rk:RibbonRadioButton Header="Comfortable"
+                            <rk:RibbonRadioButton Header="Comfortable" rk:Ribbon.CommandId="view.comfortable-spacing"
+                                                  Icon="{StaticResource Icon.Touch}"
                                                   GroupName="RibbonDensity"
                                                   rk:KeyTip.Keys="DF"
                                                   ScreenTipTitle="Comfortable spacing"
@@ -1466,7 +1469,8 @@
                     <StackPanel x:Name="SampleOptionsPanel">
                         <rk:RibbonCheckBox Header="Show guides" IsChecked="True" />
                         <rk:RibbonCheckBox Header="Snap to grid" />
-                        <rk:RibbonCheckBox Header="Mixed selection" IsThreeState="True" IsChecked="{x:Null}" />
+                        <rk:RibbonCheckBox Header="Mixed selection" IsThreeState="True" IsChecked="{x:Null}"
+                                           rk:Ribbon.CommandId="samples.mixed-selection" Icon="{StaticResource Icon.Select}" />
                     </StackPanel>
                 </rk:RibbonGroup>
                 <rk:RibbonGroup Header="Spacing" rk:Ribbon.CommandId="group.samples.spacing" Icon="{StaticResource Icon.Select}">

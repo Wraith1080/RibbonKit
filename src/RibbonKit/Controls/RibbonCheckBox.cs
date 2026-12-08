@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Media;
 using RibbonKit.Animation;
 using RibbonCheckBoxAutomationPeer = RibbonKit.Automation.RibbonCheckBoxAutomationPeer;
 
@@ -20,6 +21,12 @@ public class RibbonCheckBox : CheckBox
             typeof(string),
             typeof(RibbonCheckBox),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+    /// <summary>Identifies the <see cref="Icon"/> dependency property.</summary>
+    public static readonly DependencyProperty IconProperty = RibbonButton.IconProperty.AddOwner(typeof(RibbonCheckBox));
+
+    /// <summary>Identifies the <see cref="LargeIcon"/> dependency property.</summary>
+    public static readonly DependencyProperty LargeIconProperty = RibbonButton.LargeIconProperty.AddOwner(typeof(RibbonCheckBox));
 
     /// <summary>Identifies the <see cref="ScreenTipTitle"/> dependency property.</summary>
     public static readonly DependencyProperty ScreenTipTitleProperty =
@@ -56,6 +63,20 @@ public class RibbonCheckBox : CheckBox
     {
         get => (string?)GetValue(HeaderProperty);
         set => SetValue(HeaderProperty, value);
+    }
+
+    /// <summary>The small action icon used when this option is copied to Quick Access or a custom group.</summary>
+    public ImageSource? Icon
+    {
+        get => (ImageSource?)GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
+    }
+
+    /// <summary>The large action icon used by large custom-group copies. Falls back to <see cref="Icon"/>.</summary>
+    public ImageSource? LargeIcon
+    {
+        get => (ImageSource?)GetValue(LargeIconProperty);
+        set => SetValue(LargeIconProperty, value);
     }
 
     /// <summary>Bold first line of the ScreenTip (rich tooltip).</summary>

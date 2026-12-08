@@ -1015,7 +1015,7 @@ internal sealed class KeyTipService
     /// controls whose action opens a nested picker keep it available.
     /// </summary>
     internal static bool KeepsContainingSurfaceOpenAfterKeyTip(UIElement element) =>
-        element is TextBox or ComboBox or InRibbonGallery or RibbonComboBoxQuickAccessProxy;
+        element is TextBox or ComboBox or InRibbonGallery or RibbonComboBoxQuickAccessProxy or RibbonOptionQuickAccessProxy;
 
     /// <summary>
     /// Finds explicitly tagged controls in the currently realized Backstage page. Navigation items

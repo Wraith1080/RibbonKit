@@ -27,3 +27,15 @@ static readonly RibbonKit.Controls.Backstage.MinimumVisibleSquareItemsProperty -
 static readonly RibbonKit.Controls.Backstage.NavigationItemLayoutProperty -> System.Windows.DependencyProperty!
 static readonly RibbonKit.Controls.Backstage.NavigationWidthProperty -> System.Windows.DependencyProperty!
 static readonly RibbonKit.Controls.BackstageTabItem.NavigationLayoutProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.RibbonCheckBox.Icon.get -> System.Windows.Media.ImageSource?
+RibbonKit.Controls.RibbonCheckBox.Icon.set -> void
+static readonly RibbonKit.Controls.RibbonCheckBox.IconProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.RibbonCheckBox.LargeIcon.get -> System.Windows.Media.ImageSource?
+RibbonKit.Controls.RibbonCheckBox.LargeIcon.set -> void
+static readonly RibbonKit.Controls.RibbonCheckBox.LargeIconProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.RibbonRadioButton.Icon.get -> System.Windows.Media.ImageSource?
+RibbonKit.Controls.RibbonRadioButton.Icon.set -> void
+static readonly RibbonKit.Controls.RibbonRadioButton.IconProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.RibbonRadioButton.LargeIcon.get -> System.Windows.Media.ImageSource?
+RibbonKit.Controls.RibbonRadioButton.LargeIcon.set -> void
+static readonly RibbonKit.Controls.RibbonRadioButton.LargeIconProperty -> System.Windows.DependencyProperty!

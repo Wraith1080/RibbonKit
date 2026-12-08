@@ -1175,9 +1175,8 @@ records shared-state isolation and bounded test-only timeout exceptions.
 
 ### Remaining or intentionally deferred
 
-- **Future WPF improvements:** deferred checkbox/radio QAT icon buttons and the implemented
-  configurable Backstage rail are
-  recorded in the [future improvements plan](docs/22-FUTURE-WPF-IMPROVEMENTS.md).
+- **WPF feature parity:** checkbox and radio Quick Access commands and the configurable
+  Backstage rail are recorded in the [WPF improvements plan](docs/22-FUTURE-WPF-IMPROVEMENTS.md).
 
 - **RibbonKit 1.1 acceptance and release:** campaign scope, inherited Writer
   evidence and execution gates are in the
