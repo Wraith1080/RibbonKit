@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RibbonKit.Animation;
 using RibbonKit.Controls;
 using RibbonKit.Theming;
 
@@ -39,6 +40,9 @@ internal sealed record ShowcaseAppearancePreferences
 
     public bool TouchMode { get; init; }
     public bool SimplifiedRibbon { get; init; }
+
+    public RibbonAnimationLevel MotionLevel { get; init; } = RibbonAnimationLevel.Subtle;
+    public bool FadeTabContent { get; init; }
 
     public bool AccentedTitleBar { get; init; }
 
@@ -118,6 +122,7 @@ internal static class ShowcaseAppearancePreferencesSerializer
         if (parsed is null
             || parsed.SchemaVersion is < 1 or > ShowcaseAppearancePreferences.CurrentSchemaVersion
             || !Enum.IsDefined(parsed.Theme)
+            || !Enum.IsDefined(parsed.MotionLevel)
             || !Enum.IsDefined(parsed.QuickAccessIconAppearance)
             || !Enum.IsDefined(parsed.FrameAppearance)
             || !IsValidAeroFrameTintIntensity(parsed.AeroFrameTintIntensity)

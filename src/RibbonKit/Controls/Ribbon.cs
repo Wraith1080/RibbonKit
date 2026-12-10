@@ -3562,6 +3562,7 @@ public partial class Ribbon : Control
 
     private void DetachRibbonTabControl()
     {
+        _classicTabSlideTarget = null;
         if (_ribbonTabControl is not null)
         {
             _ribbonTabControl.SelectionChanged -= OnRibbonTabSelectionChanged;
@@ -3613,11 +3614,19 @@ public partial class Ribbon : Control
         FrameworkElement? target = (FindDescendantByName(this, "ContentForeground") as Border)?.Child as FrameworkElement
             ?? (_ribbonContentHost as Border)?.Child as FrameworkElement
             ?? _ribbonContentHost;
-        // Slide (no fade): the new content is already realized at full opacity, so a fade
-        // would flash it transparent for a frame — a subtle rise reads cleanly instead.
-        if (LayoutMode == RibbonLayoutMode.Simplified)
-            _simplifiedTabMotion = RibbonMotion.PlaySimplifiedTabSlide(target);
-        else RibbonMotion.PlaySlideIn(target, RibbonAnimationAction.TabSwitch, RibbonSlideFrom.Top);
+        if (TabContentAnimation == RibbonTabContentAnimation.Fade)
+        {
+            _tabContentMotion = RibbonMotion.PlayTabContentFade(target);
+        }
+        else if (LayoutMode == RibbonLayoutMode.Simplified)
+        {
+            _tabContentMotion = RibbonMotion.PlaySimplifiedTabSlide(target);
+        }
+        else
+        {
+            RibbonMotion.PlaySlideIn(target, RibbonAnimationAction.TabSwitch, RibbonSlideFrom.Top);
+            _classicTabSlideTarget = target;
+        }
     }
 
     private void OnRibbonTabPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -4167,8 +4176,7 @@ public partial class Ribbon : Control
         _layoutHold?.Dispose();
         _layoutHold = null;
         IsLayoutMotionChanging = false;
-        _simplifiedTabMotion?.Dispose();
-        _simplifiedTabMotion = null;
+        CancelTabContentMotion();
         _layoutMotion?.Dispose();
         _layoutMotion = null;
         foreach (RibbonDensityTransition transition in _densityTransitions) transition.Dispose();

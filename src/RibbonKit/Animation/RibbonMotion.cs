@@ -258,7 +258,21 @@ public static class RibbonMotion
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         ease.Freeze();
         return new RibbonDensityTransition(element, offsetY: -offset,
-            action: RibbonAnimationAction.TabSwitch, durationOverride: duration, easeOverride: ease, fade: false);
+            action: RibbonAnimationAction.TabSwitch, durationOverride: duration, easeOverride: ease, initialOpacityFactor: 1d);
+    }
+
+    internal static RibbonDensityTransition? PlayTabContentFade(FrameworkElement? element)
+    {
+        var level = RibbonAnimation.GetEffectiveLevel(RibbonAnimationAction.TabSwitch);
+        if (element is null || level == RibbonAnimationLevel.None) return null;
+
+        bool expressive = level == RibbonAnimationLevel.Expressive;
+        Duration duration = new(TimeSpan.FromMilliseconds(expressive ? 240d : 160d));
+        // Give the visible portion of the fade more time to develop than the shared cubic ease.
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        ease.Freeze();
+        return new RibbonDensityTransition(element, action: RibbonAnimationAction.TabSwitch,
+            durationOverride: duration, easeOverride: ease, initialOpacityFactor: expressive ? 0.60d : 0.75d);
     }
 
     /// <summary>

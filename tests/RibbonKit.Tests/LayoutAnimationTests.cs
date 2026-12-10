@@ -5,12 +5,103 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Reflection;
 using RibbonKit.Animation;
+using RibbonKit.Controls;
+using RibbonKit.Theming;
 using Xunit;
 
 namespace RibbonKit.Tests;
 
 public class LayoutAnimationTests
 {
+    [Theory]
+    [InlineData(RibbonLayoutMode.Classic, RibbonAnimationLevel.Subtle, 0.75, 160)]
+    [InlineData(RibbonLayoutMode.Classic, RibbonAnimationLevel.Expressive, 0.60, 240)]
+    [InlineData(RibbonLayoutMode.Simplified, RibbonAnimationLevel.Subtle, 0.75, 160)]
+    [InlineData(RibbonLayoutMode.Simplified, RibbonAnimationLevel.Expressive, 0.60, 240)]
+    public void Tab_fade_is_opt_in_and_preserves_authored_presentation(
+        RibbonLayoutMode mode, RibbonAnimationLevel level, double opacityFactor, int milliseconds) => Sta.Run(() =>
+    {
+        ThemeManager.Apply(Sta.UseApplication(), RibbonTheme.Office2024);
+        var oldLevel = RibbonAnimation.GlobalLevel;
+        var oldReduce = RibbonAnimation.RespectSystemReduceMotion;
+        var oldOverride = RibbonAnimation.GetActionOverride(RibbonAnimationAction.TabSwitch);
+        var ribbon = new Ribbon { LayoutMode = mode };
+        foreach (string name in new[] { "First", "Second" })
+        {
+            var tab = new RibbonTab { Header = name };
+            var group = new RibbonGroup { Header = "Commands" };
+            var button = new RibbonButton { Header = "Apply" };
+            Ribbon.SetSimplifiedPlacement(button, RibbonSimplifiedPlacement.Inline);
+            group.Items.Add(button);
+            tab.Groups.Add(group);
+            ribbon.Tabs.Add(tab);
+        }
+        ribbon.SelectedTab = ribbon.Tabs[0];
+        var window = new Window { Content = ribbon, Width = 850, Height = 350, Left = -10000, Top = -10000,
+            ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            RibbonAnimation.GlobalLevel = RibbonAnimationLevel.None;
+            RibbonAnimation.RespectSystemReduceMotion = false;
+            RibbonAnimation.ClearActionLevel(RibbonAnimationAction.TabSwitch);
+            window.Show(); Sta.Drain(); window.UpdateLayout();
+            var tabs = Assert.IsType<RibbonTabControl>(ribbon.Template.FindName("TabControlHost", ribbon));
+            var foreground = Assert.IsType<Border>(tabs.Template.FindName("ContentForeground", tabs));
+            var body = Assert.IsAssignableFrom<FrameworkElement>(foreground.Child);
+            Assert.Equal(mode, ribbon.LayoutMode);
+            Assert.Equal(RibbonTabContentAnimation.SlideDown, ribbon.TabContentAnimation);
+            Assert.Throws<ArgumentException>(() => ribbon.TabContentAnimation = (RibbonTabContentAnimation)99);
+
+            RibbonAnimation.GlobalLevel = level;
+            ribbon.SelectedTab = ribbon.Tabs[1];
+            Assert.False(body.RenderTransform.Value.IsIdentity);
+            ribbon.TabContentAnimation = RibbonTabContentAnimation.Fade;
+            Assert.True(body.RenderTransform.Value.IsIdentity);
+
+            var originalTransform = new TranslateTransform(2, 3);
+            body.SetBinding(UIElement.OpacityProperty, new Binding(".") { Source = 0.8d });
+            body.SetBinding(UIElement.RenderTransformProperty, new Binding(".") { Source = originalTransform });
+            ribbon.SelectedTab = ribbon.Tabs[0];
+            Assert.True(body.HasAnimatedProperties);
+            Assert.Same(originalTransform, body.RenderTransform);
+            Assert.Equal(0.8d, body.GetAnimationBaseValue(UIElement.OpacityProperty));
+            var transition = Assert.IsType<RibbonDensityTransition>(typeof(Ribbon)
+                .GetField("_tabContentMotion", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(ribbon));
+            var clock = Assert.IsType<AnimationClock>(typeof(RibbonDensityTransition)
+                .GetField("_fade", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(transition));
+            var animation = Assert.IsType<DoubleAnimation>(clock.Timeline);
+            Assert.Equal(0.8 * opacityFactor, animation.From);
+            Assert.Equal(0.8d, animation.To);
+            Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), animation.Duration.TimeSpan);
+            var ease = Assert.IsType<QuadraticEase>(animation.EasingFunction);
+            Assert.Equal(EasingMode.EaseOut, ease.EasingMode);
+
+            ribbon.TabContentAnimation = RibbonTabContentAnimation.SlideDown;
+            Assert.False(body.HasAnimatedProperties);
+            Assert.Equal(0.8d, body.Opacity);
+            Assert.True(BindingOperations.IsDataBound(body, UIElement.OpacityProperty));
+            Assert.True(BindingOperations.IsDataBound(body, UIElement.RenderTransformProperty));
+
+            ribbon.TabContentAnimation = RibbonTabContentAnimation.Fade;
+            ribbon.SelectedTab = ribbon.Tabs[1];
+            Assert.True(body.HasAnimatedProperties);
+            RibbonAnimation.SetActionLevel(RibbonAnimationAction.TabSwitch, RibbonAnimationLevel.None);
+            Assert.False(body.HasAnimatedProperties);
+            ribbon.SelectedTab = ribbon.Tabs[0];
+            Assert.False(body.HasAnimatedProperties);
+            Assert.Equal(0.8d, body.Opacity);
+        }
+        finally
+        {
+            window.Close();
+            RibbonAnimation.GlobalLevel = oldLevel;
+            RibbonAnimation.RespectSystemReduceMotion = oldReduce;
+            if (oldOverride is { } value) RibbonAnimation.SetActionLevel(RibbonAnimationAction.TabSwitch, value);
+            else RibbonAnimation.ClearActionLevel(RibbonAnimationAction.TabSwitch);
+            Sta.ResetApplication();
+        }
+    });
+
     [Theory]
     [InlineData(RibbonAnimationLevel.None, 0d, 0d)]
     [InlineData(RibbonAnimationLevel.Subtle, 120d, 6d)]

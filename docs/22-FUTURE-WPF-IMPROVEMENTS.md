@@ -44,3 +44,39 @@ The width uses the template's original column width as the theme baseline. In
 WPF a fixed column can absorb a caption's desired-size change, so the items panel
 invalidates Backstage's Auto measurement explicitly. Overflow also keeps headers
 in the original item generator so the active page and its bindings stay intact.
+
+## Optional tab-content fade
+
+`Ribbon.TabContentAnimation` defaults to `SlideDown`. `Fade` restores incoming
+commands to full resting opacity in Classic and Simplified layouts. Subtle
+starts at 75% of resting opacity and runs for 160 ms. Expressive starts at 60%
+and runs for 240 ms. Both use a quadratic ease-out so the visible portion lasts
+longer than the initial 85% trial with cubic ease-out. TabSwitch overrides and
+system reduced-motion policy still apply. Showcase exposes the choice under
+**Ribbon Lab → Motion → Fade Tab Content**. The Motion group has a dropdown for
+No Motion, Subtle and Expressive. Showcase restores the chosen level and fade
+toggle on launch. The tuned fade passed live review on 2026-12-10.
+
+A .NET 8 Release probe used a RibbonKit-only window with an inline gallery on
+each of two tabs. It sampled rendered gallery pixels on `CompositionTarget.Rendering`
+with Subtle motion, comparing the current slide, `PlayFadeIn` from zero opacity,
+and an experimental fade from 85% opacity. All 12 combinations ran across Office
+2024 and Crystal Light, with and without the outgoing gallery popup open.
+
+| Motion | Lowest incoming body opacity | First-frame gallery result |
+| --- | ---: | --- |
+| Slide Down | 100% | The tile retained its full color. |
+| Full fade | 0% | The tile disappeared against the body background. |
+| 85% fade | 85% | The tile stayed visible with reduced contrast. |
+
+An open native gallery popup used a separate presentation source. It closed
+before the first sampled frame of the new tab in each run. Returning to the
+original tab restored the same gallery presenter and selected item. The full
+fade blanked the inline tile in both popup states, so fixing the popup would
+leave the tab-body flash in place. See the
+[original animation decisions](history/library/01-core-controls.md#310-animation-system-global--per-action).
+
+The probe covered Classic tab selection and the outgoing popup lifecycle on
+one Windows setup. The opt-in fade reuses RibbonKit's opacity transition clock
+to preserve authored opacity and restore it at rest or on interruption. The
+gallery popup owns its separate window and presenter while open.

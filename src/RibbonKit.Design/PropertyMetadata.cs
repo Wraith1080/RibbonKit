@@ -21,6 +21,8 @@ internal static class PropertyMetadata
             "Collapse the ribbon to just its tab headers.");
         Describe(b, "RibbonKit.Controls.Ribbon", "LayoutMode",
             "Runtime startup layout: Classic or Simplified. This is an authored setting, not a design-only preview.");
+        Describe(b, "RibbonKit.Controls.Ribbon", "TabContentAnimation",
+            "How newly selected tab commands appear: SlideDown (default) or Fade. Subtle and Expressive set the fade strength.");
         Describe(b, "RibbonKit.Controls.Ribbon", "SimplifiedPlacement",
             "Command placement: Inline shows it in the simplified row; Overflow keeps it in More Commands. New designer commands start Inline.");
         Describe(b, "RibbonKit.Controls.Ribbon", "SimplifiedSize",

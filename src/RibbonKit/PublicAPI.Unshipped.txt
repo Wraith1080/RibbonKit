@@ -39,3 +39,9 @@ static readonly RibbonKit.Controls.RibbonRadioButton.IconProperty -> System.Wind
 RibbonKit.Controls.RibbonRadioButton.LargeIcon.get -> System.Windows.Media.ImageSource?
 RibbonKit.Controls.RibbonRadioButton.LargeIcon.set -> void
 static readonly RibbonKit.Controls.RibbonRadioButton.LargeIconProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.Ribbon.TabContentAnimation.get -> RibbonKit.Controls.RibbonTabContentAnimation
+RibbonKit.Controls.Ribbon.TabContentAnimation.set -> void
+RibbonKit.Controls.RibbonTabContentAnimation
+RibbonKit.Controls.RibbonTabContentAnimation.Fade = 1 -> RibbonKit.Controls.RibbonTabContentAnimation
+RibbonKit.Controls.RibbonTabContentAnimation.SlideDown = 0 -> RibbonKit.Controls.RibbonTabContentAnimation
+static readonly RibbonKit.Controls.Ribbon.TabContentAnimationProperty -> System.Windows.DependencyProperty!

@@ -1,3 +1,4 @@
+using RibbonKit.Animation;
 using RibbonKit.Controls;
 using RibbonKit.Showcase;
 using RibbonKit.Theming;
@@ -62,6 +63,8 @@ public class ShowcaseAppearancePreferencesTests
             Accent = "#107c41",
             DarkMode = true,
             TouchMode = true,
+            MotionLevel = RibbonAnimationLevel.Expressive,
+            FadeTabContent = true,
             AccentedTitleBar = true,
             QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.ColorWithGlow,
             FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero,
@@ -84,6 +87,8 @@ public class ShowcaseAppearancePreferencesTests
         Assert.Equal("#FF107C41", restored.Accent);
         Assert.True(restored.DarkMode);
         Assert.True(restored.TouchMode);
+        Assert.Equal(RibbonAnimationLevel.Expressive, restored.MotionLevel);
+        Assert.True(restored.FadeTabContent);
         Assert.True(restored.AccentedTitleBar);
         Assert.Equal(RibbonQuickAccessIconAppearance.ColorWithGlow, restored.QuickAccessIconAppearance);
         Assert.Equal(RibbonWindowFrameAppearance.Office2010Aero, restored.FrameAppearance);
@@ -113,6 +118,8 @@ public class ShowcaseAppearancePreferencesTests
         Assert.Null(defaults.Accent);
         Assert.False(defaults.DarkMode);
         Assert.False(defaults.TouchMode);
+        Assert.Equal(RibbonAnimationLevel.Subtle, defaults.MotionLevel);
+        Assert.False(defaults.FadeTabContent);
         Assert.False(defaults.AccentedTitleBar);
         Assert.Equal(RibbonQuickAccessIconAppearance.WhiteOverlay, defaults.QuickAccessIconAppearance);
         Assert.Equal(RibbonWindowFrameAppearance.Default, defaults.FrameAppearance);
@@ -134,6 +141,7 @@ public class ShowcaseAppearancePreferencesTests
     [InlineData("")]
     [InlineData("not json")]
     [InlineData("{\"schemaVersion\":5}")]
+    [InlineData("{\"schemaVersion\":4,\"motionLevel\":99}")]
     [InlineData("{\"schemaVersion\":4,\"quickAccessIconAppearance\":99}")]
     [InlineData("{\"schemaVersion\":4,\"quickAccessIconAppearance\":\"Unknown\"}")]
     [InlineData("{\"schemaVersion\":4,\"backstageNavigationLayout\":99}")]
@@ -163,6 +171,8 @@ public class ShowcaseAppearancePreferencesTests
         Assert.True(ShowcaseAppearancePreferencesSerializer.TryDeserialize(json, out var restored));
         Assert.Equal(ShowcaseAppearancePreferences.CurrentSchemaVersion, restored.SchemaVersion);
         Assert.Equal(RibbonTheme.Office2007, restored.Theme);
+        Assert.Equal(RibbonAnimationLevel.Subtle, restored.MotionLevel);
+        Assert.False(restored.FadeTabContent);
         Assert.Equal(RibbonWindowFrameAppearance.Default, restored.FrameAppearance);
         Assert.False(restored.UseAccentForAeroFrame);
         Assert.Equal(

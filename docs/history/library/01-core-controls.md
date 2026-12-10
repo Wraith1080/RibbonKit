@@ -171,6 +171,8 @@ Subtle.**
 2. **Never fade an element that's already rendered opaque** — resetting it to 0 first
    reads as a flicker. This killed the QAT-move cross-fade (removed) and changed tab
    switch to slide-only (`PlaySlideIn`).
+   The later [tab-content fade trial](../../22-FUTURE-WPF-IMPROVEMENTS.md#optional-tab-content-fade)
+   starts at partial opacity so incoming commands stay visible throughout the transition.
 3. **Never transform a Popup's direct child** — the transparent popup positions itself
    from that child's bounds, so a start offset bakes into the popup's resting position
    (the gallery "dropped a few pixels"). Animate the child's *inner content*.

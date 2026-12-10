@@ -2,6 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:rk="urn:ribbonkit"
+                 xmlns:animation="clr-namespace:RibbonKit.Animation;assembly=RibbonKit"
                  xmlns:local="clr-namespace:RibbonKit.Showcase"
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -1263,31 +1264,31 @@
                 </rk:RibbonGroup>
                 <!-- Global animation level (per-action overrides available in the API) -->
                 <rk:RibbonGroup Header="Motion" rk:Ribbon.CommandId="group.view.motion" Icon="{StaticResource Icon.Motion}">
-                    <rk:RibbonButton Header="No Motion"
-                                     LargeIcon="{StaticResource Icon.MotionOff}"
-                                     Icon="{StaticResource Icon.MotionOff}"
-                                     SizeDefinition="Large, Medium, Small"
-                                     Click="OnAnimationOff"
-                                     ScreenTipTitle="No motion"
-                                     ScreenTipText="Turn every ribbon transition off — actions snap instantly."
-                                     rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60" />
-                    <rk:RibbonButton Header="Subtle"
-                                     LargeIcon="{StaticResource Icon.MotionLow}"
-                                     Icon="{StaticResource Icon.MotionLow}"
-                                     SizeDefinition="Large, Medium, Small"
-                                     Click="OnAnimationSubtle"
-                                     ScreenTipTitle="Subtle motion (default)"
-                                     ScreenTipText="Short, understated fades and small slides."
-                                     rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60" />
-                    <rk:RibbonButton Header="Expressive"
-                                     LargeIcon="{StaticResource Icon.MotionHigh}"
-                                     Icon="{StaticResource Icon.MotionHigh}"
-                                     SizeDefinition="Large, Medium, Small"
-                                     Click="OnAnimationExpressive"
-                                     ScreenTipTitle="Expressive motion"
-                                     ScreenTipText="Longer, more pronounced motion with springier easing."
-                                     rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60" />
+                    <rk:RibbonDropDownButton x:Name="MotionLevelSelector" Header="Subtle"
+                                             rk:Ribbon.CommandId="ribbonlab.motion.level"
+                                             rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60"
+                                             Icon="{StaticResource Icon.MotionLow}" LargeIcon="{StaticResource Icon.MotionLow}"
+                                             SizeDefinition="Large, Medium, Small"
+                                             DropDownHeader="Motion level"
+                                             ScreenTipTitle="Motion level"
+                                             ScreenTipText="Choose how strongly the ribbon animates transitions.">
+                        <rk:RibbonMenuItem Header="No Motion" Icon="{StaticResource Icon.MotionOff}"
+                                           Tag="{x:Static animation:RibbonAnimationLevel.None}" Click="OnSelectMotionLevel" />
+                        <rk:RibbonMenuItem Header="Subtle" Icon="{StaticResource Icon.MotionLow}"
+                                           Tag="{x:Static animation:RibbonAnimationLevel.Subtle}" Click="OnSelectMotionLevel" />
+                        <rk:RibbonMenuItem Header="Expressive" Icon="{StaticResource Icon.MotionHigh}"
+                                           Tag="{x:Static animation:RibbonAnimationLevel.Expressive}" Click="OnSelectMotionLevel" />
+                    </rk:RibbonDropDownButton>
+                    <rk:RibbonToggleButton x:Name="FadeTabContentToggle" Header="Fade Tab Content"
+                                           rk:Ribbon.CommandId="ribbonlab.motion.fadeTabContent"
+                                           rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60"
+                                           LargeIcon="{StaticResource Icon.Motion}" Icon="{StaticResource Icon.Motion}"
+                                           SizeDefinition="Large, Medium, Small"
+                                           Checked="OnToggleTabContentFade" Unchecked="OnToggleTabContentFade"
+                                           ScreenTipTitle="Fade tab content"
+                                           ScreenTipText="Fade new tab commands. Expressive starts dimmer and fades longer than Subtle. Turn off to use Slide Down." />
                     <rk:RibbonToggleButton Header="Respect System"
+                                           rk:Ribbon.CommandId="auto:tab.ribbonLab/group.view.motion/Respect System#3"
                                            Size="Large"
                                            IsChecked="True"
                                            LargeIcon="{StaticResource Icon.Gear}"
