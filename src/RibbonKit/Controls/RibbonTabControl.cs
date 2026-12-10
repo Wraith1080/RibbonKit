@@ -39,7 +39,7 @@ namespace RibbonKit.Controls;
 [TemplatePart(Name = TabHeaderHostPartName, Type = typeof(FrameworkElement))]
 [System.ComponentModel.ToolboxItem(false)]
 [System.ComponentModel.DesignTimeVisible(false)]
-public class RibbonTabControl : TabControl
+public partial class RibbonTabControl : TabControl
 {
     /// <inheritdoc />
     protected override AutomationPeer OnCreateAutomationPeer() => new RibbonTabControlAutomationPeer(this);
@@ -205,8 +205,10 @@ public class RibbonTabControl : TabControl
     /// <inheritdoc />
     public override void OnApplyTemplate()
     {
+        DetachMinimizedBodyParts();
         if (_minimizeToggle is not null) _minimizeToggle.Click -= OnMinimizeToggleClick;
         base.OnApplyTemplate();
+        AttachMinimizedBodyParts();
         _minimizeToggle = GetTemplateChild("MinimizeToggle") as ToggleButton;
         if (_minimizeToggle is not null) _minimizeToggle.Click += OnMinimizeToggleClick;
 

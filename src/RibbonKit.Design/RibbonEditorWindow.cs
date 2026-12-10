@@ -1277,6 +1277,8 @@ internal sealed class RibbonEditorWindow : Window
     // effect, and the author would have no way to tell that from a bug in the control.
     private static readonly PropSpec[] SplitButtonSpecs =
     {
+        new PropSpec("CheckOnClick", "Toggle on primary click", EditorKind.Bool),
+        new PropSpec("IsChecked", "Primary checked", EditorKind.Bool),
         new PropSpec(
             "Layout",
             "Split layout",

@@ -521,6 +521,11 @@
                                                         <Setter TargetName="Chrome" Property="BorderBrush"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Control.DropDownHoverBorder}" />
                                                     </MultiTrigger>
+                                                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True">
+                                                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBorder}" />
+                                                        <Setter TargetName="CompanionRim" Property="BorderBrush" Value="Transparent" />
+                                                    </DataTrigger>
                                                     <Trigger Property="IsPressed" Value="True">
                                                         <Setter TargetName="Chrome" Property="Background"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Control.PressedBackground}" />
@@ -552,6 +557,14 @@
                                                         <Setter TargetName="Chrome" Property="BorderBrush"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredDropDownHoverBorder}" />
                                                     </MultiTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:Ribbon.QatOnColoredSurface), RelativeSource={RelativeSource Self}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredPressedBackground}" />
+                                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredStateBorder}" />
+                                                    </MultiDataTrigger>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
                                                             <Condition Property="IsPressed" Value="True" />
@@ -733,6 +746,12 @@
                                                         <Setter TargetName="Chrome" Property="Background"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredCompanionBackground}" />
                                                     </MultiTrigger>
+                                                    <!-- Carry the checked outline around the arrow half as well.
+                                                         Its fill still follows its own hover and menu-open state. -->
+                                                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True">
+                                                        <Setter TargetName="Chrome" Property="BorderBrush"
+                                                                Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBorder}" />
+                                                    </DataTrigger>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
                                                             <Condition Property="IsMouseOver" Value="True" />
@@ -769,6 +788,14 @@
                                                         <Setter TargetName="VerticalChevron" Property="Stroke" Value="#FFFFFF" />
                                                         <Setter TargetName="VerticalCaption" Property="Foreground" Value="#FFFFFF" />
                                                     </Trigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:Ribbon.QatOnColoredSurface), RelativeSource={RelativeSource Self}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="Chrome" Property="BorderBrush"
+                                                                Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredStateBorder}" />
+                                                    </MultiDataTrigger>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
                                                             <Condition Property="Tag" Value="Companion" />

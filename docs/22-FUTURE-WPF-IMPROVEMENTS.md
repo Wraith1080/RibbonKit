@@ -97,3 +97,31 @@ using collection moves so tabs keep their identity. `Ribbon.Tabs`, its
 and merged order. Custom ribbon templates can bind to `PresentedTabs` for the
 same displayed order. Showcase demonstrates the choices under **Ribbon Lab →
 Application → Chart Tab Position**, with Chart Tools enabled.
+
+## Toggleable split buttons
+
+Set `RibbonSplitButton.CheckOnClick` to let the primary half toggle
+`IsChecked` before raising `Click` and executing `Command`. `IsChecked` binds
+two-way by default. Setting it directly raises `IsCheckedChanged`. The arrow
+opens the dropdown independently, so the primary half can stay checked while
+the menu is open. Quick Access and custom command copies display the original
+button's state and invoke that button's action once. Both properties are
+available in the Ribbon Editor. Themes with checked outlines carry the border
+around the arrow half without applying the primary checked fill to it.
+Showcase demonstrates the horizontal **Show guides** and vertical **Gridlines**
+buttons under **Samples → Options**.
+Toggling the primary half keeps the temporary ribbon, group flyout, or overflow
+open so the same option can be toggled again.
+
+## Temporary minimized ribbon body
+
+A single click on a minimized tab shows its commands in a popup below the
+ribbon, including when the tab was already selected. The ribbon keeps its
+minimized layout. The popup moves the live tab presenter and horizontal
+scroller together so it preserves the command controls and editor state.
+The popup slides down and fades in, then slides up and fades out on dismissal.
+It uses the Ribbon Minimize motion setting and respects reduced motion.
+Click outside, move focus outside, switch windows, or press Escape to dismiss.
+With a tab header focused, Down, Enter, and Space can open its commands.
+KeyTips can also open the commands. Double-click a tab or use the existing
+ribbon toggle to restore the docked body.

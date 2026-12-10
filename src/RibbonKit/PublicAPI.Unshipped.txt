@@ -58,3 +58,10 @@ RibbonKit.Controls.RibbonTab.ContextualIndex.set -> void
 static readonly RibbonKit.Controls.Ribbon.PresentedTabsProperty -> System.Windows.DependencyProperty!
 static readonly RibbonKit.Controls.RibbonTab.ContextualPlacementProperty -> System.Windows.DependencyProperty!
 static readonly RibbonKit.Controls.RibbonTab.ContextualIndexProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.RibbonSplitButton.CheckOnClick.get -> bool
+RibbonKit.Controls.RibbonSplitButton.CheckOnClick.set -> void
+RibbonKit.Controls.RibbonSplitButton.IsChecked.get -> bool
+RibbonKit.Controls.RibbonSplitButton.IsChecked.set -> void
+RibbonKit.Controls.RibbonSplitButton.IsCheckedChanged -> System.Windows.DependencyPropertyChangedEventHandler?
+static readonly RibbonKit.Controls.RibbonSplitButton.CheckOnClickProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.RibbonSplitButton.IsCheckedProperty -> System.Windows.DependencyProperty!

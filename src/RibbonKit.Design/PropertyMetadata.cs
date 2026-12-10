@@ -114,6 +114,10 @@ internal static class PropertyMetadata
         Describe(b, "RibbonKit.Controls.RibbonTextBox", "IsReadOnly",
             "Allow selection and copying while preventing the text from being edited.");
 
+        Describe(b, "RibbonKit.Controls.RibbonSplitButton", "CheckOnClick",
+            "Toggle the checked state when the primary half is clicked.");
+        Describe(b, "RibbonKit.Controls.RibbonSplitButton", "IsChecked",
+            "Checked state of the primary half, independent of the dropdown.");
         Describe(b, "RibbonKit.Controls.RibbonSplitButton", "Layout",
             "How the two halves are arranged: Horizontal (command left, chevron right) or Vertical "
             + "(icon on top, caption and chevron beneath). Vertical is honoured ONLY at Size=Large; "

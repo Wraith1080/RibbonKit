@@ -208,6 +208,8 @@ internal sealed class KeyTipService
 
     private void TearDown(bool respectPersist, UIElement? activatedTarget)
     {
+        // A split toggle can be inside a collapsed group opened from another flyout.
+        bool keepToggleSurfaces = respectPersist && RibbonSplitButton.IsTogglePrimaryActivation(activatedTarget);
         bool isActivatedLevel = true;
         while (_levels.Count > 0)
         {
@@ -218,7 +220,7 @@ internal sealed class KeyTipService
                 isActivatedLevel &&
                 activatedTarget is not null &&
                 KeepsContainingSurfaceOpenAfterKeyTip(activatedTarget);
-            if (!(respectPersist && level.PersistOnActivate) && !preserveContainingSurface)
+            if (!keepToggleSurfaces && !(respectPersist && level.PersistOnActivate) && !preserveContainingSurface)
             {
                 level.OnExit?.Invoke();
             }
@@ -368,6 +370,7 @@ internal sealed class KeyTipService
         RemoveAdorners(parent);
         _transitioning = true;
         _ribbon.SetCurrentValue(Ribbon.SelectedTabProperty, tab);
+        bool temporary = _ribbon.OpenMinimizedTabBody(tab);
 
         // Let the selected tab realize and lay out its groups before measuring badges.
         _ribbon.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, (Action)(() =>
@@ -375,14 +378,22 @@ internal sealed class KeyTipService
             _transitioning = false;
             if (!_active)
             {
+                if (temporary) _ribbon.CloseMinimizedTabBody();
                 return;
             }
 
             KeyTipLevel level = BuildTabGroupsLevel(tab);
             if (level.Items.Count == 0)
             {
+                if (temporary) _ribbon.CloseMinimizedTabBody();
                 AddAdorners(parent); // nothing actionable — stay at the current level
                 return;
+            }
+
+            if (temporary)
+            {
+                level.OnExit = _ribbon.DismissMinimizedTabBody;
+                level.PersistOnActivate = true;
             }
 
             _levels.Push(level);

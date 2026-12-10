@@ -920,7 +920,8 @@
                              around) over the light ribbon band. Flat themes (2019/2013)
                              zero the margin and radius and use a top/bottom-only border,
                              collapsing it back to a full-width strip — all via tokens. -->
-                        <Grid x:Name="ContentPresentationHost" Grid.Row="1"
+                        <Decorator x:Name="PART_DockedBody" Grid.Row="1">
+                        <Grid x:Name="ContentPresentationHost"
                               Tag="{DynamicResource RibbonKit.Effects.RibbonEdgeShadow}">
                             <Border x:Name="ContentHost"
                                     KeyboardNavigation.TabNavigation="Local"
@@ -968,6 +969,16 @@
                                 </Grid>
                             </Border>
                         </Grid>
+                        </Decorator>
+                        <Popup x:Name="PART_MinimizedBodyPopup"
+                               AllowsTransparency="True" StaysOpen="True" Placement="Bottom"
+                               PlacementTarget="{Binding RelativeSource={RelativeSource AncestorType={x:Type controls:Ribbon}}}"
+                               controls:Ribbon.Density="{Binding Path=(controls:Ribbon.Density), RelativeSource={RelativeSource TemplatedParent}}"
+                               FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource TemplatedParent}}">
+                            <AdornerDecorator x:Name="PART_MinimizedBodyHost"
+                                              Width="{Binding ActualWidth, ElementName=PART_TabHeaderHost}"
+                                              KeyboardNavigation.TabNavigation="Continue" />
+                        </Popup>
                         <!-- Body-border NOTCH: a 1px body-coloured sliver lying OVER the body's
                              top border, directly under the selected tab, cutting a tab-wide gap
                              into the border so the active tab opens seamlessly into the body
@@ -1005,6 +1016,9 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger SourceName="PART_MinimizedBodyPopup" Property="IsOpen" Value="True">
+                            <Setter TargetName="PART_ConnectNotch" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                         <DataTrigger Binding="{Binding Tag, ElementName=ContentPresentationHost}" Value="{x:Null}">
                             <Setter TargetName="ContentHost" Property="Effect"
                                     Value="{DynamicResource RibbonKit.Effects.ContentShadow}" />

@@ -28,7 +28,9 @@ internal sealed class PopupDismissHelper : IDisposable
     private readonly FrameworkElement _owner;
     private readonly Func<Popup?> _getPopup;
     private readonly Action _close;
+    private readonly Action _closeImmediately;
     private readonly Action? _afterEscape;
+    private readonly bool _dismissOnFocusOutside;
     private Window? _window;
     private Ribbon? _quickAccessRibbon;
     private int _openVersion;
@@ -57,7 +59,7 @@ internal sealed class PopupDismissHelper : IDisposable
         {
             if (helper._getPopup() is not { IsOpen: true } popup) continue;
             if (popup.Child is { } child) CloseNativePopupsWithin(child);
-            helper._close();
+            helper._closeImmediately();
         }
         CloseNativePopupsWithin(surface);
     }
@@ -77,7 +79,7 @@ internal sealed class PopupDismissHelper : IDisposable
             foreach (var close in native) close();
             foreach (var entry in owned)
                 if (entry.Helper._openVersion == entry.Version && ReferenceEquals(entry.Helper._getPopup(), entry.Popup) && entry.Popup.IsOpen)
-                    entry.Helper._close();
+                    entry.Helper._closeImmediately();
         };
 
         void CaptureNative(DependencyObject node)
@@ -142,12 +144,15 @@ internal sealed class PopupDismissHelper : IDisposable
         foreach (var child in children) CloseNativePopupsWithin(child);
     }
 
-    public PopupDismissHelper(FrameworkElement owner, Func<Popup?> getPopup, Action close, Action? afterEscape = null)
+    public PopupDismissHelper(FrameworkElement owner, Func<Popup?> getPopup, Action close, Action? afterEscape = null,
+        bool dismissOnFocusOutside = false, Action? closeImmediately = null)
     {
         _owner = owner;
         _getPopup = getPopup;
         _close = close;
+        _closeImmediately = closeImmediately ?? close;
         _afterEscape = afterEscape;
+        _dismissOnFocusOutside = dismissOnFocusOutside;
         _owner.Unloaded += OnOwnerUnloaded;
     }
 
@@ -170,6 +175,8 @@ internal sealed class PopupDismissHelper : IDisposable
         _window.Deactivated += OnWindowDeactivated;
         _window.LocationChanged += OnWindowLocationChanged;
         _window.SizeChanged += OnWindowSizeChanged;
+        if (_dismissOnFocusOutside)
+            _window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnWindowGotKeyboardFocus), true);
 
         List<PopupDismissHelper> stack = OpenStackByWindow.GetOrCreateValue(_window);
         stack.Remove(this);
@@ -199,6 +206,8 @@ internal sealed class PopupDismissHelper : IDisposable
         window.Deactivated -= OnWindowDeactivated;
         window.LocationChanged -= OnWindowLocationChanged;
         window.SizeChanged -= OnWindowSizeChanged;
+        if (_dismissOnFocusOutside)
+            window.RemoveHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnWindowGotKeyboardFocus));
 
         if (OpenStackByWindow.TryGetValue(window, out List<PopupDismissHelper>? stack))
         {
@@ -300,11 +309,22 @@ internal sealed class PopupDismissHelper : IDisposable
         return false;
     }
 
-    private void OnWindowDeactivated(object? sender, EventArgs e) => _close();
+    private void OnWindowDeactivated(object? sender, EventArgs e) => _closeImmediately();
 
-    private void OnWindowLocationChanged(object? sender, EventArgs e) => _close();
+    private void OnWindowGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is not DependencyObject target || IsInsideOwnerOrPopup(target)) return;
 
-    private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e) => _close();
+        // A native ComboBox list has no registered owner in the dismiss stack. Focus that
+        // moves into the main window still dismisses the flyout while the list is unwinding.
+        if (target is Visual visual && sender is Window window
+            && PresentationSource.FromVisual(visual) == PresentationSource.FromVisual(window)) _close();
+        else if (_getPopup()?.Child is not { } child || !HasOpenCombo(child)) _close();
+    }
+
+    private void OnWindowLocationChanged(object? sender, EventArgs e) => _closeImmediately();
+
+    private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e) => _closeImmediately();
 
     private void OnOwnerUnloaded(object sender, RoutedEventArgs e)
     {
@@ -318,7 +338,7 @@ internal sealed class PopupDismissHelper : IDisposable
         // a PreviewKeyDown handler swallowing Escape for the rest of the application lifetime.
         try
         {
-            _close();
+            _closeImmediately();
         }
         finally
         {

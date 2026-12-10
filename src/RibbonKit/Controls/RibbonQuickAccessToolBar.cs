@@ -471,7 +471,10 @@ public class RibbonQuickAccessToolBar : ItemsControl
     }
 
     private void OnOverflowEntryInvoked(object sender, RoutedEventArgs e)
-        => OnOverflowMenuItemInvoked(_overflowHost?.IsKeyboardFocusWithin == true);
+    {
+        if (sender is RibbonSplitButton { HasTogglePrimary: true }) return;
+        OnOverflowMenuItemInvoked(_overflowHost?.IsKeyboardFocusWithin == true);
+    }
 
     private void OnOverflowMenuItemInvoked(bool returnFocus)
     {

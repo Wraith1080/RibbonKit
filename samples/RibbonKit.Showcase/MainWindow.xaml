@@ -1478,11 +1478,26 @@
                 </rk:RibbonGroup>
                 <rk:RibbonGroup Header="Options" rk:Ribbon.CommandId="group.samples.options" Icon="{StaticResource Icon.Select}">
                     <StackPanel x:Name="SampleOptionsPanel">
-                        <rk:RibbonCheckBox Header="Show guides" IsChecked="True" />
                         <rk:RibbonCheckBox Header="Snap to grid" />
                         <rk:RibbonCheckBox Header="Mixed selection" IsThreeState="True" IsChecked="{x:Null}"
                                            rk:Ribbon.CommandId="samples.mixed-selection" Icon="{StaticResource Icon.Select}" />
                     </StackPanel>
+                    <rk:RibbonSplitButton x:Name="GuidesSplitButton" Header="Show guides" Size="Large"
+                                          Icon="{StaticResource Icon.Select}" CheckOnClick="True" IsChecked="True"
+                                          rk:Ribbon.CommandId="samples.show-guides"
+                                          ScreenTipTitle="Show guides"
+                                          ScreenTipText="Click the primary half to toggle guides. The arrow opens guide options. Add this to Quick Access to try both halves there.">
+                        <rk:RibbonMenuItem Header="Show guides" Click="OnShowGuides" />
+                        <rk:RibbonMenuItem Header="Hide guides" Click="OnHideGuides" />
+                    </rk:RibbonSplitButton>
+                    <rk:RibbonSplitButton x:Name="GridlinesSplitButton" Header="Gridlines" Size="Large" Layout="Vertical"
+                                          Icon="{StaticResource Icon.Table}" CheckOnClick="True" IsChecked="True"
+                                          rk:Ribbon.CommandId="samples.gridlines"
+                                          ScreenTipTitle="Gridlines"
+                                          ScreenTipText="Click the icon to toggle gridlines. The caption and arrow open the gridline options.">
+                        <rk:RibbonMenuItem Header="Show gridlines" Click="OnShowGridlines" />
+                        <rk:RibbonMenuItem Header="Hide gridlines" Click="OnHideGridlines" />
+                    </rk:RibbonSplitButton>
                 </rk:RibbonGroup>
                 <rk:RibbonGroup Header="Spacing" rk:Ribbon.CommandId="group.samples.spacing" Icon="{StaticResource Icon.Select}">
                     <StackPanel x:Name="SampleSpacingPanel">

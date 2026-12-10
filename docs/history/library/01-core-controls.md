@@ -182,6 +182,9 @@ Subtle.**
 4. Minimize/restore: the body's Visibility is **code-managed** (template trigger
    removed) — slide up + fade out, collapse row in the Completed callback; restore
    shows the row then slides down. Row height itself is never animated.
+   The [temporary minimized body](../../22-FUTURE-WPF-IMPROVEMENTS.md#temporary-minimized-ribbon-body)
+   uses the same timing on the inner body. Reopening during dismissal resumes from the
+   visible position and cancels the pending return to the dock.
 5. The below-ribbon QAT bar **glides with the body** on minimize/restore via
    `AnimateTranslateY(±bodyHeight)` (body height captured while visible), staying
    visible; transform resets in the same step as the collapse so it looks stationary.
@@ -662,6 +665,9 @@ source's menu items while open:
   `RibbonSplitButton`: its primary part invokes the source's primary action, and its chevron opens
   the source's menu under the proxy (borrowed, same as the dropdown proxy). So the split's dropdown
   IS in the QAT, matching Office.
+- Toggleable split buttons keep checked state on the source. Quick Access copies
+  mirror that state and forward the primary action. See
+  [toggleable split buttons](../../22-FUTURE-WPF-IMPROVEMENTS.md#toggleable-split-buttons).
 - **Colored-surface QAT tinting is unified across ALL button types.** `Ribbon.QatOnColoredSurface`
   (bool, `Inherits`) gates the triggers; the brushes are **per-item resource overrides** consumed
   via `{DynamicResource RibbonKit.Brushes.Qat.ColoredHoverBackground}` / `...ColoredPressedBackground`

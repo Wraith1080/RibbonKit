@@ -162,6 +162,33 @@ public static class RibbonMotion
         translate.BeginAnimation(axis, slide);
     }
 
+    internal static void PlayMinimizedBodyTransition(FrameworkElement body, bool opening, bool resume, Action completed)
+    {
+        const RibbonAnimationAction action = RibbonAnimationAction.RibbonMinimize;
+        if (!RibbonAnimation.IsEnabled(action))
+        {
+            completed();
+            return;
+        }
+
+        // Start interrupted transitions at the visible values. Seed a new popup before
+        // its first render so the fully open body cannot flash at the resting position.
+        double raised = -RibbonAnimation.GetSlideOffset(action);
+        var translate = EnsureTranslate(body);
+        double startY = resume ? translate.Y : raised;
+        double startOpacity = resume ? body.Opacity : 0d;
+        translate.Y = startY;
+        body.Opacity = startOpacity;
+        AnimateTranslateY(body, action, startY, opening ? 0d : raised);
+
+        var fade = new DoubleAnimation(startOpacity, opening ? 1d : 0d, RibbonAnimation.GetDuration(action))
+        {
+            EasingFunction = RibbonAnimation.GetEase(action),
+        };
+        fade.Completed += (_, _) => completed();
+        body.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
     /// <summary>
     /// Fades <paramref name="element"/> from transparent to opaque (no slide). Used for
     /// cross-fades such as tab-content switches, quick-access repositioning, and theme

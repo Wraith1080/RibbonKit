@@ -46,6 +46,16 @@ public class RibbonSplitButton : RibbonDropDownButton
         typeof(RoutedEventHandler),
         typeof(RibbonSplitButton));
 
+    /// <summary>Identifies the <see cref="CheckOnClick"/> dependency property.</summary>
+    public static readonly DependencyProperty CheckOnClickProperty = DependencyProperty.Register(
+        nameof(CheckOnClick), typeof(bool), typeof(RibbonSplitButton), new PropertyMetadata(false));
+
+    /// <summary>Identifies the <see cref="IsChecked"/> dependency property.</summary>
+    public static readonly DependencyProperty IsCheckedProperty = DependencyProperty.Register(
+        nameof(IsChecked), typeof(bool), typeof(RibbonSplitButton),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+            (d, e) => ((RibbonSplitButton)d).IsCheckedChanged?.Invoke(d, e)));
+
     /// <summary>Identifies the <see cref="Command"/> dependency property.</summary>
     public static readonly DependencyProperty CommandProperty =
         DependencyProperty.Register(
@@ -113,6 +123,23 @@ public class RibbonSplitButton : RibbonDropDownButton
         remove => RemoveHandler(ClickEvent, value);
     }
 
+    /// <summary>Occurs when the primary checked state changes, before any resulting primary click.</summary>
+    public event DependencyPropertyChangedEventHandler? IsCheckedChanged;
+
+    /// <summary>Gets or sets whether activating the primary half toggles <see cref="IsChecked"/>.</summary>
+    public bool CheckOnClick
+    {
+        get => (bool)GetValue(CheckOnClickProperty);
+        set => SetValue(CheckOnClickProperty, value);
+    }
+
+    /// <summary>Gets or sets the checked state of the primary half. Opening the menu leaves it unchanged.</summary>
+    public bool IsChecked
+    {
+        get => (bool)GetValue(IsCheckedProperty);
+        set => SetValue(IsCheckedProperty, value);
+    }
+
     /// <summary>The command executed by the primary part.</summary>
     public ICommand? Command
     {
@@ -177,6 +204,14 @@ public class RibbonSplitButton : RibbonDropDownButton
     /// <summary>The chevron (menu) part; the KeyTip service badges it separately.</summary>
     internal ToggleButton? TogglePart => _toggle;
 
+    // Copies forward activation to the source, which owns the checked state and toggle policy.
+    internal bool HasTogglePrimary => (Ribbon.GetQuickAccessSource(this) as RibbonSplitButton ?? this).CheckOnClick;
+
+    internal static bool IsTogglePrimaryActivation(UIElement? target) =>
+        target is RibbonSplitButton { HasTogglePrimary: true }
+        || target is FrameworkElement { TemplatedParent: RibbonSplitButton { HasTogglePrimary: true } split }
+        && ReferenceEquals(target, split.PrimaryPart);
+
     /// <inheritdoc />
     protected override AutomationPeer OnCreateAutomationPeer() => new RibbonSplitButtonAutomationPeer(this);
 
@@ -186,11 +221,18 @@ public class RibbonSplitButton : RibbonDropDownButton
     /// </summary>
     internal void AutomationInvokePrimary()
     {
-        RaiseEvent(new RoutedEventArgs(ClickEvent, this));
-        if (Command is { } command && command.CanExecute(CommandParameter))
+        if (!IsEnabled) return;
+        if (_primary is { IsLoaded: true } part)
         {
-            command.Execute(CommandParameter);
+            if (part.IsEnabled) ButtonCommandInvocation.RaiseClickAndExecute(part);
+            return;
         }
+
+        var command = Command;
+        var parameter = CommandParameter;
+        if (command?.CanExecute(parameter) == false) return;
+        RaisePrimaryClick();
+        if (command?.CanExecute(parameter) == true) command.Execute(parameter);
     }
 
     private static void OnLayoutInputChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
@@ -201,8 +243,11 @@ public class RibbonSplitButton : RibbonDropDownButton
             IsVerticalLayoutPropertyKey,
             Layout == RibbonSplitButtonLayout.Vertical && Size == RibbonControlSize.Large);
 
-    private void OnPrimaryClick(object sender, RoutedEventArgs e)
+    private void OnPrimaryClick(object sender, RoutedEventArgs e) => RaisePrimaryClick();
+
+    private void RaisePrimaryClick()
     {
+        if (CheckOnClick) SetCurrentValue(IsCheckedProperty, !IsChecked);
         RaiseEvent(new RoutedEventArgs(ClickEvent, this));
     }
 }

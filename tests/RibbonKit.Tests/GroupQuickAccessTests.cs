@@ -65,7 +65,8 @@ public sealed class GroupQuickAccessTests
         var toggle = new RibbonToggleButton { Header = "Bold" };
         var check = new RibbonCheckBox { Header = "Show grid" };
         var radio = new RibbonRadioButton { Header = "Layout" };
-        host.Group.Items.Add(new StackPanel { Children = { toggle, check, radio } }); host.Layout();
+        var split = new RibbonSplitButton { Header = "Guides", CheckOnClick = true };
+        host.Group.Items.Add(new StackPanel { Children = { toggle, check, radio, split } }); host.Layout();
         if (qat) host.Open();
         else { host.Group.CollapsedButton!.IsChecked = true; host.Layout(); }
         foreach (ToggleButton option in new ToggleButton[] { toggle, check, radio })
@@ -75,6 +76,13 @@ public sealed class GroupQuickAccessTests
             option.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
             option.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); host.Layout();
             Assert.True(option.IsChecked);
+            Assert.True(host.Popup.IsOpen);
+        }
+        var primary = split.PrimaryPart!;
+        foreach (bool state in new[] { true, false })
+        {
+            ButtonCommandInvocation.RaiseClickAndExecute(primary); host.Layout();
+            Assert.Equal(state, split.IsChecked);
             Assert.True(host.Popup.IsOpen);
         }
         Press(host.Outside, Mouse.PreviewMouseDownEvent); host.Layout();

@@ -501,8 +501,8 @@ public partial class Ribbon : Control
     }
 
     /// <summary>
-    /// Whether the ribbon is minimized to just its tab strip. Toggled by double-clicking
-    /// a tab header or the chevron button at the right end of the tab strip.
+    /// Whether the ribbon body is minimized. Clicking a tab header opens its commands
+    /// temporarily. Double-clicking a header or using the strip chevron restores the docked body.
     /// </summary>
     public bool IsMinimized
     {
@@ -1357,6 +1357,8 @@ public partial class Ribbon : Control
                     ScreenTipText = split.ScreenTipText,
                 };
                 proxySplit.Click += (_, _) => KeyTipService.InvokeControl(split);
+                proxySplit.SetBinding(RibbonSplitButton.IsCheckedProperty,
+                    new Binding(nameof(RibbonSplitButton.IsChecked)) { Source = split, Mode = BindingMode.OneWay });
                 proxySplit.BorrowMenuFrom(split);
                 proxy = proxySplit;
                 break;
@@ -2102,6 +2104,7 @@ public partial class Ribbon : Control
             return;
         }
 
+        if ((bool)e.NewValue) ribbon.CloseMinimizedTabBody();
         ribbon.UpdateApplicationMenuState();
         ribbon.UpdateBackstageOverlay((bool)e.NewValue);
 
@@ -2155,6 +2158,7 @@ public partial class Ribbon : Control
             return;
         }
 
+        ribbon.CloseMinimizedTabBody();
         ribbon.CancelDensityTransition();
 
         ribbon._ribbonContentHost ??= FindContentPresentation(ribbon);
@@ -2191,7 +2195,8 @@ public partial class Ribbon : Control
                 {
                     if (ribbon.IsMinimized)
                     {
-                        host.Visibility = Visibility.Collapsed;
+                        if (ribbon._ribbonTabControl?.IsMinimizedBodyOpen != true)
+                            host.Visibility = Visibility.Collapsed;
                         RibbonMotion.Rest(qat);
                     }
                 });
@@ -3549,6 +3554,7 @@ public partial class Ribbon : Control
         UpdateBackstageTabState();
         tabControl.SelectionChanged += OnRibbonTabSelectionChanged;
         tabControl.PreviewMouseLeftButtonDown += OnRibbonTabPreviewMouseLeftButtonDown;
+        tabControl.PreviewKeyDown += OnRibbonTabPreviewKeyDown;
         // A live root-template replacement does not necessarily raise Ribbon.Loaded.
         // Reacquire its nested hosts now instead of retaining the detached visuals.
         tabControl.ApplyTemplate();
@@ -3566,8 +3572,10 @@ public partial class Ribbon : Control
         _classicTabSlideTarget = null;
         if (_ribbonTabControl is not null)
         {
+            CloseMinimizedTabBody();
             _ribbonTabControl.SelectionChanged -= OnRibbonTabSelectionChanged;
             _ribbonTabControl.PreviewMouseLeftButtonDown -= OnRibbonTabPreviewMouseLeftButtonDown;
+            _ribbonTabControl.PreviewKeyDown -= OnRibbonTabPreviewKeyDown;
             _ribbonTabControl = null;
         }
     }
@@ -3608,6 +3616,7 @@ public partial class Ribbon : Control
 
         if (IsMinimized)
         {
+            CloseMinimizedTabBody();
             return;
         }
 
@@ -3632,27 +3641,48 @@ public partial class Ribbon : Control
 
     private void OnRibbonTabPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (!IsBelowTabsBackstagePlacementActive())
-        {
-            return;
-        }
+        if (!IsMinimized && !IsBelowTabsBackstagePlacementActive()) return;
+        if (FindTabHeader(e.OriginalSource as DependencyObject) is not { } tab) return;
 
-        DependencyObject? node = e.OriginalSource as DependencyObject;
+        // The selected header also closes BelowTabs Backstage without changing selection.
+        if (IsBelowTabsBackstagePlacementActive()) SetCurrentValue(IsBackstageOpenProperty, false);
+        if (e.ClickCount == 1) OpenMinimizedTabBody(tab);
+    }
+
+    private void OnRibbonTabPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.None && (e.Key is Key.Down or Key.Enter or Key.Space)
+            && e.OriginalSource is RibbonTab tab && OpenMinimizedTabBody(tab, focusBody: true)) e.Handled = true;
+    }
+
+    internal bool OpenMinimizedTabBody(RibbonTab tab, bool focusBody = false)
+    {
+        if (!IsMinimized || IsModal || IsBackstageOpen || !tab.IsEnabled || !tab.IsVisible
+            || _ribbonTabControl is not { } host || !host.Items.Contains(tab)
+            || System.ComponentModel.DesignerProperties.GetIsInDesignMode(this)) return false;
+
+        SetCurrentValue(SelectedTabProperty, tab);
+        if (!host.OpenMinimizedBody(tab, focusBody)) return false;
+        if (QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon) RibbonMotion.Rest(_qatBelowHost);
+        return true;
+    }
+
+    internal void CloseMinimizedTabBody() => _ribbonTabControl?.CloseMinimizedBody();
+
+    internal void DismissMinimizedTabBody() => _ribbonTabControl?.DismissMinimizedBody();
+
+    private RibbonTab? FindTabHeader(DependencyObject? node)
+    {
         while (node is not null && !ReferenceEquals(node, _ribbonTabControl))
         {
-            if (node is RibbonTab)
-            {
-                // Also closes when the already-selected tab is clicked, which raises no
-                // SelectionChanged event. Leave the event unhandled so normal selection runs.
-                SetCurrentValue(IsBackstageOpenProperty, false);
-                return;
-            }
+            if (node is RibbonTab tab && _ribbonTabControl?.Items.Contains(tab) == true) return tab;
 
             DependencyObject? next = node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
                 ? System.Windows.Media.VisualTreeHelper.GetParent(node)
                 : null;
             node = next ?? LogicalTreeHelper.GetParent(node);
         }
+        return null;
     }
 
     private void OnThemeConfigurationChanged(object? sender, EventArgs e)
