@@ -643,7 +643,7 @@ internal sealed class KeyTipService
             items.Add(new KeyTipItem(appButton, kind, "File", KeyTip.GetKeys(appButton)));
         }
 
-        foreach (RibbonTab tab in _ribbon.Tabs)
+        foreach (RibbonTab tab in _ribbon.PresentedTabs)
         {
             if (tab.Visibility == Visibility.Visible)
             {

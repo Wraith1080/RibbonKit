@@ -404,6 +404,7 @@ public partial class Ribbon : Control
         var tabs = new ObservableCollection<RibbonTab>();
         tabs.CollectionChanged += OnTabsCollectionChanged;
         SetValue(TabsPropertyKey, tabs);
+        SetValue(PresentedTabsPropertyKey, new ReadOnlyObservableCollection<RibbonTab>(_presentedTabs));
         var quickAccessItems = new ObservableCollection<object>();
         quickAccessItems.CollectionChanged += OnQuickAccessItemsCollectionChanged;
         SetValue(QuickAccessItemsPropertyKey, quickAccessItems);
@@ -4354,15 +4355,14 @@ public partial class Ribbon : Control
 
     private void OnTabsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        ObserveTabPresentation();
         ReconcileFeatureTabs();
-        // Track visibility so selection can escape a contextual tab that hides.
         // Move changes order without ending modal/merge membership or re-recording
         // temporary visibility as the tab's authored state.
         if (e.Action != NotifyCollectionChangedAction.Move && e.OldItems is not null)
         {
             foreach (RibbonTab tab in e.OldItems)
             {
-                tab.IsVisibleChanged -= OnTabIsVisibleChanged;
                 tab.SetBackstageActive(false);
 
                 // Removing the modal tab ends modal mode; removing any other drops its
@@ -4379,7 +4379,6 @@ public partial class Ribbon : Control
         {
             foreach (RibbonTab tab in e.NewItems)
             {
-                tab.IsVisibleChanged += OnTabIsVisibleChanged;
                 tab.SetBackstageActive(IsBackstageOpen && !IsApplicationMenuOpen);
 
                 // A tab arriving during modal mode is hidden immediately and recorded, so
@@ -4413,13 +4412,16 @@ public partial class Ribbon : Control
         {
             EnsureSelection();
         }
+
+        RefreshTabPresentation();
     }
 
     private void OnTabIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         // A selected tab that becomes invisible (a contextual tab deactivating)
         // hands selection to the first visible tab.
-        if (sender is RibbonTab { IsVisible: false } tab && ReferenceEquals(SelectedTab, tab))
+        if (sender is RibbonTab { IsVisible: false } tab && ReferenceEquals(SelectedTab, tab)
+            && (!_refreshingTabPresentation || tab.Visibility != Visibility.Visible))
         {
             SelectedTab = FindFirstVisibleTab();
         }

@@ -167,7 +167,7 @@
                             <controls:RibbonTabControl
                                 x:Name="TabControlHost"
                                 Grid.Row="0"
-                                ItemsSource="{TemplateBinding Tabs}"
+                                ItemsSource="{TemplateBinding PresentedTabs}"
                                 SelectedItem="{Binding SelectedTab, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
                             <!-- Quick access row shown when QuickAccessPosition=BelowRibbon.
                                  Styled as an extender chip that tucks under the ribbon

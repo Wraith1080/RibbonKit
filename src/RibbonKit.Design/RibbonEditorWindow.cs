@@ -1177,6 +1177,8 @@ internal sealed class RibbonEditorWindow : Window
     {
         new PropSpec("IsContextual", "Contextual tab", EditorKind.Bool),
         new PropSpec("ContextualColor", "Contextual color", EditorKind.Color),
+        new PropSpec("ContextualPlacement", "Contextual placement", EditorKind.Enum, new[] { "Original", "First", "Last", "Custom" }),
+        new PropSpec("ContextualIndex", "Custom tab index (zero-based)", EditorKind.Text),
     };
 
     private static readonly PropSpec[] GroupSpecs =

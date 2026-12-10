@@ -80,6 +80,9 @@ point both at the same values so nothing changes shape.
   moving the mouse. Full-suite and theme/mixed-DPI matrix checks were not run for this fix.
 
 ### 3.4 Contextual tabs = custom coloring (no marker line)
+The [contextual placement controls](../../22-FUTURE-WPF-IMPROVEMENTS.md#contextual-tab-placement)
+project display order separately from the tab collection used by merge and customization.
+
 `RibbonTab.ContextualColor` (Brush) + read-only `ContextualBrush` (falls back to theme
 accent). The old *upper marker line was removed*. Template has TWO header presenters
 (`HeaderText` / tinted `ContextualHeaderText`) and a tinted

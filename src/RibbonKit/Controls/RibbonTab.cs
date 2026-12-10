@@ -8,6 +8,19 @@ using RibbonKit.Animation;
 
 namespace RibbonKit.Controls;
 
+/// <summary>Controls where a contextual tab appears in the visible tab strip.</summary>
+public enum RibbonContextualTabPlacement
+{
+    /// <summary>Uses the authored or merged order.</summary>
+    Original,
+    /// <summary>Places the tab before the other visible tabs.</summary>
+    First,
+    /// <summary>Places the tab after the other visible tabs.</summary>
+    Last,
+    /// <summary>Uses <see cref="RibbonTab.ContextualIndex"/>.</summary>
+    Custom,
+}
+
 /// <summary>
 /// A ribbon tab. Its header renders in the tab strip; its <see cref="Groups"/> render
 /// in the groups row when the tab is selected. Declare groups directly as content:
@@ -47,7 +60,18 @@ public class RibbonTab : TabItem
             nameof(IsContextual),
             typeof(bool),
             typeof(RibbonTab),
-            new FrameworkPropertyMetadata(false, OnContextualAppearanceChanged));
+            new FrameworkPropertyMetadata(false, OnIsContextualChanged));
+
+    /// <summary>Identifies the <see cref="ContextualPlacement"/> dependency property.</summary>
+    public static readonly DependencyProperty ContextualPlacementProperty = DependencyProperty.Register(
+        nameof(ContextualPlacement), typeof(RibbonContextualTabPlacement), typeof(RibbonTab),
+        new FrameworkPropertyMetadata(RibbonContextualTabPlacement.Original, OnPresentationOrderChanged),
+        value => Enum.IsDefined((RibbonContextualTabPlacement)value));
+
+    /// <summary>Identifies the <see cref="ContextualIndex"/> dependency property.</summary>
+    public static readonly DependencyProperty ContextualIndexProperty = DependencyProperty.Register(
+        nameof(ContextualIndex), typeof(int), typeof(RibbonTab),
+        new FrameworkPropertyMetadata(0, OnPresentationOrderChanged), value => (int)value >= 0);
 
     /// <summary>Identifies the <see cref="ContextualColor"/> dependency property.</summary>
     public static readonly DependencyProperty ContextualColorProperty =
@@ -101,6 +125,8 @@ public class RibbonTab : TabItem
         DefaultStyleKeyProperty.OverrideMetadata(
             typeof(RibbonTab),
             new FrameworkPropertyMetadata(typeof(RibbonTab)));
+        VisibilityProperty.OverrideMetadata(typeof(RibbonTab),
+            new FrameworkPropertyMetadata(Visibility.Visible, OnPresentationOrderChanged));
     }
 
     /// <summary>Initializes a new tab with an empty <see cref="Groups"/> collection.</summary>
@@ -139,6 +165,25 @@ public class RibbonTab : TabItem
         get => (bool)GetValue(IsContextualProperty);
         set => SetValue(IsContextualProperty, value);
     }
+
+    /// <summary>Gets or sets the displayed position of a contextual tab. The default is Original.
+    /// Tabs assigned to First or Last keep their relative authored or merged order.</summary>
+    public RibbonContextualTabPlacement ContextualPlacement
+    {
+        get => (RibbonContextualTabPlacement)GetValue(ContextualPlacementProperty);
+        set => SetValue(ContextualPlacementProperty, value);
+    }
+
+    /// <summary>Gets or sets the nonnegative, zero-based visible position for Custom placement,
+    /// in logical reading order. Positions are clamped between First and Last tabs. Equal indices
+    /// keep the tabs in their relative authored or merged order.</summary>
+    public int ContextualIndex
+    {
+        get => (int)GetValue(ContextualIndexProperty);
+        set => SetValue(ContextualIndexProperty, value);
+    }
+
+    internal event EventHandler? PresentationOrderChanged;
 
     /// <summary>
     /// The color that tints this contextual tab (like Office's per-tool-group color).
@@ -218,6 +263,15 @@ public class RibbonTab : TabItem
 
     private static void OnContextualAppearanceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         ((RibbonTab)d).UpdateContextualBrush();
+
+    private static void OnIsContextualChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        OnContextualAppearanceChanged(d, e);
+        OnPresentationOrderChanged(d, e);
+    }
+
+    private static void OnPresentationOrderChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((RibbonTab)d).PresentationOrderChanged?.Invoke(d, EventArgs.Empty);
 
     internal void UpdateContextualBrush()
     {

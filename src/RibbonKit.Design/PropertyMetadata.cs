@@ -131,6 +131,10 @@ internal static class PropertyMetadata
         Describe(b, "RibbonKit.Controls.RibbonTab", "Header", "The tab's header text in the tab strip.");
         Describe(b, "RibbonKit.Controls.RibbonTab", "ContextualColor",
             "Tint for a contextual tab's header and underline; setting it marks the tab contextual.");
+        Describe(b, "RibbonKit.Controls.RibbonTab", "ContextualPlacement",
+            "Choose Original, First, Last or Custom for a contextual tab's position.");
+        Describe(b, "RibbonKit.Controls.RibbonTab", "ContextualIndex",
+            "Zero-based position among visible tabs when contextual placement is Custom.");
 
         // ── Backstage ────────────────────────────────────────────────────────────────────
         Describe(b, "RibbonKit.Controls.Backstage", "Design",

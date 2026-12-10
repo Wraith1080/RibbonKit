@@ -1045,6 +1045,12 @@ public partial class MainWindow : RibbonWindow
     //
     // Ribbon.Merge / Ribbon.Unmerge remain available for hosts that would rather drive it
     // imperatively. All this handler does is the app-level polish around the merge.
+    private void OnSetChartTabPlacement(object sender, RoutedEventArgs e)
+    {
+        if (sender is RibbonMenuItem { Tag: RibbonContextualTabPlacement placement })
+            ChartToolsSource.Tabs[0].SetCurrentValue(RibbonTab.ContextualPlacementProperty, placement);
+    }
+
     private void OnToggleChartToolsMerge(object sender, RoutedEventArgs e)
     {
         if (MergeToggle.IsChecked == true)

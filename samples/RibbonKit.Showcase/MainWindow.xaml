@@ -1421,8 +1421,18 @@
                                            Checked="OnToggleChartToolsMerge"
                                            Unchecked="OnToggleChartToolsMerge"
                                            ScreenTipTitle="Merge Chart Tools (tab merging)"
-                                           ScreenTipText="Activate a RibbonMergeSource, the way an embedded editor or MDI child contributes ribbon content while it is active. Two tabs appear after the host's, and a Chart Data group joins the Home tab. Merged content never appears in Customize the Ribbon and is never persisted."
+                                           ScreenTipText="Activate Chart Design, Chart Format and the Chart Data group on Home. Use Chart Tab Position to move Chart Design within the visible tab strip."
                                      rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60" />
+                    <rk:RibbonDropDownButton Header="Chart Tab Position" rk:Ribbon.CommandId="cmd.chartTabPosition"
+                                             SizeDefinition="Large, Medium, Small"
+                                             Icon="{StaticResource Icon.Select}" LargeIcon="{StaticResource Icon.Select}"
+                                             DropDownHeader="Chart Design tab position"
+                                             rk:Ribbon.SimplifiedPlacement="Inline" rk:Ribbon.SimplifiedPriority="60">
+                        <rk:RibbonMenuItem Header="Original" Tag="{x:Static rk:RibbonContextualTabPlacement.Original}" Click="OnSetChartTabPlacement" />
+                        <rk:RibbonMenuItem Header="First" Tag="{x:Static rk:RibbonContextualTabPlacement.First}" Click="OnSetChartTabPlacement" />
+                        <rk:RibbonMenuItem Header="Last" Tag="{x:Static rk:RibbonContextualTabPlacement.Last}" Click="OnSetChartTabPlacement" />
+                        <rk:RibbonMenuItem Header="Third visible tab" Tag="{x:Static rk:RibbonContextualTabPlacement.Custom}" Click="OnSetChartTabPlacement" />
+                    </rk:RibbonDropDownButton>
                     <rk:RibbonButton Header="Options"
                                      rk:Ribbon.CommandId="cmd.options"
                                      Size="Large"
@@ -1580,6 +1590,7 @@
                 </rk:RibbonMergeSource.Groups>
                 <rk:RibbonTab Header="Chart Design"
                               IsContextual="True"
+                              ContextualIndex="2"
                               ContextualColor="#1F7A4D">
                     <rk:RibbonGroup Header="Type" Icon="{StaticResource Icon.Style}">
                         <rk:RibbonButton Header="Change Type"

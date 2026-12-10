@@ -45,3 +45,16 @@ RibbonKit.Controls.RibbonTabContentAnimation
 RibbonKit.Controls.RibbonTabContentAnimation.Fade = 1 -> RibbonKit.Controls.RibbonTabContentAnimation
 RibbonKit.Controls.RibbonTabContentAnimation.SlideDown = 0 -> RibbonKit.Controls.RibbonTabContentAnimation
 static readonly RibbonKit.Controls.Ribbon.TabContentAnimationProperty -> System.Windows.DependencyProperty!
+RibbonKit.Controls.Ribbon.PresentedTabs.get -> System.Collections.ObjectModel.ReadOnlyObservableCollection<RibbonKit.Controls.RibbonTab!>!
+RibbonKit.Controls.RibbonContextualTabPlacement
+RibbonKit.Controls.RibbonContextualTabPlacement.Original = 0 -> RibbonKit.Controls.RibbonContextualTabPlacement
+RibbonKit.Controls.RibbonContextualTabPlacement.First = 1 -> RibbonKit.Controls.RibbonContextualTabPlacement
+RibbonKit.Controls.RibbonContextualTabPlacement.Last = 2 -> RibbonKit.Controls.RibbonContextualTabPlacement
+RibbonKit.Controls.RibbonContextualTabPlacement.Custom = 3 -> RibbonKit.Controls.RibbonContextualTabPlacement
+RibbonKit.Controls.RibbonTab.ContextualPlacement.get -> RibbonKit.Controls.RibbonContextualTabPlacement
+RibbonKit.Controls.RibbonTab.ContextualPlacement.set -> void
+RibbonKit.Controls.RibbonTab.ContextualIndex.get -> int
+RibbonKit.Controls.RibbonTab.ContextualIndex.set -> void
+static readonly RibbonKit.Controls.Ribbon.PresentedTabsProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.RibbonTab.ContextualPlacementProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.RibbonTab.ContextualIndexProperty -> System.Windows.DependencyProperty!

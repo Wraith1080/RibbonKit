@@ -80,3 +80,20 @@ The probe covered Classic tab selection and the outgoing popup lifecycle on
 one Windows setup. The opt-in fade reuses RibbonKit's opacity transition clock
 to preserve authored opacity and restore it at rest or on interruption. The
 gallery popup owns its separate window and presenter while open.
+
+## Contextual tab placement
+
+Set `RibbonTab.ContextualPlacement` on contextual tabs to `Original`, `First`,
+`Last`, or `Custom`. `Original` preserves authored or merged order. `First` and
+`Last` keep their relative order at each end. `Custom` uses a zero-based
+`ContextualIndex` among visible tabs in logical reading order. First and Last
+tabs reserve their slots, and tabs with equal custom indices stay in their
+original relative order. The Ribbon Editor and Properties window expose both
+properties.
+
+The shared tab strip binds to `Ribbon.PresentedTabs`. It updates presentation
+using collection moves so tabs keep their identity. `Ribbon.Tabs`, its
+`SelectedIndex`, and customization serialization continue to use the authored
+and merged order. Custom ribbon templates can bind to `PresentedTabs` for the
+same displayed order. Showcase demonstrates the choices under **Ribbon Lab →
+Application → Chart Tab Position**, with Chart Tools enabled.
