@@ -40,7 +40,12 @@ public partial class MainForm : RibbonForm
             new RibbonQuickAccessReference { Source = bold },
             new RibbonQuickAccessReference { Source = italic });
         var moveQuickAccess = new RibbonButtonItem { Id = "cmd.qat.move", Text = "Move Quick Access Toolbar", ScreenTipDescription = "Move the toolbar between the title bar, tab row and below the ribbon." };
-        moveQuickAccess.Click += (_, _) => ribbon.QuickAccessPosition = ribbon.QuickAccessPosition switch { RibbonQuickAccessPosition.TitleBar => RibbonQuickAccessPosition.TabRow, RibbonQuickAccessPosition.TabRow => RibbonQuickAccessPosition.BelowRibbon, _ => RibbonQuickAccessPosition.TitleBar };
+        moveQuickAccess.Click += (_, _) =>
+        {
+            if (ribbon.CanUserRepositionQuickAccess)
+                ribbon.QuickAccessPosition = ribbon.QuickAccessPosition switch { RibbonQuickAccessPosition.TitleBar => RibbonQuickAccessPosition.TabRow, RibbonQuickAccessPosition.TabRow => RibbonQuickAccessPosition.BelowRibbon, _ => RibbonQuickAccessPosition.TitleBar };
+        };
+        ribbon.CanUserRepositionQuickAccessChanged += (_, _) => moveQuickAccess.Enabled = ribbon.CanUserRepositionQuickAccess;
         ribbon.CommandCatalog.Commands.Add(moveQuickAccess);
         document.Text = "Native RibbonKit.WinForms\r\n\r\nInputs demonstrates native TextBox and ComboBox editing, binding, read-only/disabled fields and popup ownership. Font selects a choice. Zoom accepts 25% to 500% and restores the last accepted value if the new value is invalid. Resize to open the same editors in collapsed groups.\r\n\r\nF4 or Alt+Down opens the choice popup. Escape closes that list first, then its containing ribbon popup. Enter validates and commits; Escape outside a list restores the last committed value. Tab visits fields; F6 returns to this document. Alt/F10, E, F focuses Font.\r\n\r\nThe document, status text, validation rules and data belong to this application. Home still demonstrates split buttons.";
         document.AppendText("\r\n\r\nOptions demonstrates compact check/radio choices. Gridlines cycles through three states. Ruler and its popup entry share an application binding. Resize to open the same options in collapsed groups.");
@@ -55,6 +60,7 @@ public partial class MainForm : RibbonForm
         InitializeDensity();
         InitializeMessages();
         InitializeSimplified();
+        InitializeFeatureAvailability();
         InitializeAnimation();
         InitializeBackdrops();
         InitializeThemes();

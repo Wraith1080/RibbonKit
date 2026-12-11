@@ -8,6 +8,7 @@ public partial class MainForm
     private ShowcaseSettingsFile? _customizationFile, _preferencesFile;
     private bool _restoringPreferences = true, _profileSaveQueued;
     private ShowcaseWindowPlacement? _startupPlacement;
+    private RibbonLayoutMode _preferredLayoutMode;
     private Rectangle _normalWindowBounds;
     private int _normalWindowDpi = 96;
     private FormWindowState _lastWindowState;
@@ -59,7 +60,13 @@ public partial class MainForm
             Location = placement.Fit(Screen.FromRectangle(placement.Bounds).WorkingArea, MinimumSize, placement.Dpi).Location;
         }
         ribbon.DensityChanged += (_, _) => SavePreferences();
-        ribbon.LayoutModeChanged += (_, _) => SavePreferences();
+        _preferredLayoutMode = ribbon.LayoutMode;
+        ribbon.LayoutModeChanged += (_, _) =>
+        {
+            if (!ribbon.IsSimplifiedRibbonEnabled) return;
+            _preferredLayoutMode = ribbon.LayoutMode;
+            SavePreferences();
+        };
         ribbon.IsMinimizedChanged += (_, _) => SavePreferences();
         BackdropChanged += (_, _) => SavePreferences();
         FrameAppearanceChanged += (_, _) => SavePreferences();
@@ -98,7 +105,7 @@ public partial class MainForm
 
     private ShowcasePreferences CapturePreferences() => new()
     {
-        LayoutMode = ribbon.LayoutMode, Density = ribbon.Density, IsMinimized = ribbon.IsMinimized,
+        LayoutMode = _preferredLayoutMode, Density = ribbon.Density, IsMinimized = ribbon.IsMinimized,
         BuiltInTheme = _sampleAppearance.SelectedTheme,
         AccentArgb = _sampleAppearance.AccentOverride?.ToArgb(),
         ColorTitleBar = _sampleAppearance.ColorTitleBar,

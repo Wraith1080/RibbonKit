@@ -2800,3 +2800,28 @@ RibbonKit.WinForms.RibbonGroup.DialogLauncher.get -> RibbonKit.WinForms.RibbonGr
 RibbonKit.WinForms.RibbonGroup.DialogLauncher.set -> void
 RibbonKit.WinForms.RibbonGroupLauncherItem
 RibbonKit.WinForms.RibbonGroupLauncherItem.RibbonGroupLauncherItem() -> void
+
+RibbonKit.WinForms.RibbonControl.CanUserCustomizeRibbon.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserCustomizeRibbon.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserCustomizeRibbonChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.CanUserCustomizeQuickAccess.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserCustomizeQuickAccess.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserCustomizeQuickAccessChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.CanUserRepositionQuickAccess.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserRepositionQuickAccess.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserRepositionQuickAccessChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.CanUserToggleQuickAccessVisibility.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserToggleQuickAccessVisibility.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserToggleQuickAccessVisibilityChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.CanUserMinimizeRibbon.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserMinimizeRibbon.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserMinimizeRibbonChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.CanUserChangeLayoutMode.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserChangeLayoutMode.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserChangeLayoutModeChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.CanUserChangeDensity.get -> bool
+RibbonKit.WinForms.RibbonControl.CanUserChangeDensity.set -> void
+RibbonKit.WinForms.RibbonControl.CanUserChangeDensityChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.IsSimplifiedRibbonEnabled.get -> bool
+RibbonKit.WinForms.RibbonControl.IsSimplifiedRibbonEnabled.set -> void
+RibbonKit.WinForms.RibbonControl.IsSimplifiedRibbonEnabledChanged -> System.EventHandler?

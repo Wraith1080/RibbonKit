@@ -35,7 +35,7 @@ public sealed class RibbonCustomizationEditor : UserControl
             var source = (node.Tag as Node)?.Data switch { RibbonItem item => item, RibbonCustomizationGroup { IsCustom: true, IconCommandId: { } id } => _catalog.FirstOrDefault(e => e.CommandId == id)?.Source, RibbonCustomizationGroup group => _ribbon.CommandCatalog.Structure.Definition(group.Id), RibbonCustomizationCommand command => _catalog.FirstOrDefault(e => e.CommandId == command.CommandId)?.Source, _ => null };
             if (source is not null) DrawIcon(graphics, source, bounds);
         };
-        Session = ribbon.CommandCatalog.BeginCustomization(applicationId, RibbonCustomizationTarget.Ribbon);
+        Session = ribbon.CommandCatalog.BeginUserCustomization(applicationId, RibbonCustomizationTarget.Ribbon);
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96); Font = ribbon.Font;
         Name = "RibbonCustomizationEditor"; BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
         _availableFrame = Frame("RibbonAvailableFrame", _available, DockStyle.Fill); _treeFrame = Frame("RibbonHierarchyFrame", _tree, DockStyle.Fill);
@@ -68,13 +68,15 @@ public sealed class RibbonCustomizationEditor : UserControl
         _search.TextChanged += (_, _) => RefreshAvailable(); _treeSearch.TextChanged += (_, _) => RefreshTree();
         RibbonOptionsBackground.Bind(this, ribbon);
         UpdateMetrics(); RefreshDraft();
+        ribbon.UserPermissionsChanged += RefreshPermission;
+        RefreshPermission(null, EventArgs.Empty);
     }
     /// <summary>Gets the owned Ribbon-scoped draft session. Call RefreshDraft after programmatic changes or import.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RibbonCustomizationSession Session { get; }
     /// <summary>Requests application-owned profile import. The host calls Session.ImportJson and RefreshDraft; no files are accessed by the library.</summary>
     public event EventHandler? ImportRequested;
-    /// <summary>Requests application-owned export or storage of Session.ExportJson. Export includes this page's draft and live QAT preferences.</summary>
+    /// <summary>Requests application-owned storage of Session.ExportJson, including the current QAT preferences or pending permitted import.</summary>
     public event EventHandler? ExportRequested;
     /// <summary>Refreshes both views without applying or discarding the draft.</summary>
     public void RefreshDraft()
@@ -88,6 +90,7 @@ public sealed class RibbonCustomizationEditor : UserControl
     /// <summary>Applies this page's draft, reporting preflight and validation errors inline. Application event exceptions retain their normal semantics.</summary>
     public bool ApplyChanges()
     {
+        if (!Session.CanEdit) return false;
         if (_ribbon.LayoutMode != RibbonLayoutMode.Classic) { Status(RibbonLocalization.GetString("SwitchToClassicRibbonToApplyThisPage")); return false; }
         int version = Session.ApplyVersion;
         try { if (!Session.Apply()) { Status(RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeApplying")); return false; } RefreshDraft(); return true; }
@@ -95,7 +98,11 @@ public sealed class RibbonCustomizationEditor : UserControl
         catch (ArgumentException e) when (version == Session.ApplyVersion) { Status(e.Message); return false; }
     }
     private void Status(string text) { _status.Text = text; _status.Visible = text.Length > 0; }
-    private Button Button(string name, string? textKey, Action click, string glyph = "") { var b = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; b.Click += (_, _) => click(); return textKey is null ? b : RibbonLocalization.Bind(b, text: textKey); }
+    private void RefreshPermission(object? sender, EventArgs e)
+    {
+        _panes.Enabled = Session.CanEdit;
+    }
+    private Button Button(string name, string? textKey, Action click, string glyph = "") { var b = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; b.Click += (_, _) => { if (Session.CanEdit) click(); }; return textKey is null ? b : RibbonLocalization.Bind(b, text: textKey); }
     private RibbonOptionsFrame Frame(string name, Control child, DockStyle dock) { var frame = new RibbonOptionsFrame(_ribbon) { Name = name, Dock = dock, Margin = Padding.Empty }; frame.Controls.Add(child); return frame; }
     private static FlowLayoutPanel Flow(bool vertical, params Control[] buttons)
     { var flow = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.None, FlowDirection = vertical ? FlowDirection.TopDown : FlowDirection.LeftToRight, WrapContents = false, Margin = Padding.Empty }; flow.Controls.AddRange(buttons); return flow; }
@@ -142,7 +149,7 @@ public sealed class RibbonCustomizationEditor : UserControl
     private static IEnumerable<TreeNode> AllNodes(TreeNodeCollection nodes) { foreach (TreeNode node in nodes) { yield return node; foreach (var child in AllNodes(node.Nodes)) yield return child; } }
     private void ToggleTab()
     {
-        if (Selected?.Data is not RibbonCustomizationTab tab) return;
+        if (!Session.CanEdit || Selected?.Data is not RibbonCustomizationTab tab) return;
         if (tab.Visible && Draft.Tabs.Count(t => t.Visible) == 1) { Status(RibbonLocalization.GetString("KeepAtLeastOneRibbonTabVisible")); return; }
         tab.Visible = !tab.Visible; _tree.SelectedNode!.StateImageIndex = tab.Visible ? 1 : 0; Status("");
     }
@@ -157,7 +164,7 @@ public sealed class RibbonCustomizationEditor : UserControl
         if (Selected is not { } selected) return;
         var group = new RibbonCustomizationGroup { Label = RibbonLocalization.GetString("NewGroup") }; int at = selected.Group is { } parent ? selected.Tab.Groups.IndexOf(parent) + 1 : selected.Tab.Groups.Count;
         using var dialog = new RibbonCustomizationGroupDialog(_ribbon, this, group, group.Label, true);
-        if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK || !Session.CanEdit) return;
         selected.Tab.Groups.Insert(at, group); _treeSearch.Clear(); RefreshTree(group.Id);
     }
     private void AddSelected()
@@ -229,11 +236,12 @@ public sealed class RibbonCustomizationEditor : UserControl
         content.Controls.Add(RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(_ribbon.Theme) }, text: "DisplayNameLabel")); content.Controls.Add(RibbonOptionsChrome.FrameTextField(name, _ribbon, height));
         if (selected.Data is RibbonCustomizationCommand) content.Controls.Add(size);
         var ok = RibbonLocalization.Bind(new RibbonOptionsAccentButton(_ribbon) { Width = ScaleLogical(82), Height = height }, text: "Ok");
+        _ribbon.BindCustomizationAction(ok, () => Session.CanEdit);
         var cancel = RibbonLocalization.Bind(new RibbonOptionsButton(_ribbon) { DialogResult = DialogResult.Cancel, Width = ScaleLogical(82), Height = height }, text: "Cancel");
         var footer = new RibbonOptionsFooter(_ribbon) { AutoSize = true, WrapContents = false }; footer.Controls.AddRange([ok, cancel]); footer.Dock = DockStyle.Bottom; footer.Padding = new(gap); dialog.Controls.Add(content); dialog.Controls.Add(footer); dialog.AcceptButton = ok; dialog.CancelButton = cancel;
-        ok.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text)) dialog.DialogResult = DialogResult.OK; else name.Focus(); };
+        ok.Click += (_, _) => { if (Session.CanEdit && !string.IsNullOrWhiteSpace(name.Text)) dialog.DialogResult = DialogResult.OK; else name.Focus(); };
         RibbonOptionsBackground.Bind(content, _ribbon);
-        if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK || !Session.CanEdit) return;
         switch (selected.Data) { case RibbonCustomizationTab t: t.Label = name.Text.Trim(); break; case RibbonCustomizationGroup g: g.Label = name.Text.Trim(); break; case RibbonCustomizationCommand c: c.Label = name.Text.Trim(); c.Size = (RibbonItemSize)size.SelectedItem!; break; }
         RefreshTree(selected.Id);
     }
@@ -289,5 +297,5 @@ public sealed class RibbonCustomizationEditor : UserControl
     /// <inheritdoc />
     protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); UpdateMetrics(); }
     /// <inheritdoc />
-    protected override void Dispose(bool disposing) { if (disposing) Session?.Dispose(); base.Dispose(disposing); if (disposing) { _rowPainter.Dispose(); _icons.Dispose(); _checks.Dispose(); _importImage?.Dispose(); _exportImage?.Dispose(); foreach (var bitmap in _bitmaps) bitmap.Dispose(); } }
+    protected override void Dispose(bool disposing) { if (disposing) { _ribbon.UserPermissionsChanged -= RefreshPermission; Session?.Dispose(); } base.Dispose(disposing); if (disposing) { _rowPainter.Dispose(); _icons.Dispose(); _checks.Dispose(); _importImage?.Dispose(); _exportImage?.Dispose(); foreach (var bitmap in _bitmaps) bitmap.Dispose(); } }
 }

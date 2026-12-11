@@ -15,10 +15,11 @@ public class RibbonOptionsPage : UserControl
     /// <summary>Occurs on Cancel/window close. Discard only settings staged since this page's latest Apply.</summary>
     public event EventHandler? Cancelled;
     /// <summary>Validates and applies this page, retaining an independent checkpoint through its Applied handler.</summary>
-    public bool ApplyChanges() => ValidateDraft() && CommitDraft();
+    public bool ApplyChanges() => CanApply && ValidateDraft() && CanApply && CommitDraft();
     internal bool ValidateDraft() { var args = new CancelEventArgs(); Applying?.Invoke(this, args); return !args.Cancel; }
     internal bool CommitDraft() { if (!ApplyCore()) return false; Applied?.Invoke(this, EventArgs.Empty); return true; }
     internal void CancelDraft() { CancelCore(); Cancelled?.Invoke(this, EventArgs.Empty); }
+    internal virtual bool CanApply => true;
     internal virtual bool ApplyCore() => true;
     internal virtual void CancelCore() { }
 }

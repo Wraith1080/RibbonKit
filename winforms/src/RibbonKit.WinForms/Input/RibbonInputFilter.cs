@@ -93,7 +93,7 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
                 if (key == Keys.Escape && Control.ModifierKeys == Keys.None) { ribbon.Popups.CloseTop(true); return true; }
                 return false;
             }
-            if (key == Keys.F1 && Control.ModifierKeys == Keys.Control && ribbon.Enabled && ribbon.Visible
+            if (key == Keys.F1 && Control.ModifierKeys == Keys.Control && ribbon.CanUserMinimizeRibbon && ribbon.Enabled && ribbon.Visible
                 && (form.ContainsFocus || ribbon.Popups.ContainsFocus))
             {
                 _altArmed = false;

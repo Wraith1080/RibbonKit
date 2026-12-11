@@ -23,26 +23,75 @@ public enum RibbonSimplifiedPlacement
 public partial class RibbonControl
 {
     private readonly RibbonSimplifiedManager _simplified;
-    private RibbonLayoutMode _layoutMode;
+    private RibbonLayoutMode _layoutMode, _requestedLayoutMode;
+    private bool _refreshingLayoutMode;
     internal RibbonSimplifiedManager Simplified => _simplified;
-    /// <summary>Gets or sets Classic or Simplified presentation. Invalid focused input blocks a change. Applications own mode persistence.</summary>
+    private RibbonLayoutMode AvailableLayoutMode => IsSimplifiedRibbonEnabled ? _requestedLayoutMode : RibbonLayoutMode.Classic;
+
+    /// <summary>Gets the displayed layout and requests Classic or Simplified presentation. A Simplified request made while the capability is disabled is applied when it is enabled again. Invalid focused input blocks ordinary changes to the displayed layout.</summary>
     [Category("Layout"), DefaultValue(RibbonLayoutMode.Classic)]
     public RibbonLayoutMode LayoutMode
     {
         get => _layoutMode;
         set
         {
-            VerifyAccess(); if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
-            if (_layoutMode == value || !Editors.CommitFocused()) return;
-            if (AnimationLevel != RibbonAnimationLevel.None && _motion?.Changing != true && _updateDepth == 0) { Motion.Change(false, () => LayoutMode = value); return; }
-            Popups.CloseAll(false); ScreenTips.Cancel(); ExitKeyTips(false); GalleryStrips.CancelPreviews();
-            _layoutMode = value; _bodyOffset = 0; ModelChanged();
-            if (_focused is not null && !Snapshot.Targets.Any(t => ReferenceEquals(t.Element, _focused))) { _focused = SelectedTab; _focusedDropDown = false; }
-            LayoutModeChanged?.Invoke(this, EventArgs.Empty);
+            VerifyAccess();
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            if (_disposing || _requestedLayoutMode == value) return;
+            if (IsSimplifiedRibbonEnabled && _layoutMode != value && !Editors.CommitFocused()) return;
+            _requestedLayoutMode = value;
+            RefreshLayoutMode(animate: true);
         }
     }
     /// <summary>Occurs after a layout-mode change, including native geometry refresh.</summary>
     public event EventHandler? LayoutModeChanged;
+
+    private void RefreshLayoutMode(bool animate)
+    {
+        if (_refreshingLayoutMode || _disposing || _layoutMode == AvailableLayoutMode) return;
+        if (animate && AnimationLevel != RibbonAnimationLevel.None && _motion?.Changing != true && _updateDepth == 0)
+        {
+            Motion.Change(false, () => RefreshLayoutMode(animate: false));
+            return;
+        }
+
+        _refreshingLayoutMode = true;
+        try
+        {
+            while (!_disposing && _layoutMode != AvailableLayoutMode)
+            {
+                var previousFocus = FocusedElement;
+                var source = previousFocus is null ? null : CommandCatalog.GetSource(previousFocus);
+                bool dropDownPart = FocusedDropDownPart;
+                bool restoreFocus = ContainsFocus || Popups.ContainsFocus || Editors.ContainsFocus;
+                SettleMotion();
+                ScreenTips.Cancel();
+                ExitKeyTips(false);
+                Editors.CloseLists();
+                Popups.CloseAll(false);
+                GalleryStrips.CancelPreviews();
+                if (_disposing || _layoutMode == AvailableLayoutMode) break;
+
+                _layoutMode = AvailableLayoutMode;
+                if (_layoutMode == RibbonLayoutMode.Classic) _simplified.ReleaseProjections();
+                _bodyOffset = 0;
+                ModelChanged();
+                if (previousFocus is not null)
+                {
+                    var targets = Snapshot.Targets;
+                    var target = targets.FirstOrDefault(t => t.Enabled && ReferenceEquals(t.Element, previousFocus) && t.DropDownPart == dropDownPart)
+                        ?? targets.FirstOrDefault(t => t.Enabled && ReferenceEquals(t.Element, source) && t.DropDownPart == dropDownPart);
+                    _focused = target?.Element ?? SelectedTab;
+                    _focusedDropDown = target?.DropDownPart == true;
+                }
+                if (restoreFocus && !Editors.ContainsFocus && !IsBackstageOpen && FindForm()?.ContainsFocus == true && _focused is { } focus)
+                    FocusElement(focus, _focusedDropDown, enterEditor: false);
+                LayoutModeChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        finally { _refreshingLayoutMode = false; }
+    }
+
     internal void RefreshBorrowedGroupPresentation()
     {
         if (LayoutMode != RibbonLayoutMode.Simplified) return;
@@ -145,10 +194,18 @@ internal sealed class RibbonSimplifiedManager
         var full = groups.ToArray(); if (More.Entries.Count > 0 && full.Length > 0) More.Entries.Add(_separator);
         More.Entries.AddRange(full.Select(Reference));
     }
-    internal void Dispose()
+    internal void ReleaseProjections()
     {
         More.Entries.Clear();
-        foreach (var element in Elements.ToArray()) { element.Parent = null; element.Dispose(); }
+        foreach (var element in _references.Values) { element.Parent = null; element.Dispose(); }
         _references.Clear();
+    }
+    internal void Dispose()
+    {
+        ReleaseProjections();
+        More.Parent = null;
+        More.Dispose();
+        _separator.Parent = null;
+        _separator.Dispose();
     }
 }

@@ -9,7 +9,7 @@ internal sealed class RibbonCustomizationGroupDialog : Form
     private readonly IconPicker _icons;
     private readonly RibbonOptionsComboBox _layout;
     private readonly RibbonCustomizationGroup _group;
-    internal RibbonCustomizationGroupDialog(RibbonControl ribbon, Control owner, RibbonCustomizationGroup group, string displayName, bool creating)
+    internal RibbonCustomizationGroupDialog(RibbonControl ribbon, Control owner, RibbonCustomizationGroup group, string displayName, bool creating, Func<bool>? canEdit = null)
     {
         _group = group; RibbonLocalization.Bind(this, text: creating ? "CreateGroup" : "EditGroup"); Name = "RibbonGroupDialog";
         Font = owner.Font; AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(owner.DeviceDpi, owner.DeviceDpi);
@@ -33,10 +33,13 @@ internal sealed class RibbonCustomizationGroupDialog : Form
         Label Label(string key) => RibbonLocalization.Bind(new Label { AutoSize = true, ForeColor = RibbonOptionsRenderer.LabelForeground(ribbon.Theme), Margin = new(0, 0, 0, S(4)) }, text: key);
         body.Controls.Add(Label("NameLabel")); body.Controls.Add(nameFrame); body.Controls.Add(Label("IconFromThisRibbonSCommands")); body.Controls.Add(iconFrame); body.Controls.Add(Label("GroupLayoutLabel")); body.Controls.Add(_layout);
         var ok = RibbonLocalization.Bind(new RibbonOptionsAccentButton(ribbon) { Name = "AcceptGroup", Size = new(S(86), height) }, text: "Ok");
+        canEdit ??= () => ribbon.CanUserCustomizeRibbon;
+        ribbon.BindCustomizationAction(ok, canEdit);
         var cancel = RibbonLocalization.Bind(new RibbonOptionsButton(ribbon) { Name = "CancelGroup", Size = ok.Size, DialogResult = DialogResult.Cancel, CausesValidation = false }, text: "Cancel");
         var footer = new RibbonOptionsFooter(ribbon) { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new(S(12)), WrapContents = false }; footer.Controls.Add(cancel); footer.Controls.Add(ok);
         ok.Click += (_, _) =>
         {
+            if (!canEdit()) return;
             if (string.IsNullOrWhiteSpace(_name.Text)) { _name.Focus(); return; }
             _group.Label = _name.Text.Trim(); _group.IconCommandId = _icons.SelectedIcon; _group.Layout = (RibbonCustomizationGroupLayout)_layout.SelectedItem!;
             foreach (var command in _group.Commands) command.Size = RibbonCustomizationSerializer.GroupSize(_group.Layout, command.Size);

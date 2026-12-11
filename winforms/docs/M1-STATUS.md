@@ -241,3 +241,35 @@ cycling paints the incoming layered editor on Mica and Acrylic and that the
 scrollbar meets the restored child's painted right and bottom insets. Focused
 motion tests verify that merging follows the tab-content animation setting for
 both the arriving header and changes to groups on the selected tab.
+
+## Feature availability and user permissions (2026-12-11)
+
+The seven independent `CanUser` properties default to true. Native menus,
+shortcuts and customization pages honor them, including profiles staged before
+a permission changes. Host configuration and saved-profile restoration remain
+available through the public properties and command catalog.
+
+`IsSimplifiedRibbonEnabled` controls availability per Ribbon. Disabling it
+closes Simplified popups and displays Classic. Re-enabling it applies the
+latest `LayoutMode` request and retained Simplified choices. Showcase exposes
+the eight settings under **Options → Feature Availability**.
+
+The live Showcase review covered the Classic fallback, Simplified restoration,
+and removal and return of the minimize chevron. Visual Studio Properties-window
+serialization and live review of the rest of the permission matrix remain open.
+
+Debug built for .NET 10 and .NET 11. All 13 feature-policy cases passed on both
+targets, and the Showcase persistence probe restored Simplified after saving
+while Classic was displayed. The VSTest connection timed out, so the focused
+cases ran directly in process. The broader .NET 10 selection passed 91 of 92.
+The popup-focus case passed in isolation and failed at the same assertion in a
+batch against the earlier Release binaries.
+
+Options hides Customize Ribbon and Quick Access Toolbar according to
+`CanUserCustomizeRibbon` and `CanUserCustomizeQuickAccess` respectively.
+Changing either setting refreshes an open dialog and keeps pending edits
+available on re-enable. Cancel discards unapplied edits on hidden pages as
+well. The .NET 10 Debug build and all 28 focused policy, Simplified Ribbon,
+and Options cases passed using the in-process runner.
+On 2026-12-11, the user confirmed the Quick Access Toolbar page visibility
+behavior in WinForms Options.

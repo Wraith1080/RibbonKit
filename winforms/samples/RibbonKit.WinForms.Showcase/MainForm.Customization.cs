@@ -15,6 +15,9 @@ public partial class MainForm
             page.Applied += (_, _) => { document.WordWrap = wrap.Checked; status.Text = "Application editor preferences applied."; SavePreferences(); };
             page.Cancelled += (_, _) => wrap.Checked = document.WordWrap;
             e.Dialog.Pages.Insert(0, page);
+            var availability = new EditorOptionsPage { Text = "Feature availability", Name = "FeatureAvailabilityOptionsPage" };
+            availability.Controls.Add(CreateFeatureAvailabilityControls());
+            e.Dialog.Pages.Insert(1, availability);
             if (e.Dialog is RibbonQuickAccessCustomizationForm shared)
             {
                 shared.SimplifiedEditor.ImportRequested += (_, _) =>

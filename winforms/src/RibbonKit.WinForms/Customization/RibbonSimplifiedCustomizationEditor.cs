@@ -31,7 +31,7 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     {
         ArgumentNullException.ThrowIfNull(ribbon); ribbon.VerifyAccess(); _ribbon = ribbon; _available.BindTheme(ribbon); _current.BindTheme(ribbon);
         _sourceTab = Choice(ribbon, "SimplifiedSourceTab", RibbonLocalization.GetString("AvailableCommandTab")); _targetTab = Choice(ribbon, "SimplifiedTargetTab", RibbonLocalization.GetString("RibbonTabToCustomize"));
-        Session = ribbon.CommandCatalog.BeginCustomization(applicationId, RibbonCustomizationTarget.Simplified);
+        Session = ribbon.CommandCatalog.BeginUserCustomization(applicationId, RibbonCustomizationTarget.Simplified);
         Name = "SimplifiedCustomizationEditor"; AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96); Font = ribbon.Font;
         BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
         _left = Frame(_available, DockStyle.Fill); _right = Frame(_current, DockStyle.Fill); _leftSearch = Frame(_search, DockStyle.Top); _rightSearch = Frame(_currentSearch, DockStyle.Top);
@@ -62,6 +62,8 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
         _search.TextChanged += (_, _) => RefreshAvailable(); _currentSearch.TextChanged += (_, _) => RefreshCurrent();
         RibbonOptionsBackground.Bind(this, ribbon);
         RefreshDraft(); UpdateMetrics();
+        ribbon.UserPermissionsChanged += RefreshPermission;
+        RefreshPermission(null, EventArgs.Empty);
     }
     /// <summary>Gets the owned draft session, including ordinary structure and Simplified selections. QAT applies independently.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)] public RibbonCustomizationSession Session { get; }
@@ -83,6 +85,7 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     /// <summary>Applies this page only in Simplified mode. Preflight and validation errors are shown inline; application event failures propagate.</summary>
     public bool ApplyChanges()
     {
+        if (!Session.CanEdit) return false;
         if (_ribbon.LayoutMode != RibbonLayoutMode.Simplified) { Status(RibbonLocalization.GetString("SwitchToSimplifiedRibbonToApplyThisPage")); return false; }
         int version = Session.ApplyVersion;
         try { if (!Session.Apply()) { Status(RibbonLocalization.GetString("CompleteTheHighlightedRibbonInputBeforeApplying")); return false; } RefreshDraft(); return true; }
@@ -165,12 +168,12 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     }
     private void MoveSelected(int delta)
     {
-        if (_current.SelectedItem is not Row { Header: false } row) return; var choices = Choices(true); int index = choices.FindIndex(c => c.CommandId == row.Id), next = index + delta;
+        if (!Session.CanEdit || _current.SelectedItem is not Row { Header: false } row) return; var choices = Choices(true); int index = choices.FindIndex(c => c.CommandId == row.Id), next = index + delta;
         if (index < 0 || next < 0 || next >= choices.Count) return; (choices[index], choices[next]) = (choices[next], choices[index]); RefreshCurrent(row.Id);
     }
     private void ShowLabel()
     {
-        if (_current.SelectedItem is not Row { Header: false } row) return;
+        if (!Session.CanEdit || _current.SelectedItem is not Row { Header: false } row) return;
         var command = Choices(true).FirstOrDefault(c => c.CommandId == row.Id); if (command is null) return;
         command.Size = command.Size == RibbonItemSize.Small ? RibbonItemSize.Medium : RibbonItemSize.Small; RefreshCurrent(row.Id);
     }
@@ -185,7 +188,12 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     private static RibbonOptionsListBox List(string name, string label) => new() { Name = name, AccessibleName = label, Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, IntegralHeight = false, Margin = Padding.Empty };
     private static TextBox Search(string name, string placeholder) => new() { Name = name, AccessibleName = placeholder, PlaceholderText = placeholder, BorderStyle = BorderStyle.None };
     private RibbonOptionsFrame Frame(Control child, DockStyle dock) { var frame = new RibbonOptionsFrame(_ribbon, summedTextPadding: true) { Dock = dock, Margin = Padding.Empty }; frame.Controls.Add(child); return frame; }
-    private Button Button(string name, string? textKey, Action click, string glyph = "") { var button = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; button.Click += (_, _) => click(); return textKey is null ? button : RibbonLocalization.Bind(button, text: textKey); }
+    private void RefreshPermission(object? sender, EventArgs e)
+    {
+        _panes.Enabled = Session.CanEdit;
+        if (!Session.CanEdit) _menu?.Close();
+    }
+    private Button Button(string name, string? textKey, Action click, string glyph = "") { var button = new RibbonOptionsButton(_ribbon) { Name = name, Text = glyph, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, UseVisualStyleBackColor = true }; button.Click += (_, _) => { if (Session.CanEdit) click(); }; return textKey is null ? button : RibbonLocalization.Bind(button, text: textKey); }
     private static FlowLayoutPanel Flow(bool vertical, params Control[] controls) { var flow = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.None, FlowDirection = vertical ? FlowDirection.TopDown : FlowDirection.LeftToRight, WrapContents = false, Margin = Padding.Empty }; flow.Controls.AddRange(controls); return flow; }
     private static void SelectTab(ComboBox list, string? id) => list.SelectedIndex = Enumerable.Range(0, list.Items.Count).FirstOrDefault(i => ((TabChoice)list.Items[i]!).Id == id, list.Items.Count > 0 ? 0 : -1);
     private void Status(string text) { _status.Text = text; _status.Visible = text.Length > 0; }
@@ -225,5 +233,5 @@ public sealed partial class RibbonSimplifiedCustomizationEditor : UserControl
     /// <inheritdoc />
     protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) _menu?.Close(); }
     /// <inheritdoc />
-    protected override void Dispose(bool disposing) { if (disposing) { _menu?.Dispose(); Session?.Dispose(); } base.Dispose(disposing); if (disposing) { _rowPainter.Dispose(); _importIcon?.Dispose(); _exportIcon?.Dispose(); foreach (var font in _fonts) font.Dispose(); } }
+    protected override void Dispose(bool disposing) { if (disposing) { _ribbon.UserPermissionsChanged -= RefreshPermission; _menu?.Dispose(); Session?.Dispose(); } base.Dispose(disposing); if (disposing) { _rowPainter.Dispose(); _importIcon?.Dispose(); _exportIcon?.Dispose(); foreach (var font in _fonts) font.Dispose(); } }
 }

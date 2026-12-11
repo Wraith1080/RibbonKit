@@ -916,7 +916,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             Capture = false;
             return;
         }
-        if (e.Clicks == 2 && hit.Element is RibbonTab)
+        if (CanUserMinimizeRibbon && e.Clicks == 2 && hit.Element is RibbonTab)
         {
             _pressed = null; _pressedScroll = null; Capture = false;
             ToggleMinimizedByUser();
@@ -967,7 +967,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         _screenTips.Cancel();
         if (IsBackstageOpen && !BackstageHeaderHasKeyboardInput(keys)) return ProcessBackstageKey(keys);
-        if (keys == (Keys.Control | Keys.F1)) { ToggleMinimizedByUser(); return true; }
+        if (CanUserMinimizeRibbon && keys == (Keys.Control | Keys.F1)) { ToggleMinimizedByUser(); return true; }
         if (keys is Keys.Escape or Keys.Enter or Keys.Space or Keys.Tab or (Keys.Tab | Keys.Shift)
             or Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End)
             SetKeyboardFocusCues(true);
@@ -1078,6 +1078,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     }
     internal void Activate(RibbonTarget target, Control? opener = null)
     {
+        if (target.Kind == TargetKind.Minimize && !CanUserMinimizeRibbon) return;
         SettleMotion(keepScroll: target.Kind is TargetKind.TabBack or TargetKind.TabNext or TargetKind.BodyBack or TargetKind.BodyNext);
         bool closingSelectedTab = false;
         if (IsBackstageOpen)
@@ -1153,7 +1154,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 if (!keepGroup && ReferenceEquals(popupBeforeClick, _popups.Top)) _popups.CloseAll(true);
                 break;
             default:
-                if (target.Kind == TargetKind.Minimize) IsMinimized = !IsMinimized;
+                if (target.Kind == TargetKind.Minimize) ToggleMinimizedByUser();
                 else Scroll(target.Kind is TargetKind.TabBack or TargetKind.TabNext, target.Kind is TargetKind.TabBack or TargetKind.BodyBack ? -120 : 120, animate: true);
                 break;
         }

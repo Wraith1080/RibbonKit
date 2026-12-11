@@ -66,7 +66,7 @@ public partial class RibbonControl
     internal IReadOnlyList<RibbonTab> UnfilteredTabs => _merges?.Tabs() ?? Tabs.ToArray();
     internal (TargetKind Kind, RibbonElement? Element)? HeaderAction => IsModal
         ? ModalTab!.CanClose ? (TargetKind.ModalClose, _modalClose) : null
-        : (TargetKind.Minimize, null);
+        : CanUserMinimizeRibbon ? (TargetKind.Minimize, null) : null;
 
     // Owns modal state outside adaptive layout. Presentation filters preserve
     // authored visibility and allow merge/visibility edits to survive exit.

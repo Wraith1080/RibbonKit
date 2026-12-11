@@ -117,6 +117,8 @@ public partial class MainForm
             // Direct placement/visibility changes also persist outside a dialog.
             ribbon.QuickAccessPosition = RibbonQuickAccessPosition.TabRow; ribbon.QuickAccessVisible = false;
             Backdrop = RibbonWindowBackdrop.Mica; ribbon.Backstage.NavigationBackgroundOpacity = 0;
+            ribbon.IsSimplifiedRibbonEnabled = false;
+            Require(ribbon.LayoutMode == RibbonLayoutMode.Classic, "Disabled Simplified layout did not fall back to Classic.");
             await Task.Yield();
             SavePreferences();
             Require(_persistenceWarning is null, _persistenceWarning ?? "Persistence failed.");
