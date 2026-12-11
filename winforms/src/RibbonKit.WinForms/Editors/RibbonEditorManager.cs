@@ -12,6 +12,11 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
         foreach (var presenter in _editors.Values)
             if (presenter.Visible && presenter.IsHandleCreated) presenter.PaintNativeSurface();
     }
+    internal void RepaintMovedBackdropEditors()
+    {
+        foreach (var presenter in _editors.Values)
+            presenter.RepaintMovedBackdropEditor();
+    }
     internal void SetBackdropOpacity(byte alpha) { foreach (var presenter in _editors.Values) presenter.SetBackdropOpacity(alpha); }
     private readonly Dictionary<RibbonItem, Presenter> _editors = [];
     private System.Windows.Forms.Timer? _preloadTimer;
@@ -205,6 +210,7 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
     {
         private RibbonDrawingHold? _backdropOpacity;
         private bool _backdrop, _settingBackdrop, _backdropSurfaceReady;
+        private bool _backdropEditorMoved;
         private bool _comboHot;
         private byte _backdropAlpha = 255;
         private Presentation? _presentation;
@@ -259,6 +265,12 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                 FlushNativeDrawing(); _backdropSurfaceReady = true;
                 SetBackdropOpacity(_ribbon.BackdropBodyMasked ? (byte)1 : (byte)255);
             }
+        }
+        internal void RepaintMovedBackdropEditor()
+        {
+            if (!_backdropEditorMoved) return;
+            _backdropEditorMoved = false;
+            if (_backdropOpacity is not null && Visible && IsHandleCreated) PaintNativeSurface();
         }
         protected override void OnHandleCreated(EventArgs e) { _presentation = null; base.OnHandleCreated(e); SetBackdrop(_backdrop || _ribbon.HasWindowBackdrop); }
         protected override void OnHandleDestroyed(EventArgs e) { _presentation = null; _backdropOpacity?.Dispose(); _backdropOpacity = null; _backdropSurfaceReady = false; base.OnHandleDestroyed(e); }
@@ -410,6 +422,9 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
             if (!_item.EffectiveEnabled && _dirty && !TryCommit()) CancelEdit();
             if (IsDisposed) return;
             bool arriving = _presentation is null || !ReferenceEquals(Parent, surface);
+            var previousBounds = Bounds;
+            var previousEditorBounds = _editor.Bounds;
+            var previousClip = _clip;
             var (start, length) = Selection;
             _applying = true;
             try
@@ -513,6 +528,8 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                 _presentation = next; InvalidateFrame();
                 if (selectionPaintChanged) _editor.Invalidate();
             }
+            if (_backdropOpacity is not null && _ribbon.BackdropBodyMasked)
+                _backdropEditorMoved |= arriving || previousBounds != Bounds || previousEditorBounds != _editor.Bounds || previousClip != _clip;
             // Showing a retained presenter must also refresh its native text
             // subtree, not leave that work until after the tab motion uncovers it.
             if (arriving && IsHandleCreated) RibbonDrawingHold.Repaint(Handle);

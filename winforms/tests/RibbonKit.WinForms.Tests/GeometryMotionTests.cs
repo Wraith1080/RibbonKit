@@ -465,6 +465,98 @@ public sealed class GeometryMotionTests
             var bitmap = new Bitmap(f.Ribbon.Width, f.Ribbon.Height, PixelFormat.Format32bppPArgb); using var g = Graphics.FromImage(bitmap); using var alpha = new ImageAttributes(); RibbonMotionScene.Render(g, from.Bounds, f.Ribbon, from, to, progress, alpha); return bitmap;
         }
     });
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void Resized_material_editors_repaint_under_the_geometry_cover(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var form = new RibbonForm { Backdrop = backdrop, StartPosition = FormStartPosition.Manual, Bounds = new(-16000, -16000, 1100, 600) };
+        var ribbon = new RibbonControl();
+        var tab = new RibbonTab { Text = "Home" };
+        var fields = new RibbonGroup { Text = "Fields" };
+        var text = new RibbonTextBoxItem { Text = "Name", Value = "Alpha" };
+        var combo = new RibbonComboBoxItem { Text = "Zoom", IsEditable = true, Value = "125%" };
+        var choice = new RibbonComboBoxItem { Text = "Unavailable", Enabled = false };
+        choice.Items.Add("First");
+        choice.SelectedIndex = 0;
+        fields.Items.AddRange(text, combo, choice);
+        tab.Groups.Add(fields);
+        ribbon.Tabs.Add(tab);
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        form.Show();
+        Application.DoEvents();
+        Assert.Equal(backdrop, form.EffectiveBackdrop);
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+
+        var textEditor = ribbon.Editors.EditorFor(text)!;
+        var comboEditor = ribbon.Editors.EditorFor(combo)!;
+        var choiceEditor = ribbon.Editors.EditorFor(choice)!;
+        using var textPaint = new EditorPaintProbe(textEditor.Handle, ribbon);
+        using var comboPaint = new EditorPaintProbe(ComboBoxNative.EditHandle(comboEditor), ribbon);
+        using var choicePaint = new EditorPaintProbe(choiceEditor.Handle, ribbon);
+
+        ribbon.Density = RibbonDensity.Touch;
+        AssertRepaintAtHandoff();
+        ribbon.LayoutMode = RibbonLayoutMode.Simplified;
+        ribbon.SettleMotion();
+        ribbon.LayoutMode = RibbonLayoutMode.Classic;
+        AssertRepaintAtHandoff();
+        Assert.Equal(textPaint.Handle, textEditor.Handle);
+        Assert.Equal(comboPaint.Handle, ComboBoxNative.EditHandle(comboEditor));
+        Assert.Equal(choicePaint.Handle, choiceEditor.Handle);
+        Assert.Equal("Alpha", textEditor.Text);
+        Assert.Equal("125%", comboEditor.Text);
+        Assert.False(choiceEditor.Enabled);
+
+        void AssertRepaintAtHandoff()
+        {
+            Assert.True(ribbon.Motion.IsRunning);
+            // The compositor can show stale pixels even with no pending native
+            // paint. Exercise the explicit repaint in the release path.
+            foreach (Control editor in new Control[] { textEditor, comboEditor, choiceEditor })
+            {
+                ValidateRect(editor.Parent!.Handle, 0);
+                ValidateRect(editor.Handle, 0);
+            }
+            ValidateRect(comboPaint.Handle, 0);
+            textPaint.Reset();
+            comboPaint.Reset();
+            choicePaint.Reset();
+            ribbon.SettleMotion();
+            Assert.True(textPaint.PaintedUnderCover, "TextBox repainted before the cover closed.");
+            Assert.True(comboPaint.PaintedUnderCover, "Editable ComboBox repainted before the cover closed.");
+            Assert.True(choicePaint.PaintedUnderCover, "Disabled ComboBox repainted before the cover closed.");
+        }
+    });
+
+    private sealed class EditorPaintProbe : NativeWindow, IDisposable
+    {
+        private readonly RibbonControl _ribbon;
+        internal bool PaintedUnderCover { get; private set; }
+
+        internal EditorPaintProbe(nint handle, RibbonControl ribbon)
+        {
+            _ribbon = ribbon;
+            AssignHandle(handle);
+        }
+
+        internal void Reset() => PaintedUnderCover = false;
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0xF && !_ribbon.BackdropBodyMasked && _ribbon.Motion.IsRunning)
+                PaintedUnderCover = true;
+            base.WndProc(ref m);
+        }
+
+        public void Dispose() => ReleaseHandle();
+    }
+
+    [DllImport("user32.dll")] private static extern bool ValidateRect(nint window, nint rectangle);
+
     private sealed class ArrowMarker : RibbonOffice2024Renderer
     {
         public override void DrawComboBox(RibbonPaintContext context, RibbonComboBoxItem item, Rectangle field)
