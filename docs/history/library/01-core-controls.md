@@ -826,3 +826,8 @@ needed.
 
 Current evidence and visual acceptance belong to the
 [adaptive color status](../../09-FUTURE-THEMES-PLAN.md#adaptive-qat-icon-colors).
+
+[Original and Foreground Tint](../../22-FUTURE-WPF-IMPROVEMENTS.md#quick-access-icon-appearance)
+extend the same enum. Foreground Tint uses a ribbon-scoped foreground brush on
+the existing silhouette mask, including when the title-bar toolbar lives outside
+the ribbon tree.

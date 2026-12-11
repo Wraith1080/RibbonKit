@@ -3742,6 +3742,13 @@ public partial class Ribbon : Control
 
         var iconSurface = TryFindResource(titleBarColored ? "RibbonKit.Brushes.TitleBar.Background"
             : "RibbonKit.Brushes.Ribbon.Background") as Brush ?? Brushes.Transparent;
+        Brush? silhouette = colored ? QuickAccessIconAppearance switch
+        {
+            RibbonQuickAccessIconAppearance.Original => null,
+            RibbonQuickAccessIconAppearance.ForegroundTint => TryFindResource(titleBarColored
+                ? "RibbonKit.Brushes.TitleBar.Foreground" : "RibbonKit.Brushes.TabStrip.Foreground") as Brush ?? Brushes.White,
+            _ => Brushes.White,
+        } : Brushes.White;
 
         foreach (object entry in QuickAccessItems)
         {
@@ -3751,6 +3758,7 @@ public partial class Ribbon : Control
             }
 
             SetQatOnColoredSurface(element, colored);
+            UtilityChrome.SetQatIconSilhouetteBrush(element, silhouette);
             QatAdaptiveIcon.SetSurface(element, iconSurface);
             QatAdaptiveIcon.SetActive(element,
                 colored && QuickAccessIconAppearance == RibbonQuickAccessIconAppearance.AdaptiveColor);

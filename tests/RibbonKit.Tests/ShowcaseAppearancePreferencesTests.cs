@@ -12,6 +12,8 @@ public class ShowcaseAppearancePreferencesTests
     [InlineData(RibbonQuickAccessIconAppearance.WhiteOverlay)]
     [InlineData(RibbonQuickAccessIconAppearance.ColorWithGlow)]
     [InlineData(RibbonQuickAccessIconAppearance.AdaptiveColor)]
+    [InlineData(RibbonQuickAccessIconAppearance.Original)]
+    [InlineData(RibbonQuickAccessIconAppearance.ForegroundTint)]
     public void Qat_icon_appearance_round_trips(RibbonQuickAccessIconAppearance appearance)
     {
         string json = ShowcaseAppearancePreferencesSerializer.Serialize(

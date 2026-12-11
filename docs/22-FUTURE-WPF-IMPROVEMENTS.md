@@ -125,3 +125,12 @@ Click outside, move focus outside, switch windows, or press Escape to dismiss.
 With a tab header focused, Down, Enter, and Space can open its commands.
 KeyTips can also open the commands. Double-click a tab or use the existing
 ribbon toggle to restore the docked body.
+
+## Quick Access icon appearance
+
+`Ribbon.QuickAccessIconAppearance` includes `Original` and `ForegroundTint` for
+colored toolbar surfaces. Original displays the authored icon. Foreground Tint
+uses the icon's alpha mask with the effective title-bar or tab-strip foreground
+brush. The existing `WhiteOverlay` default and stored enum values are preserved.
+Showcase exposes both choices under **View → Accent** and restores the chosen
+mode on launch.

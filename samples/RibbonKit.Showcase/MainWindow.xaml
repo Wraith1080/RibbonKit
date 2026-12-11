@@ -941,7 +941,13 @@
                                              Icon="{StaticResource Icon.Palette}" LargeIcon="{StaticResource Icon.Palette}"
                                              DropDownHeader="QAT icons on colored surfaces"
                                              ScreenTipTitle="QAT icon appearance"
-                                             ScreenTipText="Choose white silhouettes, original colors with glow, or adaptive vector colors on colored title bars and tab strips.">
+                                             ScreenTipText="Choose how Quick Access icons appear on colored title bars and tab strips.">
+                        <rk:RibbonMenuItem Header="Original"
+                                           Description="Keep the icon's original artwork and colors."
+                                           Tag="{x:Static rk:RibbonQuickAccessIconAppearance.Original}" Click="OnSelectQatIconAppearance" />
+                        <rk:RibbonMenuItem Header="Foreground Tint"
+                                           Description="Draw icons as silhouettes in the toolbar's foreground color."
+                                           Tag="{x:Static rk:RibbonQuickAccessIconAppearance.ForegroundTint}" Click="OnSelectQatIconAppearance" />
                         <rk:RibbonMenuItem Header="White Overlay"
                                            Description="Draw icons as white silhouettes."
                                            Tag="{x:Static rk:RibbonQuickAccessIconAppearance.WhiteOverlay}" Click="OnSelectQatIconAppearance" />

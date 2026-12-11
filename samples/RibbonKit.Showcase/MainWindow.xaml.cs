@@ -521,6 +521,8 @@ public partial class MainWindow : RibbonWindow
         {
             RibbonQuickAccessIconAppearance.ColorWithGlow => "Color with Glow",
             RibbonQuickAccessIconAppearance.AdaptiveColor => "Adaptive Color",
+            RibbonQuickAccessIconAppearance.Original => "Original",
+            RibbonQuickAccessIconAppearance.ForegroundTint => "Foreground Tint",
             _ => "White Overlay",
         };
 

@@ -15,4 +15,10 @@ public enum RibbonQuickAccessIconAppearance
     /// Unsupported image and drawing types retain their original appearance.
     /// </summary>
     AdaptiveColor,
+
+    /// <summary>Keep the icon's original artwork and colors.</summary>
+    Original = 3,
+
+    /// <summary>Use the icon's alpha mask as a silhouette in the toolbar foreground color.</summary>
+    ForegroundTint = 4,
 }

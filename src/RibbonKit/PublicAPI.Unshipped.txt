@@ -65,3 +65,5 @@ RibbonKit.Controls.RibbonSplitButton.IsChecked.set -> void
 RibbonKit.Controls.RibbonSplitButton.IsCheckedChanged -> System.Windows.DependencyPropertyChangedEventHandler?
 static readonly RibbonKit.Controls.RibbonSplitButton.CheckOnClickProperty -> System.Windows.DependencyProperty!
 static readonly RibbonKit.Controls.RibbonSplitButton.IsCheckedProperty -> System.Windows.DependencyProperty!
+RibbonKit.RibbonQuickAccessIconAppearance.Original = 3 -> RibbonKit.RibbonQuickAccessIconAppearance
+RibbonKit.RibbonQuickAccessIconAppearance.ForegroundTint = 4 -> RibbonKit.RibbonQuickAccessIconAppearance

@@ -53,7 +53,7 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
   commands under **More…**. Crystal Floating uses its horizontal navigation.
 - Repeatable message bars with actions/dismissal; Backstage page/footer/recent patterns.
 - Three QAT placements, overflow and source-linked button, toggle, checkbox, radio, split, dropdown, combo, gallery and group commands.
-- Colored-surface QAT icons support white silhouettes, original colors with glow, or adaptive vector colors.
+- Colored-surface QAT icons support original artwork, foreground or white tint, color with glow, and adaptive vector colors.
 - Contextual tabs, tab/group merging and modal-tab lifetimes.
 - Ribbon/QAT customization with JSON Import/Export/Reset and application-controlled storage.
 
@@ -63,8 +63,10 @@ The QAT below the ribbon uses the full available row width, with extra commands 
 its overflow menu. `Ribbon.QuickAccessMaxWidth` caps only the title-bar and tab-row placements.
 
 For colored QAT surfaces, `Ribbon.QuickAccessIconAppearance` defaults to
-`RibbonQuickAccessIconAppearance.WhiteOverlay`. Select `ColorWithGlow` to retain
-the supplied icon colors with a small white halo, or `AdaptiveColor` to adjust
+`RibbonQuickAccessIconAppearance.WhiteOverlay`. Select `Original` to display the
+supplied artwork as authored, `ForegroundTint` to tint its silhouette with the
+toolbar foreground, `ColorWithGlow` to add a small white halo to the supplied
+artwork, or `AdaptiveColor` to adjust
 solid vector fills/strokes for contrast while retaining internal details and
 colored accents where possible. Adaptive drawings are cached, preserve geometry
 and existing transparency, and leave unsupported artwork (including bitmaps and
@@ -73,7 +75,7 @@ partially transparent openings at 25% of their original opacity. This is a color
 heuristic, not semantic icon recognition.
 Neutral surfaces and overflow menus keep their normal icons. The glow effect is
 customizable through `RibbonKit.Effects.Qat.IconGlow`; applications own selection
-and persistence. Showcase demonstrates all three choices under **View → Accent**.
+and persistence. Showcase demonstrates all five choices under **View → Accent**.
 
 ### Input & accessibility
 

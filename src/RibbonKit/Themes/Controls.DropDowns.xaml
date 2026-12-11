@@ -230,7 +230,7 @@
                                                Width="16" Height="16"
                                                Stretch="Uniform" />
                                         <Rectangle x:Name="SmallImageTint" Width="16" Height="16"
-                                                   Fill="#FFFFFF"
+                                                   Fill="{TemplateBinding controls:UtilityChrome.QatIconSilhouetteBrush}"
                                                    Visibility="Collapsed">
                                             <Rectangle.OpacityMask>
                                                 <ImageBrush ImageSource="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -332,6 +332,10 @@
                             <Setter TargetName="SmallImageGlow" Property="Visibility" Value="Visible" />
                         </MultiTrigger>
                         <Trigger Property="controls:QatAdaptiveIcon.Active" Value="True">
+                            <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="controls:UtilityChrome.QatIconSilhouetteBrush" Value="{x:Null}">
                             <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
                             <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
                         </Trigger>
@@ -631,7 +635,7 @@
                                            Width="16" Height="16"
                                            Stretch="Uniform" />
                                     <Rectangle x:Name="SmallImageTint" Width="16" Height="16"
-                                               Fill="#FFFFFF"
+                                               Fill="{TemplateBinding controls:UtilityChrome.QatIconSilhouetteBrush}"
                                                Visibility="Collapsed">
                                         <Rectangle.OpacityMask>
                                             <ImageBrush ImageSource="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -985,6 +989,10 @@
                             <Setter TargetName="SmallImageGlow" Property="Visibility" Value="Visible" />
                         </MultiTrigger>
                         <Trigger Property="controls:QatAdaptiveIcon.Active" Value="True">
+                            <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="controls:UtilityChrome.QatIconSilhouetteBrush" Value="{x:Null}">
                             <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
                             <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
                         </Trigger>
