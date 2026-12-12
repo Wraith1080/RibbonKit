@@ -150,6 +150,47 @@ public sealed class BackstagePageMotionTests
     });
 
     [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonAnimationLevel.Subtle, RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, RibbonAnimationLevel.None, RibbonBuiltInTheme.Office2024Light)]
+    [InlineData(RibbonWindowBackdrop.Mica, RibbonAnimationLevel.None, RibbonBuiltInTheme.Office2007Blue)]
+    public void Enabling_material_while_backstage_is_closed_keeps_themed_controls_in_the_page_drawing(
+        RibbonWindowBackdrop backdrop, RibbonAnimationLevel animation, RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var f = new Fixture(theme: family);
+        var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Top = 60 };
+        var list = new ListBox { Top = 110, Items = { "First" } };
+        var label = new Label { Text = "Document name", AutoSize = true, Top = 230, UseCompatibleTextRendering = false };
+        f.First.Controls.AddRange(combo, list, label);
+        var theme = f.Ribbon.Theme;
+        RibbonContentTheming.ApplyChrome(f.First, new(theme, RibbonContentSurface.BackstagePage, new(theme.BackstagePageColor)));
+        var controls = new Control[] { f.Field, combo, list };
+        var handles = controls.Select(c => c.Handle).ToArray();
+        var labelSize = label.PreferredSize;
+        f.Ribbon.AnimationLevel = animation;
+        f.Ribbon.IsBackstageOpen = false;
+        f.Ribbon.SettleMotion();
+        f.Host.Backdrop = backdrop;
+        Application.DoEvents();
+        Assert.Equal(backdrop, f.Host.EffectiveBackdrop);
+
+        f.Ribbon.IsBackstageOpen = true;
+        f.Ribbon.SettleMotion();
+        Application.DoEvents();
+        var drawing = family == RibbonBuiltInTheme.Office2007Blue ? f.Surface : f.Surface.PageArea;
+        Assert.True(RibbonDrawingHold.HasOpacity(drawing.Handle));
+        Assert.Equal(handles, controls.Select(c => c.Handle));
+        Assert.All(controls, c => Assert.False(RibbonDrawingHold.HasOpacity(c.Handle)));
+        Assert.False(label.UseCompatibleTextRendering);
+        Assert.False(RibbonContentMaterialBackground.UsesMaterialText(label));
+        Assert.Equal(labelSize, label.PreferredSize);
+        var paints = f.Field.Paints;
+        f.Field.Text = "Updated document name";
+        Application.DoEvents();
+        Assert.True(f.Field.Paints > paints);
+    });
+
+    [Theory]
     [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.None, false)]
     [InlineData(RibbonTabContentAnimation.SlideDown, RibbonWindowBackdrop.None, false)]
     [InlineData(RibbonTabContentAnimation.Fade, RibbonWindowBackdrop.Mica, false)]

@@ -339,7 +339,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             _back.AccessibleName = string.IsNullOrEmpty(returnText) ? RibbonLocalization.GetString("Back") : returnText;
             UpdateDocumentDescription();
             if (_motionOpacity is not null && !ReferenceEquals(_motionTarget, MotionTarget)) ReleaseMotionOpacity();
-            if (Visible && MaterialPaint && _motionOpacity is null) PrepareBackdrop();
+            if (Visible && _ribbon.HasWindowBackdrop && _motionOpacity is null) PrepareBackdrop();
             var items = _ribbon.Backstage.NavigationItems.Where(i => i.Visible && !i.IsDisposed).ToArray();
             foreach (var old in _entries.Keys.Except(items).ToArray()) { _entries[old].Dispose(); _entries.Remove(old); }
             int index = 0;
@@ -694,7 +694,9 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     {
         base.OnVisibleChanged(e);
         if (!Visible) { _ribbon.Popups.Close(_overflow, false); SettlePageMotion(); ReleaseMotionOpacity(); }
-        else if (MaterialPaint && _motionOpacity is null) PrepareBackdrop();
+        // Without opening motion, native page controls still need an opaque
+        // target over material. Office 2007 uses the whole workspace for it.
+        else if (_ribbon.HasWindowBackdrop && _motionOpacity is null) PrepareBackdrop();
     }
     protected override void OnHandleDestroyed(EventArgs e) { SettlePageMotion(); ReleaseMotionOpacity(); base.OnHandleDestroyed(e); }
     protected override void OnPaintBackground(PaintEventArgs e) { if (!MaterialPaint) base.OnPaintBackground(e); }
