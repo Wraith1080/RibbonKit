@@ -28,6 +28,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     internal bool OwnsApplicationButton => !_disposed && _applicationButton is not null;
     internal bool BlendsFromOwner => !_disposed && _materialBlend is not null;
     internal Bitmap? CaptureApplicationButton() => _applicationButton?.CaptureFrame();
+    internal Bitmap? CaptureMaterialBackground() => _materialBlend?.CaptureFrame();
     internal Rectangle ApplicationButtonPlaneBounds => _applicationButton?.Bounds ?? Rectangle.Empty;
     internal nint ApplicationButtonPlaneHandle => _applicationButton?.Handle ?? 0;
     internal int ApplicationButtonPublications => _applicationButton?.PublicationCount ?? 0;

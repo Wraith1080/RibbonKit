@@ -44,7 +44,12 @@ internal sealed class RibbonBackstageBackground : IDisposable
         {
             if (ribbon.UsesMaterialBackstage) RibbonDrawingHold.UpdatePending(form.Handle);
             image = new(bounds.Width, bounds.Height, PixelFormat.Format24bppRgb);
-            using (var graphics = Graphics.FromImage(image)) graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
+            using (var graphics = Graphics.FromImage(image))
+            {
+                graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
+                if (ribbon.UsesMaterialBackstage && ribbon.BackstageKeepsHeaders)
+                    ribbon.PaintBackstageBodyEdge(graphics, bounds.Location);
+            }
             return new(ribbon, form, pane, bounds, image);
         }
         catch (Win32Exception error) { image?.Dispose(); Trace.WriteLine("Backstage background unavailable: " + error.Message); return null; }

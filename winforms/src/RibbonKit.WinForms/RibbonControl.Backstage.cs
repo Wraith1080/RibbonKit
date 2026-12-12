@@ -98,6 +98,29 @@ public partial class RibbonControl
         if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && _backstageSurface is { IsDisposed: false } surface)
             surface.UpdateDocumentContext();
     }
+    // The material snapshot is taken before the live tabs lose selection.
+    // Close just the old tab gap for both directions of the pane animation.
+    internal void PaintBackstageBodyEdge(Graphics graphics, Point screenOrigin)
+    {
+        var theme = WindowPaintTheme;
+        var gap = GetHeaderBodyConnection(theme);
+        if (gap.Width <= 0) return;
+        gap.Height = Math.Min(gap.Height, RibbonBodyFrameMetrics.Width(theme.BodyAppearance?.BorderWidth, DeviceDpi));
+        if (gap.Height <= 0) return;
+        var origin = PointToClient(screenOrigin);
+        var state = graphics.Save();
+        try
+        {
+            graphics.TranslateTransform(-origin.X, -origin.Y);
+            graphics.IntersectClip(gap);
+            Painter.DrawBody(new(graphics, _snapshot.BodyFrameBounds, theme, Font, DeviceDpi)
+            {
+                Density = Density, RightToLeft = IsRtl, SuppressShadow = true, CompositedText = true,
+                IsBottomEdgeConnected = MessageBar.HasOpenMessages && MessageTopConnected
+            });
+        }
+        finally { graphics.Restore(state); }
+    }
     private Rectangle BackstageHostBounds(Form form)
     {
         var client = form is RibbonForm windowHost && ReferenceEquals(windowHost, WindowHost)
