@@ -287,3 +287,10 @@ passed on both targets using the in-process runner. They cover native wheel
 message routing, RTL, minimized body scrolling, pan state, and scroll-button
 and overflow behavior. Physical touchpad and touchscreen review remains open.
 Windows touch injection could not send a contact from the verification process.
+
+Small scroll steps now move and clip the retained gallery strip in both the
+docked and minimized ribbon body. Position-only movement reuses the built-in
+tile layout and the custom presenter's current content. The regression
+reproduced the redundant layout rebuild in both body hosts before the fix.
+Debug builds and 51 focused gallery and scrolling cases passed on .NET 10 and
+.NET 11 via the in-process runner. Live touchpad smoothness remains open.

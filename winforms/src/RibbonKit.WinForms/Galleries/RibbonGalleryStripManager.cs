@@ -38,7 +38,7 @@ internal sealed class RibbonGalleryStripManager(RibbonControl ribbon) : IDisposa
         var targets = parent is RibbonPopupSurface surface ? surface.Targets : ribbon.Snapshot.Targets;
         return targets.FirstOrDefault(target => ReferenceEquals(target.Element, source) && target.Size == RibbonItemSize.Large && !target.GalleryDropDown && !target.VisibleBounds.IsEmpty);
     }
-    internal void Sync()
+    internal void Sync(bool scrolling = false)
     {
         if (_syncing || _disposed || ribbon.IsInDesignMode) return;
         _syncing = true;
@@ -65,7 +65,7 @@ internal sealed class RibbonGalleryStripManager(RibbonControl ribbon) : IDisposa
                     }
                     if (_inline.TryGetValue(source, out var permanent))
                     {
-                        try { if (shown) permanent.Present(target!); else permanent.Park(); }
+                        try { if (shown) permanent.Present(target!, scrolling); else permanent.Park(); }
                         catch { _inline.Remove(source); permanent.Dispose(); throw; }
                         if (!Retained(source, permanent)) { _inline.Remove(source); permanent.Dispose(); }
                     }
@@ -81,7 +81,7 @@ internal sealed class RibbonGalleryStripManager(RibbonControl ribbon) : IDisposa
                         }
                         if (_temporary.TryGetValue(key, out var temporary))
                         {
-                            try { if (target is not null) temporary.Present(target); else temporary.Park(); }
+                            try { if (target is not null) temporary.Present(target, scrolling); else temporary.Park(); }
                             catch { _temporary.Remove(key); temporary.Dispose(); throw; }
                             if (!Retained(source, temporary) || !ribbon.Popups.Surfaces.Contains(host)) { _temporary.Remove(key); temporary.Dispose(); }
                         }
@@ -99,7 +99,7 @@ internal sealed class RibbonGalleryStripManager(RibbonControl ribbon) : IDisposa
                         if (target is null) continue;
                         _strips[source] = strip = new(ribbon, source);
                     }
-                    if (target is not null) strip.Present(parent, target); else strip.Park();
+                    if (target is not null) strip.Present(parent, target, scrolling); else strip.Park();
                 }
             }
         }
@@ -160,19 +160,24 @@ internal sealed class RibbonGalleryStripSurface : Control
         TabStop = false; CausesValidation = false;
         Rebuild();
     }
-    internal void Present(Control parent, RibbonTarget target)
+    internal void Present(Control parent, RibbonTarget target, bool scrolling)
     {
         if (IsDisposed || _presenting) return;
         _presenting = true;
         try
         {
             bool entering = !Visible || !ReferenceEquals(Parent, parent);
+            if (scrolling && !entering && Size == target.Bounds.Size)
+            {
+                // Scrolling moves the native surface. Its local tile layout
+                // and paint only need updating when content or size changes.
+                Place(target);
+                return;
+            }
             if (!ReferenceEquals(Parent, parent)) { Park(); Parent = parent; }
             Font = _ribbon.Font; BackColor = _ribbon.Theme.Surface; Enabled = Source.EffectiveEnabled;
             AccessibleName = Source.Text + " gallery strip";
-            Bounds = target.Bounds;
-            var clip = target.VisibleBounds; clip.Offset(-Bounds.X, -Bounds.Y);
-            if (_clip != clip) { _clip = clip; Region = new Region(clip); }
+            Place(target);
             int selectedIndex = Array.IndexOf(Tiles(), Source.SelectedItem);
             if (entering || !ReferenceEquals(_lastSelection, Source.SelectedItem) || selectedIndex != _lastSelectedIndex || _lastColumns != Source.InRibbonColumnCount) RevealSelection();
             _lastSelection = Source.SelectedItem;
@@ -180,6 +185,13 @@ internal sealed class RibbonGalleryStripSurface : Control
             Rebuild(); Visible = true; BringToFront(); Invalidate();
         }
         finally { _presenting = false; }
+    }
+    private void Place(RibbonTarget target)
+    {
+        Bounds = target.Bounds;
+        var clip = target.VisibleBounds;
+        clip.Offset(-Left, -Top);
+        if (_clip != clip) { _clip = clip; Region = new Region(clip); }
     }
     internal void Park()
     {

@@ -503,12 +503,12 @@ public partial class RibbonControl : Control, ISupportInitialize
         _tabOffset = Math.Clamp(_tabOffset, 0, Math.Max(0, _snapshot.TabExtent - _snapshot.TabViewport.Width));
         _bodyOffset = Math.Clamp(_bodyOffset, 0, Math.Max(0, _snapshot.BodyExtent - _snapshot.BodyViewport.Width));
     }
-    internal void SyncEditors()
+    internal void SyncEditors(bool scrolling = false)
     {
         if (_editors is null || _disposing || _changingDirection || _updateDepth > 0) return;
         EnsureLayout();
         _editors.Sync();
-        _galleryStrips.Sync();
+        _galleryStrips.Sync(scrolling);
     }
     internal bool CanPreloadEditors => !_disposing && _updateDepth == 0 && !_changingDirection &&
         IsHandleCreated && Visible && !IsAnimating && !IsBackstageOpen && !_popups.HasOpen && !_editors.HasOpenList;
@@ -1183,7 +1183,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         if (current == offset) return;
         current = offset;
         _layoutDirty = true;
-        SyncEditors();
+        SyncEditors(scrolling: true);
         if (_scrollTabs)
         {
             int bottom = BackdropHeaderHeight + (RibbonHeaderBodyConnectionMetrics.Enabled(Theme) ? 1 : 0);

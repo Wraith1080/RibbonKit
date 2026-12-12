@@ -1059,7 +1059,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         _bodyOffset = offset;
         _bodyLayout = BuildTabBody(tab, _bodyWidth, _bodyOffset);
         _targets.Clear(); _targets.AddRange(_bodyLayout.Targets);
-        _ribbon.SyncEditors(); Invalidate();
+        _ribbon.SyncEditors(scrolling: true); Invalidate();
     }
     private RibbonLayoutSnapshot BuildTabBody(RibbonTab tab, int width, int offset)
     {

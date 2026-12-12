@@ -55,18 +55,22 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
         catch { _control.Dispose(); _viewport.Dispose(); throw; }
     }
 
-    internal void Present(RibbonTarget target)
+    internal void Present(RibbonTarget target, bool scrolling)
     {
         if (IsDisposed || _presenting) return;
         _presenting = true;
         try
         {
+            if (scrolling && _shown && Visible && Parent is not null && Size == target.Bounds.Size
+                && _context is not null && _inputEnabled == Interactive)
+            {
+                Place(target);
+                return;
+            }
             _shown = true;
             if (Parent is null) (_host as Control ?? _ribbon).Controls.Add(this);
             Font = _ribbon.Font; BackColor = _ribbon.Theme.Surface; Enabled = Source.EffectiveEnabled;
-            Bounds = target.Bounds;
-            var clip = target.VisibleBounds; clip.Offset(-Left, -Top);
-            if (_clip != clip) { _clip = clip; var old = Region; Region = new Region(clip); old?.Dispose(); }
+            Place(target);
             _layout = RibbonGalleryStripLayout.Build(Source, ClientSize, _ribbon.DeviceDpi, 0);
             _viewport.Bounds = _layout.Viewport; _viewport.BackColor = _ribbon.Theme.Surface;
             _control.Font = Font;
@@ -91,6 +95,13 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
             BringToFront(); Invalidate();
         }
         finally { _presenting = false; }
+    }
+    private void Place(RibbonTarget target)
+    {
+        Bounds = target.Bounds;
+        var clip = target.VisibleBounds;
+        clip.Offset(-Left, -Top);
+        if (_clip != clip) { _clip = clip; var old = Region; Region = new Region(clip); old?.Dispose(); }
     }
 
     private void SynchronizePresenter()
