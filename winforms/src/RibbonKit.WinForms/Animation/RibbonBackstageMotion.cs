@@ -136,8 +136,10 @@ internal sealed class RibbonBackstageMotion : IDisposable
         {
             _materialBlend = new RibbonMotionWindow(_form, clipToOwner: true, name: "Ribbon Backstage background");
             background.PrepareBlend(_materialBlend);
+            // Showing the native pane can erase the still-exposed end of a
+            // document editor. Cover its full width during first layout and paint.
             if (!IsClosing)
-                _materialBlend.PresentBackstageBackground(_surface.RectangleToScreen(_surface.ClientRectangle), 255);
+                _materialBlend.PresentBackstageBackground(Bounds, 255);
             _surface.SetMotionAlpha(Opacity, blendFromOwner: true);
             return true;
         }
@@ -161,7 +163,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
             // Opening gains coverage. Publish the blend over the new strip
             // before the live pane covers those owner pixels.
             var pane = Bounds;
-            pane.Offset(HorizontalOffset(offset), 0);
+            if (progress > 0) pane.Offset(HorizontalOffset(offset), 0);
             blend.PresentBackstageBackground(pane, (byte)(255 - Opacity));
         }
         MovePane(offset);

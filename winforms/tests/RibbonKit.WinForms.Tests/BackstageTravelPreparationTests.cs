@@ -49,6 +49,8 @@ public sealed class BackstageTravelPreparationTests
     [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.None, false, false)]
     [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false, false)]
     [InlineData(RibbonBuiltInTheme.Office2024Light, RibbonWindowBackdrop.Mica, false, true)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat, RibbonWindowBackdrop.Mica, false, false)]
+    [InlineData(RibbonBuiltInTheme.Office2024Flat, RibbonWindowBackdrop.Acrylic, false, true)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, false, false)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.None, true, false)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, RibbonWindowBackdrop.Acrylic, true, false)]
@@ -85,6 +87,16 @@ public sealed class BackstageTravelPreparationTests
         Assert.Equal(ribbon.UsesMaterialBackstage ? start : settled, renderer.FirstPaintLeft);
         Assert.Equal(1, renderer.FirstPaintAlpha);
         Assert.Equal(start, surface.Left);
+        if (motion.BlendsFromOwner)
+        {
+            // Frame zero protects both ends of the document while showing the
+            // pane can still cause a native editor to erase its exposed strip.
+            var cover = FindWindowEx(host.Handle, 0, null, "Ribbon Backstage background");
+            Assert.True(GetWindowRect(cover, out var bounds));
+            var document = host.RectangleToScreen(host.AeroContentBounds);
+            Assert.Equal(document.Left, bounds.Left);
+            Assert.Equal(document.Right, bounds.Right);
+        }
         int movingLeft = surface.Left;
         host.PerformLayout(ribbon, nameof(ribbon.Height));
         Assert.Equal(movingLeft, surface.Left);
@@ -208,6 +220,8 @@ public sealed class BackstageTravelPreparationTests
     }
     [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(nint window, out uint color, out byte alpha, out uint flags);
     [DllImport("user32.dll")] private static extern int GetWindowRgnBox(nint window, out NativeRectangle bounds);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint FindWindowEx(nint parent, nint after, string? className, string title);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out NativeRectangle bounds);
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRectangle { internal int Left, Top, Right, Bottom; }
 }
