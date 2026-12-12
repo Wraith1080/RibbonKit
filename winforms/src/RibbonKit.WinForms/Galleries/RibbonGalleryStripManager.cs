@@ -232,17 +232,22 @@ internal sealed class RibbonGalleryStripSurface : Control
     }
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        base.OnMouseMove(e); _hotButton = Buttons().Where(b => b.Available && b.Bounds.Contains(e.Location)).Select(b => (RibbonGalleryStripButton?)b.Kind).FirstOrDefault();
+        base.OnMouseMove(e);
+        var previousButton = _hotButton;
+        var previousTile = _hot;
+        _hotButton = Buttons().Where(b => b.Available && b.Bounds.Contains(e.Location)).Select(b => (RibbonGalleryStripButton?)b.Kind).FirstOrDefault();
         _hot = Interactive ? _layout.Tiles.FirstOrDefault(t => t.Tile.EffectiveEnabled && t.Bounds.Contains(e.Location))?.Tile : null;
         var pointer = MousePosition;
         if (Interactive && _lastPointer != pointer) { _lastPointer = pointer; _keyboardPreview = false; Source.Preview(_hot, this); }
-        Invalidate();
+        if (previousButton != _hotButton || !ReferenceEquals(previousTile, _hot)) Invalidate();
     }
     protected override void OnMouseLeave(EventArgs e)
     {
-        base.OnMouseLeave(e); _hot = null; _hotButton = null;
+        base.OnMouseLeave(e);
+        bool changed = _hot is not null || _hotButton is not null;
+        _hot = null; _hotButton = null;
         if (!_keyboardPreview || _lastPointer != MousePosition) { _keyboardPreview = false; Source.CancelPreview(this); }
-        Invalidate();
+        if (changed) Invalidate();
     }
     protected override void OnMouseDown(MouseEventArgs e)
     {

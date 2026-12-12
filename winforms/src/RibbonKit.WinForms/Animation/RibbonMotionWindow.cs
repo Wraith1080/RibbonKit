@@ -102,8 +102,12 @@ internal sealed class RibbonMotionWindow : NativeWindow, IDisposable
             // stationary layer and raising its native window on every pane tick.
             if (_publishedBounds == bounds && _publishedPixels is not null && _pendingPixels.AsSpan().SequenceEqual(_publishedPixels)) return;
         }
-        Publish(bounds, Point.Empty, 255, position: !stationary || _publishedBounds != bounds);
-        if (stationary) { (_publishedPixels, _pendingPixels) = (_pendingPixels, _publishedPixels); _publishedBounds = bounds; }
+        // Updating pixels in place must not keep raising the drawing window.
+        // A child can still need raising after the live controls are reordered.
+        bool position = _publishedBounds != bounds || (!stationary && _clipOwner is not null && GetWindow(Handle, 3) != 0);
+        Publish(bounds, Point.Empty, 255, position);
+        _publishedBounds = bounds;
+        if (stationary) (_publishedPixels, _pendingPixels) = (_pendingPixels, _publishedPixels);
     }
     private void Publish(Rectangle bounds, Point source, byte opacity, bool position)
     {
@@ -141,5 +145,6 @@ internal sealed class RibbonMotionWindow : NativeWindow, IDisposable
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint item);
     [DllImport("gdi32.dll")] private static extern bool DeleteDC(nint dc);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool UpdateLayeredWindow(nint window, nint destination, ref Point location, ref Size size, nint source, ref Point sourcePoint, uint key, ref Blend blend, uint flags);
+    [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint relation);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 }

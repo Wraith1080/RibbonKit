@@ -14,6 +14,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private readonly int _width;
     private readonly int _travel;
     private readonly bool _workspace;
+    private readonly bool _reuseDrawing;
     private readonly RibbonBackstageMotionPolicy _policy;
     // Cap this large native scene near 60 updates/second; progress uses elapsed
     // time, so pacing does not extend its authored transition duration.
@@ -42,6 +43,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
         _ribbon = ribbon; _surface = surface; _form = form; IsClosing = closing; _completed = completed;
         _origin = surface.Location; _width = surface.Width;
         _workspace = ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007;
+        _reuseDrawing = closing && surface.HasMotionDrawing;
         _policy = policy;
         _travel = _policy.PaneTravel(_width);
         Bounds = surface.RectangleToScreen(surface.ClientRectangle);
@@ -105,7 +107,9 @@ internal sealed class RibbonBackstageMotion : IDisposable
                 if (_workspace) _ribbon.InvalidateBackstageCaption();
                 SetProgress(0);
             }
-            else PaintFrame(retainPage: _surface.RetainsMotionRail);
+            // Closing normally starts from a fully painted native layer. Only
+            // seed a new one if motion was enabled after the pane was shown.
+            else PaintFrame(retainPage: _reuseDrawing || _surface.RetainsMotionRail);
             // Cold native drawing can outlast the transition itself. Start its
             // clock only after frame zero is ready, including under CPU load.
             if (_disposed) return;

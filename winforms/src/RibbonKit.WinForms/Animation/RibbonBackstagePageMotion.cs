@@ -20,6 +20,7 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
     private bool _disposed, _subscribed;
     internal RibbonBackstageSurface.PageSlot Target { get; }
     internal RibbonTabContentAnimation Style { get; }
+    internal bool RetainsViewport { get; private set; }
     internal bool IsRunning => !_disposed;
     internal byte Opacity { get; private set; } = 255;
     internal double Duration { get; }
@@ -28,6 +29,7 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
     {
         _ribbon = ribbon; Target = target; _viewport = viewport; _form = form;
         _origin = target.Location; _size = target.Size; Style = ribbon.TabContentAnimation;
+        RetainsViewport = ribbon.UsesMaterialBackstage && Style == RibbonTabContentAnimation.SlideDown;
         _policy = policy;
         _travel = RibbonLayoutEngine.Scale(_policy.PageTravel, ribbon.DeviceDpi);
         Duration = _policy.PageDuration;
@@ -43,10 +45,10 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
         var motion = new RibbonBackstagePageMotion(ribbon, target, viewport, form, policy);
         try
         {
-            // The initial page has not participated in page motion yet. Retain
-            // its native drawing too, so exposing a cold layered arrival cannot
-            // replace the outgoing pixels with the empty viewport background.
-            if (!outgoing.HasApplicationOpacity)
+            // A material slide keeps the outgoing pixels in the already layered
+            // page area. Redirecting the outgoing slot would clear those pixels
+            // before the incoming layer can be presented.
+            if (!motion.RetainsViewport && !outgoing.HasApplicationOpacity)
             {
                 outgoing.AcquirePageOpacity(255);
                 RibbonDrawingHold.UpdatePending(outgoing.Handle);
@@ -94,8 +96,17 @@ internal sealed class RibbonBackstagePageMotion : IDisposable
         }
         else
         {
-            Target.MoveForMotion(new(_origin.X, _origin.Y - (int)Math.Round(_travel * (1 - p))));
+            int offset = (int)Math.Round(_travel * (1 - p));
+            Target.MoveForMotion(new(_origin.X, _origin.Y - offset));
             RibbonDrawingHold.UpdatePending(Target.Handle);
+            if (!_disposed && RetainsViewport && offset <= _travel / 2)
+            {
+                // The first move can still share a desktop frame with the
+                // handoff. Clear the old pixels under the opaque layer halfway
+                // through its travel, before returning to live child painting.
+                RetainsViewport = false;
+                _viewport.Invalidate();
+            }
         }
     }
     private void Tick(object? sender, EventArgs e)

@@ -15,6 +15,69 @@ public sealed class BackstageSolidFrameTests
         }
     }
 
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void First_material_open_paints_the_page_and_its_labels_before_motion_starts(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var host = new RibbonForm { Bounds = new(180, 120, 950, 650), Backdrop = backdrop };
+        var ribbon = new RibbonControl
+        {
+            BuiltInTheme = RibbonBuiltInTheme.Office2024Flat, FileMenuMode = RibbonFileMenuMode.Backstage,
+            AnimationLevel = RibbonAnimationLevel.Expressive, TabContentAnimation = RibbonTabContentAnimation.SlideDown
+        };
+        ribbon.FileMenu.Visible = true;
+        ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        ribbon.Backstage.NavigationBackgroundOpacity = 0;
+        using var page = new Panel { BackColor = Color.White };
+        var label = new Label { Text = "Document information", AutoSize = true, Location = new(24, 24) };
+        page.Controls.AddRange(label, new TextBox { Multiline = true, Bounds = new(24, 95, 320, 90) });
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
+        host.Controls.Add(ribbon); host.Ribbon = ribbon;
+        host.Show(); Application.DoEvents();
+        Assert.Equal(backdrop, host.EffectiveBackdrop);
+        ribbon.Motion.SystemPolicyOverride = true;
+        int pagePaints = 0, labelPaints = 0;
+        page.Paint += (_, _) => pagePaints++;
+        label.Paint += (_, _) => labelPaints++;
+
+        ribbon.IsBackstageOpen = true;
+        Assert.True(ribbon.IsAnimating);
+        Assert.True(pagePaints > 0, "The first frame must include the opaque page background.");
+        Assert.True(labelPaints > 0, "The first frame must include the page's child controls.");
+        ribbon.SettleMotion();
+    });
+
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.None)]
+    [InlineData(RibbonWindowBackdrop.Mica)]
+    [InlineData(RibbonWindowBackdrop.Acrylic)]
+    public void Closing_reuses_the_painted_page_without_erasing_native_fields(RibbonWindowBackdrop backdrop) => FoundationTests.Sta(() =>
+    {
+        if (backdrop != RibbonWindowBackdrop.None && (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast)) return;
+        using var host = new RibbonForm { Bounds = new(180, 120, 950, 650), Backdrop = backdrop };
+        using var ribbon = new RibbonControl { FileMenuMode = RibbonFileMenuMode.Backstage, BuiltInTheme = RibbonBuiltInTheme.Office2024Flat,
+            AnimationLevel = RibbonAnimationLevel.Expressive };
+        ribbon.FileMenu.Visible = true; ribbon.Tabs.Add(new RibbonTab { Text = "Home" });
+        using var page = new Panel();
+        var field = new NotesProbe { Multiline = true, Text = "Keep visible", Bounds = new(60, 95, 300, 90) };
+        page.Controls.Add(field);
+        ribbon.Backstage.Items.Add(new RibbonBackstagePageItem { Text = "Info", Content = page });
+        host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
+        ribbon.Motion.SystemPolicyOverride = true;
+        ribbon.IsBackstageOpen = true; ribbon.SettleMotion(); Application.DoEvents();
+        int paints = 0;
+        page.Paint += (_, _) => paints++;
+        field.Erases = 0;
+        ribbon.IsBackstageOpen = false;
+        var closing = Assert.IsType<RibbonBackstageMotion>(ribbon.BackstageOpeningMotion);
+        Assert.True(closing.IsClosing);
+        Assert.Equal(0, paints);
+        Assert.Equal(0, field.Erases);
+        ribbon.SettleMotion();
+    });
+
     [Theory] [InlineData(RibbonWindowBackdrop.Mica, 0f)] [InlineData(RibbonWindowBackdrop.Mica, 1f)]
     [InlineData(RibbonWindowBackdrop.Acrylic, 0f)] [InlineData(RibbonWindowBackdrop.Acrylic, 1f)]
     public void Material_slide_does_not_erase_unchanged_multiline_editors_each_step(RibbonWindowBackdrop material, float opacity) => FoundationTests.Sta(() =>

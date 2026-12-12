@@ -887,19 +887,24 @@ public partial class RibbonControl : Control, ISupportInitialize
         TargetKind? scroll = target?.Element is null ? target?.Kind : null;
         if (!ReferenceEquals(target?.Element, _hot) || (target?.DropDownPart ?? false) != _hotDropDown || scroll != _hotScroll)
         {
+            var bounds = scroll is null && _hotScroll is null
+                ? RibbonTarget.HoverBounds(Snapshot.Targets, _hot, target?.Element) : Rectangle.Empty;
             _hot = target?.Element;
             _hotDropDown = target?.DropDownPart ?? false;
             _hotScroll = scroll;
-            Invalidate();
+            Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
         }
     }
     /// <inheritdoc />
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
+        if (_hot is null && _hotScroll is null) return;
+        var bounds = RibbonTarget.HoverBounds(_snapshot.Targets, _hot, null);
         _hot = null;
+        _hotDropDown = false;
         _hotScroll = null;
-        Invalidate();
+        Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
     }
     /// <inheritdoc />
     protected override void OnMouseDown(MouseEventArgs e)
@@ -1259,13 +1264,13 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         base.OnGotFocus(e);
         _focused ??= Snapshot.Targets.FirstOrDefault(t => t.Enabled && t.Element is not null)?.Element;
-        Invalidate();
+        if (_keyboardFocusCues) Invalidate();
     }
     /// <inheritdoc />
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
-        Invalidate();
+        if (_keyboardFocusCues) Invalidate();
     }
     internal void ToggleKeyTips()
     {

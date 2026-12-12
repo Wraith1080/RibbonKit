@@ -858,14 +858,18 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         PaintOverflowScrollers(context);
     }
     internal RibbonTarget[] KeyTipTargets() => Targets.Where(t => t.Enabled && t.Element is not null).ToArray();
-    private RibbonTarget? Hit(Point point) => HitOverflowScroller(point) ?? Targets.FirstOrDefault(t => t.Enabled && t.VisibleBounds.Contains(point));
+    private RibbonTarget? Hit(Point point, IReadOnlyList<RibbonTarget>? targets = null) =>
+        HitOverflowScroller(point) ?? (targets ?? Targets).FirstOrDefault(t => t.Enabled && t.VisibleBounds.Contains(point));
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         if (_ribbon.Popups.IsOpening(this)) return;
-        var target = Hit(e.Location);
+        var targets = Targets;
+        var target = Hit(e.Location, targets);
         var kind = target?.Element is null ? target?.Kind : null;
         bool changed = !ReferenceEquals(_hot, target?.Element) || _hotKind != kind || _hotDropDown != (target?.DropDownPart ?? false);
+        var bounds = changed && !IsApplicationMenu && _hotKind is null && kind is null
+            ? RibbonTarget.HoverBounds(targets, _hot, target?.Element) : Rectangle.Empty;
         _hot = target?.Element;
         _hotKind = kind;
         _hotDropDown = target?.DropDownPart ?? false;
@@ -874,20 +878,21 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         if (changed)
         {
             HoverApplicationNavigation(target);
-            if (!IsDisposed) Invalidate();
+            if (!IsDisposed) Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
         }
     }
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
         bool changed = _hot is not null || _hotKind is not null || _hotDropDown;
+        var bounds = _hot is not null && !IsApplicationMenu ? RibbonTarget.HoverBounds(Targets, _hot, null) : Rectangle.Empty;
         _hot = null;
         _hotKind = null;
         _hotDropDown = false;
         if (!_galleryKeyboardPreview || _galleryLastPointer != MousePosition)
         { _galleryKeyboardPreview = false; GallerySource?.CancelPreview(this); }
         StopOverflowRepeat();
-        if (changed) Invalidate();
+        if (changed) Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
     }
     protected override void OnMouseDown(MouseEventArgs e)
     {

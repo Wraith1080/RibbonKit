@@ -43,16 +43,22 @@ public sealed class WindowMotionRegressionTests
         using var form = new RibbonForm { Width = 1000, Height = 600, Location = new(240, 180), StartPosition = FormStartPosition.Manual };
         var ribbon = new RibbonControl(); ribbon.Tabs.Add(new RibbonTab { Text = "Home" }); form.Controls.Add(ribbon); form.Ribbon = ribbon; form.Show(); Application.DoEvents();
         using var scene = new RibbonMotionScene(ribbon); using var window = new RibbonMotionWindow(form, clipToOwner: child); using var probe = new PositionProbe(window.Handle);
-        for (int i = 0; i < 3; i++) window.Render(ribbon, scene, scene, i / 4d);
+        window.Render(ribbon, scene, scene, 0);
+        int shows = probe.Shows;
+        for (int i = 1; i < 3; i++) window.Render(ribbon, scene, scene, i / 4d);
+        Assert.Equal(3, window.PublicationCount);
+        Assert.Equal(shows, probe.Shows);
         Assert.NotEmpty(probe.Positions);
         Assert.All(probe.Positions, position => Assert.Equal(scene.Bounds, position));
     });
     private sealed class PositionProbe : NativeWindow, IDisposable
     {
         internal readonly List<Rectangle> Positions = [];
+        internal int Shows;
         internal PositionProbe(nint window) => AssignHandle(window);
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x46 && (Marshal.ReadInt32(m.LParam, 2 * IntPtr.Size + 16) & 0x40) != 0) Shows++; // SWP_SHOWWINDOW
             base.WndProc(ref m);
             if (m.Msg == 0x47 && GetWindowRect(Handle, out var bounds) && bounds.Right > bounds.Left && bounds.Bottom > bounds.Top)
                 Positions.Add(Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom));

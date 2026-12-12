@@ -278,9 +278,19 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
     }
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        base.OnMouseMove(e); _hotButton = Buttons().Where(b => b.Available && b.Bounds.Contains(e.Location)).Select(b => (RibbonGalleryStripButton?)b.Kind).FirstOrDefault(); Invalidate();
+        base.OnMouseMove(e);
+        var button = Buttons().Where(b => b.Available && b.Bounds.Contains(e.Location)).Select(b => (RibbonGalleryStripButton?)b.Kind).FirstOrDefault();
+        if (_hotButton == button) return;
+        _hotButton = button;
+        Invalidate();
     }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hotButton = null; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_hotButton is null) return;
+        _hotButton = null;
+        Invalidate();
+    }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);

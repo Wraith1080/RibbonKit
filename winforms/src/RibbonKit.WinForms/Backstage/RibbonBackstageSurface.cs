@@ -12,7 +12,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private readonly Panel _navigation;
     private readonly Panel _footer;
     private readonly Panel _pages;
-    private readonly Panel _pageContent = new() { TabIndex = 0 };
+    private readonly Panel _pageContent;
     private readonly EntryButton _back;
     private readonly RibbonBackstageOverflow _overflow = new();
     private readonly EntryButton _more;
@@ -151,6 +151,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _ribbon.Painter.PaintFill(c, c.Theme.BackstageNavigationFill); _ribbon.Painter.PaintBackstageDividerShadow(c);
     }
     private Control MotionTarget => MaterialPaint ? _pages : this;
+    internal bool HasMotionDrawing => _motionOpacity is not null && _motionTarget == MotionTarget &&
+        MotionTarget.IsHandleCreated && RibbonDrawingHold.HasOpacity(MotionTarget.Handle);
     internal bool HasApplicationOpacity => _motionOpacity is null && RibbonDrawingHold.HasOpacity(MotionTarget.Handle);
     internal RibbonDrawingHold AcquireMotionOpacity(byte alpha)
     {
@@ -191,6 +193,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         else
         {
             RibbonDrawingHold.Repaint(Handle);
+            // The layered page can have no pending damage after the parent
+            // repaint even though its first frame is still empty.
             if (_motionTarget is { IsDisposed: false, IsHandleCreated: true } target && !ReferenceEquals(target, this)) RibbonDrawingHold.Repaint(target.Handle);
         }
         if (publishOpacity) PublishMotionOpacity();
@@ -297,6 +301,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     internal RibbonBackstageSurface(RibbonControl ribbon)
     {
         _ribbon = ribbon;
+        _pageContent = new PageViewport(this) { TabIndex = 0 };
         _pages = new PagePanel(this) { TabIndex = 3 };
         _pages.Controls.Add(_pageContent);
         _navigation = new NavigationPanel(this) { TabIndex = 1 };
@@ -779,6 +784,58 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         base.Dispose(disposing);
         if (disposing) { _navigationFont?.Dispose(); _navigationFont = null; _navigationFontSource = null; }
     }
+    private sealed class PageViewport(RibbonBackstageSurface owner) : Panel
+    {
+        internal void PreserveFinalFrame(PageSlot slot)
+        {
+            // Removing WS_EX_LAYERED exposes the page area immediately, even
+            // when its live children are still painting. Seed that area from
+            // the finished layer, including native fields, before releasing it.
+            // Solid redirects the whole pane. Material redirects just the page area.
+            if (!owner.HasMotionDrawing || slot.Bounds != ClientRectangle ||
+                owner.FindForm() is not { WindowState: not FormWindowState.Minimized }) return;
+
+            const uint dcxCache = 0x0002; // Include child pixels in both redirected client DCs.
+            const uint srcCopy = 0x00CC0020;
+            nint source = GetDCEx(slot.Handle, 0, dcxCache);
+            if (source == 0) return;
+            nint destination = GetDCEx(Handle, 0, dcxCache);
+            try
+            {
+                // The normal live repaint still runs if a DC or the copy fails.
+                if (destination != 0) BitBlt(destination, 0, 0, Width, Height, source, 0, 0, srcCopy);
+            }
+            finally
+            {
+                if (destination != 0) ReleaseDC(Handle, destination);
+                ReleaseDC(slot.Handle, source);
+            }
+        }
+        [DllImport("user32.dll")] private static extern nint GetDCEx(nint window, nint region, uint flags);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(nint window, nint dc);
+        [DllImport("gdi32.dll")] private static extern bool BitBlt(nint destination, int x, int y, int width, int height, nint source, int sourceX, int sourceY, uint operation);
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (owner._pageMotion is not { IsRunning: true, RetainsViewport: true } slide)
+            {
+                base.OnPaintBackground(e);
+                return;
+            }
+
+            // Windows can present the viewport before its layered child. Only
+            // clear the exposed strip below the opaque page during the slide.
+            var covered = slide.Target.Bounds;
+            if (covered.Contains(e.ClipRectangle)) return;
+            var state = e.Graphics.Save();
+            try
+            {
+                e.Graphics.ExcludeClip(covered);
+                base.OnPaintBackground(e);
+            }
+            finally { e.Graphics.Restore(state); }
+        }
+    }
     internal sealed class PageSlot : Panel
     {
         internal Control Content { get; }
@@ -812,6 +869,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             // layered child under the Backstage drawing can leave its editors'
             // pixels stale and lose the page when the owner is minimized.
             var opacity = _pageOpacity;
+            if (opacity is not null && PageOpacity == 255 && Visible && IsHandleCreated && Parent is PageViewport viewport)
+                viewport.PreserveFinalFrame(this);
             _pageOpacity = null;
             PageOpacity = 255;
             opacity?.ReleaseWithoutErase();

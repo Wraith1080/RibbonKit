@@ -8,6 +8,15 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class GeometryMotionTests
 {
+    [Theory] [InlineData(5)] [InlineData(-5)]
+    public void Joined_rows_stay_flush_when_travel_lands_on_a_half_pixel(int travel)
+    {
+        var toolbar = new Rectangle(10, 20, 300, 25);
+        var messages = new Rectangle(10, toolbar.Bottom, 300, 40);
+        Rectangle Slide(Rectangle row) => RibbonMotionScene.Between(row, row with { Y = row.Y + travel }, .5);
+        Assert.Equal(Slide(toolbar).Bottom, Slide(messages).Top);
+    }
+
     [Theory]
     [InlineData(RibbonWindowBackdrop.None, RibbonQuickAccessPosition.TabRow)]
     [InlineData(RibbonWindowBackdrop.None, RibbonQuickAccessPosition.BelowRibbon)]
