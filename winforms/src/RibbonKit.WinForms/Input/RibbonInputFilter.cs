@@ -26,6 +26,7 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
         if (m.Msg is 0x101 or 0x105 && (Keys)(int)m.WParam == Keys.F4) _popupCloseChord = false;
         if (ribbon.PopupOnly && !ribbon.Popups.HasOpen) return false;
         if (ribbon.ObserveMotionInput(ref m)) return true;
+        if (RibbonScrollInput.IsHorizontalWheel(m.Msg)) return RibbonScrollInput.HandleHorizontalWheel(ref m, ribbon);
         ribbon.ScreenTips.Observe(ref m);
         if (ribbon.FindForm() is not { } form || (!form.ContainsFocus && !ribbon.Popups.ContainsFocus && !ribbon.Editors.HasOpenList))
             return false;

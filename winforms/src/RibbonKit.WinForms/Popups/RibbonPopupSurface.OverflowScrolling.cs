@@ -102,7 +102,7 @@ internal sealed partial class RibbonPopupSurface
     }
     protected override void OnVisibleChanged(EventArgs e)
     {
-        if (!Visible) StopOverflowRepeat();
+        if (!Visible) { _touchPan?.Reset(); StopOverflowRepeat(); }
         base.OnVisibleChanged(e);
     }
     protected override void OnSizeChanged(EventArgs e)

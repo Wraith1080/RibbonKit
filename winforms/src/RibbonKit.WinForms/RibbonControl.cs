@@ -629,6 +629,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        _touchPan?.Reset();
         _editors.PausePreload();
         _scrollMotion?.Cancel();
         _backdropBuffer?.Dispose(); _backdropBuffer = null;

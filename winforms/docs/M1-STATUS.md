@@ -273,3 +273,17 @@ well. The .NET 10 Debug build and all 28 focused policy, Simplified Ribbon,
 and Options cases passed using the in-process runner.
 On 2026-12-11, the user confirmed the Quick Access Toolbar page visibility
 behavior in WinForms Options.
+
+## Horizontal wheel and touch panning (2026-12-13)
+
+Horizontal wheel input scrolls the tab strip, docked ribbon body or minimized
+tab flyout under the pointer. Small deltas move the live viewport directly,
+with physical left and right preserved in RTL. Windows touch pans stay on
+their starting viewport, use pixel offsets and cancel pending command presses.
+Scrollable built-in menus, gallery popups and overflow lists pan vertically.
+
+Normal Debug builds passed for .NET 10 and .NET 11. The 13 focused cases
+passed on both targets using the in-process runner. They cover native wheel
+message routing, RTL, minimized body scrolling, pan state, and scroll-button
+and overflow behavior. Physical touchpad and touchscreen review remains open.
+Windows touch injection could not send a contact from the verification process.
