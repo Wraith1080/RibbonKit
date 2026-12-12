@@ -110,11 +110,13 @@ public sealed class BackstageTravelPreparationTests
     });
 
     [Theory]
-    [InlineData(0f)] [InlineData(1f)]
-    public void Aero_material_travel_fades_seeded_navigation_and_live_page_on_the_same_frame(float navigationOpacity) => FoundationTests.Sta(() =>
+    [InlineData(RibbonWindowBackdrop.Acrylic, 0f)]
+    [InlineData(RibbonWindowBackdrop.Acrylic, 1f)]
+    [InlineData(RibbonWindowBackdrop.Mica, 0f)]
+    public void Aero_material_travel_fades_seeded_navigation_and_live_page_on_the_same_frame(RibbonWindowBackdrop backdrop, float navigationOpacity) => FoundationTests.Sta(() =>
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
-        using var host = new RibbonForm { Bounds = new(80, 80, 1050, 700), Backdrop = RibbonWindowBackdrop.Acrylic,
+        using var host = new RibbonForm { Bounds = new(80, 80, 1050, 700), Backdrop = backdrop,
             FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero };
         using var ribbon = new RibbonControl { BuiltInTheme = RibbonBuiltInTheme.Office2010Blue, FileMenuMode = RibbonFileMenuMode.Backstage,
             AnimationLevel = RibbonAnimationLevel.Expressive };
@@ -125,7 +127,7 @@ public sealed class BackstageTravelPreparationTests
         var info = new RibbonBackstagePageItem { Text = "Info", Content = page };
         ribbon.Backstage.Items.Add(info);
         host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
-        Assert.Equal(RibbonWindowBackdrop.Acrylic, host.EffectiveBackdrop);
+        Assert.Equal(backdrop, host.EffectiveBackdrop);
         ribbon.Motion.SystemPolicyOverride = true;
         ribbon.IsBackstageOpen = true;
         var surface = ribbon.BackstageSurface!;
@@ -146,12 +148,22 @@ public sealed class BackstageTravelPreparationTests
             Assert.True(surface.RetainsMotionRail);
             Assert.True(renderer.RailPaints > 0 && renderer.EntryPaints > 0);
             int railPaints = renderer.RailPaints, entryPaints = renderer.EntryPaints;
+            var entry = surface.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<Button>()).Single(b => b.Text == info.Text);
+            using var probe = new EntryPaintProbe(entry, surface);
+            (int Left, int Edge)? paintedAtMove = null;
+            void RecordMove(object? sender, EventArgs e) => paintedAtMove = probe.LastPaint;
+            surface.LocationChanged += RecordMove;
             int ribbonPaints = 0;
             PaintEventHandler countPaint = (_, _) => ribbonPaints++;
             ribbon.Paint += countPaint;
             foreach (double progress in new[] { .25, .5, .75, .95 })
             {
+                int left = surface.Left;
                 motion.SetProgress(progress);
+                // Before a slow location handler runs, the entry must already
+                // cover the new position all the way to the Aero frame.
+                if (!motion.IsClosing && surface.Left != left)
+                    Assert.Equal((surface.Left, host.AeroContentBounds.Left), paintedAtMove);
                 Assert.True(GetLayeredWindowAttributes(surface.PageArea.Handle, out _, out byte alpha, out _));
                 // With the owner blend, the live page and rail remain fully
                 // painted while the original alpha drives the composed frame.
@@ -159,6 +171,7 @@ public sealed class BackstageTravelPreparationTests
                 Assert.Equal(motion.BlendsFromOwner ? (byte)255 : surface.MotionAlpha, alpha);
             }
             ribbon.Paint -= countPaint;
+            surface.LocationChanged -= RecordMove;
             Assert.Equal(railPaints, renderer.RailPaints);
             Assert.Equal(entryPaints, renderer.EntryPaints);
             Assert.Equal(0, ribbonPaints);
@@ -166,6 +179,25 @@ public sealed class BackstageTravelPreparationTests
             Assert.False(surface.RetainsMotionRail);
         }
     });
+
+    private sealed class EntryPaintProbe : NativeWindow, IDisposable
+    {
+        private readonly Control _surface;
+        internal EntryPaintProbe(Control entry, Control surface)
+        {
+            _surface = surface;
+            AssignHandle(entry.Handle);
+        }
+        internal (int Left, int Edge)? LastPaint { get; private set; }
+        protected override void WndProc(ref Message message)
+        {
+            base.WndProc(ref message);
+            if (message.Msg != 0x000F) return; // WM_PAINT
+            int clip = GetWindowRgnBox(_surface.Handle, out var bounds) != 0 ? bounds.Left : 0;
+            LastPaint = (_surface.Left, _surface.Left + clip);
+        }
+        public void Dispose() => ReleaseHandle();
+    }
 
     [Fact]
     public void Cancelling_motion_from_initial_native_paint_keeps_the_open_pane_at_its_settled_origin() => FoundationTests.Sta(() =>

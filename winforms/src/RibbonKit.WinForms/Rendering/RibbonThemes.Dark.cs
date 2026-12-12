@@ -121,6 +121,7 @@ public static partial class RibbonThemes
         return light with
         {
             IsDarkPalette = true,
+            MdiInactiveFrame = C(0x404040),
             Background = surround, Surface = surface, BodyBackground = new(surface),
             PopupBackground = surface, QuickAccessBackgroundFill = new(surface),
             Border = border, PopupBorder = popupBorder, Foreground = foreground,

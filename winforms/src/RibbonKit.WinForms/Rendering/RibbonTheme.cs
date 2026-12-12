@@ -77,6 +77,7 @@ public sealed record RibbonTheme
     public RibbonFill? TitleBarBackgroundFill { get; init; }
     internal bool OpaqueColoredCaptionByDefault { get; init; }
     internal bool MdiFrameUsesAccent { get; init; }
+    internal Color MdiInactiveFrame { get; init; } = Color.FromArgb(230, 230, 230);
     /// <summary>Gets an optional opaque Backstage navigation fill, preceding accent derivation. Assigning BackstageNavigationBackground clears it.</summary>
     public RibbonFill? BackstageNavigationBackgroundFill { get; init; }
     /// <summary>Gets the native corner preference followed by an associated RibbonForm without an explicit override. Defaults to SystemDefault; Office 2019 uses Square. Unsupported systems retain the request. Control and popup radii are independent.</summary>

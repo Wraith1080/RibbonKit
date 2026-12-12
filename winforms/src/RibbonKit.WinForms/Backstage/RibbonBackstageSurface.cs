@@ -42,11 +42,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private Size _pageRegionSize;
     private int _pageRegionRadius, _motionClip;
     private bool _layoutRtl, _pageRegionRtl;
-    private bool _movingForMotion;
+    private bool _movingForMotion, _railPaintedForMove;
     internal byte MotionAlpha { get; private set; } = 255;
     private byte PaintMotionAlpha { get; set; } = 255;
     internal object? MotionRailSource;
     internal bool RetainsMotionRail => MotionRailSource is not null;
+    internal bool MovingOpeningRail => _movingForMotion && RetainsMotionRail &&
+        _ribbon.BackstageOpeningMotion is { IsRunning: true, IsClosing: false };
     // Existing material styles retain their rail/page redirection owners at full
     // opacity. Office2007 is an opaque workspace without changing the host preference.
     private bool MaterialPaint => _ribbon.UsesMaterialBackstage;
@@ -169,6 +171,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     }
     internal void RepaintBackdrop(bool retainPage = false, bool publishOpacity = true)
     {
+        bool railPainted = _railPaintedForMove;
+        _railPaintedForMove = false;
         if (retainPage && MaterialPaint)
         {
             // Only the rail/frame changes its drawing during travel. Keep the
@@ -183,7 +187,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                 RibbonDrawingHold.UpdatePending(_pages.Handle);
                 PublishMotionOpacity();
             }
-            if (rail > 0) Invalidate(new Rectangle(0, 0, rail, Height), true);
+            if (rail > 0 && !railPainted) Invalidate(new Rectangle(0, 0, rail, Height), true);
             if (top > 0 && rail < Width) Invalidate(new Rectangle(rail, 0, Width - rail, top), true);
             RibbonDrawingHold.UpdatePending(Handle);
             if (!RetainsMotionRail && _motionTarget is { IsDisposed: false, IsHandleCreated: true } target) RibbonDrawingHold.UpdatePending(target.Handle);
@@ -214,6 +218,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     }
     internal void MoveForMotion(Point location, bool clipFrame = true)
     {
+        _railPaintedForMove = false;
         // Solid motion retains the pane's composed pixels. Material already
         // redraws its alpha rail and only needs the page's newly exposed pixels.
         Control movingDrawing = MaterialPaint ? _pages : this;
@@ -248,6 +253,20 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         exposed.Exclude(exposedBefore);
         movingDrawing.Invalidate(exposed, true);
     }
+    protected override void OnLocationChanged(EventArgs e)
+    {
+        // The layered page moves immediately. Finish the exposed Aero rail
+        // before layout and location callbacks can delay the rest of the frame.
+        if (MovingOpeningRail && Visible && IsHandleCreated)
+        {
+            Invalidate(NavigationBounds, true);
+            RibbonDrawingHold.UpdatePending(Handle);
+            GdiFlush();
+            _railPaintedForMove = true;
+        }
+        base.OnLocationChanged(e);
+    }
+    [DllImport("gdi32.dll")] private static extern bool GdiFlush();
     private void SetMotionClip(int clip)
     {
         var previous = Region;
