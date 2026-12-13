@@ -216,6 +216,7 @@ public partial class RibbonControl
             UpdateBackstageCaption();
             _backstageMotion?.Start();
             if (!BackstageKeepsHeaders) Invalidate();
+            AccessibilityChanged();
             IsBackstageOpenChanged?.Invoke(this, EventArgs.Empty);
             if (_backstageOpen) Backstage.OnOpened();
         }
@@ -364,6 +365,7 @@ public partial class RibbonControl
                 else if (CanFocus) FocusElement(FileMenu, enterEditor: false);
             }
             _backstagePriorFocus = null; _backstagePriorMdiChild = null;
+            if (!_disposing) AccessibilityChanged();
             Invalidate(); FileMenu.OnClosed(); Backstage.OnClosed(); IsBackstageOpenChanged?.Invoke(this, EventArgs.Empty);
         }
         finally { _backstageChanging = changing; }

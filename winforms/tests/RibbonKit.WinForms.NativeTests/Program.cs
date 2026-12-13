@@ -148,6 +148,11 @@ internal static partial class Program
             return IndependentConsumer.ReviewFollowupChecks.Run(args[1], args[0].EndsWith("-flat"), true, RibbonDensity.Touch);
         if (args.Length == 2 && args[0] is "--customization-checks" or "--customization-checks-flat")
             return IndependentConsumer.CustomizationInteractionChecks.Run(args[1], args[0] == "--customization-checks-flat");
+        if (args.Contains("--accessibility-server"))
+        {
+            AccessibilityServer();
+            return 0;
+        }
         if (args.Contains("--server"))
         {
             Server();
@@ -167,13 +172,14 @@ internal static partial class Program
             return PopupCapture.Run(args[1]);
         int appArgument = Array.IndexOf(args, "--app");
         string app = appArgument >= 0 && args.Length > appArgument + 1 ? args[appArgument + 1] : Environment.ProcessPath!;
-        using var process = Process.Start(new ProcessStartInfo(app, "--server") { UseShellExecute = false })!;
+        using var process = Process.Start(new ProcessStartInfo(app, args.Contains("--accessibility") ? "--accessibility-server" : "--server") { UseShellExecute = false })!;
         try
         {
             AutomationElement? window = null;
             Wait(() => (window = AutomationElement.RootElement.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, process.Id))) is not null);
             var root = window!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "native.ribbon"));
             Check(root is not null, "Native ribbon root is discoverable");
+            if (args.Contains("--accessibility")) return AccessibilityChecks(root!, process);
             int focusArgument = Array.IndexOf(args, "--focus-cues");
             if (focusArgument >= 0)
             {

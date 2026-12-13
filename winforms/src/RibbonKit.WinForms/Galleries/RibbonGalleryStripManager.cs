@@ -286,7 +286,18 @@ internal sealed class RibbonGalleryStripSurface : Control
         Source.Commit(tile);
         if (ReferenceEquals(Source.SelectedItem, tile) && Parent is RibbonPopupSurface) _ribbon.Popups.CloseAll(true);
     }
-    private void ScrollRow(int delta, bool keyboard = false)
+    internal void FocusTile(RibbonGalleryTile tile)
+    {
+        if (!Interactive || !Source.Available(tile) || !_ribbon.Editors.CommitFocused()) return;
+        int index = Array.IndexOf(Tiles(), tile);
+        if (index < 0 || !Interactive || !Source.Available(tile)) return;
+        _row = index / Source.InRibbonColumnCount;
+        _focused = tile;
+        Rebuild();
+        if (Focus()) _ribbon.AccessibilityFocusChanged(tile);
+        Invalidate();
+    }
+    internal void ScrollRow(int delta, bool keyboard = false)
     {
         int next = Math.Clamp(_row + delta, 0, _layout.LastRow);
         if (next == _row) return;
@@ -295,6 +306,8 @@ internal sealed class RibbonGalleryStripSurface : Control
         if (Focused) _focused = _layout.Tiles.FirstOrDefault(t => t.Tile.EffectiveEnabled)?.Tile;
         if (keyboard && _focused is not null) { _keyboardPreview = true; _lastPointer = MousePosition; Source.Preview(_focused, this); }
         Invalidate();
+        _ribbon.AccessibilityChanged();
+        if (Focused && _focused is not null) _ribbon.AccessibilityFocusChanged(_focused);
     }
     protected override void OnMouseWheel(MouseEventArgs e)
     {
@@ -335,6 +348,8 @@ internal sealed class RibbonGalleryStripSurface : Control
             {
                 _focused = tiles[index]; _row = index / Source.InRibbonColumnCount; Rebuild(); _hot = null;
                 _keyboardPreview = true; _lastPointer = MousePosition; Source.Preview(_focused, this); Invalidate();
+                _ribbon.AccessibilityChanged();
+                _ribbon.AccessibilityFocusChanged(_focused);
             }
             return true;
         }

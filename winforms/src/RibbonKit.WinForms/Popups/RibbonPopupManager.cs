@@ -955,6 +955,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
+        _automation?.NotifyFocus();
         StopOverflowRepeat();
         _ribbon.Popups.QueueActivationCheck();
     }

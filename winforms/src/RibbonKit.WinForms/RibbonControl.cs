@@ -541,6 +541,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         _screenTips?.Cancel();
         _popups?.CloseAll(false);
         base.OnResize(e);
+        if (!_disposing && _updateDepth == 0) _automation?.Changed();
         if (IsBackstageOpen && Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && HasWindowCaption)
             Invalidate(new Rectangle(0, 0, Width, WindowCaptionHeight));
     }
@@ -1265,12 +1266,14 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         base.OnGotFocus(e);
         _focused ??= Snapshot.Targets.FirstOrDefault(t => t.Enabled && t.Element is not null)?.Element;
+        _automation?.NotifyFocus();
         if (_keyboardFocusCues) Invalidate();
     }
     /// <inheritdoc />
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
+        _automation?.NotifyFocus();
         if (_keyboardFocusCues) Invalidate();
     }
     internal void ToggleKeyTips()

@@ -7,6 +7,12 @@ public partial class RibbonControl
 {
     private RibbonAutomationRoot? _automation;
     internal RibbonAutomationRoot AutomationRoot => _automation ??= new(this);
+    internal AutomationScrollRange AutomationScrollRange(bool tabs)
+    {
+        var layout = Snapshot;
+        return tabs ? new(_tabOffset, layout.TabViewport.Width, layout.TabExtent)
+            : new(_bodyOffset, layout.BodyViewport.Width, layout.BodyExtent);
+    }
     /// <inheritdoc />
     protected override void WndProc(ref Message m)
     {
@@ -31,9 +37,14 @@ public partial class RibbonControl
     internal void AccessibilityFocusChanged(RibbonElement element)
     {
         if (_popups.Top is { IsApplicationMenu: true } application) { application.NotifyApplicationFocus(element); return; }
-        var root = _popups.Top is { } surface ? surface.AutomationRoot : AutomationRoot;
-        if (IsHandleCreated)
-            _ = UiaNative.UiaRaiseAutomationEvent(root.Node(element).NativeProvider, 20005);
+        if (!IsHandleCreated || IsInDesignMode || _disposing) return;
+        // Focus alone should not install a persistent tree on every ribbon
+        // and popup in applications without an automation client.
+        if (_popups.Top is { ContainsFocus: true } surface)
+        {
+            if (surface.HasAutomationRoot || UiaNative.UiaClientsAreListening()) surface.AutomationRoot.NotifyFocus();
+        }
+        else if (_automation is not null || UiaNative.UiaClientsAreListening()) AutomationRoot.NotifyFocus();
     }
     private void DisposeAutomation()
     {
@@ -55,7 +66,23 @@ public partial class RibbonControl
 internal sealed partial class RibbonPopupSurface
 {
     private RibbonAutomationRoot? _automation;
+    internal bool HasAutomationRoot => _automation is not null;
     internal RibbonAutomationRoot AutomationRoot => _automation ??= new(_ribbon, this);
+    internal AutomationScrollRange AutomationScrollRange => _bodyLayout is { } body
+        ? new(_bodyOffset, body.BodyViewport.Width, body.BodyExtent)
+        : HasOverflowBands ? new(_overflowOffset, OverflowViewport.Height, _overflowExtent, true)
+        : AutoScroll && VerticalScroll.Visible ? new(-AutoScrollPosition.Y, ClientSize.Height, DisplayRectangle.Height, true) : default;
+    internal void AutomationScroll(int delta)
+    {
+        if (_bodyLayout is not null) ScrollBody(delta);
+        else if (HasOverflowBands) SetOverflowOffset(_overflowOffset + delta);
+        else
+        {
+            AutoScrollPosition = new(-AutoScrollPosition.X, Math.Max(0, -AutoScrollPosition.Y + delta));
+            _ribbon.SyncEditors();
+            _ribbon.AccessibilityChanged();
+        }
+    }
     internal void AutomationChanged()
     {
         if (IsApplicationMenu) AccessibilityNotifyClients(AccessibleEvents.Reorder, -1);

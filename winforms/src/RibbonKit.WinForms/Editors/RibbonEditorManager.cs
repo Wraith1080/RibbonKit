@@ -418,6 +418,8 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
         internal void Present(Control surface, RibbonTarget target)
         {
             SyncQuickAccess();
+            _editor.AccessibleName = _item.AccessibleName.Length > 0 ? _item.AccessibleName : _item.DisplayText;
+            _editor.AccessibleDescription = _item.AccessibleDescription;
             if (!_item.EffectiveEnabled && ListOpen) CloseChoice(true);
             if (!_item.EffectiveEnabled && _dirty && !TryCommit()) CancelEdit();
             if (IsDisposed) return;
@@ -592,6 +594,7 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                 if (!CommitAndCloseList()) CloseChoice(true);
                 FocusChoiceOpener(reference, opener);
             }, () => CloseChoice(true), opener is RibbonPopupSurface);
+            _ribbon.AccessibilityChanged();
             _ribbon.Invalidate(); opener.Invalidate();
         }
         private void FocusChoiceOpener(RibbonQuickAccessComboBoxReference? reference, Control? opener)
@@ -698,6 +701,7 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
             _listStart = null;
             popup?.Dispose();
             if (!IsDisposed) InvalidateFrame();
+            if (!_ribbon.Disposing && !_ribbon.IsDisposed) _ribbon.AccessibilityChanged();
             if (opener is { IsDisposed: false }) opener.Invalidate();
             _ribbon.Invalidate();
         }
@@ -719,6 +723,7 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                     if (!CommitAndCloseList()) CloseChoice(true);
                     if (!IsDisposed) FocusEditor();
                 }, () => CloseChoice(true));
+            _ribbon.AccessibilityChanged();
             InvalidateFrame();
         }
         internal bool CommitAndCloseList()

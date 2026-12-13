@@ -432,4 +432,11 @@
   <data name="TextEditPaste" xml:space="preserve"><value>لصق</value></data>
   <data name="TextEditDelete" xml:space="preserve"><value>حذف</value></data>
   <data name="TextEditSelectAll" xml:space="preserve"><value>تحديد الكل</value></data>
+  <data name="MinimizeRibbon" xml:space="preserve"><value>تصغير الشريط</value></data>
+  <data name="BackstageNavigation" xml:space="preserve"><value>التنقل في طريقة عرض Backstage</value></data>
+  <data name="Selected" xml:space="preserve"><value>محدد</value></data>
+  <data name="TabBack" xml:space="preserve"><value>علامات التبويب السابقة</value></data>
+  <data name="TabNext" xml:space="preserve"><value>علامات التبويب التالية</value></data>
+  <data name="BodyBack" xml:space="preserve"><value>أوامر الشريط السابقة</value></data>
+  <data name="BodyNext" xml:space="preserve"><value>أوامر الشريط التالية</value></data>
 </root>

@@ -320,18 +320,18 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     internal RibbonBackstageSurface(RibbonControl ribbon)
     {
         _ribbon = ribbon;
-        _pageContent = new PageViewport(this) { TabIndex = 0 };
+        _pageContent = new PageViewport(this) { Name = "ribbon.backstage.page", AccessibleRole = AccessibleRole.Pane, TabIndex = 0 };
         _pages = new PagePanel(this) { TabIndex = 3 };
         _pages.Controls.Add(_pageContent);
-        _navigation = new NavigationPanel(this) { TabIndex = 1 };
-        _footer = new NavigationPanel(this) { TabIndex = 2, Visible = false };
+        _navigation = new NavigationPanel(this) { Name = "ribbon.backstage.navigation", AccessibleRole = AccessibleRole.Grouping, TabIndex = 1 };
+        _footer = new NavigationPanel(this) { Name = "ribbon.backstage.footer", AccessibleRole = AccessibleRole.Grouping, TabIndex = 2, Visible = false };
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
         AutoScaleMode = AutoScaleMode.None;
         AutoValidate = AutoValidate.EnablePreventFocusChange;
         TabStop = false;
         AccessibleName = RibbonLocalization.GetString("Backstage");
-        _back = new(this, null) { Text = RibbonLocalization.GetString("Back"), AccessibleName = RibbonLocalization.GetString("Back"), TabIndex = 0 };
-        _more = new(this, _overflow) { Text = _overflow.Text, AccessibleName = _overflow.Text, TabIndex = int.MaxValue, Visible = false };
+        _back = new(this, null) { Name = "ribbon.backstage.back", Text = RibbonLocalization.GetString("Back"), AccessibleName = RibbonLocalization.GetString("Back"), TabIndex = 0 };
+        _more = new(this, _overflow) { Name = "ribbon.backstage.more", Text = _overflow.Text, AccessibleName = _overflow.Text, TabIndex = int.MaxValue, Visible = false };
         _navigation.Controls.Add(_more);
         Controls.AddRange([_back, _navigation, _footer, _pages]);
         _back.Click += (_, _) => _ribbon.IsBackstageOpen = false;
@@ -358,6 +358,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             _pages.BackColor = _ribbon.Theme.BackstagePageColor;
             _pageContent.BackColor = _ribbon.Theme.BackstagePageColor;
             AccessibleName = RibbonLocalization.GetString("Backstage");
+            _navigation.AccessibleName = _footer.AccessibleName = RibbonLocalization.GetString("BackstageNavigation");
+            _more.AccessibleName = _overflow.Text;
+            var active = _ribbon.Backstage.SelectedPage;
+            _pageContent.AccessibleName = active is { AccessibleName.Length: > 0 } ? active.AccessibleName : active?.Text ?? AccessibleName;
             var returnText = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? _ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? RibbonLocalization.GetString("BackToDocument") : RibbonLocalization.GetString("Back");
             _back.Text = returnText;
             _back.AccessibleName = string.IsNullOrEmpty(returnText) ? RibbonLocalization.GetString("Back") : returnText;
@@ -376,9 +380,12 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                     _entries.Add(item, button);
                     _navigation.Controls.Add(button);
                 }
+                button.Name = item.Id;
                 button.Text = item.Text;
                 button.AccessibleName = string.IsNullOrEmpty(item.AccessibleName) ? item.Text : item.AccessibleName;
-                button.AccessibleDescription = item.AccessibleDescription;
+                button.AccessibleDescription = ReferenceEquals(item, active)
+                    ? (RibbonLocalization.GetString("Selected") + " " + item.AccessibleDescription).TrimEnd()
+                    : item.AccessibleDescription;
                 button.Enabled = item is not RibbonMenuSeparatorItem && item.EffectiveEnabled;
                 button.TabIndex = index++;
             }
@@ -411,6 +418,12 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             foreach (var pair in _slots) pair.Value.Visible = ReferenceEquals(pair.Key, _ribbon.Backstage.SelectedPage);
             bool movedFocus = hadFocus && (!ContainsFocus || hadPageFocus && !ReferenceEquals(_shownPage, _ribbon.Backstage.SelectedPage));
             _shownPage = _ribbon.Backstage.SelectedPage;
+            if (changedPage && IsHandleCreated && _ribbon.IsBackstageOpen)
+            {
+                AccessibilityNotifyClients(AccessibleEvents.Reorder, -1);
+                if (active is not null && _entries.TryGetValue(active, out var current) && current is EntryButton entry)
+                    entry.NotifySelected();
+            }
             if (Visible) PerformLayout();
             AssignTips();
             // Selection changes chrome, not authored page pixels. Invalidating
@@ -987,6 +1000,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         internal string Tip = "";
         private bool _hot, _pressed;
         private RibbonBackdropBuffer? _buffer;
+        internal void NotifySelected()
+        {
+            if (IsHandleCreated && Visible) AccessibilityNotifyClients(AccessibleEvents.Selection, -1);
+        }
         internal EntryButton(RibbonBackstageSurface surface, RibbonItem? item)
         {
             _surface = surface; Item = item;
