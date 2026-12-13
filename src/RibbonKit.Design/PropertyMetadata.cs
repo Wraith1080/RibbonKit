@@ -15,6 +15,10 @@ internal static class PropertyMetadata
     public static void Register(AttributeTableBuilder b)
     {
         // ── Ribbon ───────────────────────────────────────────────────────────────────────
+        Describe(b, "RibbonKit.Controls.Ribbon", "AccentColor",
+            "Opaque window or ribbon accent. Reset to follow the application theme.");
+        Describe(b, "RibbonKit.Controls.Ribbon", "IsTitleBarAccented",
+            "Use the accent on the containing RibbonWindow title bar.");
         Describe(b, "RibbonKit.Controls.Ribbon", "QuickAccessIconAppearance",
             "Icon treatment on a colored title bar or tab strip. WhiteOverlay is the default.");
         Describe(b, "RibbonKit.Controls.Ribbon", "QuickAccessPosition",

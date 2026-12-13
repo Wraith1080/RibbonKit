@@ -641,6 +641,20 @@ internal sealed partial class RibbonEditorDialog : Form
         public string Name { get => draft.ComponentName; set => draft.ComponentName = value; }
         [Category("Structure"), Description("The number of authored tabs in this ribbon."), ReadOnly(true)]
         public int Tabs => draft.Tabs.Count;
+        [Category("Appearance"), DisplayName("Accent color"), DefaultValue(typeof(Color), ""),
+            Description("Select an opaque color or reset to use the theme accent.")]
+        public Color AccentColor
+        {
+            get => (Color)TypeDescriptor.GetConverter(typeof(Color)).ConvertFromInvariantString(draft.AccentColor ?? "")!;
+            set
+            {
+                if (!value.IsEmpty && value.A != 255) throw new ArgumentException("Choose an opaque accent or reset to Empty.");
+                draft.AccentColor = TypeDescriptor.GetConverter(typeof(Color)).ConvertToInvariantString(value);
+            }
+        }
+        [Category("Appearance"), DisplayName("Color title bar"), DefaultValue(false),
+            Description("Use the ribbon accent for the associated RibbonForm caption. Explicit form colors take precedence.")]
+        public bool IsTitleBarAccented { get => draft.IsTitleBarAccented ?? false; set => draft.IsTitleBarAccented = value; }
         [Category("Feature availability"), DisplayName("Enable Simplified Ribbon"), Description("Turn off to show Classic while retaining the requested layout and Simplified settings.")]
         public bool IsSimplifiedRibbonEnabled { get => draft.IsSimplifiedRibbonEnabled ?? true; set => draft.IsSimplifiedRibbonEnabled = value; }
         [Category("Feature availability"), DisplayName("Allow Ribbon customization"), Description("Allow users to customize tabs, groups and commands.")]

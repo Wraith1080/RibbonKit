@@ -52,6 +52,8 @@ Includes the 2026-09-16 animated Backstage badge-placement correction and focuse
 
 [Decision, pitfalls and evidence](docs/history/library/01-core-controls.md#35-colored-title-bar--accent-customization).
 
+[Authored accent and title bar](docs/history/library/01-core-controls.md#authored-accent-and-title-bar).
+
 ### 3.6 2019 modernization & hover consistency
 
 [Decision, pitfalls and evidence](docs/history/library/01-core-controls.md#36-2019-modernization--hover-consistency).

@@ -125,6 +125,12 @@ resolvable automation properties expose **Accessible name** and **Accessible
 description**. These edit `AutomationProperties.Name` and
 `AutomationProperties.HelpText` separately from the element name and ScreenTip.
 
+On the same root, **Accent color** accepts an opaque named color or hex value.
+Use the picker for swatches and **Auto** to clear the override. **Color title bar**
+sets `IsTitleBarAccented`. The preview is scoped to the ribbon. Check the
+caption in a running `RibbonWindow`. Save and reopen with a custom accent,
+verify Undo/Redo, then reset it and check that XAML omits `AccentColor`.
+
 For a live Visual Studio check, set a nondefault icon mode and animation,
 disable one user action, and give a named button an accessible name and
 description. Check the generated XAML, Undo/Redo, save and reopen. Verify that

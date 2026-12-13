@@ -98,7 +98,8 @@ public partial class RibbonForm
         ? ribbon.Theme.AeroFrameAppearance : null;
 
     private Color AeroTint(RibbonAeroFrameAppearanceSettings frame) => !AeroFrameTint.IsEmpty ? AeroFrameTint
-        : !TitleBarColor.IsEmpty ? TitleBarColor : frame.TintColor;
+        : !TitleBarColor.IsEmpty ? TitleBarColor
+        : _ribbon is { IsTitleBarAccented: true } ribbon ? ribbon.Theme.TitleBarBackground : frame.TintColor;
 
     private RibbonFill AeroFrameFill(RibbonAeroFrameAppearanceSettings frame, RibbonTheme theme, bool composited)
     {

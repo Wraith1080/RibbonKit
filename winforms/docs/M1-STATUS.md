@@ -375,6 +375,10 @@ root discovery and all 16 checks on both targets. The refreshed Designer
 Sample built on both targets and its packaged runtime, client, protocol and
 designer server assemblies matched their Debug outputs.
 
+On 2026-12-13 the user confirmed that the feature switches, QAT icon appearance,
+tab animation and accessibility options were present in both Visual Studio
+editors. This confirmation covers discovery of those four option groups.
+
 **Live Visual Studio checks still open**
 
 1. In Designer Sample, request Simplified and then disable it in Edit Ribbon.
@@ -386,3 +390,24 @@ designer server assemblies matched their Debug outputs.
 3. At runtime, check the colored QAT, a disabled user action and the button
    name and help in a Windows accessibility inspector. Confirm that the
    caption and ScreenTip still display their original text.
+
+## Editor accent and title bar (2026-12-13)
+
+On the Ribbon root, **Appearance** now offers **Accent color** and
+**Color title bar**. Both persist on the ribbon so changes to a built-in
+theme or dark mode can reapply the authored colors. Reset preserves the
+application palette. Explicit form caption and Aero tint settings take
+precedence. The Designer Sample initializes its gallery and toggle from
+the authored settings.
+
+Debug builds and 159 focused VSTest cases passed on each of .NET 10 and
+.NET 11. Coverage included detached preview, CodeDOM assignments, Undo/Redo,
+reset, dark palettes, older caption gradients and the sample controls.
+The refreshed Designer Sample built on both targets. The .NET Framework
+designer client resolved the color dropdown, accepted an RGB value and
+reset it to Empty.
+
+Live Visual Studio acceptance of the new colors remains open. Set an accent,
+enable title coloring and reopen the form after saving. Verify the caption
+in the running sample, switch dark mode, and reset the color. Check that
+turning off title coloring retains the accent on ribbon controls.

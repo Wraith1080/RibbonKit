@@ -69,6 +69,8 @@ internal static partial class RibbonDesignCommitter
             ComponentName = ribbon.Site?.Name ?? ribbon.Name,
             BuiltInTheme = ribbon.BuiltInTheme?.ToString() ?? "",
             DarkMode = ribbon.DarkMode,
+            AccentColor = TypeDescriptor.GetConverter(typeof(Color)).ConvertToInvariantString(ribbon.AccentColor),
+            IsTitleBarAccented = ribbon.IsTitleBarAccented,
             ThemeRevision = ribbon.Theme + "\n" + ribbon.ApplicationTheme,
             ApplicationTheme = ribbon.ApplicationTheme == RibbonThemes.Office2024Light ? "Office 2024 Light" : "Custom application theme",
             ThemeChoices = Enum.GetNames<RibbonBuiltInTheme>(),
@@ -126,7 +128,7 @@ internal static partial class RibbonDesignCommitter
         if (ribbon.ApplicationMenu.DefaultPane.Site is null) nested.Add(ribbon.ApplicationMenu.DefaultPane, "ApplicationMenuDefaultPane");
     }
     // Older clients can omit these settings. Preserve the authored values in both preview and commit.
-    internal static RibbonQuickAccessIconAppearance ResolveOptions(RibbonDesignSnapshot draft, RibbonDesignSnapshot before)
+    internal static (RibbonQuickAccessIconAppearance Icons, Color Accent) ResolveOptions(RibbonDesignSnapshot draft, RibbonDesignSnapshot before)
     {
         draft.IsSimplifiedRibbonEnabled ??= before.IsSimplifiedRibbonEnabled;
         draft.CanUserCustomizeRibbon ??= before.CanUserCustomizeRibbon;
@@ -140,11 +142,17 @@ internal static partial class RibbonDesignCommitter
         if (!Enum.TryParse<RibbonQuickAccessIconAppearance>(draft.QuickAccessIconAppearance, out var appearance)
             || Enum.GetName(appearance) != draft.QuickAccessIconAppearance)
             throw new ArgumentException("Unsupported Quick Access icon appearance.");
-        return appearance;
+        draft.IsTitleBarAccented ??= before.IsTitleBarAccented;
+        draft.AccentColor ??= before.AccentColor;
+        var converter = TypeDescriptor.GetConverter(typeof(Color));
+        var accent = (Color)converter.ConvertFromInvariantString(draft.AccentColor ?? "")!;
+        if (!accent.IsEmpty && accent.A != 255) throw new ArgumentException("Choose an opaque accent or reset to Empty.");
+        draft.AccentColor = converter.ConvertToInvariantString(accent);
+        return (appearance, accent);
     }
 
     internal static void ApplyOptions(RibbonControl ribbon, RibbonDesignSnapshot draft,
-        RibbonQuickAccessIconAppearance appearance, IComponentChangeService? changes = null)
+        (RibbonQuickAccessIconAppearance Icons, Color Accent) appearance, IComponentChangeService? changes = null)
     {
         var properties = TypeDescriptor.GetProperties(ribbon);
         void Set(string name, object value)
@@ -164,7 +172,9 @@ internal static partial class RibbonDesignCommitter
         Set(nameof(ribbon.CanUserMinimizeRibbon), draft.CanUserMinimizeRibbon!.Value);
         Set(nameof(ribbon.CanUserChangeLayoutMode), draft.CanUserChangeLayoutMode!.Value);
         Set(nameof(ribbon.CanUserChangeDensity), draft.CanUserChangeDensity!.Value);
-        Set(nameof(ribbon.QuickAccessIconAppearance), appearance);
+        Set(nameof(ribbon.QuickAccessIconAppearance), appearance.Icons);
+        Set(nameof(ribbon.AccentColor), appearance.Accent);
+        Set(nameof(ribbon.IsTitleBarAccented), draft.IsTitleBarAccented!.Value);
     }
 
     internal static bool Apply(RibbonControl ribbon, IDesignerHost host, RibbonDesignSnapshot draft)
@@ -532,6 +542,8 @@ internal static partial class RibbonDesignCommitter
         QuickAccessPosition = snapshot.QuickAccessPosition,
         BuiltInTheme = snapshot.BuiltInTheme,
         DarkMode = snapshot.DarkMode,
+        AccentColor = snapshot.AccentColor,
+        IsTitleBarAccented = snapshot.IsTitleBarAccented,
         ThemeRevision = snapshot.ThemeRevision,
         AnimationLevel = snapshot.AnimationLevel,
         TabContentAnimation = snapshot.TabContentAnimation,

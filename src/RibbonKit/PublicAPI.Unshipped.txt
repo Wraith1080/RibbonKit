@@ -67,3 +67,9 @@ static readonly RibbonKit.Controls.RibbonSplitButton.CheckOnClickProperty -> Sys
 static readonly RibbonKit.Controls.RibbonSplitButton.IsCheckedProperty -> System.Windows.DependencyProperty!
 RibbonKit.RibbonQuickAccessIconAppearance.Original = 3 -> RibbonKit.RibbonQuickAccessIconAppearance
 RibbonKit.RibbonQuickAccessIconAppearance.ForegroundTint = 4 -> RibbonKit.RibbonQuickAccessIconAppearance
+RibbonKit.Controls.Ribbon.AccentColor.get -> System.Windows.Media.Color?
+RibbonKit.Controls.Ribbon.AccentColor.set -> void
+RibbonKit.Controls.Ribbon.IsTitleBarAccented.get -> bool
+RibbonKit.Controls.Ribbon.IsTitleBarAccented.set -> void
+static readonly RibbonKit.Controls.Ribbon.AccentColorProperty -> System.Windows.DependencyProperty!
+static readonly RibbonKit.Controls.Ribbon.IsTitleBarAccentedProperty -> System.Windows.DependencyProperty!

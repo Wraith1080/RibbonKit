@@ -98,6 +98,15 @@ accent). The old *upper marker line was removed*. Template has TWO header presen
 Showcase View tab has a "Colored Title Bar" toggle and an accent gallery (swatches with
 hex `Tag`, "Auto" resets). All accents derive from ONE color via `SetAccent`.
 
+#### Authored accent and title bar
+
+On 2026-12-13 Edit Ribbon gained `AccentColor` and `IsTitleBarAccented`.
+The existing theme recipes now also produce a removable resource dictionary
+for one RibbonWindow, or the ribbon itself in other hosts and the design
+preview. Unloading drops the dictionary. Application settings and unrelated
+windows remain independent. The designer uses the existing color picker.
+See the [designer checks](../../../src/RibbonKit.Design/SETUP-DESIGNTOOLS.md).
+
 ### 3.6 2019 modernization & hover consistency
 2019 recolored grey/white (`Ribbon.Background=#E6E6E6`, white selected tab/body). The
 band **tracks the colored-title-bar toggle** (accent when on, grey when off). File

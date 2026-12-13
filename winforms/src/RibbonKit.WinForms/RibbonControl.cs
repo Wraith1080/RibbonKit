@@ -24,6 +24,8 @@ public partial class RibbonControl : Control, ISupportInitialize
     private RibbonTheme _applicationTheme = RibbonThemes.Office2024Light;
     private RibbonBuiltInTheme? _builtInTheme;
     private bool _darkMode;
+    private Color _accentColor = Color.Empty;
+    private bool _isTitleBarAccented;
     private RibbonRenderer? _renderer;
     private RibbonElement? _focused, _hot, _pressed;
     private bool _focusedDropDown, _hotDropDown, _pressedDropDown;
@@ -184,15 +186,61 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <summary>Occurs after the dark palette preference changes.</summary>
     public event EventHandler? DarkModeChanged;
 
+    /// <summary>Gets or sets the opaque ribbon accent. Empty follows the selected palette.</summary>
+    [Category("Appearance"), DefaultValue(typeof(Color), ""), Description("Ribbon accent. Reset to use the theme color.")]
+    public Color AccentColor
+    {
+        get => _accentColor;
+        set
+        {
+            VerifyAccess();
+            if (!value.IsEmpty && value.A != 255) throw new ArgumentException("Choose an opaque accent or reset to Empty.", nameof(value));
+            if (_accentColor == value) return;
+            _accentColor = value;
+            RefreshEffectiveTheme();
+            AccentColorChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after the authored accent changes.</summary>
+    public event EventHandler? AccentColorChanged;
+
+    /// <summary>Gets or sets whether the associated RibbonForm caption follows the ribbon accent. Explicit form colors take precedence.</summary>
+    [Category("Appearance"), DefaultValue(false), Description("Use the ribbon accent for the RibbonForm title bar.")]
+    public bool IsTitleBarAccented
+    {
+        get => _isTitleBarAccented;
+        set
+        {
+            VerifyAccess();
+            if (_isTitleBarAccented == value) return;
+            _isTitleBarAccented = value;
+            RefreshEffectiveTheme();
+            IsTitleBarAccentedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after the title bar accent preference changes.</summary>
+    public event EventHandler? IsTitleBarAccentedChanged;
+
     /// <summary>Occurs when the effective <see cref="Theme"/> changes. During an update batch, only the final palette is reported.</summary>
     [Category("Appearance")]
     public event EventHandler? ThemeChanged;
 
     private void RefreshEffectiveTheme()
     {
-        var next = _builtInTheme is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode)
-            : _darkMode && ReferenceEquals(_applicationTheme, RibbonThemes.Office2024Light)
-                ? RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, darkMode: true) : _applicationTheme;
+        var palette = _builtInTheme ?? (ReferenceEquals(_applicationTheme, RibbonThemes.Office2024Light)
+            ? RibbonBuiltInTheme.Office2024Light : (RibbonBuiltInTheme?)null);
+        Color? accent = _accentColor.IsEmpty ? null : _accentColor;
+        var next = palette is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode, accent)
+            : accent is { } custom ? _applicationTheme with { Accent = custom } : _applicationTheme;
+        if (_isTitleBarAccented)
+        {
+            // Keep the authored caption color even when a dark palette lightens the command accent.
+            var caption = accent ?? (palette is { } family ? RibbonThemes.GetPalette(family).Accent : _applicationTheme.Accent);
+            // Let RibbonForm choose readable ink against the actual fill or an explicit form color.
+            next = next with { TitleBarBackground = caption, TitleBarForeground = Color.Empty };
+            if (next.IdentityAccent is { } recipe)
+                next = next with { TitleBarBackgroundFill = recipe.CreateCaptionFill(caption) };
+        }
         if (Equals(_theme, next)) return;
         CancelApplicationButtonPress(); _theme = next;
         WindowHost?.RefreshBackdropPalette();

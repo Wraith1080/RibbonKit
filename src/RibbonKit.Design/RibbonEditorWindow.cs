@@ -1153,6 +1153,8 @@ internal sealed class RibbonEditorWindow : Window
 
     private static readonly PropSpec[] RibbonFeatureSpecs =
     {
+        new PropSpec("AccentColor", "Accent color", EditorKind.Color),
+        new PropSpec("IsTitleBarAccented", "Color title bar", EditorKind.Bool),
         new PropSpec("QuickAccessIconAppearance", "QAT icon appearance", EditorKind.Enum,
             new[] { "WhiteOverlay", "ColorWithGlow", "AdaptiveColor", "Original", "ForegroundTint" }),
         new PropSpec("TabContentAnimation", "Tab content animation", EditorKind.Enum, new[] { "SlideDown", "Fade" }),
@@ -1699,6 +1701,13 @@ internal sealed class RibbonEditorWindow : Window
         DockPanel.SetDock(pick, Dock.Right);
         dock.Children.Add(pick);
 
+        bool accent = spec.Name == "AccentColor";
+        if (accent)
+        {
+            pick.Content = "Pick...";
+            pick.ToolTip = "Choose an accent color";
+            System.Windows.Automation.AutomationProperties.SetName(pick, "Choose accent color");
+        }
         var swatch = new Border
         {
             Width = 18,
@@ -1716,17 +1725,39 @@ internal sealed class RibbonEditorWindow : Window
             Text = DesignModel.GetString(item, spec.Name),
             VerticalContentAlignment = VerticalAlignment.Center,
         };
+        string initial = box.Text;
+        if (accent)
+        {
+            System.Windows.Automation.AutomationProperties.SetName(box, "Accent color");
+            var reset = new Button { Content = "Auto", ToolTip = "Use the theme accent", Margin = new Thickness(6, 0, 0, 0) };
+            DockPanel.SetDock(reset, Dock.Right);
+            dock.Children.Add(reset);
+            reset.Click += (_, _) =>
+            {
+                DesignModel.ClearProperty(item, spec.Name);
+                box.Text = initial = DesignModel.GetString(item, spec.Name);
+                UpdateSwatch();
+            };
+        }
         dock.Children.Add(box);
 
         void UpdateSwatch() => swatch.Background = ColorPickerDialog.ParseBrush(box.Text);
 
         void Commit()
         {
-            if (!_syncingProps)
+            if (_syncingProps || box.Text == initial) return;
+            if (accent && string.IsNullOrWhiteSpace(box.Text))
+                DesignModel.ClearProperty(item, spec.Name);
+            else if (accent && ColorPickerDialog.ParseBrush(box.Text) is not SolidColorBrush { Color.A: 255 })
             {
-                DesignModel.SetProperty(item, spec.Name, box.Text ?? string.Empty);
-                UpdateSwatch();
+                MessageBox.Show(this, "Choose an opaque color, such as #2B579A, or select Auto.", "Accent color");
+                box.Text = initial;
+                return;
             }
+            else
+                DesignModel.SetProperty(item, spec.Name, box.Text.Trim());
+            initial = box.Text;
+            UpdateSwatch();
         }
 
         UpdateSwatch();

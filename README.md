@@ -159,7 +159,20 @@ slots, and the lower QAT follows the height change. Text and icons keep their na
 scale. A persistent anchored popup settles immediately. Initial density, including preferences restored during
 `Loaded` before the first render, appears immediately.
 
-In **Edit Ribbon**, select the ribbon root to set **Tab content animation**
+In **Edit Ribbon**, select the ribbon root and choose **Accent color** or
+**Auto**. Enable **Color title bar** to follow that accent in a `RibbonWindow`.
+The same settings can be authored in XAML.
+
+```xml
+<rk:Ribbon AccentColor="#007070" IsTitleBarAccented="True" />
+```
+
+These overrides apply to the containing `RibbonWindow` or just the ribbon
+when hosted elsewhere. The application theme remains available to other
+windows. Clearing `AccentColor` follows the theme or application accent.
+With `IsTitleBarAccented` off, the application title-bar setting applies.
+
+The ribbon root also offers **Tab content animation**
 (`SlideDown` by default, or `Fade`), **QAT icon appearance** and feature
 permissions. On supported items, **Accessible name** and **Accessible description**
 edit WPF's `AutomationProperties.Name` and `AutomationProperties.HelpText`.

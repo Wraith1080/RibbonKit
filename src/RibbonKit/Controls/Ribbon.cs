@@ -2678,6 +2678,7 @@ public partial class Ribbon : Control
             _designPreviewThemeDictionary = dictionary;
         }
 
+        RefreshAppearance();
         // Local DynamicResources re-resolve automatically, but the selection underline and the
         // classic connected-tab notch are geometry-driven and need the same post-layout refresh as
         // a runtime ThemeManager switch. The scoped dictionary never touches Application.Resources.
@@ -3457,6 +3458,7 @@ public partial class Ribbon : Control
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        RefreshAppearance();
         // Loaded is also where hosts commonly restore preferences. Only a change
         // after the first rendered density counts as a live toggle.
         _densityTransitionsReady = false;
@@ -3529,6 +3531,7 @@ public partial class Ribbon : Control
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        ClearAppearance();
         _pendingQuickAccessPlacement?.Abort(); _pendingQuickAccessPlacement = null;
         _densityTransitionsReady = false;
         CompositionTarget.Rendering -= OnFirstDensityRender;
@@ -3687,6 +3690,7 @@ public partial class Ribbon : Control
 
     private void OnThemeConfigurationChanged(object? sender, EventArgs e)
     {
+        RefreshAppearance();
         CancelDensityTransition();
         UpdateQatButtonContext();
         // Soften a theme/accent swap with a quick opacity settle on the ribbon strip.

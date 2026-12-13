@@ -3909,6 +3909,22 @@ values as ordinary enum assignments. Reset restores None; the image preview stay
 bodies, arriving headers, ribbon group collapse/restore and Backstage page changes.
 Reset restores Fade. Both settings use the same detached draft and OK transaction.
 
+On the **Ribbon** root, expand **Appearance**. Use the **Accent color**
+dropdown for a palette or enter an RGB value such as `0, 112, 112`.
+Right-click the property and choose **Reset** to use the theme accent.
+Enable **Color title bar** to follow the accent on the associated `RibbonForm`.
+These settings are saved as ordinary properties.
+
+```csharp
+ribbon.AccentColor = Color.FromArgb(0, 112, 112);
+ribbon.IsTitleBarAccented = true;
+```
+
+Use `Color.Empty` for automatic accent selection. An explicit form
+`TitleBarColor` or `AeroFrameTint` still wins for its surface. Disabling
+title coloring restores the palette caption. A dark palette may lighten the
+accent for controls while the caption retains the chosen color.
+
 On the **Ribbon** root, **Feature availability** exposes the eight settings
 described in the [feature policy](docs/M1-STATUS.md#feature-availability-and-user-permissions-2026-12-11).
 All default to true. Turning off Simplified displays Classic while retaining

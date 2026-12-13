@@ -2825,3 +2825,9 @@ RibbonKit.WinForms.RibbonControl.CanUserChangeDensityChanged -> System.EventHand
 RibbonKit.WinForms.RibbonControl.IsSimplifiedRibbonEnabled.get -> bool
 RibbonKit.WinForms.RibbonControl.IsSimplifiedRibbonEnabled.set -> void
 RibbonKit.WinForms.RibbonControl.IsSimplifiedRibbonEnabledChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.AccentColor.get -> System.Drawing.Color
+RibbonKit.WinForms.RibbonControl.AccentColor.set -> void
+RibbonKit.WinForms.RibbonControl.AccentColorChanged -> System.EventHandler?
+RibbonKit.WinForms.RibbonControl.IsTitleBarAccented.get -> bool
+RibbonKit.WinForms.RibbonControl.IsTitleBarAccented.set -> void
+RibbonKit.WinForms.RibbonControl.IsTitleBarAccentedChanged -> System.EventHandler?
