@@ -15,6 +15,8 @@ internal static class PropertyMetadata
     public static void Register(AttributeTableBuilder b)
     {
         // ── Ribbon ───────────────────────────────────────────────────────────────────────
+        Describe(b, "RibbonKit.Controls.Ribbon", "QuickAccessIconAppearance",
+            "Icon treatment on a colored title bar or tab strip. WhiteOverlay is the default.");
         Describe(b, "RibbonKit.Controls.Ribbon", "QuickAccessPosition",
             "Where the Quick Access Toolbar renders: title bar, tab row (default), or below the ribbon.");
         Describe(b, "RibbonKit.Controls.Ribbon", "IsMinimized",

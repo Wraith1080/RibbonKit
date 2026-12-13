@@ -38,7 +38,9 @@ preserve them so runtime target properties do not force the design project off n
 
 Package layout includes:
 
-- `lib/net8.0-windows7.0/RibbonKit.dll` and the net9 equivalent;
+- `lib/net8.0-windows7.0/RibbonKit.dll` and the net9 equivalent, plus net11
+  when built and packed with `-p:RibbonKitIncludeNet11=true`. The same switch
+  enables local design-tools deployment for the net11 runtime output.
 - each runtime folder's `Design/RibbonKit.DesignTools.dll`;
 - `tools/VisualStudioToolsManifest.xml`, the package-only toolbox allowlist.
 
@@ -114,6 +116,21 @@ controls and File surfaces, and select QAT placement. **Edit Ribbon…** opens a
 tree with contextual Add/Move/Delete actions and separate Properties/Design Preview tabs.
 Edits apply immediately to the model as individual undo transactions, not through an
 OK/Cancel staging wrapper. Drag/drop type-checks destinations and rejects descendants.
+
+Select the **Ribbon** root in **Properties** for the eight feature switches,
+**QAT icon appearance** (WhiteOverlay by default) and **Tab content animation**
+(SlideDown by default, or Fade). The icon setting applies on colored surfaces.
+The animation setting respects reduced motion. Tabs, groups and controls with
+resolvable automation properties expose **Accessible name** and **Accessible
+description**. These edit `AutomationProperties.Name` and
+`AutomationProperties.HelpText` separately from the element name and ScreenTip.
+
+For a live Visual Studio check, set a nondefault icon mode and animation,
+disable one user action, and give a named button an accessible name and
+description. Check the generated XAML, Undo/Redo, save and reopen. Verify that
+the button's `x:Name` stays intact, traversing an unchanged bound field keeps
+its binding, and clearing an edited literal removes the attached attribute.
+Check the resulting peer and colored QAT in a running consumer.
 
 The tree follows group items, panel children and supported combo/gallery/menu/File
 collections, not arbitrary visual Content graphs. Caption edits Header/Content/Tag

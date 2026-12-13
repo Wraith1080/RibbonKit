@@ -264,7 +264,8 @@ internal static partial class DesignModel
         // model uses is unverified, so try each — none throws past FindProperty.
         string ownerShort = ownerTypeName.Substring(ownerTypeName.LastIndexOf('.') + 1);
         ModelProperty? existing =
-            FindProperty(item, name)
+            // AutomationProperties.Name must never resolve to FrameworkElement.Name.
+            (ownerShort == "AutomationProperties" ? null : FindProperty(item, name))
             ?? FindProperty(item, ownerShort + "." + name)
             ?? FindProperty(item, ownerTypeName + "." + name);
         if (existing != null)

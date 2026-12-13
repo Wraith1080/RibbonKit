@@ -1153,6 +1153,9 @@ internal sealed class RibbonEditorWindow : Window
 
     private static readonly PropSpec[] RibbonFeatureSpecs =
     {
+        new PropSpec("QuickAccessIconAppearance", "QAT icon appearance", EditorKind.Enum,
+            new[] { "WhiteOverlay", "ColorWithGlow", "AdaptiveColor", "Original", "ForegroundTint" }),
+        new PropSpec("TabContentAnimation", "Tab content animation", EditorKind.Enum, new[] { "SlideDown", "Fade" }),
         new PropSpec("IsSimplifiedRibbonEnabled", "Enable Simplified Ribbon", EditorKind.Bool),
         new PropSpec("CanUserCustomizeRibbon", "Allow Ribbon customization", EditorKind.Bool),
         new PropSpec("CanUserCustomizeQuickAccess", "Allow QAT customization", EditorKind.Bool),
@@ -1161,6 +1164,12 @@ internal sealed class RibbonEditorWindow : Window
         new PropSpec("CanUserMinimizeRibbon", "Allow user minimize/restore", EditorKind.Bool),
         new PropSpec("CanUserChangeLayoutMode", "Allow layout switching", EditorKind.Bool),
         new PropSpec("CanUserChangeDensity", "Allow density switching", EditorKind.Bool),
+    };
+
+    private static readonly PropSpec[] AccessibilitySpecs =
+    {
+        new PropSpec("Name", "Accessible name", EditorKind.AttachedText, attachedOwner: "System.Windows.Automation.AutomationProperties"),
+        new PropSpec("HelpText", "Accessible description", EditorKind.AttachedText, attachedOwner: "System.Windows.Automation.AutomationProperties"),
     };
 
     private static readonly PropSpec[] ControlSpecs =
@@ -1442,6 +1451,16 @@ internal sealed class RibbonEditorWindow : Window
                 any = true;
             }
 
+            if (node.Kind is NodeKind.Control or NodeKind.Tab or NodeKind.Group)
+            {
+                foreach (var spec in AccessibilitySpecs)
+                {
+                    if (DesignModel.FindAttached(node.Item, spec.AttachedOwner!, spec.Name) == null) continue;
+                    _propsPanel.Children.Add(BuildPropRow(node.Item, spec));
+                    any = true;
+                }
+            }
+
             if (ShowsApplicationMenuKeyTip(node))
             {
                 _propsPanel.Children.Add(BuildPropRow(node.Item, KeyTipSpec));
@@ -1540,17 +1559,20 @@ internal sealed class RibbonEditorWindow : Window
     /// </summary>
     private UIElement BuildAttachedTextEditor(ModelItem item, PropSpec spec)
     {
+        string initial = DesignModel.GetAttachedString(item, spec.AttachedOwner!, spec.Name);
         var box = new TextBox
         {
-            Text = DesignModel.GetAttachedString(item, spec.AttachedOwner!, spec.Name),
+            Text = initial,
             VerticalContentAlignment = VerticalAlignment.Center,
         };
 
         void Commit()
         {
-            if (!_syncingProps)
+            // Merely tabbing through a bound property must leave its expression intact.
+            if (!_syncingProps && box.Text != initial)
             {
-                DesignModel.SetAttached(item, spec.AttachedOwner!, spec.Name, box.Text ?? string.Empty);
+                DesignModel.SetAttached(item, spec.AttachedOwner!, spec.Name, box.Text);
+                initial = box.Text;
             }
         }
 

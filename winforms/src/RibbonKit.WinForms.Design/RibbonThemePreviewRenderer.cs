@@ -28,8 +28,9 @@ internal static class RibbonThemePreviewRenderer
         probe.Theme = ribbon.ApplicationTheme; probe.BuiltInTheme = theme; probe.DarkMode = draft.DarkMode ?? ribbon.DarkMode;
         probe.Renderer = ribbon.Renderer; probe.Font = ribbon.Font;
         probe.RightToLeft = (draft.PreviewRightToLeft ?? ribbon.IsRtl) ? RightToLeft.Yes : RightToLeft.No;
-        probe.Density = ribbon.Density; probe.LayoutMode = ribbon.LayoutMode;
+        probe.Density = ribbon.Density; probe.LayoutMode = ribbon.RequestedLayoutMode;
         probe.AnimationLevel = RibbonAnimationLevel.None;
+        RibbonDesignCommitter.ApplyOptions(probe, draft, RibbonDesignCommitter.ResolveOptions(draft, before));
         probe.Width = Math.Clamp(ribbon.Width, Layout.RibbonLayoutEngine.Scale(800, probe.DeviceDpi), 2000);
         probe.FileMenu.Text = ribbon.FileMenu.Text; probe.FileMenu.KeyTip = ribbon.FileMenu.KeyTip;
         probe.FileMenu.Visible = ribbon.FileMenu.Visible; probe.FileMenu.Enabled = ribbon.FileMenu.Enabled;

@@ -3909,8 +3909,19 @@ values as ordinary enum assignments. Reset restores None; the image preview stay
 bodies, arriving headers, ribbon group collapse/restore and Backstage page changes.
 Reset restores Fade. Both settings use the same detached draft and OK transaction.
 
+On the **Ribbon** root, **Feature availability** exposes the eight settings
+described in the [feature policy](docs/M1-STATUS.md#feature-availability-and-user-permissions-2026-12-11).
+All default to true. Turning off Simplified displays Classic while retaining
+the requested layout. User permissions leave designer authoring available.
+
+Select a command and expand **Accessibility** to edit `AccessibleName` and
+`AccessibleDescription` independently of the visible Text and ScreenTip.
+For a referenced toolbar command choose **Edit source**.
+
 The **Quick Access Toolbar** branch in Edit Ribbon edits toolbar entries,
-visibility and placement. Add an existing command/group or create a QAT-only
+visibility, placement and **Icon appearance**. Choose Original (default),
+ForegroundTint, WhiteOverlay, ColorWithGlow or AdaptiveColor for colored surfaces.
+Add an existing command/group or create a QAT-only
 button/toggle with no tab slot. New commands use the existing command catalog;
 removing a toolbar entry keeps its source available to add again. Source editing,
 compatible source changes, aliases/KeyTips, reorder and guarded command deletion

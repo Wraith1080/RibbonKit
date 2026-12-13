@@ -491,6 +491,21 @@ inertness, local dictionary replacement/removal, representative generation metri
 provider wiring. Current automated baseline: 185 logic tests and 56 approved images; live Visual
 Studio designer confirmation of the new selector remains the focused manual check.
 
+#### Editor options for feature parity
+
+On 2026-12-13 the WPF editor gained root selectors for QAT icon appearance
+and tab content animation beside the existing feature switches. Tabs, groups
+and supported controls use the Model API for attached automation names and
+help text. An unqualified Name lookup can rename the element, so automation
+lookups require the declaring type. Leaving an unchanged text field avoids
+a model write. Local designer deployment now includes .NET 11 when enabled.
+The Debug design assembly matched the copy next to each .NET 8, 9 and 11
+runtime. The focused WPF checks covered 290 cases on .NET 8 and 11, including
+runtime peers and editor source checks. A .NET 8 minimized KeyTip case failed
+once and passed both a narrower retry and the expanded run.
+Live Model API resolution, binding preservation and Undo in
+Visual Studio still need the [designer checks](../../../src/RibbonKit.Design/SETUP-DESIGNTOOLS.md).
+
 ### 3.64 Backstage sheet depth and the 2010 colored caption — 2026-08-08
 
 Three reference-driven depth corrections stay inside the shared-template/token architecture. The

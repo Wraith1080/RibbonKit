@@ -26,6 +26,8 @@ public partial class RibbonControl
     private RibbonLayoutMode _layoutMode, _requestedLayoutMode;
     private bool _refreshingLayoutMode;
     internal RibbonSimplifiedManager Simplified => _simplified;
+    // A designer must save the authored preference even when availability forces Classic.
+    internal RibbonLayoutMode RequestedLayoutMode => _requestedLayoutMode;
     private RibbonLayoutMode AvailableLayoutMode => IsSimplifiedRibbonEnabled ? _requestedLayoutMode : RibbonLayoutMode.Classic;
 
     /// <summary>Gets the displayed layout and requests Classic or Simplified presentation. A Simplified request made while the capability is disabled is applied when it is enabled again. Invalid focused input blocks ordinary changes to the displayed layout.</summary>

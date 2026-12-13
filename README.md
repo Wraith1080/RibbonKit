@@ -26,7 +26,10 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 ### Structure & layout
 
 - Ribbon, tabs, groups, dialog launchers and adaptive large → medium → small → collapsed sizing.
-- Collapsed-group flyouts, minimized ribbon, double-click/chevron/Ctrl+F1 toggle.
+- A single click on a minimized tab opens its temporary body. Double-click,
+  the chevron or Ctrl+F1 changes the persistent minimized state.
+- Set `RibbonTab.ContextualPlacement` to Original, First, Last or Custom.
+  Custom uses `ContextualIndex` to position the tab in the presented order.
 - Tab/group horizontal scrolling and optional `RibbonWindow` title/QAT/contextual integration.
 - Arbitrary WPF group content, with optional `IRibbonSizeAware` participation.
 - Opt-in Compact/Touch density, shared by ribbon controls, menus, galleries, QAT and File navigation.
@@ -38,6 +41,9 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 - `RibbonMenu`/`RibbonMenuItem`, editable/read-only `RibbonComboBox` and `RibbonTextBox`,
   `RibbonCheckBox`, `RibbonRadioButton` and `RibbonGroupSeparator`.
 - `InRibbonGallery`, resizable gallery popups, grouping/filtering and live-preview events.
+- Checkboxes and radio buttons accept `Icon` and `LargeIcon`. Set
+  `RibbonSplitButton.CheckOnClick` to toggle `IsChecked` from the primary
+  button while keeping the dropdown action independent.
 - ScreenTips with title/body/image/F1 help and chained KeyTips.
 - `RibbonScrollBar` preserves native range behavior. Its button, thumb and rail corner
   properties also style native scrollbars created by a `ScrollViewer`.
@@ -153,8 +159,16 @@ slots, and the lower QAT follows the height change. Text and icons keep their na
 scale. A persistent anchored popup settles immediately. Initial density, including preferences restored during
 `Loaded` before the first render, appears immediately.
 
+In **Edit Ribbon**, select the ribbon root to set **Tab content animation**
+(`SlideDown` by default, or `Fade`), **QAT icon appearance** and feature
+permissions. On supported items, **Accessible name** and **Accessible description**
+edit WPF's `AutomationProperties.Name` and `AutomationProperties.HelpText`.
+See the [designer guide](src/RibbonKit.Design/SETUP-DESIGNTOOLS.md) for the
+editing and verification steps.
+
 Classic/Simplified changes use the same presentation through
-`RibbonAnimationAction.LayoutModeChange`. Simplified tab content settles downward
+`RibbonAnimationAction.LayoutModeChange`. With the default SlideDown setting,
+Simplified tab content settles downward
 over 120 ms in Subtle (160 ms Expressive), with a short 6/8-DIP slide using the existing `TabSwitch` override;
 classic tabs retain their 130 ms timing. Keyboard/mouse input settles an active
 layout presentation immediately. Mode changes close ribbon-owned group, command

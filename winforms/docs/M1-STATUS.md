@@ -319,8 +319,8 @@ and localization. This was neither a full-suite run nor a VSTest pass.
 The sole failure on both runtimes was the Mica case in
 `Office2007BackstageTests.Opaque_workspace_retains_native_pages_host_material_preference_and_both_return_paths`,
 line 143. The same opacity assertion failed against a separate Debug build of
-the unmodified `c421f4d` runtime. The solid case passed. Rendering and test
-expectations are unchanged.
+the unmodified `c421f4d` runtime. The solid case passed. The later designer
+and stabilization review below resolves the conflicting test expectation.
 
 The external client discovered the ribbon, checkbox role/help, shared QAT
 three-state value, radio selection and selection event, editor Value, tab
@@ -345,3 +345,44 @@ is made for that property event.
 - Actual Visual Studio designer use, physical touchpad/touch input, mixed-DPI
   movement and human accessibility acceptance were not performed. Narrator
   remains out of scope. No accessibility certification is implied.
+
+## Designer and stabilization review (2026-12-13)
+
+**Edit Ribbon** exposes the eight feature switches on the Ribbon root,
+icon appearance under Quick Access Toolbar, and accessibility text on
+supported items. The existing tab animation choice remains on the root.
+Preview and commit use the same setting values. A missing option in a draft
+keeps its authored value. The designer serializes the requested layout so a
+temporary Classic fallback can survive a save and reopen without losing the
+Simplified preference.
+
+The Office 2007 opacity test conflicted with the native control repaint fix
+in `c8cf25d`. With animations off, a solid host uses no drawing layer. An
+effective material backdrop uses one whole-workspace layer at alpha 255,
+leaving the page area unlayered. The test now checks these conditions as
+well as page retention and both return paths. Rendering is unchanged.
+
+**Automated evidence**
+
+Normal Debug builds succeeded on .NET 10 and .NET 11. The combined build
+reported 127 warnings. On each target, 396 of 397 cases passed in the initial
+VSTest selection. The new test assumed that LayoutMode would report Simplified
+while disabled. After correcting the expectation and adding CodeDOM coverage,
+96 of 96 focused cases passed on each target, including the corrected case,
+Undo/Redo, stale drafts, feature policies, accessibility, scrolling and Mica.
+The full 397-case selection was not repeated. External UI Automation passed
+root discovery and all 16 checks on both targets. The refreshed Designer
+Sample built on both targets and its packaged runtime, client, protocol and
+designer server assemblies matched their Debug outputs.
+
+**Live Visual Studio checks still open**
+
+1. In Designer Sample, request Simplified and then disable it in Edit Ribbon.
+   Verify Classic appears. Save, reopen and re-enable the feature. Verify
+   Simplified returns with the same command placements.
+2. Change a permission, choose a QAT icon appearance, and give a button
+   an accessible name and description. Verify Cancel discards the draft,
+   then apply and exercise Undo/Redo. Reopen and check the generated settings.
+3. At runtime, check the colored QAT, a disabled user action and the button
+   name and help in a Windows accessibility inspector. Confirm that the
+   caption and ScreenTip still display their original text.

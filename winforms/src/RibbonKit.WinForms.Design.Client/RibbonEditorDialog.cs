@@ -641,10 +641,33 @@ internal sealed partial class RibbonEditorDialog : Form
         public string Name { get => draft.ComponentName; set => draft.ComponentName = value; }
         [Category("Structure"), Description("The number of authored tabs in this ribbon."), ReadOnly(true)]
         public int Tabs => draft.Tabs.Count;
+        [Category("Feature availability"), DisplayName("Enable Simplified Ribbon"), Description("Turn off to show Classic while retaining the requested layout and Simplified settings.")]
+        public bool IsSimplifiedRibbonEnabled { get => draft.IsSimplifiedRibbonEnabled ?? true; set => draft.IsSimplifiedRibbonEnabled = value; }
+        [Category("Feature availability"), DisplayName("Allow Ribbon customization"), Description("Allow users to customize tabs, groups and commands.")]
+        public bool CanUserCustomizeRibbon { get => draft.CanUserCustomizeRibbon ?? true; set => draft.CanUserCustomizeRibbon = value; }
+        [Category("Feature availability"), DisplayName("Allow QAT customization"), Description("Allow users to add, remove and reorder toolbar commands.")]
+        public bool CanUserCustomizeQuickAccess { get => draft.CanUserCustomizeQuickAccess ?? true; set => draft.CanUserCustomizeQuickAccess = value; }
+        [Category("Feature availability"), DisplayName("Allow QAT positioning"), Description("Allow users to move the Quick Access Toolbar.")]
+        public bool CanUserRepositionQuickAccess { get => draft.CanUserRepositionQuickAccess ?? true; set => draft.CanUserRepositionQuickAccess = value; }
+        [Category("Feature availability"), DisplayName("Allow QAT show/hide"), Description("Allow users to show or hide the Quick Access Toolbar.")]
+        public bool CanUserToggleQuickAccessVisibility { get => draft.CanUserToggleQuickAccessVisibility ?? true; set => draft.CanUserToggleQuickAccessVisibility = value; }
+        [Category("Feature availability"), DisplayName("Allow user minimize/restore"), Description("Allow users to minimize and restore the ribbon.")]
+        public bool CanUserMinimizeRibbon { get => draft.CanUserMinimizeRibbon ?? true; set => draft.CanUserMinimizeRibbon = value; }
+        [Category("Feature availability"), DisplayName("Allow layout switching"), Description("Allow users to switch between Classic and Simplified when available.")]
+        public bool CanUserChangeLayoutMode { get => draft.CanUserChangeLayoutMode ?? true; set => draft.CanUserChangeLayoutMode = value; }
+        [Category("Feature availability"), DisplayName("Allow density switching"), Description("Allow user-facing density selectors in the application.")]
+        public bool CanUserChangeDensity { get => draft.CanUserChangeDensity ?? true; set => draft.CanUserChangeDensity = value; }
     }
     private sealed class QuickAccessRootProperties(RibbonDesignSnapshot draft)
     {
         public enum Placement { TabRow, BelowRibbon, TitleBar }
+        public enum Appearance { Original, ForegroundTint, WhiteOverlay, ColorWithGlow, AdaptiveColor }
+        [Category("Toolbar"), DisplayName("Icon appearance"), Description("How icons look on a colored title bar or tab strip. Overflow menus retain their original artwork.")]
+        public Appearance IconAppearance
+        {
+            get => (Appearance)Enum.Parse(typeof(Appearance), draft.QuickAccessIconAppearance ?? nameof(Appearance.Original));
+            set => draft.QuickAccessIconAppearance = value.ToString();
+        }
         [Category("Toolbar"), Description("Show the toolbar without discarding its commands.")]
         public bool Visible { get => draft.QuickAccessVisible; set => draft.QuickAccessVisible = value; }
         [Category("Toolbar"), Description("TitleBar uses the associated RibbonForm caption, with the existing TabRow fallback when unavailable.")]

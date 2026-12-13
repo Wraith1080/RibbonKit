@@ -69,6 +69,29 @@ public class RibbonDesignThemePreviewTests
         });
 
     [Fact]
+    public void Editor_uses_runtime_option_names_and_separate_automation_metadata() => Sta.Run(() =>
+    {
+        var directory = Path.Combine(RepositoryRoot(), "src", "RibbonKit.Design");
+        var editor = File.ReadAllText(Path.Combine(directory, "RibbonEditorWindow.cs"));
+        foreach (var property in new[] { Ribbon.QuickAccessIconAppearanceProperty, Ribbon.TabContentAnimationProperty })
+        {
+            var row = Assert.Single(editor.Split("new PropSpec("), part => part.StartsWith($"\"{property.Name}\"", StringComparison.Ordinal));
+            var choices = row.Split("new[] { ")[1].Split(" }")[0];
+            Assert.Equal(string.Join(", ", Array.ConvertAll(Enum.GetNames(property.PropertyType), name => $"\"{name}\"")), choices);
+        }
+
+        var button = new RibbonButton { Name = "saveButton", Header = "Save" };
+        System.Windows.Automation.AutomationProperties.SetName(button, "Save document");
+        System.Windows.Automation.AutomationProperties.SetHelpText(button, "Writes changes to disk");
+        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button)!;
+        Assert.Equal("Save document", peer.GetName());
+        Assert.Equal("Writes changes to disk", peer.GetHelpText());
+        Assert.Equal("saveButton", button.Name);
+        Assert.Contains("new PropSpec(\"Name\", \"Accessible name\", EditorKind.AttachedText", editor);
+        Assert.Contains("new PropSpec(\"HelpText\", \"Accessible description\", EditorKind.AttachedText", editor);
+    });
+
+    [Fact]
     public void Editor_preview_tab_wires_the_theme_selector_to_the_value_provider()
     {
         string repository = RepositoryRoot();

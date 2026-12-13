@@ -7,6 +7,22 @@ using RibbonKit.WinForms.Design.Protocol;
 
 namespace RibbonKit.WinForms.Design;
 
+// Properties and CodeDOM must see the requested layout even while the live surface shows Classic.
+internal sealed class RibbonLayoutModeProperty(PropertyDescriptor original) : PropertyDescriptor(original)
+{
+    public override Type ComponentType => original.ComponentType;
+    public override Type PropertyType => original.PropertyType;
+    public override bool IsReadOnly => original.IsReadOnly;
+    public override object? GetValue(object? component) => (component as RibbonControl)?.RequestedLayoutMode;
+    public override void SetValue(object? component, object? value) => original.SetValue(component, value);
+    public override bool ShouldSerializeValue(object component) => component is RibbonControl { RequestedLayoutMode: RibbonLayoutMode.Simplified };
+    public override bool CanResetValue(object component) => ShouldSerializeValue(component);
+    public override void ResetValue(object component) => SetValue(component, RibbonLayoutMode.Classic);
+    public override bool SupportsChangeEvents => original.SupportsChangeEvents;
+    public override void AddValueChanged(object component, EventHandler handler) => original.AddValueChanged(component, handler);
+    public override void RemoveValueChanged(object component, EventHandler handler) => original.RemoveValueChanged(component, handler);
+}
+
 // Design-only draft mapping. Existing components are retained so resources,
 // bindings, event descriptors and external references keep their owners.
 internal static partial class RibbonDesignCommitter
@@ -26,7 +42,7 @@ internal static partial class RibbonDesignCommitter
     [
         "Id", "Text", "KeyTip", "Enabled", "Visible", "IsContextual", "ContextualColor", "ContextualPlacement", "ContextualIndex", "CanClose", "CloseButtonText",
         "CheckOnClick", "Priority", "ReductionMode", "Layout", "Row", "SizePolicy", "Checked", "CheckState", "GroupName", "MenuDescription", "DropDownHeader", "MenuPresentation",
-        "ScreenTipTitle", "ScreenTipDescription", "ShowLabel", "IsEditable", "Value", "InputWidth", "FillMenuWidth", "ReadOnly", "MaxLength", "SelectedIndex",
+        "AccessibleName", "AccessibleDescription", "ScreenTipTitle", "ScreenTipDescription", "ShowLabel", "IsEditable", "Value", "InputWidth", "FillMenuWidth", "ReadOnly", "MaxLength", "SelectedIndex",
         nameof(RibbonTextBoxItem.PreloadEditor),
         "IsInRibbon", "InRibbonColumnCount", "ColumnCount", "TileWidth", "TileHeight", "MaxVisibleRows", "DropDownKeyTip", "DropDownPresenterType", "InRibbonPresenterType", "ContentType",
         nameof(RibbonItem.SimplifiedPlacement), nameof(RibbonItem.SimplifiedSize), nameof(RibbonItem.SimplifiedPriority)
@@ -65,6 +81,15 @@ internal static partial class RibbonDesignCommitter
             BackdropChoices = Enum.GetNames<RibbonWindowBackdrop>(),
             AeroFrame = frameHost is null ? null : frameHost.FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero,
             NavigationBackgroundOpacity = ribbon.Backstage.NavigationBackgroundOpacity,
+            IsSimplifiedRibbonEnabled = ribbon.IsSimplifiedRibbonEnabled,
+            CanUserCustomizeRibbon = ribbon.CanUserCustomizeRibbon,
+            CanUserCustomizeQuickAccess = ribbon.CanUserCustomizeQuickAccess,
+            CanUserRepositionQuickAccess = ribbon.CanUserRepositionQuickAccess,
+            CanUserToggleQuickAccessVisibility = ribbon.CanUserToggleQuickAccessVisibility,
+            CanUserMinimizeRibbon = ribbon.CanUserMinimizeRibbon,
+            CanUserChangeLayoutMode = ribbon.CanUserChangeLayoutMode,
+            CanUserChangeDensity = ribbon.CanUserChangeDensity,
+            QuickAccessIconAppearance = ribbon.QuickAccessIconAppearance.ToString(),
             QuickAccessVisible = ribbon.QuickAccessVisible,
             QuickAccessPosition = ribbon.QuickAccessPosition.ToString(),
             ReservedNames = host.Container.Components.Cast<IComponent>().Where(component => !elements.Contains(component)).Select(component => component.Site?.Name ?? "").Where(name => name.Length != 0).ToList(),
@@ -100,6 +125,48 @@ internal static partial class RibbonDesignCommitter
         // property expression ApplicationMenu.DefaultPane.
         if (ribbon.ApplicationMenu.DefaultPane.Site is null) nested.Add(ribbon.ApplicationMenu.DefaultPane, "ApplicationMenuDefaultPane");
     }
+    // Older clients can omit these settings. Preserve the authored values in both preview and commit.
+    internal static RibbonQuickAccessIconAppearance ResolveOptions(RibbonDesignSnapshot draft, RibbonDesignSnapshot before)
+    {
+        draft.IsSimplifiedRibbonEnabled ??= before.IsSimplifiedRibbonEnabled;
+        draft.CanUserCustomizeRibbon ??= before.CanUserCustomizeRibbon;
+        draft.CanUserCustomizeQuickAccess ??= before.CanUserCustomizeQuickAccess;
+        draft.CanUserRepositionQuickAccess ??= before.CanUserRepositionQuickAccess;
+        draft.CanUserToggleQuickAccessVisibility ??= before.CanUserToggleQuickAccessVisibility;
+        draft.CanUserMinimizeRibbon ??= before.CanUserMinimizeRibbon;
+        draft.CanUserChangeLayoutMode ??= before.CanUserChangeLayoutMode;
+        draft.CanUserChangeDensity ??= before.CanUserChangeDensity;
+        draft.QuickAccessIconAppearance ??= before.QuickAccessIconAppearance;
+        if (!Enum.TryParse<RibbonQuickAccessIconAppearance>(draft.QuickAccessIconAppearance, out var appearance)
+            || Enum.GetName(appearance) != draft.QuickAccessIconAppearance)
+            throw new ArgumentException("Unsupported Quick Access icon appearance.");
+        return appearance;
+    }
+
+    internal static void ApplyOptions(RibbonControl ribbon, RibbonDesignSnapshot draft,
+        RibbonQuickAccessIconAppearance appearance, IComponentChangeService? changes = null)
+    {
+        var properties = TypeDescriptor.GetProperties(ribbon);
+        void Set(string name, object value)
+        {
+            var property = properties[name]!;
+            var old = property.GetValue(ribbon);
+            if (Equals(old, value)) return;
+            changes?.OnComponentChanging(ribbon, property);
+            property.SetValue(ribbon, value);
+            changes?.OnComponentChanged(ribbon, property, old, value);
+        }
+        Set(nameof(ribbon.IsSimplifiedRibbonEnabled), draft.IsSimplifiedRibbonEnabled!.Value);
+        Set(nameof(ribbon.CanUserCustomizeRibbon), draft.CanUserCustomizeRibbon!.Value);
+        Set(nameof(ribbon.CanUserCustomizeQuickAccess), draft.CanUserCustomizeQuickAccess!.Value);
+        Set(nameof(ribbon.CanUserRepositionQuickAccess), draft.CanUserRepositionQuickAccess!.Value);
+        Set(nameof(ribbon.CanUserToggleQuickAccessVisibility), draft.CanUserToggleQuickAccessVisibility!.Value);
+        Set(nameof(ribbon.CanUserMinimizeRibbon), draft.CanUserMinimizeRibbon!.Value);
+        Set(nameof(ribbon.CanUserChangeLayoutMode), draft.CanUserChangeLayoutMode!.Value);
+        Set(nameof(ribbon.CanUserChangeDensity), draft.CanUserChangeDensity!.Value);
+        Set(nameof(ribbon.QuickAccessIconAppearance), appearance);
+    }
+
     internal static bool Apply(RibbonControl ribbon, IDesignerHost host, RibbonDesignSnapshot draft)
     {
         var before = Read(ribbon, host);
@@ -111,6 +178,7 @@ internal static partial class RibbonDesignCommitter
         draft.AeroFrame = ResolveAeroFrame(draft.AeroFrame, before.AeroFrame);
         ValidateNavigationOpacity(draft.NavigationBackgroundOpacity);
         _ = ParseQuickAccessPosition(draft.QuickAccessPosition);
+        var appearance = ResolveOptions(draft, before);
         draft.CanSetBackdrop = before.CanSetBackdrop;
         draft.ThemeRevision = before.ThemeRevision;
         draft.DarkMode ??= before.DarkMode;
@@ -226,6 +294,7 @@ internal static partial class RibbonDesignCommitter
                 var old = ribbon.TabContentAnimation;
                 changes.OnComponentChanging(ribbon, property); property.SetValue(ribbon, contentAnimation); changes.OnComponentChanged(ribbon, property, old, contentAnimation);
             }
+            ApplyOptions(ribbon, draft, appearance, changes);
             if (RibbonComponentNames.SameEntries(before.Tabs, draft.Tabs))
             { quickAccess.Apply(existing, changes); names.Apply(changes); transaction.Commit(); return true; }
             var target = new Dictionary<string, RibbonElement>(existing, StringComparer.Ordinal);
@@ -370,7 +439,7 @@ internal static partial class RibbonDesignCommitter
         .Where(name => name != "ContentType" || element is RibbonDropDownItem and not RibbonGalleryItem)
         .Where(name => name != "Checked" || element is not RibbonCheckBoxItem)
         .Where(name => name is not ("DropDownHeader" or "MenuPresentation") || element is not RibbonGalleryItem)
-        .Where(name => element is not RibbonGroupLauncherItem || name is "Id" or "Text" or "KeyTip" or "Enabled" or "Visible" or "ScreenTipTitle" or "ScreenTipDescription")
+        .Where(name => element is not RibbonGroupLauncherItem || name is "Id" or "Text" or "KeyTip" or "Enabled" or "Visible" or "AccessibleName" or "AccessibleDescription" or "ScreenTipTitle" or "ScreenTipDescription")
         .Select(name => TypeDescriptor.GetProperties(element)[name]).Where(property => property is { IsReadOnly: false })
         .Select(property => new RibbonDesignProperty { Name = property!.Name, Category = property.Category,
             Description = property.Name switch
@@ -378,6 +447,8 @@ internal static partial class RibbonDesignCommitter
                 "ContentType" => "Choose an ordinary UserControl class; build the project to refresh the list. Runtime creates one retained body before Form.Load. It replaces menu rows until cleared. Body editing stays in the UserControl designer.",
                 "DropDownHeader" => "Noninteractive heading above this dropdown's commands, for example Paste options. Empty hides the heading.",
                 "MenuPresentation" => "Standard uses normal command rows. IllustratedChoices uses larger artwork, bold titles and descriptions for leaf commands.",
+                "AccessibleName" => "Name announced to accessibility clients. Leave empty to use the default label.",
+                "AccessibleDescription" => "Help for accessibility clients. This does not change the visible ScreenTip.",
                 "MenuDescription" => "Explanation displayed below this command's Text inside a dropdown, up to two wrapped lines. Separate from the hover ScreenTip.",
                 "SizePolicy" => "Command sizes in the expanded, intermediate and minimum group states.",
                 nameof(RibbonItem.SimplifiedPlacement) => "Show the command inline when space permits, or keep it in its full group under More Commands.",
@@ -451,7 +522,33 @@ internal static partial class RibbonDesignCommitter
         return current is null ? null : requested ?? current;
     }
 
-    private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot { ComponentName = snapshot.ComponentName, Tabs = snapshot.Tabs, CatalogCommands = snapshot.CatalogCommands, QuickAccessItems = snapshot.QuickAccessItems, QuickAccessVisible = snapshot.QuickAccessVisible, QuickAccessPosition = snapshot.QuickAccessPosition, BuiltInTheme = snapshot.BuiltInTheme, DarkMode = snapshot.DarkMode, ThemeRevision = snapshot.ThemeRevision, AnimationLevel = snapshot.AnimationLevel, TabContentAnimation = snapshot.TabContentAnimation, CanSetBackdrop = snapshot.CanSetBackdrop, Backdrop = snapshot.Backdrop, AeroFrame = snapshot.AeroFrame, NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity }.Serialize())));
+    private static string Fingerprint(RibbonDesignSnapshot snapshot) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(new RibbonDesignSnapshot
+    {
+        ComponentName = snapshot.ComponentName,
+        Tabs = snapshot.Tabs,
+        CatalogCommands = snapshot.CatalogCommands,
+        QuickAccessItems = snapshot.QuickAccessItems,
+        QuickAccessVisible = snapshot.QuickAccessVisible,
+        QuickAccessPosition = snapshot.QuickAccessPosition,
+        BuiltInTheme = snapshot.BuiltInTheme,
+        DarkMode = snapshot.DarkMode,
+        ThemeRevision = snapshot.ThemeRevision,
+        AnimationLevel = snapshot.AnimationLevel,
+        TabContentAnimation = snapshot.TabContentAnimation,
+        CanSetBackdrop = snapshot.CanSetBackdrop,
+        Backdrop = snapshot.Backdrop,
+        AeroFrame = snapshot.AeroFrame,
+        NavigationBackgroundOpacity = snapshot.NavigationBackgroundOpacity,
+        IsSimplifiedRibbonEnabled = snapshot.IsSimplifiedRibbonEnabled,
+        CanUserCustomizeRibbon = snapshot.CanUserCustomizeRibbon,
+        CanUserCustomizeQuickAccess = snapshot.CanUserCustomizeQuickAccess,
+        CanUserRepositionQuickAccess = snapshot.CanUserRepositionQuickAccess,
+        CanUserToggleQuickAccessVisibility = snapshot.CanUserToggleQuickAccessVisibility,
+        CanUserMinimizeRibbon = snapshot.CanUserMinimizeRibbon,
+        CanUserChangeLayoutMode = snapshot.CanUserChangeLayoutMode,
+        CanUserChangeDensity = snapshot.CanUserChangeDensity,
+        QuickAccessIconAppearance = snapshot.QuickAccessIconAppearance
+    }.Serialize())));
     private static IEnumerable<RibbonElement> Elements(IEnumerable<RibbonElement> elements)
     { foreach (var element in elements) { yield return element; foreach (var child in Elements(ChildElements(element))) yield return child; } }
     internal static IEnumerable<RibbonElement> ChildElements(RibbonElement element) => element switch

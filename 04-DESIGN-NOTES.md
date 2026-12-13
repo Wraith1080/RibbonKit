@@ -292,6 +292,8 @@ Includes the 2026-09-16 animated Backstage badge-placement correction and focuse
 
 [Decision, pitfalls and evidence](docs/history/library/05-application-menu-localization-and-snapshots.md#363a-responsive-ribbon-editor--application-menu-authoring--verified-in-vs-2026-08-08).
 
+[Editor options and Visual Studio verification boundary](docs/history/library/05-application-menu-localization-and-snapshots.md#editor-options-for-feature-parity).
+
 ### 3.64 Backstage sheet depth and the 2010 colored caption — 2026-08-08
 
 [Decision, pitfalls and evidence](docs/history/library/05-application-menu-localization-and-snapshots.md#364-backstage-sheet-depth-and-the-2010-colored-caption--2026-08-08).

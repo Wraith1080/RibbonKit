@@ -34,6 +34,15 @@ public sealed class RibbonDesignSnapshot
     [DataMember] public List<RibbonDesignNode> QuickAccessItems { get; set; } = new();
     [DataMember] public List<RibbonDesignSource> QuickAccessSources { get; set; } = new();
     [DataMember] public bool QuickAccessVisible { get; set; } = true;
+    [DataMember(EmitDefaultValue = false)] public bool? IsSimplifiedRibbonEnabled { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserCustomizeRibbon { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserCustomizeQuickAccess { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserRepositionQuickAccess { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserToggleQuickAccessVisibility { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserMinimizeRibbon { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserChangeLayoutMode { get; set; }
+    [DataMember(EmitDefaultValue = false)] public bool? CanUserChangeDensity { get; set; }
+    [DataMember(EmitDefaultValue = false)] public string? QuickAccessIconAppearance { get; set; }
     [DataMember] public string QuickAccessPosition { get; set; } = "TabRow";
     [DataMember] public List<RibbonDesignNode> Templates { get; set; } = new();
     [DataMember] public List<string> ReservedNames { get; set; } = new();
