@@ -407,7 +407,6 @@ The refreshed Designer Sample built on both targets. The .NET Framework
 designer client resolved the color dropdown, accepted an RGB value and
 reset it to Empty.
 
-Live Visual Studio acceptance of the new colors remains open. Set an accent,
-enable title coloring and reopen the form after saving. Verify the caption
-in the running sample, switch dark mode, and reset the color. Check that
-turning off title coloring retains the accent on ribbon controls.
+On 2026-12-13 the user confirmed that the accent selector and title bar
+coloring work in both the WinForms and WPF editors. This completes the
+editor parity slice.
