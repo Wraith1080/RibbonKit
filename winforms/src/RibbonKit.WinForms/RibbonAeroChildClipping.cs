@@ -78,6 +78,10 @@ internal sealed class RibbonAeroChildClipping : IDisposable
         {
             // WinForms has applied the new application region to the HWND.
             ForgetRegion();
+            // Backstage widens its region for the next position before moving.
+            // Intersecting it with the old position clips the incoming strip
+            // out of the rail paint. LocationChanged will see the new bounds.
+            if (_control is RibbonBackstageSurface { MovingOpeningRail: true }) return;
             Refresh();
         }
 

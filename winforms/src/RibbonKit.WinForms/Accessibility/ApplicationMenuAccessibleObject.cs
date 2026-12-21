@@ -23,7 +23,8 @@ internal sealed partial class RibbonPopupSurface
     {
         private RibbonTarget? Target => owner.IsDisposed ? null : owner.Targets.FirstOrDefault(t => ReferenceEquals(t.Element, item) && !t.DropDownPart);
         public override AccessibleObject Parent => parent;
-        public override string? Name { get => item.Text; set { } }
+        public override string? Name { get => item is RibbonItem { AccessibleName.Length: > 0 } command ? command.AccessibleName : item.DisplayText; set { } }
+        public override string? Description => (item as RibbonItem)?.AccessibleDescription;
         public override AccessibleRole Role => item is RibbonCheckBoxItem or RibbonToggleItem ? AccessibleRole.CheckButton : item is RibbonRadioButtonItem ? AccessibleRole.RadioButton : AccessibleRole.MenuItem;
         public override string? KeyboardShortcut => item.KeyTip;
         public override string? DefaultAction => item is RibbonDropDownItem and not RibbonSplitButtonItem ? RibbonLocalization.GetString("OpenPane") : RibbonLocalization.GetString("Invoke");
@@ -33,17 +34,18 @@ internal sealed partial class RibbonPopupSurface
             get
             {
                 var state = AccessibleStates.Focusable | AccessibleStates.Selectable;
-                if (!item.EffectiveEnabled) state |= AccessibleStates.Unavailable;
+                if (Target is not { Enabled: true } || !owner.Enabled || !owner._ribbon.Enabled) state |= AccessibleStates.Unavailable;
                 if (Bounds.IsEmpty) state |= AccessibleStates.Offscreen;
                 if (owner.Focused && ReferenceEquals(owner._focused, item)) state |= AccessibleStates.Focused;
                 if (ReferenceEquals(owner._applicationPane, item)) state |= AccessibleStates.Selected | AccessibleStates.Expanded;
                 else if (item is RibbonDropDownItem) state |= AccessibleStates.Collapsed;
-                if (item is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true } or RibbonSplitButtonItem { Checked: true }) state |= AccessibleStates.Checked;
+                if (item is RibbonCheckBoxItem { CheckState: CheckState.Indeterminate }) state |= AccessibleStates.Mixed;
+                else if (item is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true } or RibbonSplitButtonItem { Checked: true }) state |= AccessibleStates.Checked;
                 return state;
             }
         }
-        public override void DoDefaultAction() { if (Target is { Enabled: true } target) owner._ribbon.Activate(target, owner); }
-        public override void Select(AccessibleSelection flags) { if ((flags & (AccessibleSelection.TakeFocus | AccessibleSelection.TakeSelection)) != 0 && !owner.IsDisposed) owner.FocusElement(item); }
+        public override void DoDefaultAction() { if (Target is { Enabled: true } target && owner.Enabled && owner._ribbon.Enabled) owner._ribbon.Activate(target, owner); }
+        public override void Select(AccessibleSelection flags) { if ((flags & (AccessibleSelection.TakeFocus | AccessibleSelection.TakeSelection)) != 0 && (State & AccessibleStates.Unavailable) == 0) owner.FocusElement(item); }
         public override int GetChildCount() => item is RibbonSplitButtonItem ? 1 : 0;
         public override AccessibleObject? GetChild(int index) => index == 0 && item is RibbonSplitButtonItem ? new ApplicationMenuArrow(owner, this, item) : null;
     }
@@ -51,12 +53,12 @@ internal sealed partial class RibbonPopupSurface
     {
         private RibbonTarget? Target => owner.IsDisposed ? null : owner.Targets.FirstOrDefault(t => ReferenceEquals(t.Element, item) && t.DropDownPart);
         public override AccessibleObject Parent => parent;
-        public override string? Name { get => item.Text + " menu"; set { } }
+        public override string? Name { get => string.Format(System.Globalization.CultureInfo.CurrentUICulture, RibbonLocalization.GetString("SplitOptionsFormat"), parent.Name); set { } }
         public override AccessibleRole Role => AccessibleRole.MenuItem;
         public override string? DefaultAction => RibbonLocalization.GetString("OpenPane");
         public override Rectangle Bounds => Target is { } target && !target.VisibleBounds.IsEmpty ? owner.RectangleToScreen(target.VisibleBounds) : Rectangle.Empty;
         public override AccessibleStates State => parent.State;
-        public override void DoDefaultAction() { if (Target is { Enabled: true } target) owner._ribbon.Activate(target, owner); }
-        public override void Select(AccessibleSelection flags) { if ((flags & AccessibleSelection.TakeFocus) != 0 && !owner.IsDisposed) owner.FocusElement(item, true); }
+        public override void DoDefaultAction() { if (Target is { Enabled: true } target && owner.Enabled && owner._ribbon.Enabled) owner._ribbon.Activate(target, owner); }
+        public override void Select(AccessibleSelection flags) { if ((flags & AccessibleSelection.TakeFocus) != 0 && (State & AccessibleStates.Unavailable) == 0) owner.FocusElement(item, true); }
     }
 }

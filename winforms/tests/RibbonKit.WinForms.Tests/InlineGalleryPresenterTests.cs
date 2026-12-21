@@ -30,7 +30,7 @@ public sealed class InlineGalleryPresenterTests
     public sealed class View : UserControl, IRibbonGalleryPresenter
     {
         internal RibbonGalleryPresenterContext Context = null!;
-        internal int Row, Navigations, Disposals;
+        internal int Row, Navigations, Disposals, Synchronizations;
         internal bool InputDuringSync;
         internal bool ThrowOnSync;
         internal readonly Button Child = new() { Text = "Native child", TabStop = false, Size = new(80, 24) };
@@ -38,6 +38,7 @@ public sealed class InlineGalleryPresenterTests
         private RibbonGalleryTile[] Tiles => Context.Gallery.Items.OfType<RibbonGalleryTile>().Where(t => t.Visible).ToArray();
         public void Synchronize(RibbonGalleryPresenterContext context)
         {
+            Synchronizations++;
             Context = context;
             if (ThrowOnSync) throw new InvalidOperationException("Failed view");
             Row = Math.Clamp(Row, 0, Math.Max(0, (Tiles.Length - 1) / 3));
@@ -74,6 +75,36 @@ public sealed class InlineGalleryPresenterTests
         protected override void Dispose(bool disposing) { if (disposing && !IsDisposed) Disposals++; base.Dispose(disposing); }
         protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); e.Graphics.FillRectangle(Brushes.Magenta, 4, Math.Max(0, Height - 12), 36, 8); }
     }
+
+    [Fact]
+    public void Body_scroll_moves_the_custom_view_without_synchronizing_its_content() => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture(show: false);
+        f.Form.ClientSize = new(560, 480);
+        ((RibbonGroup)f.Gallery.Parent!).CanResize = false;
+        for (int i = 0; i < 8; i++)
+        {
+            var group = new RibbonGroup { CanResize = false };
+            group.Items.Add(new RibbonButtonItem { Text = $"A wide command in group {i}", SizePolicy = RibbonSizePolicy.Fixed(RibbonItemSize.Large) });
+            f.Ribbon.Tabs[0].Groups.Add(group);
+        }
+        f.Show();
+
+        var surface = f.Surface;
+        var view = Assert.Single(f.Inline);
+        var context = view.Context;
+        int synchronizations = view.Synchronizations;
+        int initialLeft = surface.Left;
+        for (int i = 0; i < 8; i++) f.Ribbon.Scroll(false, 3);
+
+        Assert.Equal(initialLeft - 24, surface.Left);
+        Assert.Same(surface, f.Surface);
+        Assert.Same(context, view.Context);
+        Assert.Equal(synchronizations, view.Synchronizations);
+        f.Gallery.SelectedItem = (RibbonGalleryTile)f.Gallery.Items[7];
+        Assert.True(view.Synchronizations > synchronizations);
+        Assert.Equal(2, view.Row);
+    });
 
     [Fact]
     public void Inline_creation_is_lazy_and_hidden_retained_controls_receive_fresh_contexts() => FoundationTests.Sta(() =>

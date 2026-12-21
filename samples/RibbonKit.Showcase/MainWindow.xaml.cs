@@ -227,9 +227,17 @@ public partial class MainWindow : RibbonWindow
         {
         }
 
+        ApplyAppearancePreferences(preferences);
+    }
+
+    internal void ApplyAppearancePreferences(ShowcaseAppearancePreferences preferences)
+    {
         _restoringAppearance = true;
         try
         {
+            ApplyMotionLevel(preferences.MotionLevel);
+            ApplyTabContentFade(preferences.FadeTabContent);
+            FadeTabContentToggle.IsChecked = preferences.FadeTabContent;
             _glassTreatmentOverride = preferences.GlassTreatment;
             // Restore the palette before the independent, saved File-surface choice.
             ApplyTheme(preferences.Theme);
@@ -256,6 +264,8 @@ public partial class MainWindow : RibbonWindow
             ApplyAeroFrameTintPreference();
 
             ShowcaseBackstage.Design = preferences.BackstageDesign;
+            ShowcaseBackstage.NavigationItemLayout = preferences.BackstageNavigationLayout;
+            ShowcaseBackstage.NavigationWidth = preferences.BackstageNavigationWidth ?? double.NaN;
             SyncBackstageLayoutLabel();
             BackstageTranslucentToggle.IsChecked = preferences.BackstageTranslucent;
             ApplicationMenuToggle.IsChecked =
@@ -291,33 +301,12 @@ public partial class MainWindow : RibbonWindow
             return;
         }
 
-        var preferences = new ShowcaseAppearancePreferences
-        {
-            Theme = ThemeManager.CurrentTheme ?? RibbonTheme.Office2024,
-            Accent = _customAccent,
-            DarkMode = ThemeManager.IsDarkMode,
-            TouchMode = MainRibbon.Density == RibbonDensity.Touch,
-            SimplifiedRibbon = MainRibbon.LayoutMode == RibbonLayoutMode.Simplified,
-            AccentedTitleBar = ThemeManager.IsAccentedTitleBar,
-            QuickAccessIconAppearance = MainRibbon.QuickAccessIconAppearance,
-            FrameAppearance = _preferredFrameAppearance,
-            UseAccentForAeroFrame = _useAccentForAeroFrame,
-            AeroFrameTintIntensity = _aeroFrameTintIntensity,
-            BackstageDesign = ShowcaseBackstage.Design,
-            BackstageTranslucent = ShowcaseBackstage.Translucent,
-            FileSurface = MainRibbon.ApplicationMenu is null
-                ? ShowcaseFileSurface.Backstage
-                : ShowcaseFileSurface.ApplicationMenu,
-            Backdrop = _preferredBackdrop,
-            GlassTreatment = _glassTreatmentOverride,
-        };
-
         try
         {
             Directory.CreateDirectory(SettingsFolder);
             File.WriteAllText(
                 AppearancePreferencesFile,
-                ShowcaseAppearancePreferencesSerializer.Serialize(preferences));
+                ShowcaseAppearancePreferencesSerializer.Serialize(CaptureAppearancePreferences()));
         }
         catch (IOException)
         {
@@ -327,6 +316,31 @@ public partial class MainWindow : RibbonWindow
         {
         }
     }
+
+    internal ShowcaseAppearancePreferences CaptureAppearancePreferences() => new()
+    {
+        Theme = ThemeManager.CurrentTheme ?? RibbonTheme.Office2024,
+        Accent = _customAccent,
+        DarkMode = ThemeManager.IsDarkMode,
+        TouchMode = MainRibbon.Density == RibbonDensity.Touch,
+        SimplifiedRibbon = MainRibbon.LayoutMode == RibbonLayoutMode.Simplified,
+        MotionLevel = RibbonAnimation.GlobalLevel,
+        FadeTabContent = MainRibbon.TabContentAnimation == RibbonTabContentAnimation.Fade,
+        AccentedTitleBar = ThemeManager.IsAccentedTitleBar,
+        QuickAccessIconAppearance = MainRibbon.QuickAccessIconAppearance,
+        FrameAppearance = _preferredFrameAppearance,
+        UseAccentForAeroFrame = _useAccentForAeroFrame,
+        AeroFrameTintIntensity = _aeroFrameTintIntensity,
+        BackstageDesign = ShowcaseBackstage.Design,
+        BackstageNavigationLayout = ShowcaseBackstage.NavigationItemLayout,
+        BackstageNavigationWidth = double.IsNaN(ShowcaseBackstage.NavigationWidth) ? null : ShowcaseBackstage.NavigationWidth,
+        BackstageTranslucent = ShowcaseBackstage.Translucent,
+        FileSurface = MainRibbon.ApplicationMenu is null
+            ? ShowcaseFileSurface.Backstage
+            : ShowcaseFileSurface.ApplicationMenu,
+        Backdrop = _preferredBackdrop,
+        GlassTreatment = _glassTreatmentOverride,
+    };
 
     // Demo: disable a plain button, a split button, and a whole group together so their disabled
     // (greyed, non-interactive) states are visible. Disabling a RibbonGroup cascades IsEnabled to
@@ -507,6 +521,8 @@ public partial class MainWindow : RibbonWindow
         {
             RibbonQuickAccessIconAppearance.ColorWithGlow => "Color with Glow",
             RibbonQuickAccessIconAppearance.AdaptiveColor => "Adaptive Color",
+            RibbonQuickAccessIconAppearance.Original => "Original",
+            RibbonQuickAccessIconAppearance.ForegroundTint => "Foreground Tint",
             _ => "White Overlay",
         };
 
@@ -631,20 +647,55 @@ public partial class MainWindow : RibbonWindow
     private static bool SupportsGlassTreatment(RibbonTheme? theme) =>
         theme is not (RibbonTheme.Office2007 or RibbonTheme.Office2010);
 
-    private void OnAnimationOff(object sender, RoutedEventArgs e) =>
-        RibbonAnimation.GlobalLevel = RibbonAnimationLevel.None;
+    private void OnSelectMotionLevel(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RibbonMenuItem { Tag: RibbonAnimationLevel level }) return;
+        ApplyMotionLevel(level);
+        SaveAppearancePreferences();
+    }
 
-    private void OnAnimationSubtle(object sender, RoutedEventArgs e) =>
-        RibbonAnimation.GlobalLevel = RibbonAnimationLevel.Subtle;
+    private void ApplyMotionLevel(RibbonAnimationLevel level)
+    {
+        var selected = MotionLevelSelector.Items.OfType<RibbonMenuItem>().Single(item => Equals(item.Tag, level));
+        RibbonAnimation.GlobalLevel = level;
+        MotionLevelSelector.Header = selected.Header;
+        MotionLevelSelector.Icon = selected.Icon;
+        MotionLevelSelector.LargeIcon = selected.Icon;
+    }
 
-    private void OnAnimationExpressive(object sender, RoutedEventArgs e) =>
-        RibbonAnimation.GlobalLevel = RibbonAnimationLevel.Expressive;
+    private void OnToggleTabContentFade(object sender, RoutedEventArgs e)
+    {
+        if (MainRibbon is null || sender is not RibbonToggleButton toggle) return;
+        ApplyTabContentFade(toggle.IsChecked == true);
+        SaveAppearancePreferences();
+    }
+
+    private void ApplyTabContentFade(bool enabled) =>
+        MainRibbon.TabContentAnimation = enabled
+            ? RibbonTabContentAnimation.Fade : RibbonTabContentAnimation.SlideDown;
 
     private void OnToggleRespectSystemMotion(object sender, RoutedEventArgs e) =>
         RibbonAnimation.RespectSystemReduceMotion = (sender as RibbonToggleButton)?.IsChecked == true;
 
-    // Pick one of the Backstage designs from the menu row's Tag. Keep the
-    // dropdown label in sync with both a click and restored preferences.
+    private void OnSetBackstageNavigationLayout(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string label } && Enum.TryParse(label, out BackstageNavigationItemLayout layout))
+        {
+            ShowcaseBackstage.NavigationItemLayout = layout;
+            SaveAppearancePreferences();
+        }
+    }
+
+    private void OnSetBackstageNavigationWidth(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string width })
+        {
+            ShowcaseBackstage.NavigationWidth = width == "Auto" ? double.NaN
+                : double.Parse(width, CultureInfo.InvariantCulture);
+            SaveAppearancePreferences();
+        }
+    }
+
     private void OnSelectBackstageDesign(object sender, RoutedEventArgs e)
     {
         if (ShowcaseBackstage is not null
@@ -996,6 +1047,12 @@ public partial class MainWindow : RibbonWindow
     //
     // Ribbon.Merge / Ribbon.Unmerge remain available for hosts that would rather drive it
     // imperatively. All this handler does is the app-level polish around the merge.
+    private void OnSetChartTabPlacement(object sender, RoutedEventArgs e)
+    {
+        if (sender is RibbonMenuItem { Tag: RibbonContextualTabPlacement placement })
+            ChartToolsSource.Tabs[0].SetCurrentValue(RibbonTab.ContextualPlacementProperty, placement);
+    }
+
     private void OnToggleChartToolsMerge(object sender, RoutedEventArgs e)
     {
         if (MergeToggle.IsChecked == true)

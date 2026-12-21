@@ -40,6 +40,116 @@ public sealed class DesignerQuickAccessTests
     private static IEnumerable<TreeNode> Descendants(TreeNode tree) { yield return tree; foreach (TreeNode child in tree.Nodes) foreach (var descendant in Descendants(child)) yield return descendant; }
 
     [Fact]
+    public void Editor_permissions_and_icon_appearance_round_trip_without_changing_layout_or_commands() => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture();
+        f.Ribbon.LayoutMode = RibbonLayoutMode.Simplified;
+        var draft = f.Read();
+        using var editor = f.Editor(draft);
+        editor.Show(); Application.DoEvents();
+        var tree = Control<TreeView>(editor, "StructureTree");
+        var grid = Control<PropertyGrid>(editor, "ComponentProperties");
+        tree.SelectedNode = tree.Nodes[0];
+        var flags = TypeDescriptor.GetProperties(grid.SelectedObject!).Cast<PropertyDescriptor>()
+            .Where(p => p.Category == "Feature availability").ToArray();
+        Assert.Equal(8, flags.Length);
+        foreach (var flag in flags)
+        {
+            Assert.Equal(true, flag.GetValue(grid.SelectedObject));
+            flag.SetValue(grid.SelectedObject, false);
+        }
+        tree.SelectedNode = tree.Nodes[0].Nodes["QuickAccessRoot"];
+        var icon = TypeDescriptor.GetProperties(grid.SelectedObject!)["IconAppearance"]!;
+        Assert.Equal(Enum.GetNames<RibbonQuickAccessIconAppearance>(), Enum.GetNames(icon.PropertyType));
+        Assert.Equal("Original", icon.GetValue(grid.SelectedObject)!.ToString());
+        icon.SetValue(grid.SelectedObject, Enum.Parse(icon.PropertyType, "AdaptiveColor"));
+        RibbonThemePreviewRenderer.Render(f.Ribbon, f.Host, draft);
+        Assert.True(f.Ribbon.IsSimplifiedRibbonEnabled);
+        Assert.Equal(RibbonQuickAccessIconAppearance.Original, f.Ribbon.QuickAccessIconAppearance);
+        Assert.True(f.Apply(RibbonDesignSnapshot.Deserialize(draft.Serialize())));
+        var reopened = f.Read();
+        foreach (var flag in flags)
+        {
+            Assert.Equal(false, TypeDescriptor.GetProperties(f.Ribbon)[flag.Name]!.GetValue(f.Ribbon));
+            Assert.Equal(false, TypeDescriptor.GetProperties(reopened)[flag.Name]!.GetValue(reopened));
+        }
+        Assert.Equal("AdaptiveColor", reopened.QuickAccessIconAppearance);
+        Assert.Equal(RibbonLayoutMode.Classic, f.Ribbon.LayoutMode);
+        Assert.Equal(RibbonLayoutMode.Simplified, f.Ribbon.RequestedLayoutMode);
+        Assert.Same(f.Button, Assert.Single(f.Group.Items));
+        Assert.False(f.Apply(reopened));
+        reopened.CanUserCustomizeRibbon = null;
+        reopened.QuickAccessIconAppearance = null;
+        Assert.False(f.Apply(reopened));
+        reopened.QuickAccessIconAppearance = "1";
+        Assert.Throws<ArgumentException>(() => f.Apply(reopened));
+        Assert.Equal(RibbonQuickAccessIconAppearance.AdaptiveColor, f.Ribbon.QuickAccessIconAppearance);
+        var restore = f.Read();
+        restore.IsSimplifiedRibbonEnabled = true;
+        Assert.True(f.Apply(restore));
+        Assert.Equal(RibbonLayoutMode.Simplified, f.Ribbon.LayoutMode);
+        var stale = f.Read();
+        f.Ribbon.CanUserChangeDensity = true;
+        Assert.Throws<ArgumentException>(() => f.Apply(stale));
+    });
+
+    [Fact]
+    public void CodeDom_keeps_the_requested_layout_while_simplified_is_unavailable() => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture();
+        f.Ribbon.IsSimplifiedRibbonEnabled = false;
+        var layout = new RibbonLayoutModeProperty(TypeDescriptor.GetProperties(f.Ribbon)[nameof(RibbonControl.LayoutMode)]!);
+        layout.SetValue(f.Ribbon, RibbonLayoutMode.Simplified);
+        Assert.Equal(RibbonLayoutMode.Classic, f.Ribbon.LayoutMode);
+        Assert.True(layout.ShouldSerializeValue(f.Ribbon));
+        var serialization = new DesignerSerializationManager(f.Host);
+        using var session = serialization.CreateSession();
+        var manager = (IDesignerSerializationManager)serialization;
+        manager.Context.Push(new CodeTypeDeclaration("LayoutForm"));
+        manager.Context.Push(new RootContext(new CodeThisReferenceExpression(), f.Host.RootComponent));
+        manager.SetName(f.Ribbon, "ribbon");
+        var serializer = (CodeDomSerializer)manager.GetSerializer(typeof(RibbonControl), typeof(CodeDomSerializer))!;
+        var statement = Assert.Single(serializer.SerializeMember(manager, f.Ribbon, layout).OfType<CodeAssignStatement>());
+        Assert.Equal("LayoutMode", Assert.IsType<CodePropertyReferenceExpression>(statement.Left).PropertyName);
+        Assert.Equal("Simplified", Assert.IsType<CodeFieldReferenceExpression>(statement.Right).FieldName);
+        Assert.Empty(serialization.Errors.Cast<object>());
+        layout.ResetValue(f.Ribbon);
+        Assert.False(layout.ShouldSerializeValue(f.Ribbon));
+        f.Ribbon.IsSimplifiedRibbonEnabled = true;
+        Assert.Equal(RibbonLayoutMode.Classic, f.Ribbon.LayoutMode);
+    });
+
+    [Fact]
+    public void Accessibility_labels_survive_editor_round_trips_independently_of_captions_and_screen_tips() => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture();
+        f.Button.ScreenTipTitle = "Visible help";
+        f.Group.DialogLauncher = f.Create<RibbonGroupLauncherItem>("launcher");
+        var draft = f.Read();
+        foreach (var item in new RibbonItem[] { f.Button, f.Group.DialogLauncher })
+        {
+            var node = draft.Nodes.Single(n => n.Key == RibbonDesignCommitter.Key(item));
+            Value(node, "AccessibleName", "Open " + node.ComponentName);
+            Value(node, "AccessibleDescription", "More information");
+        }
+        Assert.True(f.Apply(draft));
+        Assert.Equal("Open applyButton", f.Button.AccessibleName);
+        Assert.Equal("Open launcher", f.Group.DialogLauncher.AccessibleName);
+        Assert.Equal("More information", f.Button.AccessibleDescription);
+        Assert.Equal("Apply", f.Button.Text);
+        Assert.Equal("Visible help", f.Button.ScreenTipTitle);
+        Assert.False(f.Apply(f.Read()));
+
+        var page = f.Create<RibbonBackstagePageItem>("infoPage");
+        page.Text = "Info"; f.Ribbon.Backstage.Items.Add(page);
+        var backstage = RibbonBackstageCommitter.Read(f.Ribbon, f.Host);
+        Value(Assert.Single(backstage.Entries), "AccessibleDescription", "About this file");
+        Assert.True(RibbonBackstageCommitter.Apply(f.Ribbon, f.Host, backstage));
+        Assert.Equal("About this file", page.AccessibleDescription);
+        Assert.False(RibbonBackstageCommitter.Apply(f.Ribbon, f.Host, RibbonBackstageCommitter.Read(f.Ribbon, f.Host)));
+    });
+
+    [Fact]
     public void Qat_branch_creates_detached_commands_and_cancel_keeps_the_form_untouched() => FoundationTests.Sta(() =>
     {
         using var f = new Fixture(); var draft = f.Read(); int components = f.Host.Container.Components.Count;
@@ -170,9 +280,18 @@ public sealed class DesignerQuickAccessTests
         using var undo = new UndoRecorder(f.Host);
         using (var editor = f.Editor(draft)) { editor.AddQuickAccessCommand(true); editor.AddQuickAccessReference(RibbonDesignCommitter.Key(f.Button)); }
         Value(draft.Nodes.Single(node => node.ComponentName == "applyButton"), "Text", "Edited Apply"); draft.QuickAccessPosition = "BelowRibbon";
+        draft.CanUserCustomizeQuickAccess = false;
+        draft.QuickAccessIconAppearance = "ForegroundTint";
+        Value(draft.Nodes.Single(node => node.ComponentName == "applyButton"), "AccessibleName", "Apply settings");
         f.Apply(draft); Assert.Equal(1, undo.Count); Assert.Equal(2, f.Ribbon.QuickAccessItems.Count);
         undo.Toggle(); Assert.Empty(f.Ribbon.QuickAccessItems); Assert.Empty(f.Ribbon.CommandCatalog.Commands); Assert.Equal("Apply", f.Button.Text); Assert.Equal(RibbonQuickAccessPosition.TabRow, f.Ribbon.QuickAccessPosition);
+        Assert.True(f.Ribbon.CanUserCustomizeQuickAccess);
+        Assert.Equal(RibbonQuickAccessIconAppearance.Original, f.Ribbon.QuickAccessIconAppearance);
+        Assert.Empty(f.Button.AccessibleName);
         undo.Toggle(); Assert.Equal(2, f.Ribbon.QuickAccessItems.Count); Assert.Single(f.Ribbon.CommandCatalog.Commands); Assert.Equal("Edited Apply", f.Button.Text);
+        Assert.False(f.Ribbon.CanUserCustomizeQuickAccess);
+        Assert.Equal(RibbonQuickAccessIconAppearance.ForegroundTint, f.Ribbon.QuickAccessIconAppearance);
+        Assert.Equal("Apply settings", f.Button.AccessibleName);
         Assert.Same(f.Button, RibbonQuickAccess.Source(f.Ribbon.QuickAccessItems[1])); Assert.Equal(RibbonQuickAccessPosition.BelowRibbon, f.Ribbon.QuickAccessPosition);
     });
 

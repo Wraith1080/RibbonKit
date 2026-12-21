@@ -140,7 +140,15 @@ public sealed class Office2007BackstageTests
         host.Controls.Add(ribbon); host.Ribbon = ribbon; host.Show(); Application.DoEvents();
         ribbon.IsBackstageOpen = true; Application.DoEvents();
         var surface = ribbon.BackstageSurface!; var pageHandle = page.Handle; var parent = page.Parent;
-        Assert.False(RibbonDrawingHold.HasOpacity(surface.Handle), "An opaque, nonanimated workspace must not borrow a whole-surface material layer.");
+        // Material hosts keep one opaque drawing target for native page controls, even without motion.
+        Assert.False(ribbon.IsAnimating);
+        Assert.Equal(host.EffectiveBackdrop != RibbonWindowBackdrop.None, RibbonDrawingHold.HasOpacity(surface.Handle));
+        Assert.False(RibbonDrawingHold.HasOpacity(surface.PageArea.Handle));
+        if (host.EffectiveBackdrop != RibbonWindowBackdrop.None)
+        {
+            Assert.True(GetLayeredWindowAttributes(surface.Handle, out _, out byte alpha, out _));
+            Assert.Equal(255, alpha);
+        }
         Assert.False(surface.TransparentNavigation); Assert.Equal(backdrop, host.Backdrop); Assert.Equal(.25f, ribbon.Backstage.NavigationBackgroundOpacity);
         var layout = RibbonBackstageLayout.Build(surface.ClientSize, ribbon.Font, ribbon.DeviceDpi, ribbon.Backstage);
         var file = ribbon.Snapshot.Targets.Single(t => t.Kind == TargetKind.FileMenu);
@@ -223,6 +231,8 @@ public sealed class Office2007BackstageTests
         }
     });
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetLayeredWindowAttributes(nint window, out uint key, out byte alpha, out uint flags);
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern nint SendMessage(nint window, uint message, nint wParam, nint lParam);
 

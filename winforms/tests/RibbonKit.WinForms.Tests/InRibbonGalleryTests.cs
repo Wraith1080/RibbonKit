@@ -109,6 +109,63 @@ public sealed class InRibbonGalleryTests
         first.Dispose(); Assert.False(gallery.IsDisposed); Assert.Equal(10, gallery.Items.Count); Assert.Same(strip, ribbon.GalleryStrips.SurfaceFor(gallery));
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Body_scroll_moves_and_clips_the_existing_gallery_layout(bool minimized) => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { ClientSize = new(560, 480) };
+        var ribbon = new RibbonControl { QuickAccessVisible = false };
+        form.Controls.Add(ribbon);
+        var gallery = GalleryTests.Attach(ribbon);
+        ((RibbonGroup)gallery.Parent!).CanResize = false;
+        gallery.IsInRibbon = true;
+        gallery.Items.AddRange(Enumerable.Range(0, 12).Select(i => new RibbonGalleryTile { Text = $"Tile {i}" }).ToArray());
+        var tab = ribbon.Tabs[0];
+        for (int i = 0; i < 8; i++)
+        {
+            var group = new RibbonGroup { CanResize = false };
+            group.Items.Add(new RibbonButtonItem { Text = $"A wide command in group {i}", SizePolicy = RibbonSizePolicy.Fixed(RibbonItemSize.Large) });
+            tab.Groups.Add(group);
+        }
+        form.Show();
+        Application.DoEvents();
+        RibbonPopupSurface? popup = null;
+        if (minimized)
+        {
+            ribbon.IsMinimized = true;
+            ribbon.Activate(ribbon.Snapshot.Targets.Single(t => ReferenceEquals(t.Element, tab)));
+            popup = Assert.IsType<RibbonPopupSurface>(ribbon.Popups.Top);
+        }
+
+        var strip = Assert.IsType<RibbonGalleryStripSurface>(ribbon.GalleryStrips.SurfaceFor(gallery));
+        var layout = strip.LayoutSnapshot;
+        var initialBounds = strip.Bounds;
+        for (int i = 0; i < 8; i++)
+        {
+            if (popup is null) ribbon.Scroll(false, 3);
+            else
+            {
+                var viewport = popup.BodyLayout!.BodyViewport;
+                Assert.True(popup.ScrollHorizontalWheel(new(viewport.X + viewport.Width / 2, viewport.Y + viewport.Height / 2), 3));
+            }
+            var target = (popup?.Targets ?? ribbon.Snapshot.Targets).Single(t => ReferenceEquals(t.Element, gallery));
+            Assert.Equal(target.Bounds, strip.Bounds);
+            using var graphics = strip.CreateGraphics();
+            var clip = target.VisibleBounds;
+            clip.Offset(-strip.Left, -strip.Top);
+            Assert.Equal((RectangleF)clip, strip.Region!.GetBounds(graphics));
+        }
+
+        Assert.True(strip.Bounds.Left < initialBounds.Left);
+        Assert.Same(layout, strip.LayoutSnapshot);
+        if (popup is null)
+        {
+            gallery.SelectedItem = (RibbonGalleryTile)gallery.Items[7];
+            Assert.Equal(7 / gallery.InRibbonColumnCount, strip.LayoutSnapshot.Row);
+        }
+    });
+
     [Fact]
     public void Borrowed_group_popup_reuses_its_strip_presenter_and_native_editor_without_disposal() => FoundationTests.Sta(() =>
     {

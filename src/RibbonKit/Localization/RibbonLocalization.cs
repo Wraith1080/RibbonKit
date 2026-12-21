@@ -261,6 +261,8 @@ public enum RibbonString
     RemoveTab,
     /// <summary>Accessible name of the Backstage navigation group.</summary>
     BackstageNavigation,
+    /// <summary>Opens the additional Backstage navigation entries.</summary>
+    BackstageMore,
 }
 
 /// <summary>

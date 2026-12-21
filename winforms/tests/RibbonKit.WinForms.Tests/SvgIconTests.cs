@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Resources;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using RibbonKit.WinForms.Design;
 using RibbonKit.WinForms.Design.Client;
 using RibbonKit.WinForms.Design.Protocol;
@@ -108,16 +109,27 @@ public sealed class SvgIconTests
     [Fact]
     public void Authored_theme_thumbnails_load_and_save_through_framework_code_expressions() => FoundationTests.Sta(() =>
     {
-        var source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesignerForm.Designer.cs"));
+        string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
+        var source = File.ReadAllText(Path.Combine(fixtures, "DesignerForm.Designer.cs"));
+        var authoredResources = new IconResources(XDocument.Load(Path.Combine(fixtures, "DesignerForm.resx"))
+            .Root!.Elements("data").ToDictionary(data => (string)data.Attribute("name")!, data => (object?)data.Element("value")?.Value));
         foreach (string name in new[] { "applicationThemeTile", "office2007ThemeTile", "office2010ThemeTile", "office2013ThemeTile", "office2019ThemeTile", "office2021ThemeTile", "office2024ThemeTile", "office2024FlatThemeTile", "defaultAccentTile", "blueAccentTile", "tealAccentTile", "greenAccentTile", "purpleAccentTile", "redAccentTile", "orangeAccentTile" })
         {
-            var match = Regex.Match(source, $@"{name}\.Icon = new RibbonKit\.WinForms\.RibbonSvgIcon\(""([^""]*)""(, (?:true|false))?\);");
+            var match = Regex.Match(source, $@"\b{name}\.Icon = new RibbonKit\.WinForms\.RibbonSvgIcon\((?:""(?<inline>[^""]*)""|resources\.GetString\(""(?<resource>[^""]+)""\))(?:, (?<foreground>true|false))?\);");
             Assert.True(match.Success, "Expected an authored SVG constructor for " + name);
-            var arguments = new List<CodeExpression> { new CodePrimitiveExpression(match.Groups[1].Value) };
-            if (match.Groups[2].Success) arguments.Add(new CodePrimitiveExpression(bool.Parse(match.Groups[2].Value.Trim(',', ' '))));
+            var resource = match.Groups["resource"];
+            var arguments = new List<CodeExpression>
+            {
+                resource.Success
+                    ? new CodeMethodInvokeExpression(new CodeVariableReferenceExpression("authoredResources"), nameof(ComponentResourceManager.GetString), new CodePrimitiveExpression(resource.Value))
+                    : new CodePrimitiveExpression(match.Groups["inline"].Value)
+            };
+            var foreground = match.Groups["foreground"];
+            if (foreground.Success) arguments.Add(new CodePrimitiveExpression(bool.Parse(foreground.Value)));
             using var services = new IconTypeServices();
             var serialization = new DesignerSerializationManager(services); using var session = serialization.CreateSession();
             var manager = (IDesignerSerializationManager)serialization;
+            manager.SetName(authoredResources, "authoredResources");
             var icon = Assert.IsType<RibbonSvgIcon>(new ExpressionReader().Read(manager, new CodeObjectCreateExpression(typeof(RibbonSvgIcon), arguments.ToArray())));
             using var tile = new RibbonGalleryTile { Icon = icon }; manager.SetName(tile, name);
             var serializer = (CodeDomSerializer)manager.GetSerializer(tile.GetType(), typeof(CodeDomSerializer))!;

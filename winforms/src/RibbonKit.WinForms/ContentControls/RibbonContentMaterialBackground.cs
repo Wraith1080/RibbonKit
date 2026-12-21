@@ -44,8 +44,18 @@ internal sealed class RibbonContentMaterialBackground
         _ => false
     };
 
-    internal static bool UsesMaterialText(Label label) => !SystemInformation.HighContrast &&
-        label.FlatStyle != FlatStyle.System && label.FindForm() is RibbonForm { HasWindowBackdrop: true };
+    internal static bool UsesMaterialText(Label label)
+    {
+        if (SystemInformation.HighContrast || label.FlatStyle == FlatStyle.System) return false;
+        for (var parent = label.Parent; parent is not null; parent = parent.Parent)
+        {
+            // Backstage pages are opaque even over material. Keep the label's
+            // native text rendering and measurements through backdrop changes.
+            if (parent is RibbonBackstageSurface.PageSlot) return false;
+            if (parent is Form) return parent is RibbonForm { HasWindowBackdrop: true };
+        }
+        return false;
+    }
 
     internal static bool HasTransparentGroupBehind(Control? parent) => parent switch
     {

@@ -19,6 +19,66 @@ namespace RibbonKit.Tests;
 public sealed class ShowcaseViewChoiceTests
 {
     [Theory]
+    [InlineData(RibbonAnimationLevel.None, "No Motion", true)]
+    [InlineData(RibbonAnimationLevel.Subtle, "Subtle", false)]
+    [InlineData(RibbonAnimationLevel.Expressive, "Expressive", true)]
+    public void Ribbon_lab_motion_choices_apply_and_restore(
+        RibbonAnimationLevel level, string label, bool fade) => Sta.Run(() =>
+    {
+        ThemeManager.Apply(Sta.UseApplication(showcaseResources: true), RibbonTheme.Office2024);
+        var oldLevel = RibbonAnimation.GlobalLevel;
+        bool oldRespectSystem = RibbonAnimation.RespectSystemReduceMotion;
+        var window = new MainWindow();
+        try
+        {
+            // Use the same capture and apply paths as the settings file without writing to the user's profile.
+            typeof(MainWindow).GetField("_restoringAppearance", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(window, true);
+            var ribbon = window.MainRibbon;
+            var lab = Assert.Single(ribbon.Tabs, tab => Ribbon.GetCommandId(tab) == "tab.ribbonLab");
+            var motion = Assert.Single(lab.Groups, group => Ribbon.GetCommandId(group) == "group.view.motion");
+            Assert.Same(window.MotionLevelSelector, Assert.Single(motion.Items.OfType<RibbonDropDownButton>()));
+            Assert.Contains(window.FadeTabContentToggle, motion.Items.OfType<RibbonToggleButton>());
+            var choices = window.MotionLevelSelector.Items.OfType<RibbonMenuItem>().ToArray();
+            Assert.Equal(new[] { "No Motion", "Subtle", "Expressive" }, choices.Select(item => item.Header?.ToString()));
+
+            var selected = Assert.Single(choices, item => Equals(item.Tag, level));
+            selected.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            window.FadeTabContentToggle.IsChecked = true;
+            window.FadeTabContentToggle.IsChecked = fade;
+            AssertMotion(window);
+
+            string json = ShowcaseAppearancePreferencesSerializer.Serialize(window.CaptureAppearancePreferences());
+            Assert.True(ShowcaseAppearancePreferencesSerializer.TryDeserialize(json, out var preferences));
+            var restored = new MainWindow();
+            try
+            {
+                RibbonAnimation.GlobalLevel = level == RibbonAnimationLevel.None
+                    ? RibbonAnimationLevel.Subtle : RibbonAnimationLevel.None;
+                restored.ApplyAppearancePreferences(preferences);
+                AssertMotion(restored);
+            }
+            finally { restored.Close(); }
+        }
+        finally
+        {
+            window.Close();
+            RibbonAnimation.GlobalLevel = oldLevel;
+            RibbonAnimation.RespectSystemReduceMotion = oldRespectSystem;
+            Sta.ResetApplication();
+        }
+
+        void AssertMotion(MainWindow shell)
+        {
+            Assert.Equal(level, RibbonAnimation.GlobalLevel);
+            Assert.Equal(label, shell.MotionLevelSelector.Header);
+            Assert.Equal(fade, shell.FadeTabContentToggle.IsChecked);
+            Assert.Equal(fade ? RibbonTabContentAnimation.Fade : RibbonTabContentAnimation.SlideDown,
+                shell.MainRibbon.TabContentAnimation);
+        }
+    });
+
+    [Theory]
     [InlineData(RibbonTheme.Office2024, false, RibbonBackdrop.Mica)]
     [InlineData(RibbonTheme.Office2024, true, RibbonBackdrop.Mica)]
     [InlineData(RibbonTheme.Office2024, false, RibbonBackdrop.Acrylic)]
@@ -142,7 +202,7 @@ public sealed class ShowcaseViewChoiceTests
             void SelectTheme(RibbonTheme value) => window.ThemeGallery.SelectedItem = window.ThemeGallery.Items
                 .Cast<RibbonGalleryItem>().Single(item => Equals(item.Tag, value.ToString()));
             void SelectLayout(RibbonBackstageDesign value) => window.BackstageLayoutSelector.Items
-                .Cast<RibbonMenuItem>().Single(item => Equals(item.Tag, value.ToString()))
+                .OfType<RibbonMenuItem>().Single(item => Equals(item.Tag, value.ToString()))
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
         finally { demo.Close(); window.Close(); Sta.ResetApplication(); }
@@ -328,7 +388,10 @@ public sealed class ShowcaseViewChoiceTests
                 Assert.Equal(Enum.GetValues<RibbonTheme>().Length, window.ThemeGallery.Items.Count);
                 Assert.Equal("Office2024",
                     ((FrameworkElement)window.ThemeGallery.SelectedItem).Tag);
-                Assert.Equal(7, window.BackstageLayoutSelector.Items.Count);
+                var backstageChoices = window.BackstageLayoutSelector.Items.OfType<RibbonMenuItem>().ToArray();
+                Assert.Equal(7, backstageChoices.Count(item => item.Tag is string label && Enum.TryParse<RibbonBackstageDesign>(label, out var design) && Enum.IsDefined(design)));
+                Assert.Contains(backstageChoices, item => Equals(item.Tag, "IconAboveText"));
+                Assert.Contains(backstageChoices, item => Equals(item.Tag, "Auto"));
                 Assert.Equal("2024 Rail", window.BackstageLayoutSelector.Header);
                 Assert.False(window.GlassTreatmentToggle.IsChecked);
                 Assert.Equal(RibbonControlSize.Large, window.GlassTreatmentToggle.Size);

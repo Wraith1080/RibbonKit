@@ -84,6 +84,7 @@ public partial class Ribbon
 
     private void DismissLayoutModePopups()
     {
+        CloseMinimizedTabBody();
         PopupDismissHelper.DismissOpenPopupsWithin(this);
         if (_titleBarQatHost is { } title) PopupDismissHelper.DismissOpenPopupsWithin(title);
         _openRibbonContextMenu?.SetCurrentValue(System.Windows.Controls.ContextMenu.IsOpenProperty, false);

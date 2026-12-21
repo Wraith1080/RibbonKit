@@ -1153,6 +1153,11 @@ internal sealed class RibbonEditorWindow : Window
 
     private static readonly PropSpec[] RibbonFeatureSpecs =
     {
+        new PropSpec("AccentColor", "Accent color", EditorKind.Color),
+        new PropSpec("IsTitleBarAccented", "Color title bar", EditorKind.Bool),
+        new PropSpec("QuickAccessIconAppearance", "QAT icon appearance", EditorKind.Enum,
+            new[] { "WhiteOverlay", "ColorWithGlow", "AdaptiveColor", "Original", "ForegroundTint" }),
+        new PropSpec("TabContentAnimation", "Tab content animation", EditorKind.Enum, new[] { "SlideDown", "Fade" }),
         new PropSpec("IsSimplifiedRibbonEnabled", "Enable Simplified Ribbon", EditorKind.Bool),
         new PropSpec("CanUserCustomizeRibbon", "Allow Ribbon customization", EditorKind.Bool),
         new PropSpec("CanUserCustomizeQuickAccess", "Allow QAT customization", EditorKind.Bool),
@@ -1161,6 +1166,12 @@ internal sealed class RibbonEditorWindow : Window
         new PropSpec("CanUserMinimizeRibbon", "Allow user minimize/restore", EditorKind.Bool),
         new PropSpec("CanUserChangeLayoutMode", "Allow layout switching", EditorKind.Bool),
         new PropSpec("CanUserChangeDensity", "Allow density switching", EditorKind.Bool),
+    };
+
+    private static readonly PropSpec[] AccessibilitySpecs =
+    {
+        new PropSpec("Name", "Accessible name", EditorKind.AttachedText, attachedOwner: "System.Windows.Automation.AutomationProperties"),
+        new PropSpec("HelpText", "Accessible description", EditorKind.AttachedText, attachedOwner: "System.Windows.Automation.AutomationProperties"),
     };
 
     private static readonly PropSpec[] ControlSpecs =
@@ -1177,6 +1188,8 @@ internal sealed class RibbonEditorWindow : Window
     {
         new PropSpec("IsContextual", "Contextual tab", EditorKind.Bool),
         new PropSpec("ContextualColor", "Contextual color", EditorKind.Color),
+        new PropSpec("ContextualPlacement", "Contextual placement", EditorKind.Enum, new[] { "Original", "First", "Last", "Custom" }),
+        new PropSpec("ContextualIndex", "Custom tab index (zero-based)", EditorKind.Text),
     };
 
     private static readonly PropSpec[] GroupSpecs =
@@ -1192,10 +1205,20 @@ internal sealed class RibbonEditorWindow : Window
     };
 
     // Type-specific editors, keyed by simple type name. Shown ahead of the kind-based specs.
+    private static readonly PropSpec[] BackstageSpecs =
+    {
+        new PropSpec("NavigationWidth", "Navigation width (Auto or DIPs)", EditorKind.Text),
+        new PropSpec("MinimumNavigationWidth", "Minimum navigation width", EditorKind.Text),
+        new PropSpec("MaximumNavigationWidth", "Maximum navigation width", EditorKind.Text),
+        new PropSpec("NavigationItemLayout", "Navigation layout", EditorKind.Enum, new[] { "Row", "IconAboveText" }),
+        new PropSpec("MinimumVisibleSquareItems", "Minimum visible square items", EditorKind.Text),
+    };
+
     private static readonly PropSpec[] BackstageItemSpecs =
     {
         new PropSpec("IsButton", "Is button (action)", EditorKind.Bool),
         new PropSpec("Placement", "Placement", EditorKind.Enum, new[] { "Top", "Bottom" }),
+        new PropSpec("NavigationLayout", "Navigation layout", EditorKind.Enum, new[] { "Auto", "Row", "IconAboveText" }),
     };
 
     private static readonly PropSpec[] ComboSpecs =
@@ -1265,6 +1288,8 @@ internal sealed class RibbonEditorWindow : Window
     // effect, and the author would have no way to tell that from a bug in the control.
     private static readonly PropSpec[] SplitButtonSpecs =
     {
+        new PropSpec("CheckOnClick", "Toggle on primary click", EditorKind.Bool),
+        new PropSpec("IsChecked", "Primary checked", EditorKind.Bool),
         new PropSpec(
             "Layout",
             "Split layout",
@@ -1312,6 +1337,7 @@ internal sealed class RibbonEditorWindow : Window
 
     private static PropSpec[] TypeSpecs(string typeName) => typeName switch
     {
+        "Backstage" => BackstageSpecs,
         "BackstageTabItem" => BackstageItemSpecs,
         "RibbonComboBox" => ComboSpecs,
         "RibbonTextBox" => TextBoxSpecs,
@@ -1427,6 +1453,16 @@ internal sealed class RibbonEditorWindow : Window
                 any = true;
             }
 
+            if (node.Kind is NodeKind.Control or NodeKind.Tab or NodeKind.Group)
+            {
+                foreach (var spec in AccessibilitySpecs)
+                {
+                    if (DesignModel.FindAttached(node.Item, spec.AttachedOwner!, spec.Name) == null) continue;
+                    _propsPanel.Children.Add(BuildPropRow(node.Item, spec));
+                    any = true;
+                }
+            }
+
             if (ShowsApplicationMenuKeyTip(node))
             {
                 _propsPanel.Children.Add(BuildPropRow(node.Item, KeyTipSpec));
@@ -1525,17 +1561,20 @@ internal sealed class RibbonEditorWindow : Window
     /// </summary>
     private UIElement BuildAttachedTextEditor(ModelItem item, PropSpec spec)
     {
+        string initial = DesignModel.GetAttachedString(item, spec.AttachedOwner!, spec.Name);
         var box = new TextBox
         {
-            Text = DesignModel.GetAttachedString(item, spec.AttachedOwner!, spec.Name),
+            Text = initial,
             VerticalContentAlignment = VerticalAlignment.Center,
         };
 
         void Commit()
         {
-            if (!_syncingProps)
+            // Merely tabbing through a bound property must leave its expression intact.
+            if (!_syncingProps && box.Text != initial)
             {
-                DesignModel.SetAttached(item, spec.AttachedOwner!, spec.Name, box.Text ?? string.Empty);
+                DesignModel.SetAttached(item, spec.AttachedOwner!, spec.Name, box.Text);
+                initial = box.Text;
             }
         }
 
@@ -1662,6 +1701,13 @@ internal sealed class RibbonEditorWindow : Window
         DockPanel.SetDock(pick, Dock.Right);
         dock.Children.Add(pick);
 
+        bool accent = spec.Name == "AccentColor";
+        if (accent)
+        {
+            pick.Content = "Pick...";
+            pick.ToolTip = "Choose an accent color";
+            System.Windows.Automation.AutomationProperties.SetName(pick, "Choose accent color");
+        }
         var swatch = new Border
         {
             Width = 18,
@@ -1679,17 +1725,39 @@ internal sealed class RibbonEditorWindow : Window
             Text = DesignModel.GetString(item, spec.Name),
             VerticalContentAlignment = VerticalAlignment.Center,
         };
+        string initial = box.Text;
+        if (accent)
+        {
+            System.Windows.Automation.AutomationProperties.SetName(box, "Accent color");
+            var reset = new Button { Content = "Auto", ToolTip = "Use the theme accent", Margin = new Thickness(6, 0, 0, 0) };
+            DockPanel.SetDock(reset, Dock.Right);
+            dock.Children.Add(reset);
+            reset.Click += (_, _) =>
+            {
+                DesignModel.ClearProperty(item, spec.Name);
+                box.Text = initial = DesignModel.GetString(item, spec.Name);
+                UpdateSwatch();
+            };
+        }
         dock.Children.Add(box);
 
         void UpdateSwatch() => swatch.Background = ColorPickerDialog.ParseBrush(box.Text);
 
         void Commit()
         {
-            if (!_syncingProps)
+            if (_syncingProps || box.Text == initial) return;
+            if (accent && string.IsNullOrWhiteSpace(box.Text))
+                DesignModel.ClearProperty(item, spec.Name);
+            else if (accent && ColorPickerDialog.ParseBrush(box.Text) is not SolidColorBrush { Color.A: 255 })
             {
-                DesignModel.SetProperty(item, spec.Name, box.Text ?? string.Empty);
-                UpdateSwatch();
+                MessageBox.Show(this, "Choose an opaque color, such as #2B579A, or select Auto.", "Accent color");
+                box.Text = initial;
+                return;
             }
+            else
+                DesignModel.SetProperty(item, spec.Name, box.Text.Trim());
+            initial = box.Text;
+            UpdateSwatch();
         }
 
         UpdateSwatch();

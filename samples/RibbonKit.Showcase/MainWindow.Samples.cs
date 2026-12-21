@@ -29,6 +29,18 @@ public partial class MainWindow
     private bool _documentQatUnderlayEnabled;
     private CrystalDocumentEdgeFade? _documentEdgeFade;
 
+    private void OnShowGuides(object sender, RoutedEventArgs e) =>
+        GuidesSplitButton.SetCurrentValue(RibbonSplitButton.IsCheckedProperty, true);
+
+    private void OnHideGuides(object sender, RoutedEventArgs e) =>
+        GuidesSplitButton.SetCurrentValue(RibbonSplitButton.IsCheckedProperty, false);
+
+    private void OnShowGridlines(object sender, RoutedEventArgs e) =>
+        GridlinesSplitButton.SetCurrentValue(RibbonSplitButton.IsCheckedProperty, true);
+
+    private void OnHideGridlines(object sender, RoutedEventArgs e) =>
+        GridlinesSplitButton.SetCurrentValue(RibbonSplitButton.IsCheckedProperty, false);
+
     private void InitializeSamples()
     {
         // Explicit sources keep host bindings intact when groups or File content detach.

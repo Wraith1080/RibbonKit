@@ -61,8 +61,10 @@ internal sealed class RibbonContentEditorOpacity
 
     private bool HasOpaquePanel()
     {
+        // A retained Backstage page owns composition even when its drawing
+        // layer is released while closed. Nesting editor layers freezes their pixels on reopen.
         for (var parent = _control.Parent; parent is not null && parent is not Form; parent = parent.Parent)
-            if (parent is RibbonBackdropPanel) return true;
+            if (parent is RibbonBackdropPanel or RibbonBackstageSurface.PageSlot) return true;
         return false;
     }
 

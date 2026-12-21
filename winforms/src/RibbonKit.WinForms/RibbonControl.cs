@@ -24,6 +24,8 @@ public partial class RibbonControl : Control, ISupportInitialize
     private RibbonTheme _applicationTheme = RibbonThemes.Office2024Light;
     private RibbonBuiltInTheme? _builtInTheme;
     private bool _darkMode;
+    private Color _accentColor = Color.Empty;
+    private bool _isTitleBarAccented;
     private RibbonRenderer? _renderer;
     private RibbonElement? _focused, _hot, _pressed;
     private bool _focusedDropDown, _hotDropDown, _pressedDropDown;
@@ -184,15 +186,61 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <summary>Occurs after the dark palette preference changes.</summary>
     public event EventHandler? DarkModeChanged;
 
+    /// <summary>Gets or sets the opaque ribbon accent. Empty follows the selected palette.</summary>
+    [Category("Appearance"), DefaultValue(typeof(Color), ""), Description("Ribbon accent. Reset to use the theme color.")]
+    public Color AccentColor
+    {
+        get => _accentColor;
+        set
+        {
+            VerifyAccess();
+            if (!value.IsEmpty && value.A != 255) throw new ArgumentException("Choose an opaque accent or reset to Empty.", nameof(value));
+            if (_accentColor == value) return;
+            _accentColor = value;
+            RefreshEffectiveTheme();
+            AccentColorChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after the authored accent changes.</summary>
+    public event EventHandler? AccentColorChanged;
+
+    /// <summary>Gets or sets whether the associated RibbonForm caption follows the ribbon accent. Explicit form colors take precedence.</summary>
+    [Category("Appearance"), DefaultValue(false), Description("Use the ribbon accent for the RibbonForm title bar.")]
+    public bool IsTitleBarAccented
+    {
+        get => _isTitleBarAccented;
+        set
+        {
+            VerifyAccess();
+            if (_isTitleBarAccented == value) return;
+            _isTitleBarAccented = value;
+            RefreshEffectiveTheme();
+            IsTitleBarAccentedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    /// <summary>Occurs after the title bar accent preference changes.</summary>
+    public event EventHandler? IsTitleBarAccentedChanged;
+
     /// <summary>Occurs when the effective <see cref="Theme"/> changes. During an update batch, only the final palette is reported.</summary>
     [Category("Appearance")]
     public event EventHandler? ThemeChanged;
 
     private void RefreshEffectiveTheme()
     {
-        var next = _builtInTheme is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode)
-            : _darkMode && ReferenceEquals(_applicationTheme, RibbonThemes.Office2024Light)
-                ? RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2024Light, darkMode: true) : _applicationTheme;
+        var palette = _builtInTheme ?? (ReferenceEquals(_applicationTheme, RibbonThemes.Office2024Light)
+            ? RibbonBuiltInTheme.Office2024Light : (RibbonBuiltInTheme?)null);
+        Color? accent = _accentColor.IsEmpty ? null : _accentColor;
+        var next = palette is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode, accent)
+            : accent is { } custom ? _applicationTheme with { Accent = custom } : _applicationTheme;
+        if (_isTitleBarAccented)
+        {
+            // Keep the authored caption color even when a dark palette lightens the command accent.
+            var caption = accent ?? (palette is { } family ? RibbonThemes.GetPalette(family).Accent : _applicationTheme.Accent);
+            // Let RibbonForm choose readable ink against the actual fill or an explicit form color.
+            next = next with { TitleBarBackground = caption, TitleBarForeground = Color.Empty };
+            if (next.IdentityAccent is { } recipe)
+                next = next with { TitleBarBackgroundFill = recipe.CreateCaptionFill(caption) };
+        }
         if (Equals(_theme, next)) return;
         CancelApplicationButtonPress(); _theme = next;
         WindowHost?.RefreshBackdropPalette();
@@ -503,12 +551,12 @@ public partial class RibbonControl : Control, ISupportInitialize
         _tabOffset = Math.Clamp(_tabOffset, 0, Math.Max(0, _snapshot.TabExtent - _snapshot.TabViewport.Width));
         _bodyOffset = Math.Clamp(_bodyOffset, 0, Math.Max(0, _snapshot.BodyExtent - _snapshot.BodyViewport.Width));
     }
-    internal void SyncEditors()
+    internal void SyncEditors(bool scrolling = false)
     {
         if (_editors is null || _disposing || _changingDirection || _updateDepth > 0) return;
         EnsureLayout();
         _editors.Sync();
-        _galleryStrips.Sync();
+        _galleryStrips.Sync(scrolling);
     }
     internal bool CanPreloadEditors => !_disposing && _updateDepth == 0 && !_changingDirection &&
         IsHandleCreated && Visible && !IsAnimating && !IsBackstageOpen && !_popups.HasOpen && !_editors.HasOpenList;
@@ -541,6 +589,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         _screenTips?.Cancel();
         _popups?.CloseAll(false);
         base.OnResize(e);
+        if (!_disposing && _updateDepth == 0) _automation?.Changed();
         if (IsBackstageOpen && Theme.BackstageStyle == RibbonBackstageStyle.Office2007 && HasWindowCaption)
             Invalidate(new Rectangle(0, 0, Width, WindowCaptionHeight));
     }
@@ -629,6 +678,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        _touchPan?.Reset();
         _editors.PausePreload();
         _scrollMotion?.Cancel();
         _backdropBuffer?.Dispose(); _backdropBuffer = null;
@@ -887,19 +937,24 @@ public partial class RibbonControl : Control, ISupportInitialize
         TargetKind? scroll = target?.Element is null ? target?.Kind : null;
         if (!ReferenceEquals(target?.Element, _hot) || (target?.DropDownPart ?? false) != _hotDropDown || scroll != _hotScroll)
         {
+            var bounds = scroll is null && _hotScroll is null
+                ? RibbonTarget.HoverBounds(Snapshot.Targets, _hot, target?.Element) : Rectangle.Empty;
             _hot = target?.Element;
             _hotDropDown = target?.DropDownPart ?? false;
             _hotScroll = scroll;
-            Invalidate();
+            Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
         }
     }
     /// <inheritdoc />
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
+        if (_hot is null && _hotScroll is null) return;
+        var bounds = RibbonTarget.HoverBounds(_snapshot.Targets, _hot, null);
         _hot = null;
+        _hotDropDown = false;
         _hotScroll = null;
-        Invalidate();
+        Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
     }
     /// <inheritdoc />
     protected override void OnMouseDown(MouseEventArgs e)
@@ -916,7 +971,7 @@ public partial class RibbonControl : Control, ISupportInitialize
             Capture = false;
             return;
         }
-        if (e.Clicks == 2 && hit.Element is RibbonTab)
+        if (CanUserMinimizeRibbon && e.Clicks == 2 && hit.Element is RibbonTab)
         {
             _pressed = null; _pressedScroll = null; Capture = false;
             ToggleMinimizedByUser();
@@ -967,7 +1022,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         _screenTips.Cancel();
         if (IsBackstageOpen && !BackstageHeaderHasKeyboardInput(keys)) return ProcessBackstageKey(keys);
-        if (keys == (Keys.Control | Keys.F1)) { ToggleMinimizedByUser(); return true; }
+        if (CanUserMinimizeRibbon && keys == (Keys.Control | Keys.F1)) { ToggleMinimizedByUser(); return true; }
         if (keys is Keys.Escape or Keys.Enter or Keys.Space or Keys.Tab or (Keys.Tab | Keys.Shift)
             or Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End)
             SetKeyboardFocusCues(true);
@@ -1078,6 +1133,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     }
     internal void Activate(RibbonTarget target, Control? opener = null)
     {
+        if (target.Kind == TargetKind.Minimize && !CanUserMinimizeRibbon) return;
         SettleMotion(keepScroll: target.Kind is TargetKind.TabBack or TargetKind.TabNext or TargetKind.BodyBack or TargetKind.BodyNext);
         bool closingSelectedTab = false;
         if (IsBackstageOpen)
@@ -1153,7 +1209,7 @@ public partial class RibbonControl : Control, ISupportInitialize
                 if (!keepGroup && ReferenceEquals(popupBeforeClick, _popups.Top)) _popups.CloseAll(true);
                 break;
             default:
-                if (target.Kind == TargetKind.Minimize) IsMinimized = !IsMinimized;
+                if (target.Kind == TargetKind.Minimize) ToggleMinimizedByUser();
                 else Scroll(target.Kind is TargetKind.TabBack or TargetKind.TabNext, target.Kind is TargetKind.TabBack or TargetKind.BodyBack ? -120 : 120, animate: true);
                 break;
         }
@@ -1176,7 +1232,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         if (current == offset) return;
         current = offset;
         _layoutDirty = true;
-        SyncEditors();
+        SyncEditors(scrolling: true);
         if (_scrollTabs)
         {
             int bottom = BackdropHeaderHeight + (RibbonHeaderBodyConnectionMetrics.Enabled(Theme) ? 1 : 0);
@@ -1258,13 +1314,15 @@ public partial class RibbonControl : Control, ISupportInitialize
     {
         base.OnGotFocus(e);
         _focused ??= Snapshot.Targets.FirstOrDefault(t => t.Enabled && t.Element is not null)?.Element;
-        Invalidate();
+        _automation?.NotifyFocus();
+        if (_keyboardFocusCues) Invalidate();
     }
     /// <inheritdoc />
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
-        Invalidate();
+        _automation?.NotifyFocus();
+        if (_keyboardFocusCues) Invalidate();
     }
     internal void ToggleKeyTips()
     {

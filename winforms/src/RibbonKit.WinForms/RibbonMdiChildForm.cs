@@ -17,11 +17,32 @@ public class RibbonMdiChildForm : Form
     private RibbonBackdropBuffer? _captionBuffer;
     private RibbonBackdropBuffer?[]? _frameEdgeBuffers;
     private RoundedPainter? _buttonPainter;
+    private Region? _squareFrame;
+    private Size _squareFrameSize;
     private bool _paintingCaption;
     private int _hotCaptionButton, _pressedCaptionButton;
 
     /// <summary>Initializes a document that can be designed and used as a standard WinForms MDI child.</summary>
-    public RibbonMdiChildForm() { }
+    public RibbonMdiChildForm()
+    {
+        SizeChanged += (_, _) => UpdateFrameShape();
+        VisibleChanged += (_, _) => UpdateFrameShape();
+        SystemColorsChanged += (_, _) => UpdateFrameShape();
+    }
+
+    private void UpdateFrameShape()
+    {
+        // Windows clips a themed MDI child independently of the top-level DWM
+        // corner preference. Leave any application-supplied shape alone.
+        if (!IsHandleCreated || !Visible || Disposing || DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
+        if (Region is not null && Region != _squareFrame) return;
+        bool square = MdiParent is RibbonForm { Ribbon.Theme.WindowCornerPreference: RibbonWindowCornerPreference.Square } &&
+            FormBorderStyle != FormBorderStyle.None && !SystemInformation.HighContrast && !IsZoomed(Handle);
+        var size = square ? Size : Size.Empty;
+        if (size == _squareFrameSize && Region == _squareFrame) return;
+        _squareFrameSize = size;
+        Region = _squareFrame = square ? new Region(new Rectangle(Point.Empty, size)) : null;
+    }
 
     /// <inheritdoc />
     protected override void WndProc(ref Message m)
@@ -257,7 +278,10 @@ public class RibbonMdiChildForm : Form
     internal void RefreshDocumentCaption()
     {
         if (IsHandleCreated && Visible)
+        {
+            UpdateFrameShape();
             RedrawWindow(Handle, 0, 0, 0x541); // INVALIDATE | NOCHILDREN | UPDATENOW | FRAME
+        }
     }
 
     private void PaintDocumentFrame(RibbonForm host, RibbonControl ribbon, nint destination = 0, bool captionOnly = false)
@@ -360,7 +384,7 @@ public class RibbonMdiChildForm : Form
         if (theme.MdiFrameUsesAccent)
         {
             if (active) return RibbonAccentStateSettings.Wash(theme.Accent, Color.FromArgb(255, theme.Surface), 1);
-            return new(theme.IsDarkPalette ? Color.FromArgb(64, 64, 64) : Color.FromArgb(230, 230, 230));
+            return new(theme.MdiInactiveFrame);
         }
 
         var fill = theme.TitleBarBackgroundFill ?? new RibbonFill(theme.TitleBarBackground.IsEmpty ? theme.Background : theme.TitleBarBackground);

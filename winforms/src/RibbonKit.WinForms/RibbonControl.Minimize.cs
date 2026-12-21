@@ -43,7 +43,7 @@ public partial class RibbonControl
 
     internal void ToggleMinimizedByUser()
     {
-        if (!Enabled || !Visible || IsInDesignMode || !_editors.CommitFocused()) return;
+        if (!CanUserMinimizeRibbon || !Enabled || !Visible || IsInDesignMode || !_editors.CommitFocused() || !CanUserMinimizeRibbon) return;
         IsMinimized = !IsMinimized;
     }
 

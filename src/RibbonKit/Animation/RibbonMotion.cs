@@ -162,6 +162,33 @@ public static class RibbonMotion
         translate.BeginAnimation(axis, slide);
     }
 
+    internal static void PlayMinimizedBodyTransition(FrameworkElement body, bool opening, bool resume, Action completed)
+    {
+        const RibbonAnimationAction action = RibbonAnimationAction.RibbonMinimize;
+        if (!RibbonAnimation.IsEnabled(action))
+        {
+            completed();
+            return;
+        }
+
+        // Start interrupted transitions at the visible values. Seed a new popup before
+        // its first render so the fully open body cannot flash at the resting position.
+        double raised = -RibbonAnimation.GetSlideOffset(action);
+        var translate = EnsureTranslate(body);
+        double startY = resume ? translate.Y : raised;
+        double startOpacity = resume ? body.Opacity : 0d;
+        translate.Y = startY;
+        body.Opacity = startOpacity;
+        AnimateTranslateY(body, action, startY, opening ? 0d : raised);
+
+        var fade = new DoubleAnimation(startOpacity, opening ? 1d : 0d, RibbonAnimation.GetDuration(action))
+        {
+            EasingFunction = RibbonAnimation.GetEase(action),
+        };
+        fade.Completed += (_, _) => completed();
+        body.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
     /// <summary>
     /// Fades <paramref name="element"/> from transparent to opaque (no slide). Used for
     /// cross-fades such as tab-content switches, quick-access repositioning, and theme
@@ -258,7 +285,21 @@ public static class RibbonMotion
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         ease.Freeze();
         return new RibbonDensityTransition(element, offsetY: -offset,
-            action: RibbonAnimationAction.TabSwitch, durationOverride: duration, easeOverride: ease, fade: false);
+            action: RibbonAnimationAction.TabSwitch, durationOverride: duration, easeOverride: ease, initialOpacityFactor: 1d);
+    }
+
+    internal static RibbonDensityTransition? PlayTabContentFade(FrameworkElement? element)
+    {
+        var level = RibbonAnimation.GetEffectiveLevel(RibbonAnimationAction.TabSwitch);
+        if (element is null || level == RibbonAnimationLevel.None) return null;
+
+        bool expressive = level == RibbonAnimationLevel.Expressive;
+        Duration duration = new(TimeSpan.FromMilliseconds(expressive ? 240d : 160d));
+        // Give the visible portion of the fade more time to develop than the shared cubic ease.
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        ease.Freeze();
+        return new RibbonDensityTransition(element, action: RibbonAnimationAction.TabSwitch,
+            durationOverride: duration, easeOverride: ease, initialOpacityFactor: expressive ? 0.60d : 0.75d);
     }
 
     /// <summary>

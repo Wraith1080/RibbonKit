@@ -144,7 +144,9 @@ internal sealed class RibbonMotionScene : IDisposable
     internal static Rectangle At(Rectangle rectangle, Rectangle bounds) => rectangle.IsEmpty ? Rectangle.Empty : new(rectangle.X + bounds.X, rectangle.Y + bounds.Y, rectangle.Width, rectangle.Height);
     internal static Rectangle Between(Rectangle from, Rectangle to, double progress)
     {
-        int L(int a, int b) => (int)Math.Round(a + (b - a) * progress);
+        // Round the travel once so joined rows move by the same pixel count
+        // even when their starting coordinates have different parity.
+        int L(int a, int b) => a + (int)Math.Round((b - a) * progress);
         return new(L(from.X, to.X), L(from.Y, to.Y), L(from.Width, to.Width), L(from.Height, to.Height));
     }
     internal static void Render(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from, RibbonMotionScene to, double progress, ImageAttributes alpha)

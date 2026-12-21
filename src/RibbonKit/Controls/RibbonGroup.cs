@@ -553,7 +553,7 @@ public partial class RibbonGroup : HeaderedItemsControl
     /// Office does. Openers are exempt — clicking a drop-down or split button's chevron, a gallery's
     /// expand or scroll buttons, or a combo box's chevron is the START of an interaction, not the
     /// end of one.
-    /// Toggle, checkbox and radio options also stay open so several choices can be changed.
+    /// Toggle, checkbox, radio and toggleable split options stay open for repeated changes.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -596,12 +596,11 @@ public partial class RibbonGroup : HeaderedItemsControl
     /// or are the primary part itself. A tree walk would have to hop the popup boundary between a
     /// menu item and its drop-down button, which is exactly where it would get this backwards.
     /// </remarks>
-    private static bool KeepsFlyoutOpen(object? originalSource) =>
+    internal static bool KeepsFlyoutOpen(object? originalSource) =>
         originalSource is ToggleButton || originalSource is FrameworkElement element
         && element.TemplatedParent switch
         {
-            // The primary half of a split button IS the command; only its chevron is an opener.
-            RibbonSplitButton split => !ReferenceEquals(element, split.PrimaryPart),
+            RibbonSplitButton split => split.HasTogglePrimary || !ReferenceEquals(element, split.PrimaryPart),
             RibbonDropDownButton => true,
             InRibbonGallery => true,
             RibbonComboBox => true,

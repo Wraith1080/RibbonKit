@@ -93,8 +93,14 @@ internal sealed class RibbonGroupMotion(RibbonControl ribbon) : IDisposable
         if (_surface is not null) { _surface.Disposed -= Unsafe; _surface.HandleDestroyed -= Unsafe; _surface.VisibleChanged -= Visibility; }
         if (_form is not null) _form.Deactivate -= Deactivate;
         foreach (var node in _ancestors) { node.LocationChanged -= Unsafe; node.ParentChanged -= Unsafe; if (node is ScrollableControl scroll) scroll.Scroll -= Scrolled; }
+        var surface = _surface;
         _ancestors.Clear(); _form = null; _surface = null;
-        _window?.Dispose(); _window = null; _from?.Dispose(); _from = null; _to?.Dispose(); _to = null;
+        // Input can interrupt a resize before the committed row has painted.
+        // Detach the motion first, but keep its cover through the live paint.
+        using var cover = _window;
+        _window = null; _from?.Dispose(); _from = null; _to?.Dispose(); _to = null;
+        if (cover is not null && surface is { Visible: true, IsHandleCreated: true, Disposing: false, IsDisposed: false })
+            RibbonDrawingHold.UpdatePending(surface.Handle);
     }
     public void Dispose() { if (_disposed) return; _disposed = true; Settle(); _timer.Dispose(); }
 }

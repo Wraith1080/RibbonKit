@@ -52,6 +52,8 @@ Includes the 2026-09-16 animated Backstage badge-placement correction and focuse
 
 [Decision, pitfalls and evidence](docs/history/library/01-core-controls.md#35-colored-title-bar--accent-customization).
 
+[Authored accent and title bar](docs/history/library/01-core-controls.md#authored-accent-and-title-bar).
+
 ### 3.6 2019 modernization & hover consistency
 
 [Decision, pitfalls and evidence](docs/history/library/01-core-controls.md#36-2019-modernization--hover-consistency).
@@ -291,6 +293,8 @@ Includes the 2026-09-16 animated Backstage badge-placement correction and focuse
 ### 3.63a Responsive Ribbon Editor + application-menu authoring — VERIFIED IN VS, 2026-08-08
 
 [Decision, pitfalls and evidence](docs/history/library/05-application-menu-localization-and-snapshots.md#363a-responsive-ribbon-editor--application-menu-authoring--verified-in-vs-2026-08-08).
+
+[Editor options and Visual Studio verification boundary](docs/history/library/05-application-menu-localization-and-snapshots.md#editor-options-for-feature-parity).
 
 ### 3.64 Backstage sheet depth and the 2010 colored caption — 2026-08-08
 
@@ -1175,9 +1179,8 @@ records shared-state isolation and bounded test-only timeout exceptions.
 
 ### Remaining or intentionally deferred
 
-- **Future WPF improvements:** deferred checkbox/radio QAT icon buttons and
-  designer-configurable Backstage navigation width are
-  recorded in the [future improvements plan](docs/22-FUTURE-WPF-IMPROVEMENTS.md).
+- **WPF feature parity:** checkbox and radio Quick Access commands and the configurable
+  Backstage rail are recorded in the [WPF improvements plan](docs/22-FUTURE-WPF-IMPROVEMENTS.md).
 
 - **RibbonKit 1.1 acceptance and release:** campaign scope, inherited Writer
   evidence and execution gates are in the

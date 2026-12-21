@@ -76,6 +76,25 @@ public sealed class GroupMotionTests
         Assert.Contains(f.Ribbon.Snapshot.Targets, t => t.Element == f.Combo); Assert.Equal(handle, f.Ribbon.Editors.EditorFor(f.Combo)!.Handle); Assert.Equal(profile, edit.ExportJson());
     });
 
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void Interrupting_a_group_slide_finishes_pending_body_paint_before_uncovering_it(bool restore) => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture();
+        int narrow = f.NarrowWidth();
+        if (restore) f.Ribbon.Width = narrow;
+        f.Ribbon.TabContentAnimation = RibbonTabContentAnimation.SlideDown;
+        f.Ribbon.AnimationLevel = RibbonAnimationLevel.Subtle;
+        f.Ribbon.Update();
+        f.Ribbon.Width = restore ? 1180 : narrow;
+        Assert.True(f.Ribbon.GroupMotion.IsRunning);
+        var input = Message.Create(f.Ribbon.Handle, 0x201, 0, 0);
+        f.Ribbon.ObserveMotionInput(ref input);
+        Assert.False(f.Ribbon.GroupMotion.IsRunning);
+        Assert.False(GetUpdateRect(f.Ribbon.Handle, 0, false));
+    });
+
+    [DllImport("user32.dll")] private static extern bool GetUpdateRect(nint window, nint rectangle, bool erase);
+
     [Fact]
     public void Group_policy_and_interruptions_leave_only_committed_live_state() => FoundationTests.Sta(() =>
     {

@@ -1,3 +1,4 @@
+using RibbonKit.Animation;
 using RibbonKit.Controls;
 using RibbonKit.Showcase;
 using RibbonKit.Theming;
@@ -11,6 +12,8 @@ public class ShowcaseAppearancePreferencesTests
     [InlineData(RibbonQuickAccessIconAppearance.WhiteOverlay)]
     [InlineData(RibbonQuickAccessIconAppearance.ColorWithGlow)]
     [InlineData(RibbonQuickAccessIconAppearance.AdaptiveColor)]
+    [InlineData(RibbonQuickAccessIconAppearance.Original)]
+    [InlineData(RibbonQuickAccessIconAppearance.ForegroundTint)]
     public void Qat_icon_appearance_round_trips(RibbonQuickAccessIconAppearance appearance)
     {
         string json = ShowcaseAppearancePreferencesSerializer.Serialize(
@@ -62,12 +65,16 @@ public class ShowcaseAppearancePreferencesTests
             Accent = "#107c41",
             DarkMode = true,
             TouchMode = true,
+            MotionLevel = RibbonAnimationLevel.Expressive,
+            FadeTabContent = true,
             AccentedTitleBar = true,
             QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.ColorWithGlow,
             FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero,
             UseAccentForAeroFrame = true,
             AeroFrameTintIntensity = 0.42,
             BackstageDesign = RibbonBackstageDesign.Classic2010,
+            BackstageNavigationLayout = BackstageNavigationItemLayout.IconAboveText,
+            BackstageNavigationWidth = 280,
             BackstageTranslucent = true,
             FileSurface = ShowcaseFileSurface.ApplicationMenu,
             Backdrop = ShowcaseBackdropPreference.Acrylic,
@@ -82,12 +89,16 @@ public class ShowcaseAppearancePreferencesTests
         Assert.Equal("#FF107C41", restored.Accent);
         Assert.True(restored.DarkMode);
         Assert.True(restored.TouchMode);
+        Assert.Equal(RibbonAnimationLevel.Expressive, restored.MotionLevel);
+        Assert.True(restored.FadeTabContent);
         Assert.True(restored.AccentedTitleBar);
         Assert.Equal(RibbonQuickAccessIconAppearance.ColorWithGlow, restored.QuickAccessIconAppearance);
         Assert.Equal(RibbonWindowFrameAppearance.Office2010Aero, restored.FrameAppearance);
         Assert.True(restored.UseAccentForAeroFrame);
         Assert.Equal(0.42, restored.AeroFrameTintIntensity);
         Assert.Equal(RibbonBackstageDesign.Classic2010, restored.BackstageDesign);
+        Assert.Equal(BackstageNavigationItemLayout.IconAboveText, restored.BackstageNavigationLayout);
+        Assert.Equal(280d, restored.BackstageNavigationWidth);
         Assert.True(restored.BackstageTranslucent);
         Assert.Equal(ShowcaseFileSurface.ApplicationMenu, restored.FileSurface);
         Assert.Equal(ShowcaseBackdropPreference.Acrylic, restored.Backdrop);
@@ -109,6 +120,8 @@ public class ShowcaseAppearancePreferencesTests
         Assert.Null(defaults.Accent);
         Assert.False(defaults.DarkMode);
         Assert.False(defaults.TouchMode);
+        Assert.Equal(RibbonAnimationLevel.Subtle, defaults.MotionLevel);
+        Assert.False(defaults.FadeTabContent);
         Assert.False(defaults.AccentedTitleBar);
         Assert.Equal(RibbonQuickAccessIconAppearance.WhiteOverlay, defaults.QuickAccessIconAppearance);
         Assert.Equal(RibbonWindowFrameAppearance.Default, defaults.FrameAppearance);
@@ -117,6 +130,8 @@ public class ShowcaseAppearancePreferencesTests
             ShowcaseAppearancePreferences.DefaultAeroFrameTintIntensity,
             defaults.AeroFrameTintIntensity);
         Assert.Equal(RibbonBackstageDesign.Modern, defaults.BackstageDesign);
+        Assert.Equal(BackstageNavigationItemLayout.Row, defaults.BackstageNavigationLayout);
+        Assert.Null(defaults.BackstageNavigationWidth);
         Assert.False(defaults.BackstageTranslucent);
         Assert.Equal(ShowcaseFileSurface.Backstage, defaults.FileSurface);
         Assert.Equal(ShowcaseBackdropPreference.None, defaults.Backdrop);
@@ -128,8 +143,11 @@ public class ShowcaseAppearancePreferencesTests
     [InlineData("")]
     [InlineData("not json")]
     [InlineData("{\"schemaVersion\":5}")]
+    [InlineData("{\"schemaVersion\":4,\"motionLevel\":99}")]
     [InlineData("{\"schemaVersion\":4,\"quickAccessIconAppearance\":99}")]
     [InlineData("{\"schemaVersion\":4,\"quickAccessIconAppearance\":\"Unknown\"}")]
+    [InlineData("{\"schemaVersion\":4,\"backstageNavigationLayout\":99}")]
+    [InlineData("{\"schemaVersion\":4,\"backstageNavigationWidth\":0}")]
     [InlineData("{\"schemaVersion\":1,\"theme\":\"FutureTheme\"}")]
     [InlineData("{\"schemaVersion\":2,\"frameAppearance\":\"FutureFrame\"}")]
     [InlineData("{\"schemaVersion\":3,\"aeroFrameTintIntensity\":-0.01}")]
@@ -155,6 +173,8 @@ public class ShowcaseAppearancePreferencesTests
         Assert.True(ShowcaseAppearancePreferencesSerializer.TryDeserialize(json, out var restored));
         Assert.Equal(ShowcaseAppearancePreferences.CurrentSchemaVersion, restored.SchemaVersion);
         Assert.Equal(RibbonTheme.Office2007, restored.Theme);
+        Assert.Equal(RibbonAnimationLevel.Subtle, restored.MotionLevel);
+        Assert.False(restored.FadeTabContent);
         Assert.Equal(RibbonWindowFrameAppearance.Default, restored.FrameAppearance);
         Assert.False(restored.UseAccentForAeroFrame);
         Assert.Equal(

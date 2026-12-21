@@ -12,10 +12,12 @@ public sealed class CaptionButtonBackdropTests
     [InlineData(true, false, true)] [InlineData(true, true, true)]
     public void Only_material_state_fills_are_translucent_and_restore_ink_keeps_its_state_background(bool material, bool integrated, bool restore) => FoundationTests.Sta(() =>
     {
-        using var form = new StateForm { Size = new(1000, 600), Text = "Caption states", WindowState = restore ? FormWindowState.Maximized : FormWindowState.Normal };
+        using var form = new StateForm { Size = new(1000, 600), Text = "Caption states", Opacity = 0, ShowInTaskbar = false,
+            WindowState = restore ? FormWindowState.Maximized : FormWindowState.Normal };
         using var ribbon = new RibbonControl();
         if (integrated) { form.Controls.Add(ribbon); form.Ribbon = ribbon; ribbon.Tabs.Add(new RibbonTab { Text = "Home" }); }
-        _ = form.Handle;
+        form.Show();
+        Assert.Equal(integrated, ribbon.HasWindowCaption);
         foreach (int hit in new[] { 8, 9, 20 })
         {
             var bounds = form.Caption.Targets.Single(target => target.Hit == hit).Bounds;
@@ -49,10 +51,11 @@ public sealed class CaptionButtonBackdropTests
                     Assert.Equal(alpha, image.GetPixel(x + 2, y + 6).A);
             }
         }
-        Assert.False(form.Visible);
     });
     private sealed class StateForm : RibbonForm
     {
+        protected override bool ShowWithoutActivation => true;
+
         internal void State(int hit, bool pressed)
         {
             Capture = false;

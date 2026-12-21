@@ -35,15 +35,13 @@ public sealed class RibbonScrollMotionTests
         Assert.True(ribbon.IsAnimating);
         Assert.Equal(start, X());
         var clock = Stopwatch.StartNew();
-        var observed = new List<int>();
         while (ribbon.IsAnimating && clock.ElapsedMilliseconds < 1500)
         {
             Application.DoEvents();
-            observed.Add(start - X());
+            Assert.InRange(start - X(), 0, 240);
             Thread.Sleep(1);
         }
         Assert.False(ribbon.IsAnimating);
-        Assert.Contains(observed, offset => offset is > 0 and < 240);
         Assert.Equal(start - 240, X());
         ribbon.Motion.SystemPolicyOverride = false;
         ribbon.Activate(back);

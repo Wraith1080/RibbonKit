@@ -169,6 +169,50 @@ public sealed class Office2010BackstageTests
         f.Ribbon.IsBackstageOpen = false; f.Ribbon.DrawToBitmap(image, new(Point.Empty, image.Size)); Assert.True(renderer.Selected); Assert.False(renderer.Connection.IsEmpty);
     });
 
+    [Theory]
+    [InlineData(RibbonWindowBackdrop.Acrylic, false)]
+    [InlineData(RibbonWindowBackdrop.Mica, true)]
+    public void Material_motion_closes_the_selected_tab_gap_until_the_marker_returns(RibbonWindowBackdrop backdrop, bool rtl) => FoundationTests.Sta(() =>
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) || SystemInformation.HighContrast) return;
+        using var f = new Fixture();
+        var host = (RibbonForm)f.Form;
+        host.FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero;
+        host.Backdrop = backdrop;
+        host.Bounds = new(40, 40, 840, 540);
+        var ribbon = f.Ribbon;
+        ribbon.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        ribbon.SelectedTab = f.Other;
+        using var renderer = new SelectionProbe { Name = f.Other.Text };
+        ribbon.Renderer = renderer;
+        host.Activate(); Application.DoEvents(); ribbon.Refresh();
+        Assert.True(renderer.Selected);
+        var gap = renderer.Connection;
+        Assert.True(gap.Width > 0);
+        var point = host.PointToClient(ribbon.PointToScreen(gap.Location));
+        ribbon.AnimationLevel = RibbonAnimationLevel.Expressive;
+        ribbon.Motion.SystemPolicyOverride = true;
+        foreach (bool opening in new[] { true, false })
+        {
+            ribbon.IsBackstageOpen = opening;
+            var motion = Assert.IsType<RibbonBackstageMotion>(ribbon.BackstageOpeningMotion);
+            motion.SetProgress(.5);
+            Assert.False(renderer.Selected);
+            Assert.True(renderer.Connection.IsEmpty);
+            using var frame = Assert.IsType<Bitmap>(motion.CaptureMaterialBackground());
+            int x = point.X - host.AeroContentBounds.Left, y = point.Y - ribbon.BackstageSurface!.Top;
+            int stroke = RibbonBodyFrameMetrics.Width(ribbon.Theme.BodyAppearance?.BorderWidth, ribbon.DeviceDpi);
+            for (int row = y; row < y + stroke; row++)
+            for (int col = x; col < x + gap.Width; col++)
+                Assert.Equal(ribbon.Theme.BodyBorderColor.ToArgb(), frame.GetPixel(col, row).ToArgb());
+            Assert.NotEqual(ribbon.Theme.BodyBorderColor.ToArgb(), frame.GetPixel(x + gap.Width / 2, y + stroke).ToArgb());
+            ribbon.SettleMotion();
+        }
+        ribbon.Refresh();
+        Assert.True(renderer.Selected);
+        Assert.Equal(gap, renderer.Connection);
+    });
+
     [Fact]
     public void Motion_close_cancel_reversal_and_resize_keep_controls_without_new_handles() => FoundationTests.Sta(() =>
     {

@@ -216,6 +216,10 @@ public partial class RibbonControl
         _backdropBodyMasked = masked; _editors.SetBackdropOpacity(BackdropBodyMasked ? (byte)1 : (byte)255);
         _galleryStrips.SetBackdropOpacity(BackdropBodyMasked ? (byte)1 : (byte)255);
         if (!IsDisposed && IsHandleCreated) { Invalidate(); Update(); }
+        // A move or resize while the presenter is nearly transparent can leave
+        // stale pixels in the native child backing. Repaint at full opacity,
+        // with the animation cover still in place.
+        if (!masked) _editors.RepaintMovedBackdropEditors();
     }
     internal int WindowCaptionHeight => HasWindowCaption ? WindowHost!.CaptionHeight : 0;
     /// <summary>Gets the displayed toolbar position. A retained TitleBar preference falls back to TabRow without a supporting RibbonForm association or room beside its caption buttons.</summary>

@@ -15,12 +15,20 @@ internal static class PropertyMetadata
     public static void Register(AttributeTableBuilder b)
     {
         // ── Ribbon ───────────────────────────────────────────────────────────────────────
+        Describe(b, "RibbonKit.Controls.Ribbon", "AccentColor",
+            "Opaque window or ribbon accent. Reset to follow the application theme.");
+        Describe(b, "RibbonKit.Controls.Ribbon", "IsTitleBarAccented",
+            "Use the accent on the containing RibbonWindow title bar.");
+        Describe(b, "RibbonKit.Controls.Ribbon", "QuickAccessIconAppearance",
+            "Icon treatment on a colored title bar or tab strip. WhiteOverlay is the default.");
         Describe(b, "RibbonKit.Controls.Ribbon", "QuickAccessPosition",
             "Where the Quick Access Toolbar renders: title bar, tab row (default), or below the ribbon.");
         Describe(b, "RibbonKit.Controls.Ribbon", "IsMinimized",
             "Collapse the ribbon to just its tab headers.");
         Describe(b, "RibbonKit.Controls.Ribbon", "LayoutMode",
             "Runtime startup layout: Classic or Simplified. This is an authored setting, not a design-only preview.");
+        Describe(b, "RibbonKit.Controls.Ribbon", "TabContentAnimation",
+            "How newly selected tab commands appear: SlideDown (default) or Fade. Subtle and Expressive set the fade strength.");
         Describe(b, "RibbonKit.Controls.Ribbon", "SimplifiedPlacement",
             "Command placement: Inline shows it in the simplified row; Overflow keeps it in More Commands. New designer commands start Inline.");
         Describe(b, "RibbonKit.Controls.Ribbon", "SimplifiedSize",
@@ -90,6 +98,8 @@ internal static class PropertyMetadata
         })
         {
             Describe(b, type, "Header", "The option label shown beside its selection indicator.");
+            Describe(b, type, "Icon", "Small action icon for Quick Access and custom group copies.");
+            Describe(b, type, "LargeIcon", "Large action icon for custom group copies (falls back to Icon).");
             Describe(b, type, "ScreenTipTitle", "Bold first line of the rich ScreenTip tooltip.");
             Describe(b, type, "ScreenTipText", "Descriptive body of the ScreenTip tooltip.");
         }
@@ -110,6 +120,10 @@ internal static class PropertyMetadata
         Describe(b, "RibbonKit.Controls.RibbonTextBox", "IsReadOnly",
             "Allow selection and copying while preventing the text from being edited.");
 
+        Describe(b, "RibbonKit.Controls.RibbonSplitButton", "CheckOnClick",
+            "Toggle the checked state when the primary half is clicked.");
+        Describe(b, "RibbonKit.Controls.RibbonSplitButton", "IsChecked",
+            "Checked state of the primary half, independent of the dropdown.");
         Describe(b, "RibbonKit.Controls.RibbonSplitButton", "Layout",
             "How the two halves are arranged: Horizontal (command left, chevron right) or Vertical "
             + "(icon on top, caption and chevron beneath). Vertical is honoured ONLY at Size=Large; "
@@ -127,6 +141,10 @@ internal static class PropertyMetadata
         Describe(b, "RibbonKit.Controls.RibbonTab", "Header", "The tab's header text in the tab strip.");
         Describe(b, "RibbonKit.Controls.RibbonTab", "ContextualColor",
             "Tint for a contextual tab's header and underline; setting it marks the tab contextual.");
+        Describe(b, "RibbonKit.Controls.RibbonTab", "ContextualPlacement",
+            "Choose Original, First, Last or Custom for a contextual tab's position.");
+        Describe(b, "RibbonKit.Controls.RibbonTab", "ContextualIndex",
+            "Zero-based position among visible tabs when contextual placement is Custom.");
 
         // ── Backstage ────────────────────────────────────────────────────────────────────
         Describe(b, "RibbonKit.Controls.Backstage", "Design",

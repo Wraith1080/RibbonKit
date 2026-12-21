@@ -9,7 +9,7 @@ namespace RibbonKit.WinForms.Design;
 
 internal static class RibbonBackstageCommitter
 {
-    private static readonly string[] EntryProperties = ["Id", "Text", "KeyTip", "Enabled", "Visible", "MenuDescription", "ScreenTipTitle", "ScreenTipDescription"];
+    private static readonly string[] EntryProperties = ["Id", "Text", "KeyTip", "Enabled", "Visible", "MenuDescription", "AccessibleName", "AccessibleDescription", "ScreenTipTitle", "ScreenTipDescription"];
     private static readonly string[] Settings = ["FileMenuMode", "FileVisible", "NavigationWidth", "MinimumNavigationWidth", "MaximumNavigationWidth", "NavigationItemLayout", "MinimumVisibleSquareItems", "NavigationBackgroundOpacity",
         nameof(RibbonBackstage.DocumentName), nameof(RibbonBackstage.DocumentStatus)];
     private static (object Owner, PropertyDescriptor Property) Setting(RibbonControl ribbon, string name)

@@ -172,7 +172,7 @@ public class Office2007GlassBackstageTests
         XElement selected = Assert.Single(
             document.Descendants(Presentation + "MultiTrigger"),
             trigger => HasCondition(trigger, "controls:Backstage.Design", "Glass2007")
-                && HasCondition(trigger, "IsSelected", "True"));
+                && HasCondition(trigger, "controls:BackstageNavigationChrome.IsActive", "True"));
         AssertSetter(
             selected,
             "Glass2007StateChrome",

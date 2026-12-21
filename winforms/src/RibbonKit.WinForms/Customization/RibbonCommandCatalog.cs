@@ -95,19 +95,21 @@ public sealed class RibbonCommandCatalog : RibbonElement
     public void CaptureDefaults() { Check(); Structure.CaptureDefaults(); _defaults = Capture("defaults"); }
     /// <summary>Creates an isolated QAT draft and an Apply checkpoint. Its JSON is scoped to the supplied application identity.</summary>
     public RibbonCustomizationSession BeginCustomization(string applicationId)
-    {
-        Check(); ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
-        _defaults ??= Capture("defaults");
-        var defaults = RibbonCustomizationSerializer.Copy(_defaults); defaults.ApplicationId = applicationId;
-        return new(this, applicationId, defaults, null);
-    }
+        => BeginCustomization(applicationId, null, false);
     /// <summary>Creates a draft scoped to one options page. Export merges its draft with the other page's current live preferences.</summary>
     public RibbonCustomizationSession BeginCustomization(string applicationId, RibbonCustomizationTarget target)
+        => BeginCustomization(applicationId, target, false);
+
+    internal RibbonCustomizationSession BeginUserCustomization(string applicationId, RibbonCustomizationTarget target)
+        => BeginCustomization(applicationId, target, true);
+
+    private RibbonCustomizationSession BeginCustomization(string applicationId, RibbonCustomizationTarget? target, bool userInitiated)
     {
-        Check(); ArgumentException.ThrowIfNullOrWhiteSpace(applicationId); if (!Enum.IsDefined(target)) throw new ArgumentOutOfRangeException(nameof(target));
+        Check(); ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
+        if (target is { } scope && !Enum.IsDefined(scope)) throw new ArgumentOutOfRangeException(nameof(target));
         _defaults ??= Capture("defaults");
         var defaults = RibbonCustomizationSerializer.Copy(_defaults); defaults.ApplicationId = applicationId;
-        return new(this, applicationId, defaults, target);
+        return new(this, applicationId, defaults, target, userInitiated);
     }
     /// <summary>Gets the original command behind a Ribbon/QAT presentation, or the supplied element for an authored model.</summary>
     public RibbonElement GetSource(RibbonElement element) { Check(); ArgumentNullException.ThrowIfNull(element); return Structure.Source(RibbonQuickAccess.Source(element) ?? element); }
@@ -188,9 +190,17 @@ public sealed class RibbonCommandCatalog : RibbonElement
         RibbonButtonItem button => new RibbonQuickAccessReference { Source = button },
         _ => throw new InvalidOperationException("The command has no QAT presentation.")
     };
-    internal void Apply(RibbonCustomizationState state, List<RibbonElement> desired)
+    internal void Apply(RibbonCustomizationState state, List<RibbonElement>? desired)
     {
         if (Applying) throw new InvalidOperationException("Customization Apply is already active.");
+        if (desired is null)
+        {
+            // Placement and visibility can change while membership is locked.
+            // Keep the live collection attached, including custom presentations.
+            _host.QuickAccessPosition = state.QuickAccessPosition;
+            _host.QuickAccessVisible = state.QuickAccessVisible;
+            return;
+        }
         var sources = Sources(); var old = _host.QuickAccessItems.ToArray(); var queue = new Queue<RibbonElement>(desired); var combined = new List<RibbonElement>();
         foreach (var entry in old)
             if (!Managed(entry, sources)) combined.Add(entry);

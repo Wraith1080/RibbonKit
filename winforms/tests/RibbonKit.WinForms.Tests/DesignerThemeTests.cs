@@ -189,9 +189,12 @@ public sealed class DesignerThemeTests
             Assert.True(animation.Top >= choice.Bottom); Assert.True(animation.Bottom <= button.Top); Assert.True(animation.Width >= 250 * scale);
             Assert.True(contentStyle.Top >= animation.Bottom); Assert.True(contentStyle.Bottom <= button.Top); Assert.True(contentStyle.Width >= 250 * scale);
             var backdrop = (ComboBox)dialog.Controls.Find("Backdrop", true).Single();
-            Assert.True(backdrop.Top >= contentStyle.Bottom); Assert.True(backdrop.Bottom <= button.Top); Assert.True(backdrop.Width >= 250 * scale);
+            var windowRow = Assert.IsType<TableLayoutPanel>(backdrop.Parent);
+            Assert.Same(contentStyle.Parent, windowRow.Parent);
+            Assert.True(windowRow.Top >= contentStyle.Bottom);
+            Assert.True(backdrop.Width >= 250 * scale);
             var transparent = dialog.Controls.Find("TransparentBackstage", true).Single();
-            Assert.True(transparent.Top >= backdrop.Bottom); Assert.True(transparent.Bottom <= button.Top); Assert.True(transparent.Right <= transparent.Parent!.ClientSize.Width);
+            Assert.True(transparent.Top >= windowRow.Bottom); Assert.True(transparent.Bottom <= button.Top); Assert.True(transparent.Right <= transparent.Parent!.ClientSize.Width);
         }
         if (scale == 1 && Environment.GetEnvironmentVariable("RIBBONKIT_THEME_CAPTURE") is { Length: > 0 } directory)
         {
@@ -267,6 +270,90 @@ public sealed class DesignerThemeTests
         Assert.Equal(true, Assert.IsType<CodePrimitiveExpression>(setting.Right).Value);
         var theme = Assert.Single(Serialize(ribbon).OfType<CodeAssignStatement>());
         Assert.Equal(family.ToString(), Assert.IsType<CodeFieldReferenceExpression>(theme.Right).FieldName);
+    });
+
+    [Fact]
+    public void Accent_and_caption_are_detached_previewed_committed_and_undone_together() => FoundationTests.Sta(() =>
+    {
+        using var surface = new DesignSurface(typeof(RibbonForm));
+        var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
+        var form = (RibbonForm)host.RootComponent;
+        var ribbon = (RibbonControl)host.CreateComponent(typeof(RibbonControl), "ribbon");
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        var recorder = new PaletteRecorder();
+        ribbon.Renderer = recorder;
+        ((IServiceContainer)surface.GetService(typeof(IServiceContainer))!).AddService(typeof(ComponentSerializationService), new CodeDomComponentSerializationService(host));
+        using var undo = new UndoRecorder(host);
+        RibbonDesignSnapshot Read() => RibbonDesignSnapshot.Deserialize(RibbonDesignCommitter.Read(ribbon, host).Serialize());
+        var draft = Read();
+        using var editor = new RibbonEditorDialog(draft, _ => null);
+        editor.Show(); Application.DoEvents();
+        var tree = (TreeView)editor.Controls.Find("StructureTree", true).Single();
+        tree.SelectedNode = tree.Nodes[0];
+        var root = ((PropertyGrid)editor.Controls.Find("ComponentProperties", true).Single()).SelectedObject!;
+        var properties = TypeDescriptor.GetProperties(root);
+        var accent = properties["AccentColor"]!;
+        Assert.Equal(Color.Empty, accent.GetValue(root));
+        accent.SetValue(root, Color.Teal);
+        properties["IsTitleBarAccented"]!.SetValue(root, true);
+        RibbonThemePreviewRenderer.Render(ribbon, host, draft);
+        Assert.Equal(Color.Teal, recorder.RibbonTheme!.Accent);
+        Assert.Equal(Color.Teal, recorder.RibbonTheme.TitleBarBackground);
+        Assert.True(ribbon.AccentColor.IsEmpty);
+        Assert.False(ribbon.IsTitleBarAccented);
+        Assert.True(RibbonDesignCommitter.Apply(ribbon, host, RibbonDesignSnapshot.Deserialize(draft.Serialize())));
+        Assert.Equal(1, undo.Count);
+        Assert.Equal(Color.Teal, form.CaptionColor(ribbon.Theme, false));
+        Assert.True(form.TitleBarColor.IsEmpty);
+        var reopened = Read();
+        Assert.Equal("Teal", reopened.AccentColor);
+        Assert.True(reopened.IsTitleBarAccented);
+        Assert.False(RibbonDesignCommitter.Apply(ribbon, host, reopened));
+        reopened.AccentColor = "Transparent";
+        Assert.Throws<ArgumentException>(() => RibbonDesignCommitter.Apply(ribbon, host, reopened));
+        Assert.Equal(Color.Teal, ribbon.AccentColor);
+        undo.Toggle(0);
+        Assert.True(ribbon.AccentColor.IsEmpty);
+        Assert.False(ribbon.IsTitleBarAccented);
+        undo.Toggle(0);
+        Assert.Equal(Color.Teal, ribbon.AccentColor);
+        Assert.True(ribbon.IsTitleBarAccented);
+        accent.ResetValue(root);
+        Assert.Equal("", draft.AccentColor);
+    });
+
+    [Fact]
+    public void Authored_colors_serialize_reset_and_adapt_without_overwriting_form_or_palette() => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { TitleBarColor = Color.Beige };
+        using var ribbon = new RibbonControl();
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        var original = ribbon.Theme with { Accent = Color.Orange };
+        ribbon.Theme = original;
+        ribbon.AccentColor = Color.FromArgb(31, 95, 122);
+        ribbon.IsTitleBarAccented = true;
+        Assert.Throws<ArgumentException>(() => ribbon.AccentColor = Color.Transparent);
+        Assert.Equal(Color.Beige, form.CaptionColor(ribbon.Theme, false));
+        Assert.Equal(Color.Black, form.CaptionTheme(ribbon.Theme, false).Foreground);
+        form.TitleBarColor = Color.Empty;
+        Assert.Equal(ribbon.AccentColor, form.CaptionColor(ribbon.Theme, false));
+        ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2019Light;
+        ribbon.DarkMode = true;
+        Assert.Equal(RibbonThemes.GetPalette(RibbonBuiltInTheme.Office2019Light, true, ribbon.AccentColor).Accent, ribbon.Theme.Accent);
+        Assert.Equal(ribbon.AccentColor, ribbon.Theme.TitleBarBackground);
+        foreach (var family in new[] { RibbonBuiltInTheme.Office2007Blue, RibbonBuiltInTheme.Office2010Blue })
+        {
+            ribbon.BuiltInTheme = family;
+            Assert.NotNull(ribbon.Theme.TitleBarBackgroundFill);
+        }
+        foreach (var name in new[] { nameof(ribbon.AccentColor), nameof(ribbon.IsTitleBarAccented) })
+        {
+            Assert.Single(Serialize(ribbon, name).OfType<CodeAssignStatement>());
+            TypeDescriptor.GetProperties(ribbon)[name]!.ResetValue(ribbon);
+            Assert.Empty(Serialize(ribbon, name).OfType<CodeAssignStatement>());
+        }
+        ribbon.BuiltInTheme = null;
+        Assert.Same(original, ribbon.Theme);
     });
 
     private static CodeStatement[] Serialize(RibbonControl ribbon, string property = nameof(RibbonControl.BuiltInTheme))

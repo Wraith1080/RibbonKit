@@ -26,7 +26,10 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 ### Structure & layout
 
 - Ribbon, tabs, groups, dialog launchers and adaptive large → medium → small → collapsed sizing.
-- Collapsed-group flyouts, minimized ribbon, double-click/chevron/Ctrl+F1 toggle.
+- A single click on a minimized tab opens its temporary body. Double-click,
+  the chevron or Ctrl+F1 changes the persistent minimized state.
+- Set `RibbonTab.ContextualPlacement` to Original, First, Last or Custom.
+  Custom uses `ContextualIndex` to position the tab in the presented order.
 - Tab/group horizontal scrolling and optional `RibbonWindow` title/QAT/contextual integration.
 - Arbitrary WPF group content, with optional `IRibbonSizeAware` participation.
 - Opt-in Compact/Touch density, shared by ribbon controls, menus, galleries, QAT and File navigation.
@@ -38,6 +41,9 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 - `RibbonMenu`/`RibbonMenuItem`, editable/read-only `RibbonComboBox` and `RibbonTextBox`,
   `RibbonCheckBox`, `RibbonRadioButton` and `RibbonGroupSeparator`.
 - `InRibbonGallery`, resizable gallery popups, grouping/filtering and live-preview events.
+- Checkboxes and radio buttons accept `Icon` and `LargeIcon`. Set
+  `RibbonSplitButton.CheckOnClick` to toggle `IsChecked` from the primary
+  button while keeping the dropdown action independent.
 - ScreenTips with title/body/image/F1 help and chained KeyTips.
 - `RibbonScrollBar` preserves native range behavior. Its button, thumb and rail corner
   properties also style native scrollbars created by a `ScrollViewer`.
@@ -46,9 +52,14 @@ the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 
 - File tab or Office 2007 orb, two-pane application menu, and Backstage with Modern,
   Classic, Classic2010, Glass2007, Classic2007, CrystalSidebar and CrystalFloating designs.
+- Backstage rails support `NavigationWidth="Auto"` or an explicit width in DIPs.
+  `NavigationItemLayout="IconAboveText"` opts into square tiles and
+  `BackstageTabItem.NavigationLayout` overrides the presentation for one entry.
+  The rail returns to rows when space is tight and puts additional pages and
+  commands under **More…**. Crystal Floating uses its horizontal navigation.
 - Repeatable message bars with actions/dismissal; Backstage page/footer/recent patterns.
-- Three QAT placements, overflow and source-linked button/toggle/split/dropdown/combo/gallery/group proxies.
-- Colored-surface QAT icons support white silhouettes, original colors with glow, or adaptive vector colors.
+- Three QAT placements, overflow and source-linked button, toggle, checkbox, radio, split, dropdown, combo, gallery and group commands.
+- Colored-surface QAT icons support original artwork, foreground or white tint, color with glow, and adaptive vector colors.
 - Contextual tabs, tab/group merging and modal-tab lifetimes.
 - Ribbon/QAT customization with JSON Import/Export/Reset and application-controlled storage.
 
@@ -58,8 +69,10 @@ The QAT below the ribbon uses the full available row width, with extra commands 
 its overflow menu. `Ribbon.QuickAccessMaxWidth` caps only the title-bar and tab-row placements.
 
 For colored QAT surfaces, `Ribbon.QuickAccessIconAppearance` defaults to
-`RibbonQuickAccessIconAppearance.WhiteOverlay`. Select `ColorWithGlow` to retain
-the supplied icon colors with a small white halo, or `AdaptiveColor` to adjust
+`RibbonQuickAccessIconAppearance.WhiteOverlay`. Select `Original` to display the
+supplied artwork as authored, `ForegroundTint` to tint its silhouette with the
+toolbar foreground, `ColorWithGlow` to add a small white halo to the supplied
+artwork, or `AdaptiveColor` to adjust
 solid vector fills/strokes for contrast while retaining internal details and
 colored accents where possible. Adaptive drawings are cached, preserve geometry
 and existing transparency, and leave unsupported artwork (including bitmaps and
@@ -68,7 +81,7 @@ partially transparent openings at 25% of their original opacity. This is a color
 heuristic, not semantic icon recognition.
 Neutral surfaces and overflow menus keep their normal icons. The glow effect is
 customizable through `RibbonKit.Effects.Qat.IconGlow`; applications own selection
-and persistence. Showcase demonstrates all three choices under **View → Accent**.
+and persistence. Showcase demonstrates all five choices under **View → Accent**.
 
 ### Input & accessibility
 
@@ -146,8 +159,29 @@ slots, and the lower QAT follows the height change. Text and icons keep their na
 scale. A persistent anchored popup settles immediately. Initial density, including preferences restored during
 `Loaded` before the first render, appears immediately.
 
+In **Edit Ribbon**, select the ribbon root and choose **Accent color** or
+**Auto**. Enable **Color title bar** to follow that accent in a `RibbonWindow`.
+The same settings can be authored in XAML.
+
+```xml
+<rk:Ribbon AccentColor="#007070" IsTitleBarAccented="True" />
+```
+
+These overrides apply to the containing `RibbonWindow` or just the ribbon
+when hosted elsewhere. The application theme remains available to other
+windows. Clearing `AccentColor` follows the theme or application accent.
+With `IsTitleBarAccented` off, the application title-bar setting applies.
+
+The ribbon root also offers **Tab content animation**
+(`SlideDown` by default, or `Fade`), **QAT icon appearance** and feature
+permissions. On supported items, **Accessible name** and **Accessible description**
+edit WPF's `AutomationProperties.Name` and `AutomationProperties.HelpText`.
+See the [designer guide](src/RibbonKit.Design/SETUP-DESIGNTOOLS.md) for the
+editing and verification steps.
+
 Classic/Simplified changes use the same presentation through
-`RibbonAnimationAction.LayoutModeChange`. Simplified tab content settles downward
+`RibbonAnimationAction.LayoutModeChange`. With the default SlideDown setting,
+Simplified tab content settles downward
 over 120 ms in Subtle (160 ms Expressive), with a short 6/8-DIP slide using the existing `TabSwitch` override;
 classic tabs retain their 130 ms timing. Keyboard/mouse input settles an active
 layout presentation immediately. Mode changes close ribbon-owned group, command

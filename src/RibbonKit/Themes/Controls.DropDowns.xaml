@@ -230,7 +230,7 @@
                                                Width="16" Height="16"
                                                Stretch="Uniform" />
                                         <Rectangle x:Name="SmallImageTint" Width="16" Height="16"
-                                                   Fill="#FFFFFF"
+                                                   Fill="{TemplateBinding controls:UtilityChrome.QatIconSilhouetteBrush}"
                                                    Visibility="Collapsed">
                                             <Rectangle.OpacityMask>
                                                 <ImageBrush ImageSource="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -332,6 +332,10 @@
                             <Setter TargetName="SmallImageGlow" Property="Visibility" Value="Visible" />
                         </MultiTrigger>
                         <Trigger Property="controls:QatAdaptiveIcon.Active" Value="True">
+                            <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="controls:UtilityChrome.QatIconSilhouetteBrush" Value="{x:Null}">
                             <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
                             <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
                         </Trigger>
@@ -521,6 +525,11 @@
                                                         <Setter TargetName="Chrome" Property="BorderBrush"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Control.DropDownHoverBorder}" />
                                                     </MultiTrigger>
+                                                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True">
+                                                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBorder}" />
+                                                        <Setter TargetName="CompanionRim" Property="BorderBrush" Value="Transparent" />
+                                                    </DataTrigger>
                                                     <Trigger Property="IsPressed" Value="True">
                                                         <Setter TargetName="Chrome" Property="Background"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Control.PressedBackground}" />
@@ -552,6 +561,14 @@
                                                         <Setter TargetName="Chrome" Property="BorderBrush"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredDropDownHoverBorder}" />
                                                     </MultiTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:Ribbon.QatOnColoredSurface), RelativeSource={RelativeSource Self}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredPressedBackground}" />
+                                                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredStateBorder}" />
+                                                    </MultiDataTrigger>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
                                                             <Condition Property="IsPressed" Value="True" />
@@ -618,7 +635,7 @@
                                            Width="16" Height="16"
                                            Stretch="Uniform" />
                                     <Rectangle x:Name="SmallImageTint" Width="16" Height="16"
-                                               Fill="#FFFFFF"
+                                               Fill="{TemplateBinding controls:UtilityChrome.QatIconSilhouetteBrush}"
                                                Visibility="Collapsed">
                                         <Rectangle.OpacityMask>
                                             <ImageBrush ImageSource="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -733,6 +750,12 @@
                                                         <Setter TargetName="Chrome" Property="Background"
                                                                 Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredCompanionBackground}" />
                                                     </MultiTrigger>
+                                                    <!-- Carry the checked outline around the arrow half as well.
+                                                         Its fill still follows its own hover and menu-open state. -->
+                                                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True">
+                                                        <Setter TargetName="Chrome" Property="BorderBrush"
+                                                                Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBorder}" />
+                                                    </DataTrigger>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
                                                             <Condition Property="IsMouseOver" Value="True" />
@@ -769,6 +792,14 @@
                                                         <Setter TargetName="VerticalChevron" Property="Stroke" Value="#FFFFFF" />
                                                         <Setter TargetName="VerticalCaption" Property="Foreground" Value="#FFFFFF" />
                                                     </Trigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonSplitButton}}}" Value="True" />
+                                                            <Condition Binding="{Binding Path=(controls:Ribbon.QatOnColoredSurface), RelativeSource={RelativeSource Self}}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="Chrome" Property="BorderBrush"
+                                                                Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredStateBorder}" />
+                                                    </MultiDataTrigger>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
                                                             <Condition Property="Tag" Value="Companion" />
@@ -961,6 +992,10 @@
                             <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
                             <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
                         </Trigger>
+                        <Trigger Property="controls:UtilityChrome.QatIconSilhouetteBrush" Value="{x:Null}">
+                            <Setter TargetName="SmallImage" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SmallImageTint" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
                         </Trigger>
@@ -1073,6 +1108,7 @@
                                    Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="2,0,8,0">
                                 <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" FontWeight="SemiBold" />
+                                <ContentPresenter x:Name="HeaderContent" RecognizesAccessKey="True" Visibility="Collapsed" />
                                 <TextBlock x:Name="DescriptionText" Text="{TemplateBinding Description}"
                                            Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}"
                                            TextWrapping="Wrap" MaxWidth="260" Margin="0,2,0,0" />
@@ -1091,6 +1127,10 @@
                         <Trigger Property="Description" Value="">
                             <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="HeaderText" Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                        <Trigger Property="HasContent" Value="True">
+                            <Setter TargetName="HeaderText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HeaderContent" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="controls:Ribbon.Density" Value="Touch">
                             <Setter TargetName="LargeImage" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.LargeIconSize}" />

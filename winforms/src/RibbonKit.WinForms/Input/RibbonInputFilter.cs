@@ -26,6 +26,7 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
         if (m.Msg is 0x101 or 0x105 && (Keys)(int)m.WParam == Keys.F4) _popupCloseChord = false;
         if (ribbon.PopupOnly && !ribbon.Popups.HasOpen) return false;
         if (ribbon.ObserveMotionInput(ref m)) return true;
+        if (RibbonScrollInput.IsHorizontalWheel(m.Msg)) return RibbonScrollInput.HandleHorizontalWheel(ref m, ribbon);
         ribbon.ScreenTips.Observe(ref m);
         if (ribbon.FindForm() is not { } form || (!form.ContainsFocus && !ribbon.Popups.ContainsFocus && !ribbon.Editors.HasOpenList))
             return false;
@@ -51,6 +52,8 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
             ribbon.ExitKeyTips(false);
             uint position = GetMessagePos();
             var point = new Point(unchecked((short)position), unchecked((short)(position >> 16)));
+            if (ribbon.Editors.TextMenuContains(point)) return false;
+            ribbon.Editors.CloseTextMenu();
             if (ribbon.Popups.Surfaces.Any(surface => surface.ContainsContentListPoint(point))) return false;
             if (!ribbon.Editors.ContainsListPoint(point))
             {
@@ -63,6 +66,7 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
         if (m.Msg is 0x104 or 0x100)
         {
             var key = (Keys)(int)m.WParam;
+            if (ribbon.Editors.ProcessTextMenuKey(key | Control.ModifierKeys)) return true;
             bool altClose = key == Keys.F4 && (Control.ModifierKeys & (Keys.Control | Keys.Shift)) == 0
                 && (Control.ModifierKeys.HasFlag(Keys.Alt) || m.Msg == 0x104 && ((long)m.LParam & (1L << 29)) != 0);
             var origin = key == Keys.F4 ? Control.FromChildHandle(m.HWnd) : null;
@@ -90,7 +94,7 @@ internal sealed class RibbonInputFilter(RibbonControl ribbon) : IMessageFilter, 
                 if (key == Keys.Escape && Control.ModifierKeys == Keys.None) { ribbon.Popups.CloseTop(true); return true; }
                 return false;
             }
-            if (key == Keys.F1 && Control.ModifierKeys == Keys.Control && ribbon.Enabled && ribbon.Visible
+            if (key == Keys.F1 && Control.ModifierKeys == Keys.Control && ribbon.CanUserMinimizeRibbon && ribbon.Enabled && ribbon.Visible
                 && (form.ContainsFocus || ribbon.Popups.ContainsFocus))
             {
                 _altArmed = false;

@@ -140,6 +140,14 @@ internal sealed class BackstageAutomationPeer(Backstage owner) : TabControlAutom
         protected override Rect GetBoundingRectangleCore() => new FrameworkElementAutomationPeer(Host).GetBoundingRectangle();
         protected override bool IsOffscreenCore() => new FrameworkElementAutomationPeer(Host).IsOffscreen();
         protected override bool IsKeyboardFocusableCore() => false;
+        protected override List<AutomationPeer>? GetChildrenCore()
+        {
+            var children = base.GetChildrenCore();
+            if (Owner is Backstage { NavigationMoreButton: { IsVisible: true } more }
+                && UIElementAutomationPeer.CreatePeerForElement(more) is { } peer)
+                (children ??= []).Add(peer);
+            return children;
+        }
         protected override ItemAutomationPeer CreateItemAutomationPeer(object item) => new NavigationItemPeer(item, this, _root);
 
         internal ItemAutomationPeer PeerForItem(object item) =>

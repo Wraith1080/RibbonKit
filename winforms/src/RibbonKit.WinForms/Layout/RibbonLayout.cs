@@ -7,6 +7,28 @@ internal enum TargetKind
 internal sealed record RibbonTarget(TargetKind Kind, RibbonElement? Element, Rectangle Bounds, Rectangle Clip, RibbonItemSize Size = RibbonItemSize.Large, bool ReserveIcon = false, bool DropDownPart = false, int LabelWidth = 0, string? AutomaticKeyTip = null, bool GalleryDropDown = false, bool Circular = false)
 {
     internal Rectangle VisibleBounds => Rectangle.Intersect(Bounds, Clip);
+    internal static Rectangle HoverBounds(IReadOnlyList<RibbonTarget> targets, RibbonElement? previous, RibbonElement? current)
+    {
+        // Both halves of a split command share hover chrome. Include every
+        // visible part of the old and new commands in one paint request.
+        var bounds = Rectangle.Empty;
+        foreach (var target in targets)
+        {
+            if (target.Element is null || !ReferenceEquals(target.Element, previous) && !ReferenceEquals(target.Element, current)) continue;
+            // Connected tabs and collapsed group frames can extend beyond
+            // the hit area. Keep those paints within the header or body band.
+            var visible = target.Kind switch
+            {
+                TargetKind.Item or TargetKind.QuickAccess => target.VisibleBounds,
+                TargetKind.Tab or TargetKind.Group => target.Clip,
+                _ => Rectangle.Empty
+            };
+            if (visible.IsEmpty) return Rectangle.Empty;
+            if (visible.Width > 0 && visible.Height > 0)
+                bounds = bounds.IsEmpty ? visible : Rectangle.Union(bounds, visible);
+        }
+        return bounds;
+    }
     internal bool Contains(Point point) => VisibleBounds.Contains(point) && (!Circular || RibbonApplicationButtonMetrics.Contains(Bounds, point));
     internal bool Enabled => Kind == TargetKind.QuickAccess ? Element is not null && RibbonQuickAccess.Available(Element) : Element is not RibbonMenuSeparatorItem && (Element?.EffectiveEnabled ?? true);
     internal string Identity => (Element?.Id ?? Kind.ToString()) + (DropDownPart ? ":dropdown" : "");

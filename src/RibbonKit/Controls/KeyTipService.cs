@@ -208,6 +208,8 @@ internal sealed class KeyTipService
 
     private void TearDown(bool respectPersist, UIElement? activatedTarget)
     {
+        // A split toggle can be inside a collapsed group opened from another flyout.
+        bool keepToggleSurfaces = respectPersist && RibbonSplitButton.IsTogglePrimaryActivation(activatedTarget);
         bool isActivatedLevel = true;
         while (_levels.Count > 0)
         {
@@ -218,7 +220,7 @@ internal sealed class KeyTipService
                 isActivatedLevel &&
                 activatedTarget is not null &&
                 KeepsContainingSurfaceOpenAfterKeyTip(activatedTarget);
-            if (!(respectPersist && level.PersistOnActivate) && !preserveContainingSurface)
+            if (!keepToggleSurfaces && !(respectPersist && level.PersistOnActivate) && !preserveContainingSurface)
             {
                 level.OnExit?.Invoke();
             }
@@ -368,6 +370,7 @@ internal sealed class KeyTipService
         RemoveAdorners(parent);
         _transitioning = true;
         _ribbon.SetCurrentValue(Ribbon.SelectedTabProperty, tab);
+        bool temporary = _ribbon.OpenMinimizedTabBody(tab);
 
         // Let the selected tab realize and lay out its groups before measuring badges.
         _ribbon.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, (Action)(() =>
@@ -375,14 +378,22 @@ internal sealed class KeyTipService
             _transitioning = false;
             if (!_active)
             {
+                if (temporary) _ribbon.CloseMinimizedTabBody();
                 return;
             }
 
             KeyTipLevel level = BuildTabGroupsLevel(tab);
             if (level.Items.Count == 0)
             {
+                if (temporary) _ribbon.CloseMinimizedTabBody();
                 AddAdorners(parent); // nothing actionable — stay at the current level
                 return;
+            }
+
+            if (temporary)
+            {
+                level.OnExit = _ribbon.DismissMinimizedTabBody;
+                level.PersistOnActivate = true;
             }
 
             _levels.Push(level);
@@ -643,7 +654,7 @@ internal sealed class KeyTipService
             items.Add(new KeyTipItem(appButton, kind, "File", KeyTip.GetKeys(appButton)));
         }
 
-        foreach (RibbonTab tab in _ribbon.Tabs)
+        foreach (RibbonTab tab in _ribbon.PresentedTabs)
         {
             if (tab.Visibility == Visibility.Visible)
             {
@@ -819,7 +830,7 @@ internal sealed class KeyTipService
             {
                 BackstageTabItem? item = entry as BackstageTabItem
                     ?? backstage.ItemContainerGenerator.ContainerFromItem(entry) as BackstageTabItem;
-                if (item is { IsVisible: true })
+                if (item is { IsVisible: true, IsNavigationOverflowed: false })
                 {
                     items.Add(new KeyTipItem(
                         item,
@@ -828,6 +839,9 @@ internal sealed class KeyTipService
                         KeyTip.GetKeys(item)));
                 }
             }
+
+            if (backstage is Backstage { NavigationMoreButton: { IsVisible: true } more })
+                items.Add(new KeyTipItem(more, KeyTipKind.Leaf, GetLabel(more), KeyTip.GetKeys(more)));
 
             AddContentItems(GetBackstageContentKeyTipTargets(backstage), items);
         }
@@ -1012,7 +1026,7 @@ internal sealed class KeyTipService
     /// controls whose action opens a nested picker keep it available.
     /// </summary>
     internal static bool KeepsContainingSurfaceOpenAfterKeyTip(UIElement element) =>
-        element is TextBox or ComboBox or InRibbonGallery or RibbonComboBoxQuickAccessProxy;
+        element is TextBox or ComboBox or InRibbonGallery or RibbonComboBoxQuickAccessProxy or RibbonOptionQuickAccessProxy;
 
     /// <summary>
     /// Finds explicitly tagged controls in the currently realized Backstage page. Navigation items

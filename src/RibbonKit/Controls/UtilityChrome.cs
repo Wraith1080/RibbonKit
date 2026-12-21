@@ -14,6 +14,12 @@ internal static class UtilityChrome
     public static bool GetQatIconGlow(DependencyObject target) => (bool)target.GetValue(QatIconGlowProperty);
     public static void SetQatIconGlow(DependencyObject target, bool value) => target.SetValue(QatIconGlowProperty, value);
 
+    // A null brush selects the original image even on a colored surface.
+    public static readonly DependencyProperty QatIconSilhouetteBrushProperty = DependencyProperty.RegisterAttached(
+        "QatIconSilhouetteBrush", typeof(Brush), typeof(UtilityChrome), new FrameworkPropertyMetadata(Brushes.White));
+    public static Brush? GetQatIconSilhouetteBrush(DependencyObject target) => (Brush?)target.GetValue(QatIconSilhouetteBrushProperty);
+    public static void SetQatIconSilhouetteBrush(DependencyObject target, Brush? value) => target.SetValue(QatIconSilhouetteBrushProperty, value);
+
     // Caption continuation follows the realized Backstage surfaces, including scoped palettes
     // and retemplating. These are private template plumbing, not a host-facing API.
     public static readonly DependencyProperty BackstageCaptionSourceProperty = DependencyProperty.RegisterAttached(

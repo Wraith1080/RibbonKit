@@ -139,6 +139,7 @@ public interface IExpandProvider
 }
 internal static class UiaNative
 {
+    [DllImport("UIAutomationCore.dll")] internal static extern bool UiaClientsAreListening();
     [DllImport("UIAutomationCore.dll")] internal static extern nint UiaReturnRawElementProvider(nint hwnd, nint wParam, nint lParam, [MarshalAs(UnmanagedType.Interface)] INativeRawProvider provider);
     [DllImport("UIAutomationCore.dll", EntryPoint = "UiaHostProviderFromHwnd")] internal static extern int UiaNativeHostProviderFromHwnd(nint hwnd, out INativeRawProvider? provider);
     [DllImport("UIAutomationCore.dll")] internal static extern int UiaHostProviderFromHwnd(nint hwnd, [MarshalAs(UnmanagedType.Interface)] out IRawProvider provider);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RibbonKit.Animation;
 using RibbonKit.Controls;
 using RibbonKit.Theming;
 
@@ -40,6 +41,9 @@ internal sealed record ShowcaseAppearancePreferences
     public bool TouchMode { get; init; }
     public bool SimplifiedRibbon { get; init; }
 
+    public RibbonAnimationLevel MotionLevel { get; init; } = RibbonAnimationLevel.Subtle;
+    public bool FadeTabContent { get; init; }
+
     public bool AccentedTitleBar { get; init; }
 
     public RibbonQuickAccessIconAppearance QuickAccessIconAppearance { get; init; }
@@ -51,6 +55,11 @@ internal sealed record ShowcaseAppearancePreferences
     public double AeroFrameTintIntensity { get; init; } = DefaultAeroFrameTintIntensity;
 
     public RibbonBackstageDesign BackstageDesign { get; init; } = RibbonBackstageDesign.Modern;
+
+    public BackstageNavigationItemLayout BackstageNavigationLayout { get; init; }
+
+    /// <summary>Null uses the Backstage rail's automatic width.</summary>
+    public double? BackstageNavigationWidth { get; init; }
 
     public bool BackstageTranslucent { get; init; }
 
@@ -113,10 +122,13 @@ internal static class ShowcaseAppearancePreferencesSerializer
         if (parsed is null
             || parsed.SchemaVersion is < 1 or > ShowcaseAppearancePreferences.CurrentSchemaVersion
             || !Enum.IsDefined(parsed.Theme)
+            || !Enum.IsDefined(parsed.MotionLevel)
             || !Enum.IsDefined(parsed.QuickAccessIconAppearance)
             || !Enum.IsDefined(parsed.FrameAppearance)
             || !IsValidAeroFrameTintIntensity(parsed.AeroFrameTintIntensity)
             || !Enum.IsDefined(parsed.BackstageDesign)
+            || !Enum.IsDefined(parsed.BackstageNavigationLayout)
+            || parsed.BackstageNavigationWidth is double width && (!double.IsFinite(width) || width <= 0)
             || !Enum.IsDefined(parsed.FileSurface)
             || !Enum.IsDefined(parsed.Backdrop))
         {

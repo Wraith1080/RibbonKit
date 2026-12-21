@@ -8,6 +8,7 @@ internal sealed class RibbonPopupWindow : ToolStripDropDown
     private readonly RibbonControl ribbon;
     private readonly Action activationChanged;
     private readonly bool nonActivating;
+    private readonly bool paintFrameBeforeItems;
     internal RibbonPopupMotion? OpeningMotion { get; private set; }
     private bool _galleryAppearanceActive;
     internal RibbonApplicationMenuComposition ApplicationComposition;
@@ -28,9 +29,10 @@ internal sealed class RibbonPopupWindow : ToolStripDropDown
             _chrome.RevealAtHandoff(this, drawingWindow);
         }
     }
-    internal RibbonPopupWindow(RibbonControl ribbon, Action activationChanged, bool nonActivating = false)
+    internal RibbonPopupWindow(RibbonControl ribbon, Action activationChanged, bool nonActivating = false, bool paintFrameBeforeItems = false)
     {
         this.ribbon = ribbon; this.activationChanged = activationChanged; this.nonActivating = nonActivating;
+        this.paintFrameBeforeItems = paintFrameBeforeItems;
         AutoSize = false; Padding = new(RibbonPopupFrameMetrics.ContentInset(ribbon.Painter, ribbon.Theme, ribbon.DeviceDpi)); Margin = Padding.Empty;
         // AutoClose changes native topmost state and creates the HWND. Configure
         // its class shadow first, avoiding a second HWND and native setup pass.
@@ -106,9 +108,18 @@ internal sealed class RibbonPopupWindow : ToolStripDropDown
 
     private sealed class PopupFrameRenderer(RibbonControl ribbon, RibbonPopupWindow window) : ToolStripRenderer
     {
-        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) =>
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
             ribbon.Painter.DrawSurface(new(e.Graphics, e.ToolStrip.ClientRectangle, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density, IsApplicationMenu = window.IsApplicationMenu }, true);
-        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) =>
+            // The frame includes an opaque fill. Inline ToolStrip items paint
+            // before the border callback, unlike hosted child controls.
+            if (window.paintFrameBeforeItems) DrawFrame(e);
+        }
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            if (!window.paintFrameBeforeItems) DrawFrame(e);
+        }
+        private void DrawFrame(ToolStripRenderEventArgs e) =>
             ribbon.Painter.DrawPopupFrame(new(e.Graphics, e.ToolStrip.ClientRectangle, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi) { Density = ribbon.Density, IsApplicationMenu = window.IsApplicationMenu });
     }
 }

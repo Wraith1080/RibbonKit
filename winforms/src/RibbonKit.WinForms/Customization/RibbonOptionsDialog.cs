@@ -57,6 +57,7 @@ public class RibbonOptionsDialog : Form
     /// <summary>Gets the owned pages. Removing a page detaches it without disposal. A page can belong to only one dialog.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
     public Collection<RibbonOptionsPage> Pages => _pages;
+    internal virtual IEnumerable<RibbonOptionsPage> PagesToCancel => _pages;
     /// <summary>Gets or sets the selected page. A non-null selection must belong to Pages.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public RibbonOptionsPage? SelectedPage
@@ -66,8 +67,8 @@ public class RibbonOptionsDialog : Form
     }
     private bool ApplyAll()
     {
-        foreach (var page in _pages.ToArray()) if (!page.ValidateDraft()) { SelectedPage = page; return false; }
-        foreach (var page in _pages.ToArray()) if (!page.CommitDraft()) { SelectedPage = page; return false; }
+        foreach (var page in _pages.ToArray()) if (page.CanApply && !page.ValidateDraft()) { SelectedPage = page; return false; }
+        foreach (var page in _pages.ToArray()) if (page.CanApply && !page.CommitDraft()) { SelectedPage = page; return false; }
         return true;
     }
     private Button Button(string name, string text, Action action)
@@ -160,8 +161,9 @@ public class RibbonOptionsDialog : Form
             if (!ReferenceEquals(page, SelectedPage)) page.Hide();
         SelectedPage?.Show();
         _displayedPage = SelectedPage;
-        _footer.Controls["ApplyCustomization"]!.Enabled = _displayedPage is not null;
+        RefreshApplyAction();
     }
+    internal void RefreshApplyAction() => _footer.Controls["ApplyCustomization"]!.Enabled = SelectedPage?.CanApply == true;
     private void LayoutPage()
     {
         if (SelectedPage is not { } page) return;
@@ -332,7 +334,7 @@ public class RibbonOptionsDialog : Form
     {
         base.OnFormClosing(e);
         if (e.Cancel) { _accepted = false; return; }
-        if (!_accepted) foreach (var page in _pages.ToArray()) page.CancelDraft();
+        if (!_accepted) foreach (var page in PagesToCancel.ToArray()) page.CancelDraft();
     }
     /// <inheritdoc />
     protected override void Dispose(bool disposing)

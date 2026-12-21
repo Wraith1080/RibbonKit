@@ -19,15 +19,16 @@ internal static class RibbonOverflowMenu
     internal static Key OpenKey(FrameworkElement entry) => entry.FlowDirection == FlowDirection.RightToLeft ? Key.Left : Key.Right;
     internal static Key ReturnKey(FrameworkElement entry) => entry.FlowDirection == FlowDirection.RightToLeft ? Key.Right : Key.Left;
 
-    internal static void ConfigurePopup(FrameworkElement entry, Popup popup, FrameworkElement? chrome = null)
+    internal static void ConfigurePopup(FrameworkElement entry, Popup popup, FrameworkElement? chrome = null, bool alignBottom = false)
     {
         popup.SetCurrentValue(Popup.PlacementTargetProperty, entry);
         popup.SetCurrentValue(Popup.CustomPopupPlacementCallbackProperty,
-            new CustomPopupPlacementCallback((popupSize, _, offset) => Place(entry, popup, chrome, popupSize, offset)));
+            new CustomPopupPlacementCallback((popupSize, _, offset) => Place(entry, popup, chrome, popupSize, offset, alignBottom)));
         popup.SetCurrentValue(Popup.PlacementProperty, PlacementMode.Custom);
     }
 
-    private static CustomPopupPlacement[] Place(FrameworkElement entry, Popup popup, FrameworkElement? paintedSurface, Size popupSize, Point offset)
+    private static CustomPopupPlacement[] Place(FrameworkElement entry, Popup popup, FrameworkElement? paintedSurface,
+        Size popupSize, Point offset, bool alignBottom)
     {
         // WPF supplies callback sizes/positions in physical screen pixels. Using
         // PointToScreen also accounts for inherited RTL and the target's DPI.
@@ -67,7 +68,9 @@ internal static class RibbonOverflowMenu
             PlacementMode.Left => anchor.Left - popupSize.Width + inset.Right,
             _ => entry.FlowDirection == FlowDirection.RightToLeft ? target.Right - popupSize.Width : target.Left,
         };
-        double y = side == PlacementMode.Bottom ? target.Bottom : target.Top - inset.Top;
+        double y = side == PlacementMode.Bottom ? target.Bottom
+            : alignBottom ? target.Bottom - popupSize.Height + inset.Bottom
+            : target.Top - inset.Top;
         if (!workArea.IsEmpty)
             y = Math.Max(workArea.Top, Math.Min(y, workArea.Bottom - popupSize.Height));
         // WPF adds its current target origin, including any still-running parent

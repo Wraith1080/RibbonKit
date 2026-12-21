@@ -29,7 +29,8 @@ internal sealed class RibbonChoicePopup : IDisposable
         _preview = preview; _accept = accept; _cancel = cancel;
         _list = new(this)
         {
-            Name = item.Id + ".choices", Font = ribbon.Font, BackColor = ribbon.Theme.PopupColor,
+            Name = item.Id + ".choices", AccessibleName = item.AccessibleName.Length > 0 ? item.AccessibleName : item.DisplayText,
+            AccessibleDescription = item.AccessibleDescription, Font = ribbon.Font, BackColor = ribbon.Theme.PopupColor,
             ForeColor = ribbon.Theme.EditorTextColor, BorderStyle = BorderStyle.None,
             DrawMode = DrawMode.OwnerDrawFixed, IntegralHeight = false, TabStop = false,
             RightToLeft = ribbon.IsRtl ? RightToLeft.Yes : RightToLeft.No,

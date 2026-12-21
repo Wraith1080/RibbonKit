@@ -661,16 +661,19 @@ public static class RibbonCustomizationSerializer
                 int index = 0;
                 int comboIndex = 0;
                 int galleryIndex = 0;
+                int optionIndex = 0;
                 foreach (FrameworkElement control in RibbonCommandCatalog.CollectControls(group))
                 {
                     string? explicitId = Ribbon.GetCommandId(control);
                     RibbonCommandEntry described = RibbonCommandCatalog.Describe(control);
-                    // New combo discovery must not shift previously persisted button ids.
-                    string autoId = control is RibbonComboBox
-                        ? $"auto:combo:{tabKey}/{groupKey}/{described.DisplayName}#{comboIndex++}"
-                        : control is RibbonGallery
-                            ? $"auto:gallery:{tabKey}/{groupKey}/{described.DisplayName}#{galleryIndex++}"
-                        : $"auto:{tabKey}/{groupKey}/{described.DisplayName}#{index++}";
+                    // Keep new command types from shifting existing persisted ids.
+                    string autoId = control switch
+                    {
+                        RibbonComboBox => $"auto:combo:{tabKey}/{groupKey}/{described.DisplayName}#{comboIndex++}",
+                        RibbonGallery => $"auto:gallery:{tabKey}/{groupKey}/{described.DisplayName}#{galleryIndex++}",
+                        RibbonCheckBox or RibbonRadioButton => $"auto:option:{tabKey}/{groupKey}/{described.DisplayName}#{optionIndex++}",
+                        _ => $"auto:{tabKey}/{groupKey}/{described.DisplayName}#{index++}",
+                    };
 
                     idOf.TryAdd(control, explicitId ?? autoId);
                     if (explicitId is not null)

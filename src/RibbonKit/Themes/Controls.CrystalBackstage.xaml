@@ -7,7 +7,9 @@
     </ResourceDictionary.MergedDictionaries>
     <!-- Crystal layouts share Backstage's selection, keyboard, automation and back handling. -->
     <ItemsPanelTemplate x:Key="Crystal.Backstage.FloatingItemsPanel"><WrapPanel /></ItemsPanelTemplate>
-    <ItemsPanelTemplate x:Key="Crystal.Backstage.SidebarItemsPanel"><rk:BackstageNavPanel /></ItemsPanelTemplate>
+    <ItemsPanelTemplate x:Key="Crystal.Backstage.SidebarItemsPanel">
+        <rk:BackstageNavPanel SeparatorBrush="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+    </ItemsPanelTemplate>
 
     <Style x:Key="Crystal.Backstage.Tab" TargetType="{x:Type rk:BackstageTabItem}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
@@ -20,9 +22,9 @@
                 <ControlTemplate TargetType="{x:Type rk:BackstageTabItem}">
                     <Border x:Name="Chrome" CornerRadius="{DynamicResource RibbonKit.Metrics.Backstage.NavigationCornerRadius}" Margin="{DynamicResource RibbonKit.Metrics.Backstage.NavigationMargin}" Padding="{TemplateBinding Padding}"
                             Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
+                        <StackPanel x:Name="NavText" Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
                             <Image x:Name="NavIcon" Source="{TemplateBinding Icon}" Width="{DynamicResource RibbonKit.Metrics.Backstage.NavigationIconSize}" Height="{DynamicResource RibbonKit.Metrics.Backstage.NavigationIconSize}" Margin="{DynamicResource RibbonKit.Metrics.Backstage.NavigationIconMargin}" Visibility="Collapsed" />
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                            <ContentPresenter x:Name="NavLabel" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -36,17 +38,35 @@
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Tab.HoverBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Tab.HoverBorder}" />
                         </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
+                        <Trigger Property="rk:BackstageNavigationChrome.IsActive" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.HoverBorder}" />
                             <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
+                        <Trigger Property="rk:BackstageNavigationChrome.IsCenteredRow" Value="True">
+                            <Setter TargetName="NavText" Property="HorizontalAlignment" Value="Center" />
+                        </Trigger>
+                        <Trigger Property="rk:BackstageNavigationChrome.IsSquare" Value="True">
+                            <Setter TargetName="Chrome" Property="Margin" Value="8" />
+                            <Setter TargetName="Chrome" Property="Padding" Value="6" />
+                            <Setter TargetName="NavText" Property="Orientation" Value="Vertical" />
+                            <Setter TargetName="NavText" Property="HorizontalAlignment" Value="Center" />
+                            <Setter TargetName="NavText" Property="VerticalAlignment" Value="Center" />
+                            <Setter TargetName="NavLabel" Property="HorizontalAlignment" Value="Center" />
+                            <Setter TargetName="NavIcon" Property="Width" Value="{Binding Path=(rk:BackstageNavigationChrome.SquareTileMetrics).IconSize, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="NavIcon" Property="Height" Value="{Binding Path=(rk:BackstageNavigationChrome.SquareTileMetrics).IconSize, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="NavIcon" Property="Margin" Value="0,0,0,8" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
+            <Trigger Property="rk:BackstageNavigationChrome.IsOverflowed" Value="True">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="IsTabStop" Value="False" />
+            </Trigger>
             <Trigger Property="rk:Ribbon.Density" Value="Touch">
                 <Setter Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.Touch.NavigationHeight}" />
                 <Setter Property="MinWidth" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
@@ -124,7 +144,7 @@
                           KeyboardNavigation.TabNavigation="Cycle">
                         <Grid Margin="{DynamicResource RibbonKit.Metrics.Backstage.SidebarMargin}">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="{DynamicResource RibbonKit.Metrics.Backstage.SidebarWidth}" />
+                                <ColumnDefinition x:Name="NavColumnDef" Width="{DynamicResource RibbonKit.Metrics.Backstage.SidebarWidth}" />
                                 <ColumnDefinition Width="{DynamicResource RibbonKit.Metrics.Backstage.SidebarGap}" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
@@ -146,7 +166,13 @@
                                                    FontSize="{DynamicResource RibbonKit.Metrics.Backstage.SidebarHeadingFontSize}" Margin="{DynamicResource RibbonKit.Metrics.Backstage.SidebarHeadingMargin}"
                                                    Foreground="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
                                     </StackPanel>
-                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    <Grid>
+                                        <ItemsPresenter ClipToBounds="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                        <rk:BackstageMoreButton x:Name="PART_NavigationMore"
+                                                                Style="{StaticResource Crystal.Backstage.SidebarTab}"
+                                                                Header="{localization:RibbonString Key=BackstageMore}"
+                                                                Visibility="Hidden" VerticalAlignment="Bottom" />
+                                    </Grid>
                                 </DockPanel>
                             </Border>
                             <Border x:Name="ContentArea" Grid.Column="2" CornerRadius="{DynamicResource RibbonKit.Metrics.Backstage.SidebarContentCornerRadius}" Padding="{DynamicResource RibbonKit.Metrics.Backstage.SidebarContentPadding}"

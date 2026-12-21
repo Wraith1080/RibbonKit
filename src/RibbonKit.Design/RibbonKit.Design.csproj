@@ -3,7 +3,7 @@
   <PropertyGroup>
     <!-- The new WPF XAML designer loads design-time extensions INSIDE the Visual Studio
          process, which runs on .NET Framework. So this design assembly MUST target .NET
-         Framework even though RibbonKit itself targets net8.0/net9.0-windows. It also does
+         Framework even though RibbonKit itself targets modern .NET. It also does
          NOT reference the RibbonKit project: the designer surface is process-isolated, so
          all control types are referenced by STRING name, never typeof. -->
     <TargetFramework>net472</TargetFramework>
@@ -36,6 +36,8 @@
     <ItemGroup>
       <_DesignDest Include="$(MSBuildThisFileDirectory)..\RibbonKit\bin\$(Configuration)\net8.0-windows\Design\" />
       <_DesignDest Include="$(MSBuildThisFileDirectory)..\RibbonKit\bin\$(Configuration)\net9.0-windows\Design\" />
+      <_DesignDest Include="$(MSBuildThisFileDirectory)..\RibbonKit\bin\$(Configuration)\net11.0-windows\Design\"
+                   Condition="'$(RibbonKitIncludeNet11)' == 'true'" />
     </ItemGroup>
     <MakeDir Directories="@(_DesignDest)" />
     <Copy SourceFiles="$(TargetPath)"

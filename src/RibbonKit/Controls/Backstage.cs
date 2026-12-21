@@ -46,7 +46,7 @@ public enum BackstageItemPlacement
 [TemplatePart(Name = Classic2007AeroJoinBevelPartName, Type = typeof(Border))]
 [System.ComponentModel.ToolboxItem(false)]
 [System.ComponentModel.DesignTimeVisible(false)]
-public class Backstage : TabControl
+public partial class Backstage : TabControl
 {
     /// <inheritdoc />
     protected override AutomationPeer OnCreateAutomationPeer() => new RibbonKit.Automation.BackstageAutomationPeer(this);
@@ -230,6 +230,7 @@ public class Backstage : TabControl
         // element leaves the tree, so the setting is inert the rest of the time; safe to apply
         // unconditionally because a Backstage is only ever used as this overlay.
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
+        Unloaded += (_, _) => CloseNavigationMenu();
     }
 
     /// <summary>
@@ -301,6 +302,7 @@ public class Backstage : TabControl
         }
 
         base.OnApplyTemplate();
+        ApplyNavigationTemplate();
 
         _contentArea = GetTemplateChild("ContentArea") as FrameworkElement;
         UtilityChrome.SetBackstageCaptionRail(this, GetTemplateChild("NavColumn") as Border);
@@ -326,6 +328,7 @@ public class Backstage : TabControl
 
         if (e.Key == Key.Escape)
         {
+            if (CloseNavigationMenu()) { e.Handled = true; return; }
             RaiseBackRequested();
             e.Handled = true;
         }
@@ -355,7 +358,10 @@ public class Backstage : TabControl
 
         base.OnSelectionChanged(e);
         if (ReferenceEquals(e.Source, this))
+        {
+            _navigationPanel?.InvalidateMeasure();
             (UIElementAutomationPeer.FromElement(this) as RibbonKit.Automation.BackstageAutomationPeer)?.InvalidateRegions();
+        }
 
         // Slide the newly-selected page in (no fade — it's freshly shown at full opacity, so a fade
         // would flash it). Skipped while bouncing off a button item.
@@ -378,7 +384,7 @@ public class Backstage : TabControl
 /// </summary>
 [System.ComponentModel.ToolboxItem(false)]
 [System.ComponentModel.DesignTimeVisible(false)]
-public class BackstageTabItem : TabItem
+public partial class BackstageTabItem : TabItem
 {
     /// <summary>Identifies the <see cref="Icon"/> dependency property.</summary>
     public static readonly DependencyProperty IconProperty =
@@ -386,7 +392,7 @@ public class BackstageTabItem : TabItem
             nameof(Icon),
             typeof(ImageSource),
             typeof(BackstageTabItem),
-            new FrameworkPropertyMetadata(null));
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
 
     /// <summary>Identifies the <see cref="Placement"/> dependency property.</summary>
     public static readonly DependencyProperty PlacementProperty =
@@ -396,7 +402,7 @@ public class BackstageTabItem : TabItem
             typeof(BackstageTabItem),
             new FrameworkPropertyMetadata(
                 BackstageItemPlacement.Top,
-                FrameworkPropertyMetadataOptions.AffectsParentArrange));
+                FrameworkPropertyMetadataOptions.AffectsParentMeasure));
 
     /// <summary>Identifies the <see cref="IsButton"/> dependency property.</summary>
     public static readonly DependencyProperty IsButtonProperty =
@@ -434,10 +440,12 @@ public class BackstageTabItem : TabItem
         // TabItem selects itself during PreviewGotKeyboardFocus. An action must remain
         // unselected without bouncing selection back (which also moves focus back).
         IsSelectedProperty.OverrideMetadata(typeof(BackstageTabItem),
-            new FrameworkPropertyMetadata(false, null, CoerceIsSelected));
+            new FrameworkPropertyMetadata(false, (item, e) => BackstageNavigationChrome.SetIsActive(item, (bool)e.NewValue), CoerceIsSelected));
         DefaultStyleKeyProperty.OverrideMetadata(
             typeof(BackstageTabItem),
             new FrameworkPropertyMetadata(typeof(BackstageTabItem)));
+        HeaderProperty.OverrideMetadata(typeof(BackstageTabItem),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
     }
 
     private static object CoerceIsSelected(DependencyObject d, object value) =>
@@ -541,11 +549,11 @@ public class BackstageTabItem : TabItem
 /// and <see cref="BackstageItemPlacement.Bottom"/> items from the bottom (Word's Account / Options
 /// footer), with a subtle divider above the footer block. Used as the <c>IsItemsHost</c> panel in
 /// the <see cref="Backstage"/> template so all items stay in the one <see cref="TabControl"/>
-/// (selection keeps working); only their vertical arrangement differs.
+/// so changing the layout or invoking an overflow entry retains page selection and content.
 /// </summary>
 [System.ComponentModel.ToolboxItem(false)]
 [System.ComponentModel.DesignTimeVisible(false)]
-public class BackstageNavPanel : Panel
+public partial class BackstageNavPanel : Panel
 {
     /// <summary>Identifies the <see cref="SeparatorBrush"/> dependency property.</summary>
     public static readonly DependencyProperty SeparatorBrushProperty =
@@ -571,6 +579,9 @@ public class BackstageNavPanel : Panel
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
+        if (double.IsFinite(availableSize.Width) && ItemsControl.GetItemsOwner(this) is Backstage owner && owner.NavigationMoreButton is not null)
+            return MeasureNavigation(owner, availableSize);
+
         double childWidth = double.IsInfinity(availableSize.Width) ? double.PositiveInfinity : availableSize.Width;
         double maxWidth = 0;
         double totalHeight = 0;
@@ -587,6 +598,9 @@ public class BackstageNavPanel : Panel
     /// <inheritdoc />
     protected override Size ArrangeOverride(Size finalSize)
     {
+        if (ItemsControl.GetItemsOwner(this) is Backstage owner && owner.NavigationMoreButton is not null)
+            return ArrangeNavigation(owner, finalSize);
+
         double top = 0;
         double bottom = finalSize.Height;
         var bottomItems = new List<UIElement>();

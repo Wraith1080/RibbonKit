@@ -38,6 +38,8 @@ public sealed class RibbonControlDesigner : ControlDesigner
     protected override void PreFilterProperties(IDictionary properties)
     {
         base.PreFilterProperties(properties);
+        if (properties[nameof(RibbonControl.LayoutMode)] is PropertyDescriptor layout)
+            properties[layout.Name] = new RibbonLayoutModeProperty(layout);
         if (properties[nameof(RibbonControl.Tabs)] is PropertyDescriptor tabs)
             properties[nameof(RibbonControl.Tabs)] = TypeDescriptor.CreateProperty(typeof(RibbonControl), tabs,
                 new EditorAttribute(RibbonDesignEndpoint.EditorName, "System.Drawing.Design.UITypeEditor, System.Drawing"));

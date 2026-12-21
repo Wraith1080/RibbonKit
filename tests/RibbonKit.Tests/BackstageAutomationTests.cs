@@ -171,7 +171,14 @@ public sealed class BackstageAutomationTests
             var navigation = regions[0]; var page = regions[1];
             Assert.Equal("File navigation", navigation.GetName());
             Assert.Equal("Recent", page.GetName());
-            Assert.All(navigation.GetChildren()!, child => Assert.Equal(AutomationControlType.TabItem, child.GetAutomationControlType()));
+            var navigationChildren = navigation.GetChildren()!;
+            Assert.Equal(2, navigationChildren.Count(child => child.GetAutomationControlType() == AutomationControlType.TabItem));
+            Assert.All(navigationChildren.Where(child => child.GetAutomationControlType() != AutomationControlType.TabItem), child =>
+            {
+                Assert.Equal(AutomationControlType.Button, child.GetAutomationControlType());
+                Assert.Equal(RibbonLocalization.GetString(RibbonString.BackstageMore), child.GetName());
+                Assert.IsAssignableFrom<IInvokeProvider>(child.GetPattern(PatternInterface.Invoke));
+            });
             Assert.DoesNotContain(Tree(navigation), child => child.GetAutomationId() == "page-action");
             Assert.Single(Tree(page), child => child.GetAutomationId() == "page-action");
             Assert.False(navigation.IsKeyboardFocusable()); Assert.False(page.IsKeyboardFocusable());
@@ -199,7 +206,9 @@ public sealed class BackstageAutomationTests
             var itemProvider = Assert.IsAssignableFrom<ISelectionItemProvider>(item.GetPattern(PatternInterface.SelectionItem));
             Assert.NotNull(itemProvider.SelectionContainer);
             itemProvider.Select(); Layout();
-            Assert.Same(second, state.Selected); Find("other-action");
+            Assert.Same(second, state.Selected);
+            Assert.Same(other, stage.SelectedContent);
+            Find("other-action");
             Assert.Equal("Other", page.GetName());
             Assert.DoesNotContain(Tree(root), child => child.GetAutomationId() == "page-action");
             state.Selected = first; Layout(); Find("page-action");

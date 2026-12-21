@@ -426,4 +426,17 @@
   <data name="GroupDialogLauncher" xml:space="preserve">
     <value>More options</value>
   </data>
+  <data name="TextEditUndo" xml:space="preserve"><value>Undo</value></data>
+  <data name="TextEditCut" xml:space="preserve"><value>Cut</value></data>
+  <data name="TextEditCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="TextEditPaste" xml:space="preserve"><value>Paste</value></data>
+  <data name="TextEditDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="TextEditSelectAll" xml:space="preserve"><value>Select All</value></data>
+  <data name="MinimizeRibbon" xml:space="preserve"><value>Minimize ribbon</value></data>
+  <data name="BackstageNavigation" xml:space="preserve"><value>Backstage navigation</value></data>
+  <data name="Selected" xml:space="preserve"><value>Selected</value></data>
+  <data name="TabBack" xml:space="preserve"><value>Previous tabs</value></data>
+  <data name="TabNext" xml:space="preserve"><value>Next tabs</value></data>
+  <data name="BodyBack" xml:space="preserve"><value>Previous ribbon commands</value></data>
+  <data name="BodyNext" xml:space="preserve"><value>Next ribbon commands</value></data>
 </root>

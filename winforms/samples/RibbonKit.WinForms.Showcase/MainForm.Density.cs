@@ -20,8 +20,9 @@ public partial class MainForm
             // object. A repeated Sync must not cancel an in-flight transition.
             if (!ReferenceEquals(selector.Icon, icon)) selector.Icon = icon;
         }
-        mouse.Click += (_, _) => { ribbon.Density = RibbonDensity.Compact; Sync(); };
-        touch.Click += (_, _) => { ribbon.Density = RibbonDensity.Touch; Sync(); };
+        mouse.Click += (_, _) => { if (ribbon.CanUserChangeDensity) ribbon.Density = RibbonDensity.Compact; Sync(); };
+        touch.Click += (_, _) => { if (ribbon.CanUserChangeDensity) ribbon.Density = RibbonDensity.Touch; Sync(); };
+        ribbon.CanUserChangeDensityChanged += (_, _) => selector.Enabled = ribbon.CanUserChangeDensity;
         ribbon.DensityChanged += (_, _) => { Sync(); status.Text = ribbon.Density == RibbonDensity.Touch ? "Touch spacing" : "Mouse spacing"; };
         var group = new RibbonGroup { Id = "group.inputMode", Text = "Input mode" }; group.Items.Add(selector); ribbon.Tabs.Single(t => t.Id == "tab.merging").Groups.Add(group);
         ribbon.QuickAccessItems.Insert(2, new RibbonQuickAccessDropDownReference { Source = selector }); Sync();

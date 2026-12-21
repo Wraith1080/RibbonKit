@@ -6,6 +6,26 @@ namespace RibbonKit.WinForms.Tests;
 
 public sealed class SampleAppearanceTests
 {
+    [Fact]
+    public void Sample_controls_start_from_the_designer_accent_and_can_change_or_clear_it() => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm();
+        using var ribbon = new RibbonControl { AccentColor = Color.Teal, IsTitleBarAccented = true };
+        form.Controls.Add(ribbon); form.Ribbon = ribbon;
+        var appearance = new SampleAppearance(ribbon, form);
+        Assert.Equal(Color.Teal, appearance.AccentOverride);
+        Assert.True(appearance.ColorTitleBar);
+        appearance.SelectAccent(Color.Maroon);
+        appearance.SetDarkMode(true);
+        Assert.Equal(Color.Maroon, form.CaptionColor(ribbon.Theme, false));
+        appearance.SetColorTitleBar(false);
+        appearance.SelectAccent(null);
+        appearance.SetDarkMode(false);
+        Assert.True(ribbon.AccentColor.IsEmpty);
+        Assert.False(ribbon.IsTitleBarAccented);
+        Assert.Same(RibbonThemes.Office2024Light, ribbon.Theme);
+    });
+
     [Theory] [InlineData(RibbonBuiltInTheme.Office2013Light)] [InlineData(RibbonBuiltInTheme.Office2019Light)] [InlineData(RibbonBuiltInTheme.Office2024Light)]
     public void Accent_and_colored_title_reset_independently_and_recover_authored_application_roles(RibbonBuiltInTheme family) => FoundationTests.Sta(() =>
     {

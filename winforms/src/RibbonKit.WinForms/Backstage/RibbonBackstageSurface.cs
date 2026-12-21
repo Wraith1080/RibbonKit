@@ -12,7 +12,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private readonly Panel _navigation;
     private readonly Panel _footer;
     private readonly Panel _pages;
-    private readonly Panel _pageContent = new() { TabIndex = 0 };
+    private readonly Panel _pageContent;
     private readonly EntryButton _back;
     private readonly RibbonBackstageOverflow _overflow = new();
     private readonly EntryButton _more;
@@ -42,11 +42,13 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private Size _pageRegionSize;
     private int _pageRegionRadius, _motionClip;
     private bool _layoutRtl, _pageRegionRtl;
-    private bool _movingForMotion;
+    private bool _movingForMotion, _railPaintedForMove;
     internal byte MotionAlpha { get; private set; } = 255;
     private byte PaintMotionAlpha { get; set; } = 255;
     internal object? MotionRailSource;
     internal bool RetainsMotionRail => MotionRailSource is not null;
+    internal bool MovingOpeningRail => _movingForMotion && RetainsMotionRail &&
+        _ribbon.BackstageOpeningMotion is { IsRunning: true, IsClosing: false };
     // Existing material styles retain their rail/page redirection owners at full
     // opacity. Office2007 is an opaque workspace without changing the host preference.
     private bool MaterialPaint => _ribbon.UsesMaterialBackstage;
@@ -151,6 +153,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         _ribbon.Painter.PaintFill(c, c.Theme.BackstageNavigationFill); _ribbon.Painter.PaintBackstageDividerShadow(c);
     }
     private Control MotionTarget => MaterialPaint ? _pages : this;
+    internal bool HasMotionDrawing => _motionOpacity is not null && _motionTarget == MotionTarget &&
+        MotionTarget.IsHandleCreated && RibbonDrawingHold.HasOpacity(MotionTarget.Handle);
     internal bool HasApplicationOpacity => _motionOpacity is null && RibbonDrawingHold.HasOpacity(MotionTarget.Handle);
     internal RibbonDrawingHold AcquireMotionOpacity(byte alpha)
     {
@@ -167,6 +171,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     }
     internal void RepaintBackdrop(bool retainPage = false, bool publishOpacity = true)
     {
+        bool railPainted = _railPaintedForMove;
+        _railPaintedForMove = false;
         if (retainPage && MaterialPaint)
         {
             // Only the rail/frame changes its drawing during travel. Keep the
@@ -181,7 +187,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                 RibbonDrawingHold.UpdatePending(_pages.Handle);
                 PublishMotionOpacity();
             }
-            if (rail > 0) Invalidate(new Rectangle(0, 0, rail, Height), true);
+            if (rail > 0 && !railPainted) Invalidate(new Rectangle(0, 0, rail, Height), true);
             if (top > 0 && rail < Width) Invalidate(new Rectangle(rail, 0, Width - rail, top), true);
             RibbonDrawingHold.UpdatePending(Handle);
             if (!RetainsMotionRail && _motionTarget is { IsDisposed: false, IsHandleCreated: true } target) RibbonDrawingHold.UpdatePending(target.Handle);
@@ -191,6 +197,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         else
         {
             RibbonDrawingHold.Repaint(Handle);
+            // The layered page can have no pending damage after the parent
+            // repaint even though its first frame is still empty.
             if (_motionTarget is { IsDisposed: false, IsHandleCreated: true } target && !ReferenceEquals(target, this)) RibbonDrawingHold.Repaint(target.Handle);
         }
         if (publishOpacity) PublishMotionOpacity();
@@ -210,6 +218,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     }
     internal void MoveForMotion(Point location, bool clipFrame = true)
     {
+        _railPaintedForMove = false;
         // Solid motion retains the pane's composed pixels. Material already
         // redraws its alpha rail and only needs the page's newly exposed pixels.
         Control movingDrawing = MaterialPaint ? _pages : this;
@@ -244,6 +253,20 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         exposed.Exclude(exposedBefore);
         movingDrawing.Invalidate(exposed, true);
     }
+    protected override void OnLocationChanged(EventArgs e)
+    {
+        // The layered page moves immediately. Finish the exposed Aero rail
+        // before layout and location callbacks can delay the rest of the frame.
+        if (MovingOpeningRail && Visible && IsHandleCreated)
+        {
+            Invalidate(NavigationBounds, true);
+            RibbonDrawingHold.UpdatePending(Handle);
+            GdiFlush();
+            _railPaintedForMove = true;
+        }
+        base.OnLocationChanged(e);
+    }
+    [DllImport("gdi32.dll")] private static extern bool GdiFlush();
     private void SetMotionClip(int clip)
     {
         var previous = Region;
@@ -297,17 +320,18 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     internal RibbonBackstageSurface(RibbonControl ribbon)
     {
         _ribbon = ribbon;
+        _pageContent = new PageViewport(this) { Name = "ribbon.backstage.page", AccessibleRole = AccessibleRole.Pane, TabIndex = 0 };
         _pages = new PagePanel(this) { TabIndex = 3 };
         _pages.Controls.Add(_pageContent);
-        _navigation = new NavigationPanel(this) { TabIndex = 1 };
-        _footer = new NavigationPanel(this) { TabIndex = 2, Visible = false };
+        _navigation = new NavigationPanel(this) { Name = "ribbon.backstage.navigation", AccessibleRole = AccessibleRole.Grouping, TabIndex = 1 };
+        _footer = new NavigationPanel(this) { Name = "ribbon.backstage.footer", AccessibleRole = AccessibleRole.Grouping, TabIndex = 2, Visible = false };
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
         AutoScaleMode = AutoScaleMode.None;
         AutoValidate = AutoValidate.EnablePreventFocusChange;
         TabStop = false;
         AccessibleName = RibbonLocalization.GetString("Backstage");
-        _back = new(this, null) { Text = RibbonLocalization.GetString("Back"), AccessibleName = RibbonLocalization.GetString("Back"), TabIndex = 0 };
-        _more = new(this, _overflow) { Text = _overflow.Text, AccessibleName = _overflow.Text, TabIndex = int.MaxValue, Visible = false };
+        _back = new(this, null) { Name = "ribbon.backstage.back", Text = RibbonLocalization.GetString("Back"), AccessibleName = RibbonLocalization.GetString("Back"), TabIndex = 0 };
+        _more = new(this, _overflow) { Name = "ribbon.backstage.more", Text = _overflow.Text, AccessibleName = _overflow.Text, TabIndex = int.MaxValue, Visible = false };
         _navigation.Controls.Add(_more);
         Controls.AddRange([_back, _navigation, _footer, _pages]);
         _back.Click += (_, _) => _ribbon.IsBackstageOpen = false;
@@ -334,12 +358,16 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             _pages.BackColor = _ribbon.Theme.BackstagePageColor;
             _pageContent.BackColor = _ribbon.Theme.BackstagePageColor;
             AccessibleName = RibbonLocalization.GetString("Backstage");
+            _navigation.AccessibleName = _footer.AccessibleName = RibbonLocalization.GetString("BackstageNavigation");
+            _more.AccessibleName = _overflow.Text;
+            var active = _ribbon.Backstage.SelectedPage;
+            _pageContent.AccessibleName = active is { AccessibleName.Length: > 0 } ? active.AccessibleName : active?.Text ?? AccessibleName;
             var returnText = _ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007 ? _ribbon.Theme.BackstageAppearance?.Workspace?.ReturnText ?? RibbonLocalization.GetString("BackToDocument") : RibbonLocalization.GetString("Back");
             _back.Text = returnText;
             _back.AccessibleName = string.IsNullOrEmpty(returnText) ? RibbonLocalization.GetString("Back") : returnText;
             UpdateDocumentDescription();
             if (_motionOpacity is not null && !ReferenceEquals(_motionTarget, MotionTarget)) ReleaseMotionOpacity();
-            if (Visible && MaterialPaint && _motionOpacity is null) PrepareBackdrop();
+            if (Visible && _ribbon.HasWindowBackdrop && _motionOpacity is null) PrepareBackdrop();
             var items = _ribbon.Backstage.NavigationItems.Where(i => i.Visible && !i.IsDisposed).ToArray();
             foreach (var old in _entries.Keys.Except(items).ToArray()) { _entries[old].Dispose(); _entries.Remove(old); }
             int index = 0;
@@ -352,9 +380,12 @@ internal sealed class RibbonBackstageSurface : ContainerControl
                     _entries.Add(item, button);
                     _navigation.Controls.Add(button);
                 }
+                button.Name = item.Id;
                 button.Text = item.Text;
                 button.AccessibleName = string.IsNullOrEmpty(item.AccessibleName) ? item.Text : item.AccessibleName;
-                button.AccessibleDescription = item.AccessibleDescription;
+                button.AccessibleDescription = ReferenceEquals(item, active)
+                    ? (RibbonLocalization.GetString("Selected") + " " + item.AccessibleDescription).TrimEnd()
+                    : item.AccessibleDescription;
                 button.Enabled = item is not RibbonMenuSeparatorItem && item.EffectiveEnabled;
                 button.TabIndex = index++;
             }
@@ -387,6 +418,12 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             foreach (var pair in _slots) pair.Value.Visible = ReferenceEquals(pair.Key, _ribbon.Backstage.SelectedPage);
             bool movedFocus = hadFocus && (!ContainsFocus || hadPageFocus && !ReferenceEquals(_shownPage, _ribbon.Backstage.SelectedPage));
             _shownPage = _ribbon.Backstage.SelectedPage;
+            if (changedPage && IsHandleCreated && _ribbon.IsBackstageOpen)
+            {
+                AccessibilityNotifyClients(AccessibleEvents.Reorder, -1);
+                if (active is not null && _entries.TryGetValue(active, out var current) && current is EntryButton entry)
+                    entry.NotifySelected();
+            }
             if (Visible) PerformLayout();
             AssignTips();
             // Selection changes chrome, not authored page pixels. Invalidating
@@ -694,7 +731,9 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     {
         base.OnVisibleChanged(e);
         if (!Visible) { _ribbon.Popups.Close(_overflow, false); SettlePageMotion(); ReleaseMotionOpacity(); }
-        else if (MaterialPaint && _motionOpacity is null) PrepareBackdrop();
+        // Without opening motion, native page controls still need an opaque
+        // target over material. Office 2007 uses the whole workspace for it.
+        else if (_ribbon.HasWindowBackdrop && _motionOpacity is null) PrepareBackdrop();
     }
     protected override void OnHandleDestroyed(EventArgs e) { SettlePageMotion(); ReleaseMotionOpacity(); base.OnHandleDestroyed(e); }
     protected override void OnPaintBackground(PaintEventArgs e) { if (!MaterialPaint) base.OnPaintBackground(e); }
@@ -777,6 +816,58 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         base.Dispose(disposing);
         if (disposing) { _navigationFont?.Dispose(); _navigationFont = null; _navigationFontSource = null; }
     }
+    private sealed class PageViewport(RibbonBackstageSurface owner) : Panel
+    {
+        internal void PreserveFinalFrame(PageSlot slot)
+        {
+            // Removing WS_EX_LAYERED exposes the page area immediately, even
+            // when its live children are still painting. Seed that area from
+            // the finished layer, including native fields, before releasing it.
+            // Solid redirects the whole pane. Material redirects just the page area.
+            if (!owner.HasMotionDrawing || slot.Bounds != ClientRectangle ||
+                owner.FindForm() is not { WindowState: not FormWindowState.Minimized }) return;
+
+            const uint dcxCache = 0x0002; // Include child pixels in both redirected client DCs.
+            const uint srcCopy = 0x00CC0020;
+            nint source = GetDCEx(slot.Handle, 0, dcxCache);
+            if (source == 0) return;
+            nint destination = GetDCEx(Handle, 0, dcxCache);
+            try
+            {
+                // The normal live repaint still runs if a DC or the copy fails.
+                if (destination != 0) BitBlt(destination, 0, 0, Width, Height, source, 0, 0, srcCopy);
+            }
+            finally
+            {
+                if (destination != 0) ReleaseDC(Handle, destination);
+                ReleaseDC(slot.Handle, source);
+            }
+        }
+        [DllImport("user32.dll")] private static extern nint GetDCEx(nint window, nint region, uint flags);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(nint window, nint dc);
+        [DllImport("gdi32.dll")] private static extern bool BitBlt(nint destination, int x, int y, int width, int height, nint source, int sourceX, int sourceY, uint operation);
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (owner._pageMotion is not { IsRunning: true, RetainsViewport: true } slide)
+            {
+                base.OnPaintBackground(e);
+                return;
+            }
+
+            // Windows can present the viewport before its layered child. Only
+            // clear the exposed strip below the opaque page during the slide.
+            var covered = slide.Target.Bounds;
+            if (covered.Contains(e.ClipRectangle)) return;
+            var state = e.Graphics.Save();
+            try
+            {
+                e.Graphics.ExcludeClip(covered);
+                base.OnPaintBackground(e);
+            }
+            finally { e.Graphics.Restore(state); }
+        }
+    }
     internal sealed class PageSlot : Panel
     {
         internal Control Content { get; }
@@ -810,6 +901,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             // layered child under the Backstage drawing can leave its editors'
             // pixels stale and lose the page when the owner is minimized.
             var opacity = _pageOpacity;
+            if (opacity is not null && PageOpacity == 255 && Visible && IsHandleCreated && Parent is PageViewport viewport)
+                viewport.PreserveFinalFrame(this);
             _pageOpacity = null;
             PageOpacity = 255;
             opacity?.ReleaseWithoutErase();
@@ -907,6 +1000,10 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         internal string Tip = "";
         private bool _hot, _pressed;
         private RibbonBackdropBuffer? _buffer;
+        internal void NotifySelected()
+        {
+            if (IsHandleCreated && Visible) AccessibilityNotifyClients(AccessibleEvents.Selection, -1);
+        }
         internal EntryButton(RibbonBackstageSurface surface, RibbonItem? item)
         {
             _surface = surface; Item = item;

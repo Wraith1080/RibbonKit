@@ -17,7 +17,7 @@ internal sealed class RibbonDensityTransition : IDisposable
 
     internal RibbonDensityTransition(FrameworkElement surface, double offsetY = 0d,
         RibbonAnimationAction action = RibbonAnimationAction.DensityChange, double offsetX = 0d,
-        Duration? durationOverride = null, IEasingFunction? easeOverride = null, bool fade = true)
+        Duration? durationOverride = null, IEasingFunction? easeOverride = null, double initialOpacityFactor = 0.85d)
     {
         _surface = surface;
         Duration duration = durationOverride ?? RibbonAnimation.GetDuration(action);
@@ -40,7 +40,7 @@ internal sealed class RibbonDensityTransition : IDisposable
 
         // Start from a gentle dip, never transparency. No opacity seed is needed on
         // an already-visible surface, and leaving its base untouched preserves bindings.
-        _fade = new DoubleAnimation(surface.Opacity * (fade ? 0.85d : 1d),
+        _fade = new DoubleAnimation(surface.Opacity * initialOpacityFactor,
             (double)surface.GetAnimationBaseValue(UIElement.OpacityProperty), duration)
         {
             EasingFunction = ease,

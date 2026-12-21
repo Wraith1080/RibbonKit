@@ -80,6 +80,9 @@ point both at the same values so nothing changes shape.
   moving the mouse. Full-suite and theme/mixed-DPI matrix checks were not run for this fix.
 
 ### 3.4 Contextual tabs = custom coloring (no marker line)
+The [contextual placement controls](../../22-FUTURE-WPF-IMPROVEMENTS.md#contextual-tab-placement)
+project display order separately from the tab collection used by merge and customization.
+
 `RibbonTab.ContextualColor` (Brush) + read-only `ContextualBrush` (falls back to theme
 accent). The old *upper marker line was removed*. Template has TWO header presenters
 (`HeaderText` / tinted `ContextualHeaderText`) and a tinted
@@ -94,6 +97,15 @@ accent). The old *upper marker line was removed*. Template has TWO header presen
 ### 3.5 Colored title bar + accent customization
 Showcase View tab has a "Colored Title Bar" toggle and an accent gallery (swatches with
 hex `Tag`, "Auto" resets). All accents derive from ONE color via `SetAccent`.
+
+#### Authored accent and title bar
+
+On 2026-12-13 Edit Ribbon gained `AccentColor` and `IsTitleBarAccented`.
+The existing theme recipes now also produce a removable resource dictionary
+for one RibbonWindow, or the ribbon itself in other hosts and the design
+preview. Unloading drops the dictionary. Application settings and unrelated
+windows remain independent. The designer uses the existing color picker.
+See the [designer checks](../../../src/RibbonKit.Design/SETUP-DESIGNTOOLS.md).
 
 ### 3.6 2019 modernization & hover consistency
 2019 recolored grey/white (`Ribbon.Background=#E6E6E6`, white selected tab/body). The
@@ -171,12 +183,17 @@ Subtle.**
 2. **Never fade an element that's already rendered opaque** — resetting it to 0 first
    reads as a flicker. This killed the QAT-move cross-fade (removed) and changed tab
    switch to slide-only (`PlaySlideIn`).
+   The later [tab-content fade trial](../../22-FUTURE-WPF-IMPROVEMENTS.md#optional-tab-content-fade)
+   starts at partial opacity so incoming commands stay visible throughout the transition.
 3. **Never transform a Popup's direct child** — the transparent popup positions itself
    from that child's bounds, so a start offset bakes into the popup's resting position
    (the gallery "dropped a few pixels"). Animate the child's *inner content*.
 4. Minimize/restore: the body's Visibility is **code-managed** (template trigger
    removed) — slide up + fade out, collapse row in the Completed callback; restore
    shows the row then slides down. Row height itself is never animated.
+   The [temporary minimized body](../../22-FUTURE-WPF-IMPROVEMENTS.md#temporary-minimized-ribbon-body)
+   uses the same timing on the inner body. Reopening during dismissal resumes from the
+   visible position and cancels the pending return to the dock.
 5. The below-ribbon QAT bar **glides with the body** on minimize/restore via
    `AnimateTranslateY(±bodyHeight)` (body height captured while visible), staying
    visible; transform resets in the same step as the collapse so it looks stationary.
@@ -657,6 +674,9 @@ source's menu items while open:
   `RibbonSplitButton`: its primary part invokes the source's primary action, and its chevron opens
   the source's menu under the proxy (borrowed, same as the dropdown proxy). So the split's dropdown
   IS in the QAT, matching Office.
+- Toggleable split buttons keep checked state on the source. Quick Access copies
+  mirror that state and forward the primary action. See
+  [toggleable split buttons](../../22-FUTURE-WPF-IMPROVEMENTS.md#toggleable-split-buttons).
 - **Colored-surface QAT tinting is unified across ALL button types.** `Ribbon.QatOnColoredSurface`
   (bool, `Inherits`) gates the triggers; the brushes are **per-item resource overrides** consumed
   via `{DynamicResource RibbonKit.Brushes.Qat.ColoredHoverBackground}` / `...ColoredPressedBackground`
@@ -815,3 +835,8 @@ needed.
 
 Current evidence and visual acceptance belong to the
 [adaptive color status](../../09-FUTURE-THEMES-PLAN.md#adaptive-qat-icon-colors).
+
+[Original and Foreground Tint](../../22-FUTURE-WPF-IMPROVEMENTS.md#quick-access-icon-appearance)
+extend the same enum. Foreground Tint uses a ribbon-scoped foreground brush on
+the existing silhouette mask, including when the title-bar toolbar lives outside
+the ribbon tree.

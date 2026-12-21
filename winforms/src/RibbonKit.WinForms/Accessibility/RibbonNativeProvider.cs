@@ -99,7 +99,7 @@ public interface INativeExpandProvider
 }
 
 [ComVisible(true), ClassInterface(ClassInterfaceType.None), ComDefaultInterface(typeof(INativeRawProvider))]
-internal class RibbonNativeProvider(RibbonAutomationNode node) : INativeRawProvider, INativeFragmentProvider,
+internal partial class RibbonNativeProvider(RibbonAutomationNode node) : INativeRawProvider, INativeFragmentProvider,
     INativeInvokeProvider, INativeToggleProvider, INativeSelectionProvider, INativeSelectionItemProvider, INativeExpandProvider
 {
     internal const int Unavailable = unchecked((int)0x80040201), Disabled = unchecked((int)0x80040200);
@@ -108,9 +108,9 @@ internal class RibbonNativeProvider(RibbonAutomationNode node) : INativeRawProvi
     {
         int status = Root.ReadNative(() =>
         {
-            if (node.Element is { } element && (element.IsDisposed || !Root.Ribbon.AllElements.Contains(element)))
+            if (node.Element is { } element && (element.IsDisposed || !Root.Owns(element)))
                 return (Status: Unavailable, Value: default(T)!);
-            if (enabled && (node.Element is { EffectiveEnabled: false } || !Root.Control.Enabled))
+            if (enabled && !node.Enabled)
                 return (Status: Disabled, Value: default(T)!);
             return (Status: 0, Value: action());
         }, out var result);
@@ -145,12 +145,8 @@ internal class RibbonNativeProvider(RibbonAutomationNode node) : INativeRawProvi
     public int CanSelectMultiple(out bool value) => Read(() => node.CanSelectMultiple, out value);
     public int IsSelectionRequired(out bool value) => Read(() => node.IsSelectionRequired, out value);
     public int Select() => Run(node.Select);
-    public int AddToSelection() => Run(node.AddToSelection);
-    public int RemoveFromSelection()
-    {
-        int status = Read(() => unchecked((int)0x80131509), out int result, enabled: true);
-        return status < 0 ? status : result;
-    }
+    public int AddToSelection() => Change(() => node.ChangeSelection(true));
+    public int RemoveFromSelection() => Change(() => node.ChangeSelection(false));
     public int IsSelected(out bool value) => Read(() => node.IsSelected, out value);
     public int SelectionContainer(out INativeRawProvider? value) => Read<INativeRawProvider?>(() => Wrap(node.SelectionContainer), out value);
     public int Expand() => Run(node.Expand);

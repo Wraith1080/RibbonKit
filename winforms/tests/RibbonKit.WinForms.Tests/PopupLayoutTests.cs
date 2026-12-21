@@ -48,7 +48,8 @@ public sealed class PopupLayoutTests
         nint position = (nint)((sample.Y << 16) | (sample.X & 0xffff));
         SendMessage(popup.Handle, 0x200, 0, position); // hover on the trailing side of the row
         popup.DrawToBitmap(bitmap, popup.ClientRectangle);
-        Assert.Equal(ribbon.Theme.Hover.Start.ToArgb(), bitmap.GetPixel(sample.X, sample.Y).ToArgb());
+        Assert.Equal(ribbon.Theme.CommandStateFill(hot: true, pressed: false, check: true).Start.ToArgb(),
+            bitmap.GetPixel(sample.X, sample.Y).ToArgb());
         if (Environment.GetEnvironmentVariable("RIBBONKIT_NATIVE_CAPTURE_DIR") is { Length: > 0 } capture)
         {
             Directory.CreateDirectory(capture);

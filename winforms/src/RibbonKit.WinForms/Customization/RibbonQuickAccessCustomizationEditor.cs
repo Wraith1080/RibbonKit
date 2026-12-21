@@ -29,7 +29,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     public RibbonQuickAccessCustomizationEditor(RibbonControl ribbon, string applicationId)
     {
         ArgumentNullException.ThrowIfNull(ribbon); ribbon.VerifyAccess();
-        _ribbon = ribbon; _available.BindTheme(ribbon); _current.BindTheme(ribbon); Session = ribbon.CommandCatalog.BeginCustomization(applicationId, RibbonCustomizationTarget.QuickAccess);
+        _ribbon = ribbon; _available.BindTheme(ribbon); _current.BindTheme(ribbon); Session = ribbon.CommandCatalog.BeginUserCustomization(applicationId, RibbonCustomizationTarget.QuickAccess);
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96);
         Font = ribbon.Font; BackColor = RibbonOptionsRenderer.Background(ribbon.Theme); ForeColor = ribbon.Theme.Foreground;
         Name = "QuickAccessCustomizationEditor";
@@ -65,6 +65,8 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
         _currentSearch.TextChanged += (_, _) => RefreshCurrent();
         RibbonOptionsBackground.Bind(this, ribbon);
         RefreshDraft(); UpdateMetrics();
+        ribbon.CanUserCustomizeQuickAccessChanged += RefreshPermission;
+        RefreshPermission(null, EventArgs.Empty);
     }
 
     /// <summary>Gets the owned draft session. After changing it programmatically, call RefreshDraft to update the page.</summary>
@@ -82,6 +84,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     /// <summary>Attempts to apply the draft. Validation or stale-state errors are shown on the page and return false; application event exceptions propagate.</summary>
     public bool ApplyChanges()
     {
+        if (!Session.CanEdit) return false;
         // Capture errors from preflight/commit only. Host persistence handlers keep
         // their ordinary exception semantics rather than being reported as draft failures.
         int version = Session.ApplyVersion;
@@ -96,6 +99,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     private void Status(string text) { _status.Text = text; _status.Visible = text.Length > 0; }
     private void ResetCommands()
     {
+        if (!_ribbon.CanUserCustomizeQuickAccess) return;
         // This page edits commands; placement and visibility belong to the menu.
         var position = Session.Draft.QuickAccessPosition; bool visible = Session.Draft.QuickAccessVisible;
         Session.Reset();
@@ -141,17 +145,19 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     }
     private void AddSelected()
     {
-        if (!_add.Enabled || _available.SelectedItem is not Row { Entry: { } e }) return;
+        if (!_ribbon.CanUserCustomizeQuickAccess || !_add.Enabled || _available.SelectedItem is not Row { Entry: { } e }) return;
         var row = new RibbonCustomizationEntry { CommandId = e.CommandId }; Session.Draft.QuickAccess.Add(row); RefreshCurrent(row.Id);
     }
     private void RemoveSelected()
     {
-        int index = _current.SelectedIndex; if (_current.SelectedItem is not Row row) return;
+        if (!_ribbon.CanUserCustomizeQuickAccess || _current.SelectedItem is not Row row) return;
+        int index = _current.SelectedIndex;
         Session.Draft.QuickAccess.RemoveAll(e => e.Id == row.Id); RefreshCurrent();
         if (_current.Items.Count > 0) _current.SelectedIndex = Math.Min(index, _current.Items.Count - 1);
     }
     private void MoveSelected(int delta)
     {
+        if (!_ribbon.CanUserCustomizeQuickAccess) return;
         int index = SelectedDraftIndex(), next = index + delta;
         if (index < 0 || next < 0 || next >= Session.Draft.QuickAccess.Count) return;
         var row = Session.Draft.QuickAccess[index]; Session.Draft.QuickAccess.RemoveAt(index); Session.Draft.QuickAccess.Insert(next, row); RefreshCurrent(row.Id);
@@ -164,6 +170,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
         _remove.Enabled = index >= 0; _up.Enabled = index > 0;
         _down.Enabled = index >= 0 && index < Session.Draft.QuickAccess.Count - 1;
     }
+    private void RefreshPermission(object? sender, EventArgs e) => _panes.Enabled = _ribbon.CanUserCustomizeQuickAccess;
     private int SelectedDraftIndex() => _current.SelectedItem is Row row ? Session.Draft.QuickAccess.FindIndex(e => e.Id == row.Id) : -1;
     private void DrawRow(object? sender, DrawItemEventArgs e)
     {
@@ -220,7 +227,7 @@ public sealed class RibbonQuickAccessCustomizationEditor : UserControl
     /// <inheritdoc />
     protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); UpdateMetrics(); }
     /// <inheritdoc />
-    protected override void Dispose(bool disposing) { if (disposing) Session?.Dispose(); base.Dispose(disposing); if (disposing) _rowPainter.Dispose(); }
+    protected override void Dispose(bool disposing) { if (disposing) { _ribbon.CanUserCustomizeQuickAccessChanged -= RefreshPermission; Session?.Dispose(); } base.Dispose(disposing); if (disposing) _rowPainter.Dispose(); }
 }
 
 internal static class RibbonQuickAccessEditorMetrics

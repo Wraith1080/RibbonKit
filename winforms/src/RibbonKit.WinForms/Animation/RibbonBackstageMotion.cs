@@ -14,6 +14,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private readonly int _width;
     private readonly int _travel;
     private readonly bool _workspace;
+    private readonly bool _reuseDrawing;
     private readonly RibbonBackstageMotionPolicy _policy;
     // Cap this large native scene near 60 updates/second; progress uses elapsed
     // time, so pacing does not extend its authored transition duration.
@@ -27,6 +28,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     internal bool OwnsApplicationButton => !_disposed && _applicationButton is not null;
     internal bool BlendsFromOwner => !_disposed && _materialBlend is not null;
     internal Bitmap? CaptureApplicationButton() => _applicationButton?.CaptureFrame();
+    internal Bitmap? CaptureMaterialBackground() => _materialBlend?.CaptureFrame();
     internal Rectangle ApplicationButtonPlaneBounds => _applicationButton?.Bounds ?? Rectangle.Empty;
     internal nint ApplicationButtonPlaneHandle => _applicationButton?.Handle ?? 0;
     internal int ApplicationButtonPublications => _applicationButton?.PublicationCount ?? 0;
@@ -42,6 +44,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
         _ribbon = ribbon; _surface = surface; _form = form; IsClosing = closing; _completed = completed;
         _origin = surface.Location; _width = surface.Width;
         _workspace = ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007;
+        _reuseDrawing = closing && surface.HasMotionDrawing;
         _policy = policy;
         _travel = _policy.PaneTravel(_width);
         Bounds = surface.RectangleToScreen(surface.ClientRectangle);
@@ -105,7 +108,9 @@ internal sealed class RibbonBackstageMotion : IDisposable
                 if (_workspace) _ribbon.InvalidateBackstageCaption();
                 SetProgress(0);
             }
-            else PaintFrame(retainPage: _surface.RetainsMotionRail);
+            // Closing normally starts from a fully painted native layer. Only
+            // seed a new one if motion was enabled after the pane was shown.
+            else PaintFrame(retainPage: _reuseDrawing || _surface.RetainsMotionRail);
             // Cold native drawing can outlast the transition itself. Start its
             // clock only after frame zero is ready, including under CPU load.
             if (_disposed) return;
@@ -132,8 +137,10 @@ internal sealed class RibbonBackstageMotion : IDisposable
         {
             _materialBlend = new RibbonMotionWindow(_form, clipToOwner: true, name: "Ribbon Backstage background");
             background.PrepareBlend(_materialBlend);
+            // Showing the native pane can erase the still-exposed end of a
+            // document editor. Cover its full width during first layout and paint.
             if (!IsClosing)
-                _materialBlend.PresentBackstageBackground(_surface.RectangleToScreen(_surface.ClientRectangle), 255);
+                _materialBlend.PresentBackstageBackground(Bounds, 255);
             _surface.SetMotionAlpha(Opacity, blendFromOwner: true);
             return true;
         }
@@ -157,7 +164,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
             // Opening gains coverage. Publish the blend over the new strip
             // before the live pane covers those owner pixels.
             var pane = Bounds;
-            pane.Offset(HorizontalOffset(offset), 0);
+            if (progress > 0) pane.Offset(HorizontalOffset(offset), 0);
             blend.PresentBackstageBackground(pane, (byte)(255 - Opacity));
         }
         MovePane(offset);

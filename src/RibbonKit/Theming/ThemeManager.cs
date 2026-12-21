@@ -716,9 +716,36 @@ public static class ThemeManager
         return brush;
     }
 
-    private static void ApplyTitleBarOverride(Application application)
+    private static void ApplyTitleBarOverride(Application application) =>
+        ApplyTitleBarOverride(application.Resources, CurrentTheme ?? RibbonTheme.Office2024,
+            _accent, _accentTitleBar, application.TryFindResource);
+
+    // Supply only derived brushes and chrome flags. Leave application tokens and host resources intact.
+    internal static ResourceDictionary CreateRibbonOverrides(FrameworkElement owner, RibbonTheme theme,
+        Color? accent, bool colorTitleBar)
     {
-        ResourceDictionary resources = application.Resources;
+        var overrides = new ResourceDictionary();
+        ApplyAccentOverrides(overrides, theme, _darkMode && SupportsDarkMode(theme), accent);
+        ApplyTitleBarOverride(overrides, theme, accent ?? _accent, colorTitleBar || _accentTitleBar, owner.TryFindResource);
+        // The editor accepts arbitrary colors, including white. Compare the contrast of black
+        // and white ink using WPF's linear scRGB channels for a solid colored band.
+        if ((colorTitleBar || _accentTitleBar) && overrides[TitleBarBackgroundKey] is SolidColorBrush band)
+        {
+            var color = band.Color;
+            double luminance = .2126 * color.ScR + .7152 * color.ScG + .0722 * color.ScB;
+            if (luminance > .179)
+            {
+                overrides[TitleBarForegroundKey] = Brushes.Black;
+                if (theme == RibbonTheme.Office2019)
+                    overrides[TabStripForegroundKey] = overrides[AppButtonForegroundKey] = Brushes.Black;
+            }
+        }
+        return overrides;
+    }
+
+    private static void ApplyTitleBarOverride(ResourceDictionary resources, RibbonTheme theme,
+        Color? requestedAccent, bool accented, Func<object, object?> lookup)
+    {
 
         // Always clear first, then re-derive — so toggling off, or switching to a theme
         // whose strip shouldn't be colored, never leaks a previous colored-band override.
@@ -742,9 +769,9 @@ public static class ThemeManager
         // white text, including when a custom accent is active. Office 2010 keeps its smooth
         // gel rather than flattening the open File tab; the Office 2019 colored-band branch
         // below replaces this baseline with the menu's neutral frame surface.
-        if (_accent is Color customAccent && CurrentTheme != RibbonTheme.CrystalLight)
+        if (requestedAccent is Color customAccent && theme != RibbonTheme.CrystalLight)
         {
-            if ((CurrentTheme ?? RibbonTheme.Office2024) == RibbonTheme.Office2010)
+            if (theme == RibbonTheme.Office2010)
             {
                 Color openBase = Mix(customAccent, Colors.Black, 0.10);
                 resources[AppButtonMenuOpenBackgroundKey] = ApplicationButtonGel(openBase);
@@ -771,7 +798,7 @@ public static class ThemeManager
         // The ribbon's material underlay is independent of caption coloring. In dark
         // 2024 palettes, clearing this override restores an opaque ribbon-wide fill.
         bool ribbonBackdrop = _titleBarBackdrop
-            && (CurrentTheme ?? RibbonTheme.Office2024) is RibbonTheme.Office2024 or RibbonTheme.Office2024Flat;
+            && theme is RibbonTheme.Office2024 or RibbonTheme.Office2024Flat;
         if (ribbonBackdrop) resources[RibbonBackgroundKey] = Brushes.Transparent;
 
         // Transparent title bar so a window backdrop (Mica) shows through — but ONLY for the
@@ -780,7 +807,7 @@ public static class ThemeManager
         // returns with no override, keeping that theme's solid light band. The caption
         // foreground stays at the active light/dark theme default. Hover/press use translucent
         // black washes in light mode and white washes in dark mode, so both tint the material.
-        if (ribbonBackdrop && !_accentTitleBar)
+        if (ribbonBackdrop && !accented)
         {
             resources[TitleBarBackgroundKey] = Brushes.Transparent;
             Brush backdropHover = _darkMode ? DarkBackdropControlHover : BackdropControlHover;
@@ -799,12 +826,12 @@ public static class ThemeManager
             return;
         }
 
-        if (!_accentTitleBar)
+        if (!accented)
         {
             return;
         }
 
-        Color accent = EffectiveAccent(application);
+        Color accent = requestedAccent ?? (lookup(AccentKey) as SolidColorBrush)?.Color ?? DefaultAccent;
 
         // A flat accent band is right for 2024/2019/2013 — those generations paint a flat caption
         // to begin with. It is WRONG for 2010 and 2007, whose uncolored title bars are glass:
@@ -817,7 +844,7 @@ public static class ThemeManager
         // which have no common type between them, so an untyped switch expression would only
         // compile by target-typing to object through the resource indexer. Spelling it out keeps
         // the intent obvious and the compiler honest.
-        Brush titleBar = CurrentTheme switch
+        Brush titleBar = theme switch
         {
             RibbonTheme.Office2010 => CaptionGlass(accent),
             RibbonTheme.Office2007 => CaptionValley(accent),
@@ -833,13 +860,13 @@ public static class ThemeManager
         // button already make between those two generations.
         Color captionHover = Mix(accent, Colors.White, 0.20);
         Color captionPressed = Mix(accent, Colors.Black, 0.15);
-        Brush captionHoverBrush = CurrentTheme switch
+        Brush captionHoverBrush = theme switch
         {
             RibbonTheme.Office2010 => Gel(captionHover),
             RibbonTheme.Office2007 => Glass(captionHover),
             _ => Frozen(captionHover),
         };
-        Brush captionPressedBrush = CurrentTheme switch
+        Brush captionPressedBrush = theme switch
         {
             RibbonTheme.Office2010 => PressedGel(captionPressed),
             RibbonTheme.Office2007 => Glass(captionPressed),
@@ -852,7 +879,7 @@ public static class ThemeManager
         // so the whole top reads as one accent band. The chrome buttons that sit on the
         // strip (File button, minimize toggle) get the same accent-tinted hover as the
         // tabs. Other themes keep a neutral strip.
-        if (CurrentTheme == RibbonTheme.Office2019)
+        if (theme == RibbonTheme.Office2019)
         {
             resources[QatTabRowColoredKey] = true;
             Color stripHover = Mix(accent, Colors.White, 0.18);
@@ -869,27 +896,17 @@ public static class ThemeManager
             // the File tab its visual continuation instead of leaving an accent-on-accent patch
             // that disappears into the colored strip. Resolve the theme brushes themselves so
             // custom accents still change only the band, not the menu palette.
-            if (application.TryFindResource(ApplicationMenuFrameBandKey) is Brush menuFrameBand)
+            if (lookup(ApplicationMenuFrameBandKey) is Brush menuFrameBand)
             {
                 resources[AppButtonMenuOpenBackgroundKey] = menuFrameBand;
                 resources[AppButtonMenuOpenBottomKey] = menuFrameBand;
             }
 
-            if (application.TryFindResource(TextPrimaryKey) is Brush menuForeground)
+            if (lookup(TextPrimaryKey) is Brush menuForeground)
             {
                 resources[AppButtonMenuOpenForegroundKey] = menuForeground;
             }
         }
-    }
-
-    private static Color EffectiveAccent(Application application)
-    {
-        if (_accent is Color accent)
-        {
-            return accent;
-        }
-
-        return application.Resources[AccentKey] is SolidColorBrush brush ? brush.Color : DefaultAccent;
     }
 
     private static SolidColorBrush Frozen(Color color)

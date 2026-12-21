@@ -507,6 +507,14 @@ internal static class MdiShowcaseChecks
                         {
                             var palette = RibbonThemes.GetPalette(theme, dark, accent);
                             ribbon.Theme = palette;
+                            bool square = theme is RibbonBuiltInTheme.Office2013Light or RibbonBuiltInTheme.Office2019Light or RibbonBuiltInTheme.Office2021Light;
+                            if (square)
+                            {
+                                Require(GetWindowRgnBox(notes.Handle, out var region) == 2 && region.Left == 0 && region.Top == 0 &&
+                                    region.Right == notes.Width && region.Bottom == notes.Height,
+                                    $"{theme} (dark={dark}) covers the complete child rectangle");
+                            }
+                            else Require(notes.Region is null, $"{theme} releases the square child frame");
                             using var image = CaptureFrame();
                             int centerX = image.Width / 2, centerY = image.Height / 2;
                             int expected = palette.Accent.ToArgb();
@@ -518,7 +526,8 @@ internal static class MdiShowcaseChecks
                                 $"{theme} (dark={dark}) uses the accent on all three DPI-scaled resize edges");
                             report.Activate();
                             using var inactive = CaptureFrame();
-                            int gray = (dark ? Color.FromArgb(64, 64, 64) : Color.FromArgb(230, 230, 230)).ToArgb();
+                            int shade = dark ? 64 : theme == RibbonBuiltInTheme.Office2021Light ? 212 : 230;
+                            int gray = Color.FromArgb(shade, shade, shade).ToArgb();
                             Require(inactive.GetPixel(centerX, y).ToArgb() == gray &&
                                 inactive.GetPixel(centerX, 0).ToArgb() == gray &&
                                 inactive.GetPixel(resizeEdge - 1, centerY).ToArgb() == gray &&
@@ -546,6 +555,9 @@ internal static class MdiShowcaseChecks
                     notes.Activate();
                     VerifyComposedChrome(preview.Accent);
                     VerifyComposedChrome(Color.FromArgb(230, 230, 230), active: false);
+                    ribbon.Theme = RibbonThemes.Office2021Light;
+                    VerifyComposedChrome(ribbon.Theme.Accent);
+                    VerifyComposedChrome(Color.FromArgb(212, 212, 212), active: false);
                     foreach (var legacy in new[] { RibbonThemes.Office2007Blue, RibbonThemes.Office2010Blue })
                     {
                         ribbon.Theme = legacy;
@@ -634,6 +646,13 @@ internal static class MdiShowcaseChecks
                                 {
                                     Require(actual.All(pixel => pixel == ColorRef(color)),
                                         $"The moved {(active ? "active" : "inactive")} caption and outline share one color with {material}");
+                                    if (ribbon.Theme.WindowCornerPreference == RibbonWindowCornerPreference.Square)
+                                    {
+                                        foreach (int column in new[] { bounds.Left, bounds.Right - 1 })
+                                        foreach (int line in new[] { bounds.Top, bounds.Bottom - 1 })
+                                            Require(GetPixel(screen, column, line) == ColorRef(color),
+                                                $"The square child frame fills corner ({column}, {line}) with {material}");
+                                    }
                                 }
                                 else
                                 {
@@ -809,6 +828,8 @@ internal static class MdiShowcaseChecks
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(nint window, out NativeRectangle bounds);
+    [DllImport("user32.dll")]
+    private static extern int GetWindowRgnBox(nint window, out NativeRectangle bounds);
     [DllImport("user32.dll")]
     private static extern nint GetWindowDC(nint window);
     [DllImport("user32.dll")]

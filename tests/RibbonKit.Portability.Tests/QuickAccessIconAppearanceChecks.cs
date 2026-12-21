@@ -61,6 +61,7 @@ internal static class QuickAccessIconAppearanceChecks
                     var sizes = ribbon.QuickAccessItems.Cast<FrameworkElement>().Select(item => item.RenderSize).ToArray();
                     foreach (var appearance in new[] { RibbonQuickAccessIconAppearance.ColorWithGlow,
                         RibbonQuickAccessIconAppearance.WhiteOverlay, RibbonQuickAccessIconAppearance.AdaptiveColor,
+                        RibbonQuickAccessIconAppearance.Original, RibbonQuickAccessIconAppearance.ForegroundTint,
                         RibbonQuickAccessIconAppearance.ColorWithGlow })
                     {
                         ribbon.QuickAccessIconAppearance = appearance; Layout();
@@ -72,7 +73,8 @@ internal static class QuickAccessIconAppearanceChecks
                             if (position == RibbonQuickAccessPosition.BelowRibbon) Assert.False(colored);
                             bool glow = colored && appearance == RibbonQuickAccessIconAppearance.ColorWithGlow;
                             bool adaptive = colored && appearance == RibbonQuickAccessIconAppearance.AdaptiveColor;
-                            bool overlay = colored && appearance == RibbonQuickAccessIconAppearance.WhiteOverlay;
+                            bool overlay = colored && (appearance is RibbonQuickAccessIconAppearance.WhiteOverlay
+                                or RibbonQuickAccessIconAppearance.ForegroundTint);
                             var image = Part<Image>(proxy, "SmallImage");
                             var halo = Part<Image>(proxy, "SmallImageGlow");
                             var tint = Part<Rectangle>(proxy, "SmallImageTint");
@@ -97,6 +99,14 @@ internal static class QuickAccessIconAppearanceChecks
                             Assert.Same(icon, halo.Source);
                             Assert.Equal(overlay ? Visibility.Collapsed : Visibility.Visible, image.Visibility);
                             Assert.Equal(overlay ? Visibility.Visible : Visibility.Collapsed, tint.Visibility);
+                            if (overlay)
+                            {
+                                var expected = appearance == RibbonQuickAccessIconAppearance.WhiteOverlay ? Brushes.White
+                                    : ribbon.FindResource(position == RibbonQuickAccessPosition.TitleBar
+                                        ? "RibbonKit.Brushes.TitleBar.Foreground" : "RibbonKit.Brushes.TabStrip.Foreground");
+                                Assert.Same(expected, tint.Fill);
+                                Assert.Same(icon, Assert.IsType<ImageBrush>(tint.OpacityMask).ImageSource);
+                            }
                             Assert.Equal(glow ? Visibility.Visible : Visibility.Collapsed, halo.Visibility);
                             var effect = Assert.IsType<DropShadowEffect>(halo.Effect);
                             Assert.Equal(Colors.White, effect.Color); Assert.Equal(0, effect.ShadowDepth);
@@ -129,10 +139,22 @@ internal static class QuickAccessIconAppearanceChecks
                 Assert.Same(scopedAdaptive, Part<Image>(proxy, "SmallImage").Source);
             ribbon.Resources.Remove("RibbonKit.Brushes.TitleBar.Background");
 
+            // Stock colored bands often have white text. A scoped nonwhite brush must
+            // reach the detached title-bar host and remain distinct from White Overlay.
+            ribbon.Resources["RibbonKit.Brushes.TitleBar.Foreground"] = Brushes.Gold;
+            ribbon.QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.ForegroundTint; Layout();
+            foreach (Control proxy in ribbon.QuickAccessItems)
+                Assert.Same(Brushes.Gold, Part<Rectangle>(proxy, "SmallImageTint").Fill);
+            ribbon.QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.WhiteOverlay; Layout();
+            foreach (Control proxy in ribbon.QuickAccessItems)
+                Assert.Same(Brushes.White, Part<Rectangle>(proxy, "SmallImageTint").Fill);
+            ribbon.Resources.Remove("RibbonKit.Brushes.TitleBar.Foreground");
+
             ThemeManager.Apply(application, RibbonTheme.Office2019);
             ThemeManager.SetAccentedTitleBar(application, true);
             ribbon.QuickAccessPosition = RibbonQuickAccessPosition.TabRow;
             ribbon.QuickAccessMaxWidth = 60; Layout();
+            ribbon.QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.ForegroundTint; Layout();
             var tabs = Part<RibbonTabControl>(ribbon, "TabControlHost");
             var toolbar = Assert.IsType<RibbonQuickAccessToolBar>(tabs.Template.FindName("QatTabRowHost", tabs));
             Assert.True(toolbar.HasOverflow);
@@ -150,6 +172,7 @@ internal static class QuickAccessIconAppearanceChecks
 
             ribbon.QuickAccessMaxWidth = 400;
             ribbon.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar;
+            ribbon.QuickAccessIconAppearance = RibbonQuickAccessIconAppearance.AdaptiveColor;
             ThemeManager.Apply(application, RibbonTheme.Office2024); Layout();
             var replacement = new DrawingImage(new GeometryDrawing(Brushes.White, new Pen(Brushes.White, 2),
                 new RectangleGeometry(new Rect(0, 0, 16, 16)))); replacement.Freeze();

@@ -1,15 +1,56 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using RibbonKit.Animation;
 
 namespace RibbonKit.Controls;
 
+/// <summary>Specifies how the newly selected tab's ribbon commands appear.</summary>
+public enum RibbonTabContentAnimation
+{
+    /// <summary>Slides the commands down into place. This is the default.</summary>
+    SlideDown,
+
+    /// <summary>Fades commands from 75% (Subtle) or 60% (Expressive) of their resting opacity.</summary>
+    Fade,
+}
+
 public partial class Ribbon
 {
+    /// <summary>Identifies the <see cref="TabContentAnimation"/> dependency property.</summary>
+    public static readonly DependencyProperty TabContentAnimationProperty = DependencyProperty.Register(
+        nameof(TabContentAnimation), typeof(RibbonTabContentAnimation), typeof(Ribbon),
+        new FrameworkPropertyMetadata(RibbonTabContentAnimation.SlideDown,
+            (owner, _) => ((Ribbon)owner).OnTabContentAnimationChanged()),
+        value => value is RibbonTabContentAnimation.SlideDown or RibbonTabContentAnimation.Fade);
+
+    /// <summary>Gets or sets the tab-body transition in Classic and Simplified layouts.
+    /// Both choices honor the tab-switch animation level and system reduced-motion policy.</summary>
+    public RibbonTabContentAnimation TabContentAnimation
+    {
+        get => (RibbonTabContentAnimation)GetValue(TabContentAnimationProperty);
+        set => SetValue(TabContentAnimationProperty, value);
+    }
+
     private RibbonLayoutTransition? _layoutMotion;
     private RibbonLayoutHold? _layoutHold;
-    private RibbonDensityTransition? _simplifiedTabMotion;
+    private RibbonDensityTransition? _tabContentMotion;
+    private FrameworkElement? _classicTabSlideTarget;
     internal bool IsLayoutMotionChanging { get; private set; }
+
+    private void OnTabContentAnimationChanged()
+    {
+        CancelTabContentMotion();
+        if (_classicTabSlideTarget is { RenderTransform: TranslateTransform { HasAnimatedProperties: true } } target)
+            RibbonMotion.PlaySlideIn(target, RibbonAnimationAction.TabSwitch, RibbonSlideFrom.None);
+        _classicTabSlideTarget = null;
+    }
+
+    private void CancelTabContentMotion()
+    {
+        _tabContentMotion?.Dispose();
+        _tabContentMotion = null;
+    }
 
     private void RequestLayoutMotion(RibbonAnimationAction action, RibbonLayoutTransitionState? previous = null)
     {

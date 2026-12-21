@@ -25,6 +25,15 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
     private Point? _lastPointer;
     private Rectangle _clip;
     internal UserControl PresenterControl => _control;
+    internal RibbonGalleryTile? FocusedTile => _focused;
+    internal void FocusTile(RibbonGalleryTile tile) => _context?.FocusItem(tile);
+    internal Rectangle TileScreenBounds(RibbonGalleryTile tile)
+    {
+        if (IsDisposed || !Visible || !tile.Visible || tile.IsDisposed || !Source.Items.Contains(tile) || _context is null) return Rectangle.Empty;
+        var bounds = _presenter.GetItemBounds(tile);
+        return bounds.IsEmpty ? Rectangle.Empty : Rectangle.Intersect(_control.RectangleToScreen(bounds),
+            Rectangle.Intersect(_viewport.RectangleToScreen(_viewport.ClientRectangle), RectangleToScreen(_clip)));
+    }
     internal bool MatchesSelectors => _type == Source.InRibbonPresenterType && _factory == Source.InRibbonPresenterFactory;
     private bool Interactive => _shown && Visible && _ribbon.Visible && _ribbon.Enabled && Source.Visible && Source.EffectiveEnabled
         && !Source.IsDisposed && ReferenceEquals(Source.Ribbon, _ribbon) && !_ribbon.IsBackstageOpen
@@ -55,18 +64,22 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
         catch { _control.Dispose(); _viewport.Dispose(); throw; }
     }
 
-    internal void Present(RibbonTarget target)
+    internal void Present(RibbonTarget target, bool scrolling)
     {
         if (IsDisposed || _presenting) return;
         _presenting = true;
         try
         {
+            if (scrolling && _shown && Visible && Parent is not null && Size == target.Bounds.Size
+                && _context is not null && _inputEnabled == Interactive)
+            {
+                Place(target);
+                return;
+            }
             _shown = true;
             if (Parent is null) (_host as Control ?? _ribbon).Controls.Add(this);
             Font = _ribbon.Font; BackColor = _ribbon.Theme.Surface; Enabled = Source.EffectiveEnabled;
-            Bounds = target.Bounds;
-            var clip = target.VisibleBounds; clip.Offset(-Left, -Top);
-            if (_clip != clip) { _clip = clip; var old = Region; Region = new Region(clip); old?.Dispose(); }
+            Place(target);
             _layout = RibbonGalleryStripLayout.Build(Source, ClientSize, _ribbon.DeviceDpi, 0);
             _viewport.Bounds = _layout.Viewport; _viewport.BackColor = _ribbon.Theme.Surface;
             _control.Font = Font;
@@ -91,6 +104,13 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
             BringToFront(); Invalidate();
         }
         finally { _presenting = false; }
+    }
+    private void Place(RibbonTarget target)
+    {
+        Bounds = target.Bounds;
+        var clip = target.VisibleBounds;
+        clip.Offset(-Left, -Top);
+        if (_clip != clip) { _clip = clip; var old = Region; Region = new Region(clip); old?.Dispose(); }
     }
 
     private void SynchronizePresenter()
@@ -161,7 +181,7 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
             if (!focused) { _focused = previous; context.FocusedItem = previous; SynchronizePresenter(); return false; }
             _presenter.Reveal(tile);
             if (!IsCurrent(context)) return false;
-            SynchronizePresenter(); _ribbon.AccessibilityFocusChanged(Source);
+            SynchronizePresenter(); _ribbon.AccessibilityFocusChanged(tile);
             return IsCurrent(context);
         }
         finally { _focusing = false; }
@@ -278,9 +298,19 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
     }
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        base.OnMouseMove(e); _hotButton = Buttons().Where(b => b.Available && b.Bounds.Contains(e.Location)).Select(b => (RibbonGalleryStripButton?)b.Kind).FirstOrDefault(); Invalidate();
+        base.OnMouseMove(e);
+        var button = Buttons().Where(b => b.Available && b.Bounds.Contains(e.Location)).Select(b => (RibbonGalleryStripButton?)b.Kind).FirstOrDefault();
+        if (_hotButton == button) return;
+        _hotButton = button;
+        Invalidate();
     }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hotButton = null; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_hotButton is null) return;
+        _hotButton = null;
+        Invalidate();
+    }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
@@ -352,16 +382,7 @@ internal sealed class RibbonGalleryInlineSurface : Control, IRibbonGalleryPresen
         public override string? Description => tile.AccessibleDescription;
         public override AccessibleRole Role => AccessibleRole.ListItem;
         public override string DefaultAction => RibbonLocalization.GetString("Select");
-        public override Rectangle Bounds
-        {
-            get
-            {
-                if (owner.IsDisposed || !owner.Visible || tile.IsDisposed || !tile.Visible || !owner.Source.Items.Contains(tile) || owner._context is null) return Rectangle.Empty;
-                var bounds = owner._presenter.GetItemBounds(tile);
-                if (bounds.IsEmpty) return Rectangle.Empty;
-                return Rectangle.Intersect(owner._control.RectangleToScreen(bounds), Rectangle.Intersect(owner._viewport.RectangleToScreen(owner._viewport.ClientRectangle), owner.RectangleToScreen(owner._clip)));
-            }
-        }
+        public override Rectangle Bounds => owner.TileScreenBounds(tile);
         public override AccessibleStates State => AccessibleStates.Selectable | AccessibleStates.Focusable
             | (Bounds.IsEmpty ? AccessibleStates.Offscreen : 0) | (!owner.Interactive || !owner.Source.Available(tile) ? AccessibleStates.Unavailable : 0)
             | (ReferenceEquals(owner.Source.SelectedItem, tile) ? AccessibleStates.Selected : 0)

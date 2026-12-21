@@ -35,8 +35,8 @@ authored inline defaults. Human visual review remains pending.
 The [first M6A motion pass](docs/M6A-MOTION-PLAN.md) adds opt-in layout, density,
 QAT travel and expanded tab switching. Showcase opts into Subtle; the library
 retains immediate defaults.
-Accessibility compatibility is deferred
-while the control structure is implemented; it remains possible future work.
+The [native accessibility guide](docs/ACCESSIBILITY.md) lists UI Automation patterns,
+presentation rules, focused checks and remaining manual review.
 
 Requires Windows and a .NET SDK compatible with `winforms/global.json`. Open
 `RibbonKit.WinForms.sln` for native development. The default target is
@@ -142,8 +142,8 @@ demonstrates a Large horizontal toggle split. A standalone two-state button uses
 split arrows retain their pressed appearance while open, independently of hover
 and the primary half's checked state.
 Custom renderers override `DrawSplitItem` to receive both measured action contexts.
-The retained foundation bridge does not provide complete accessibility semantics
-for this new item; no split accessibility compatibility is claimed.
+The UIA split button supports Invoke for its primary action and ExpandCollapse for
+its menu. A checkable primary action also supports Toggle.
 
 Office 2024/2019/2013 Light plus normal Office 2010/2007 Blue,
 Compact/Touch density and LTR are the current appearance scope.
@@ -1224,8 +1224,8 @@ borrowed group/minimized-tab popups; application editors keep their existing
 ownership. Only the active presentation owns temporary preview cancellation.
 Showcase exposes Styles as a strip and Styles/Text color as its first QAT entries.
 
-Filtering controls, user-resizable popup geometry,
-additional themes and new accessibility providers remain separate refinements.
+Inline and popup galleries expose Selection and SelectionItem. Filtering controls,
+user-resizable popup geometry and additional themes remain separate refinements.
 Designer metadata/collection authoring is included; actual VS acceptance is
 deferred to the designer slice.
 
@@ -1685,7 +1685,8 @@ and minimized mode survive opening/closing. Transitions remain immediate.
 Rail/row/back metrics and appearance constants join M4I's deferred consolidation.
 Showcase's File demonstrates Info, Print and application commands through these
 same public APIs; document storage, print jobs and native page styling stay in
-the application. This foundation adds no new accessibility provider/patterns.
+the application. The native navigation group and active page pane have accessible
+names. The controls inside a page keep their own providers.
 
 Focused shown checks, using the normal Debug project runner after building:
 
@@ -1800,7 +1801,8 @@ overflow excludes that opaque slot. Tab scrollers shrink on very narrow rows to
 retain up to 24 logical pixels of tab space. A temporary body is at least 200 logical pixels wide
 when the work area permits, so a very narrow docked ribbon can still open its
 groups. These local dimensions belong in the deferred theme inventory.
-Minimized-tab and utility accessibility compatibility remains deferred.
+UIA clients can toggle the minimize control when permitted and expand or
+collapse a temporary tab body through its tab header.
 
 ## Compact check and radio options
 
@@ -1834,7 +1836,7 @@ peers are cleared too, while their own input activation remains disabled.
 slots through the shared renderer. Office uses softly rounded checkboxes; neutral
 uses square ones. Both use circular radio indicators. The Showcase's Options tab
 demonstrates checkbox binding, mixed state, radio choices, menus and collapse.
-Accessibility compatibility remains deferred.
+UIA exposes three-state Toggle for checkboxes and SelectionItem for radios.
 
 ## Native TextBox items
 
@@ -1864,9 +1866,13 @@ the native presentation; the detached model retains its value and bindings.
 selection. The library owns one real TextBox per item and transfers it into/out
 of collapsed-group popups; applications must not reparent or dispose that child.
 Ordinary typing, caret movement, selection and clipboard commands remain native.
+Right-click, Shift+F10, or the Menu key opens a themed editing menu in the
+TextBox or the editable part of a ComboBox. Undo, Cut, Copy, Paste, Delete, and
+Select All work on the native text field. Read-only text still supports Copy and
+Select All. Escape dismisses the menu and leaves the current edit active.
 The renderer's `DrawTextBox` callback paints the label/frame around the native
-text area. Native editor appearance is opaque; accessibility compatibility and
-actual VS authoring remain unverified.
+text area. UIA Value writes use the active editor and respect ReadOnly and
+MaxLength. Actual VS authoring remains unverified.
 
 ## Native ComboBox items
 
@@ -1913,8 +1919,9 @@ A stationary pointer cannot replace
 typed text or keyboard selection during repaint. The popup fits the screen work
 area, opens above the field when needed, and shows up to eight rows before scrolling.
 Outside presses and deactivation cancel unaccepted preview. Escape closes the choice
-popup before its containing ribbon popup. Actual VS authoring and accessibility compatibility
-remain unverified. Inputs shows
+popup before its containing ribbon popup. UIA exposes ExpandCollapse and Value.
+Compact and selection-only choosers expose a read-only value. Actual VS authoring
+remains unverified. Inputs shows
 selection-only Font, editable Zoom, a disabled chooser and a popup chooser using
 ordinary application-owned data and validation.
 
@@ -1978,8 +1985,8 @@ persistence and the shared customization menu/editor.
 Showcase starts with Bold, Italic and Mouse/Touch mode. Its context menu changes
 toolbar placement and visibility; other permanent commands can be added through
 customization. Narrow the window to open overflow. Buttons, toggles, checkbox/radio references, ComboBox choosers and
-dropdown/split/group references are supported. New QAT
-accessibility support and actual VS save/reopen remain pending. Model ownership,
+dropdown/split/group references are supported. QAT entries expose source state
+through their own UIA identities. Actual VS save/reopen remains pending. Model ownership,
 row measurement and painting are shared by all three placements. The optional
 `RibbonForm` hosts TitleBar without replacing declarations or moving their sources.
 
@@ -3902,8 +3909,35 @@ values as ordinary enum assignments. Reset restores None; the image preview stay
 bodies, arriving headers, ribbon group collapse/restore and Backstage page changes.
 Reset restores Fade. Both settings use the same detached draft and OK transaction.
 
+On the **Ribbon** root, expand **Appearance**. Use the **Accent color**
+dropdown for a palette or enter an RGB value such as `0, 112, 112`.
+Right-click the property and choose **Reset** to use the theme accent.
+Enable **Color title bar** to follow the accent on the associated `RibbonForm`.
+These settings are saved as ordinary properties.
+
+```csharp
+ribbon.AccentColor = Color.FromArgb(0, 112, 112);
+ribbon.IsTitleBarAccented = true;
+```
+
+Use `Color.Empty` for automatic accent selection. An explicit form
+`TitleBarColor` or `AeroFrameTint` still wins for its surface. Disabling
+title coloring restores the palette caption. A dark palette may lighten the
+accent for controls while the caption retains the chosen color.
+
+On the **Ribbon** root, **Feature availability** exposes the eight settings
+described in the [feature policy](docs/M1-STATUS.md#feature-availability-and-user-permissions-2026-12-11).
+All default to true. Turning off Simplified displays Classic while retaining
+the requested layout. User permissions leave designer authoring available.
+
+Select a command and expand **Accessibility** to edit `AccessibleName` and
+`AccessibleDescription` independently of the visible Text and ScreenTip.
+For a referenced toolbar command choose **Edit source**.
+
 The **Quick Access Toolbar** branch in Edit Ribbon edits toolbar entries,
-visibility and placement. Add an existing command/group or create a QAT-only
+visibility, placement and **Icon appearance**. Choose Original (default),
+ForegroundTint, WhiteOverlay, ColorWithGlow or AdaptiveColor for colored surfaces.
+Add an existing command/group or create a QAT-only
 button/toggle with no tab slot. New commands use the existing command catalog;
 removing a toolbar entry keeps its source available to add again. Source editing,
 compatible source changes, aliases/KeyTips, reorder and guarded command deletion

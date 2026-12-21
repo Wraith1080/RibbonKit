@@ -124,7 +124,7 @@ public partial class RibbonForm
     }
     internal Color QuickAccessIconBackground(RibbonTheme theme, bool composited)
     {
-        if (AeroFrameSettings is { } frame && !AeroFrameTint.IsEmpty)
+        if (AeroFrameSettings is { } frame && (!AeroFrameTint.IsEmpty || _ribbon?.IsTitleBarAccented == true))
             return AeroCaptionContrastColor(frame, theme, composited);
         if (TitleBarColor.IsEmpty && theme.TitleBarBackground.IsEmpty && theme.TitleBarBackgroundFill is null)
             return Color.Empty;

@@ -26,7 +26,7 @@ public sealed class SplitChromeRenderingTests
             var context = new RibbonPaintContext(graphics, primary, theme, SystemFonts.DefaultFont, dpi,
                 Hot: !arrowActive, Pressed: !arrowActive && pressed);
             renderer.DrawSplitItem(context, context with { Bounds = arrow, Hot = arrowActive, Pressed = arrowActive && pressed }, split, RibbonItemSize.Large, false);
-            int fill = (pressed ? theme.Pressed.Start : theme.Hover.Start).ToArgb();
+            int fill = theme.CommandStateFill(hot: true, pressed: pressed, check: check && !arrowActive).Start.ToArgb();
             int primaryFill = arrowActive ? (check ? theme.Checked.Start : theme.Surface).ToArgb() : fill;
             int arrowFill = arrowActive ? fill : theme.Surface.ToArgb();
             // Include points immediately inside both outer edges. Rounded inner

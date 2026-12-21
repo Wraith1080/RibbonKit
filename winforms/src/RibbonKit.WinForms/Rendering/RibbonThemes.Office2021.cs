@@ -9,6 +9,7 @@ public static partial class RibbonThemes
         return office2019 with
         {
             Background = ribbonFill,
+            MdiInactiveFrame = Color.FromArgb(212, 212, 212),
             BodyBackground = new(ribbonFill),
             QuickAccessBackgroundFill = new(ribbonFill),
             TitleBarBackground = Color.FromArgb(237, 237, 237),

@@ -63,7 +63,7 @@ public partial class Ribbon
         private void Prepare(RibbonLayoutTransitionState before, RibbonLayoutTransitionReason reason)
         {
             _owner._densityTransitionGeneration++;
-            _owner._simplifiedTabMotion?.Dispose(); _owner._simplifiedTabMotion = null;
+            _owner.CancelTabContentMotion();
             Session? previous = _active;
             if (previous is not null && !Connected(previous))
             { End(previous, RibbonLayoutTransitionOutcome.Interrupted); previous = null; }

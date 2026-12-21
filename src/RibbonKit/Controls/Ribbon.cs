@@ -404,6 +404,7 @@ public partial class Ribbon : Control
         var tabs = new ObservableCollection<RibbonTab>();
         tabs.CollectionChanged += OnTabsCollectionChanged;
         SetValue(TabsPropertyKey, tabs);
+        SetValue(PresentedTabsPropertyKey, new ReadOnlyObservableCollection<RibbonTab>(_presentedTabs));
         var quickAccessItems = new ObservableCollection<object>();
         quickAccessItems.CollectionChanged += OnQuickAccessItemsCollectionChanged;
         SetValue(QuickAccessItemsPropertyKey, quickAccessItems);
@@ -500,8 +501,8 @@ public partial class Ribbon : Control
     }
 
     /// <summary>
-    /// Whether the ribbon is minimized to just its tab strip. Toggled by double-clicking
-    /// a tab header or the chevron button at the right end of the tab strip.
+    /// Whether the ribbon body is minimized. Clicking a tab header opens its commands
+    /// temporarily. Double-clicking a header or using the strip chevron restores the docked body.
     /// </summary>
     public bool IsMinimized
     {
@@ -1158,7 +1159,7 @@ public partial class Ribbon : Control
             return false;
         }
 
-        if (_declaredQuickAccessCommands.Contains(source) && source is not (RibbonComboBox or RibbonGallery or RibbonGroup))
+        if (_declaredQuickAccessCommands.Contains(source) && !RequiresDeclaredQuickAccessProxy(source))
         {
             // Restore the authored item itself, including its command bindings/handlers.
             QuickAccessItems.Add(source);
@@ -1183,7 +1184,10 @@ public partial class Ribbon : Control
     }
 
     private static bool IsSupportedQuickAccessSource(FrameworkElement source) =>
-        source is RibbonButton or RibbonToggleButton or RibbonDropDownButton or RibbonComboBox or RibbonGallery or RibbonGroup;
+        source is RibbonButton or RibbonToggleButton or RibbonDropDownButton || RequiresDeclaredQuickAccessProxy(source);
+
+    private static bool RequiresDeclaredQuickAccessProxy(FrameworkElement source) =>
+        source is RibbonComboBox or RibbonGallery or RibbonGroup or RibbonCheckBox or RibbonRadioButton;
 
     // Directly declared QAT commands may have no ribbon-group counterpart. Keep their
     // source objects for this ribbon's lifetime so Remove/Clear/Apply cannot erase the
@@ -1239,7 +1243,7 @@ public partial class Ribbon : Control
                     }
                 }
 
-                if (item is FrameworkElement choice && item is (RibbonComboBox or RibbonGallery or RibbonGroup))
+                if (item is FrameworkElement choice && RequiresDeclaredQuickAccessProxy(choice))
                 {
                     // Normalize directly authored QAT choices after collection notification.
                     // The source stays retained/logically owned for bindings and Reset.
@@ -1302,6 +1306,10 @@ public partial class Ribbon : Control
                 proxy.SetBinding(FlowDirectionProperty, new Binding(nameof(FlowDirection)) { Source = this });
                 break;
 
+            case RibbonCheckBox or RibbonRadioButton:
+                proxy = new RibbonOptionQuickAccessProxy((ToggleButton)source, size);
+                break;
+
             case RibbonToggleButton toggle:
             {
                 // State lives on the SOURCE: the proxy's IsChecked is two-way bound to it, so
@@ -1349,6 +1357,8 @@ public partial class Ribbon : Control
                     ScreenTipText = split.ScreenTipText,
                 };
                 proxySplit.Click += (_, _) => KeyTipService.InvokeControl(split);
+                proxySplit.SetBinding(RibbonSplitButton.IsCheckedProperty,
+                    new Binding(nameof(RibbonSplitButton.IsChecked)) { Source = split, Mode = BindingMode.OneWay });
                 proxySplit.BorrowMenuFrom(split);
                 proxy = proxySplit;
                 break;
@@ -1411,7 +1421,7 @@ public partial class Ribbon : Control
     // and overflow copies. Combo/gallery/group copies already bind their own captions.
     internal static void MirrorCommandPresentation(FrameworkElement proxy, FrameworkElement source)
     {
-        if (source is not (RibbonButton or RibbonToggleButton or RibbonDropDownButton)) return;
+        if (source is not (RibbonButton or RibbonToggleButton or RibbonDropDownButton or RibbonCheckBox or RibbonRadioButton)) return;
         foreach (string name in new[] { "Header", "Icon", "LargeIcon", "ScreenTipTitle", "ScreenTipText" })
         {
             var property = DependencyPropertyDescriptor.FromName(name, proxy.GetType(), proxy.GetType())?.DependencyProperty;
@@ -1420,8 +1430,13 @@ public partial class Ribbon : Control
             {
                 var binding = new MultiBinding { Converter = ProxyPresentationConverter.Instance, ConverterParameter = name };
                 binding.Bindings.Add(new Binding(name) { Source = source });
+                bool option = source is RibbonCheckBox or RibbonRadioButton;
+                if (name == "Header" && option)
+                    binding.Bindings.Add(new Binding(nameof(ContentControl.Content)) { Source = source });
                 binding.Bindings.Add(new Binding(name switch
                     { "Header" => "ScreenTipTitle", "ScreenTipTitle" => "Header", "Icon" => "LargeIcon", _ => "Icon" }) { Source = source });
+                if (name == "ScreenTipTitle" && option)
+                    binding.Bindings.Add(new Binding(nameof(ContentControl.Content)) { Source = source });
                 proxy.SetBinding(property, binding);
             }
             else proxy.SetBinding(property, new Binding(name) { Source = source });
@@ -1434,7 +1449,11 @@ public partial class Ribbon : Control
         public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             object? primary = values[0] == DependencyProperty.UnsetValue ? null : values[0];
-            object? fallback = values[1] == DependencyProperty.UnsetValue ? null : values[1];
+            object? fallback = values[^1] == DependencyProperty.UnsetValue ? null : values[^1];
+            if (parameter is "Header" && values.Length == 3 && values[1] is string caption)
+                return primary ?? caption;
+            if (parameter is "ScreenTipTitle" && values.Length == 3)
+                return primary ?? values[1] as string ?? fallback as string;
             return primary ?? (parameter is "Header" && fallback is string title ? StripShortcutSuffix(title) : fallback);
         }
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
@@ -2085,6 +2104,7 @@ public partial class Ribbon : Control
             return;
         }
 
+        if ((bool)e.NewValue) ribbon.CloseMinimizedTabBody();
         ribbon.UpdateApplicationMenuState();
         ribbon.UpdateBackstageOverlay((bool)e.NewValue);
 
@@ -2138,6 +2158,7 @@ public partial class Ribbon : Control
             return;
         }
 
+        ribbon.CloseMinimizedTabBody();
         ribbon.CancelDensityTransition();
 
         ribbon._ribbonContentHost ??= FindContentPresentation(ribbon);
@@ -2174,7 +2195,8 @@ public partial class Ribbon : Control
                 {
                     if (ribbon.IsMinimized)
                     {
-                        host.Visibility = Visibility.Collapsed;
+                        if (ribbon._ribbonTabControl?.IsMinimizedBodyOpen != true)
+                            host.Visibility = Visibility.Collapsed;
                         RibbonMotion.Rest(qat);
                     }
                 });
@@ -2656,6 +2678,7 @@ public partial class Ribbon : Control
             _designPreviewThemeDictionary = dictionary;
         }
 
+        RefreshAppearance();
         // Local DynamicResources re-resolve automatically, but the selection underline and the
         // classic connected-tab notch are geometry-driven and need the same post-layout refresh as
         // a runtime ThemeManager switch. The scoped dictionary never touches Application.Resources.
@@ -3435,6 +3458,7 @@ public partial class Ribbon : Control
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        RefreshAppearance();
         // Loaded is also where hosts commonly restore preferences. Only a change
         // after the first rendered density counts as a live toggle.
         _densityTransitionsReady = false;
@@ -3507,6 +3531,7 @@ public partial class Ribbon : Control
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        ClearAppearance();
         _pendingQuickAccessPlacement?.Abort(); _pendingQuickAccessPlacement = null;
         _densityTransitionsReady = false;
         CompositionTarget.Rendering -= OnFirstDensityRender;
@@ -3532,6 +3557,7 @@ public partial class Ribbon : Control
         UpdateBackstageTabState();
         tabControl.SelectionChanged += OnRibbonTabSelectionChanged;
         tabControl.PreviewMouseLeftButtonDown += OnRibbonTabPreviewMouseLeftButtonDown;
+        tabControl.PreviewKeyDown += OnRibbonTabPreviewKeyDown;
         // A live root-template replacement does not necessarily raise Ribbon.Loaded.
         // Reacquire its nested hosts now instead of retaining the detached visuals.
         tabControl.ApplyTemplate();
@@ -3546,10 +3572,13 @@ public partial class Ribbon : Control
 
     private void DetachRibbonTabControl()
     {
+        _classicTabSlideTarget = null;
         if (_ribbonTabControl is not null)
         {
+            CloseMinimizedTabBody();
             _ribbonTabControl.SelectionChanged -= OnRibbonTabSelectionChanged;
             _ribbonTabControl.PreviewMouseLeftButtonDown -= OnRibbonTabPreviewMouseLeftButtonDown;
+            _ribbonTabControl.PreviewKeyDown -= OnRibbonTabPreviewKeyDown;
             _ribbonTabControl = null;
         }
     }
@@ -3590,6 +3619,7 @@ public partial class Ribbon : Control
 
         if (IsMinimized)
         {
+            CloseMinimizedTabBody();
             return;
         }
 
@@ -3597,40 +3627,70 @@ public partial class Ribbon : Control
         FrameworkElement? target = (FindDescendantByName(this, "ContentForeground") as Border)?.Child as FrameworkElement
             ?? (_ribbonContentHost as Border)?.Child as FrameworkElement
             ?? _ribbonContentHost;
-        // Slide (no fade): the new content is already realized at full opacity, so a fade
-        // would flash it transparent for a frame — a subtle rise reads cleanly instead.
-        if (LayoutMode == RibbonLayoutMode.Simplified)
-            _simplifiedTabMotion = RibbonMotion.PlaySimplifiedTabSlide(target);
-        else RibbonMotion.PlaySlideIn(target, RibbonAnimationAction.TabSwitch, RibbonSlideFrom.Top);
+        if (TabContentAnimation == RibbonTabContentAnimation.Fade)
+        {
+            _tabContentMotion = RibbonMotion.PlayTabContentFade(target);
+        }
+        else if (LayoutMode == RibbonLayoutMode.Simplified)
+        {
+            _tabContentMotion = RibbonMotion.PlaySimplifiedTabSlide(target);
+        }
+        else
+        {
+            RibbonMotion.PlaySlideIn(target, RibbonAnimationAction.TabSwitch, RibbonSlideFrom.Top);
+            _classicTabSlideTarget = target;
+        }
     }
 
     private void OnRibbonTabPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (!IsBelowTabsBackstagePlacementActive())
-        {
-            return;
-        }
+        if (!IsMinimized && !IsBelowTabsBackstagePlacementActive()) return;
+        if (FindTabHeader(e.OriginalSource as DependencyObject) is not { } tab) return;
 
-        DependencyObject? node = e.OriginalSource as DependencyObject;
+        // The selected header also closes BelowTabs Backstage without changing selection.
+        if (IsBelowTabsBackstagePlacementActive()) SetCurrentValue(IsBackstageOpenProperty, false);
+        if (e.ClickCount == 1) OpenMinimizedTabBody(tab);
+    }
+
+    private void OnRibbonTabPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.None && (e.Key is Key.Down or Key.Enter or Key.Space)
+            && e.OriginalSource is RibbonTab tab && OpenMinimizedTabBody(tab, focusBody: true)) e.Handled = true;
+    }
+
+    internal bool OpenMinimizedTabBody(RibbonTab tab, bool focusBody = false)
+    {
+        if (!IsMinimized || IsModal || IsBackstageOpen || !tab.IsEnabled || !tab.IsVisible
+            || _ribbonTabControl is not { } host || !host.Items.Contains(tab)
+            || System.ComponentModel.DesignerProperties.GetIsInDesignMode(this)) return false;
+
+        SetCurrentValue(SelectedTabProperty, tab);
+        if (!host.OpenMinimizedBody(tab, focusBody)) return false;
+        if (QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon) RibbonMotion.Rest(_qatBelowHost);
+        return true;
+    }
+
+    internal void CloseMinimizedTabBody() => _ribbonTabControl?.CloseMinimizedBody();
+
+    internal void DismissMinimizedTabBody() => _ribbonTabControl?.DismissMinimizedBody();
+
+    private RibbonTab? FindTabHeader(DependencyObject? node)
+    {
         while (node is not null && !ReferenceEquals(node, _ribbonTabControl))
         {
-            if (node is RibbonTab)
-            {
-                // Also closes when the already-selected tab is clicked, which raises no
-                // SelectionChanged event. Leave the event unhandled so normal selection runs.
-                SetCurrentValue(IsBackstageOpenProperty, false);
-                return;
-            }
+            if (node is RibbonTab tab && _ribbonTabControl?.Items.Contains(tab) == true) return tab;
 
             DependencyObject? next = node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
                 ? System.Windows.Media.VisualTreeHelper.GetParent(node)
                 : null;
             node = next ?? LogicalTreeHelper.GetParent(node);
         }
+        return null;
     }
 
     private void OnThemeConfigurationChanged(object? sender, EventArgs e)
     {
+        RefreshAppearance();
         CancelDensityTransition();
         UpdateQatButtonContext();
         // Soften a theme/accent swap with a quick opacity settle on the ribbon strip.
@@ -3686,6 +3746,13 @@ public partial class Ribbon : Control
 
         var iconSurface = TryFindResource(titleBarColored ? "RibbonKit.Brushes.TitleBar.Background"
             : "RibbonKit.Brushes.Ribbon.Background") as Brush ?? Brushes.Transparent;
+        Brush? silhouette = colored ? QuickAccessIconAppearance switch
+        {
+            RibbonQuickAccessIconAppearance.Original => null,
+            RibbonQuickAccessIconAppearance.ForegroundTint => TryFindResource(titleBarColored
+                ? "RibbonKit.Brushes.TitleBar.Foreground" : "RibbonKit.Brushes.TabStrip.Foreground") as Brush ?? Brushes.White,
+            _ => Brushes.White,
+        } : Brushes.White;
 
         foreach (object entry in QuickAccessItems)
         {
@@ -3695,6 +3762,7 @@ public partial class Ribbon : Control
             }
 
             SetQatOnColoredSurface(element, colored);
+            UtilityChrome.SetQatIconSilhouetteBrush(element, silhouette);
             QatAdaptiveIcon.SetSurface(element, iconSurface);
             QatAdaptiveIcon.SetActive(element,
                 colored && QuickAccessIconAppearance == RibbonQuickAccessIconAppearance.AdaptiveColor);
@@ -4151,8 +4219,7 @@ public partial class Ribbon : Control
         _layoutHold?.Dispose();
         _layoutHold = null;
         IsLayoutMotionChanging = false;
-        _simplifiedTabMotion?.Dispose();
-        _simplifiedTabMotion = null;
+        CancelTabContentMotion();
         _layoutMotion?.Dispose();
         _layoutMotion = null;
         foreach (RibbonDensityTransition transition in _densityTransitions) transition.Dispose();
@@ -4330,15 +4397,14 @@ public partial class Ribbon : Control
 
     private void OnTabsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        ObserveTabPresentation();
         ReconcileFeatureTabs();
-        // Track visibility so selection can escape a contextual tab that hides.
         // Move changes order without ending modal/merge membership or re-recording
         // temporary visibility as the tab's authored state.
         if (e.Action != NotifyCollectionChangedAction.Move && e.OldItems is not null)
         {
             foreach (RibbonTab tab in e.OldItems)
             {
-                tab.IsVisibleChanged -= OnTabIsVisibleChanged;
                 tab.SetBackstageActive(false);
 
                 // Removing the modal tab ends modal mode; removing any other drops its
@@ -4355,7 +4421,6 @@ public partial class Ribbon : Control
         {
             foreach (RibbonTab tab in e.NewItems)
             {
-                tab.IsVisibleChanged += OnTabIsVisibleChanged;
                 tab.SetBackstageActive(IsBackstageOpen && !IsApplicationMenuOpen);
 
                 // A tab arriving during modal mode is hidden immediately and recorded, so
@@ -4389,13 +4454,16 @@ public partial class Ribbon : Control
         {
             EnsureSelection();
         }
+
+        RefreshTabPresentation();
     }
 
     private void OnTabIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         // A selected tab that becomes invisible (a contextual tab deactivating)
         // hands selection to the first visible tab.
-        if (sender is RibbonTab { IsVisible: false } tab && ReferenceEquals(SelectedTab, tab))
+        if (sender is RibbonTab { IsVisible: false } tab && ReferenceEquals(SelectedTab, tab)
+            && (!_refreshingTabPresentation || tab.Visibility != Visibility.Visible))
         {
             SelectedTab = FindFirstVisibleTab();
         }

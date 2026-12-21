@@ -653,20 +653,22 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         if (header.Length > 0) width = Math.Max(width, Math.Min(S(420), TextRenderer.MeasureText(header, Font).Width + menuMetrics.HeaderWidthPadding(ribbon.DeviceDpi)));
         int labelWidth = items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.LabelWidth(i, Font, ribbon.DeviceDpi)).DefaultIfEmpty(0).Max();
         width = Math.Max(width, items.Where(i => i is IRibbonEditorItem).Select(i => RibbonEditorLayout.MenuWidth(i, labelWidth, Font, ribbon.DeviceDpi, ribbon.Density, ribbon.Theme)).DefaultIfEmpty(0).Max());
-        int top = S(4);
+        int padding = S(RibbonMenuMetrics.ContentPadding);
+        int rowWidth = width - S(2 * RibbonMenuMetrics.ContentPadding);
+        int top = padding;
         if (header.Length > 0)
         {
             int headerHeight = menuMetrics.HeaderHeight(Font, ribbon.DeviceDpi);
-            _menuHeader = new(S(4), top, width - S(8), headerHeight); top += headerHeight + S(menuMetrics.MenuHeaderBottomGap);
+            _menuHeader = new(padding, top, rowWidth, headerHeight); top += headerHeight + S(menuMetrics.MenuHeaderBottomGap);
         }
-        var heights = RibbonMenuLayout.RowHeights(items, width - S(8), Font, ribbon.DeviceDpi, ribbon.Density, theme: ribbon.Theme);
+        var heights = RibbonMenuLayout.RowHeights(items, rowWidth, Font, ribbon.DeviceDpi, ribbon.Density, theme: ribbon.Theme);
         for (int i = 0; i < items.Count; i++)
         {
             int rowHeight = heights[i];
-            _targets.Add(new(TargetKind.Item, items[i], new(S(4), top, width - S(8), rowHeight), Rectangle.Empty, RibbonItemSize.Medium, LabelWidth: labelWidth));
+            _targets.Add(new(TargetKind.Item, items[i], new(padding, top, rowWidth, rowHeight), Rectangle.Empty, RibbonItemSize.Medium, LabelWidth: labelWidth));
             top += rowHeight;
         }
-        return new(width, Math.Max(S(32), top + S(4)));
+        return new(width, Math.Max(S(32), top + padding));
     }
 
     private void ApplyMeasuredSize(int width, int height, int galleryViewport = 0)
@@ -856,14 +858,18 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         PaintOverflowScrollers(context);
     }
     internal RibbonTarget[] KeyTipTargets() => Targets.Where(t => t.Enabled && t.Element is not null).ToArray();
-    private RibbonTarget? Hit(Point point) => HitOverflowScroller(point) ?? Targets.FirstOrDefault(t => t.Enabled && t.VisibleBounds.Contains(point));
+    private RibbonTarget? Hit(Point point, IReadOnlyList<RibbonTarget>? targets = null) =>
+        HitOverflowScroller(point) ?? (targets ?? Targets).FirstOrDefault(t => t.Enabled && t.VisibleBounds.Contains(point));
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         if (_ribbon.Popups.IsOpening(this)) return;
-        var target = Hit(e.Location);
+        var targets = Targets;
+        var target = Hit(e.Location, targets);
         var kind = target?.Element is null ? target?.Kind : null;
         bool changed = !ReferenceEquals(_hot, target?.Element) || _hotKind != kind || _hotDropDown != (target?.DropDownPart ?? false);
+        var bounds = changed && !IsApplicationMenu && _hotKind is null && kind is null
+            ? RibbonTarget.HoverBounds(targets, _hot, target?.Element) : Rectangle.Empty;
         _hot = target?.Element;
         _hotKind = kind;
         _hotDropDown = target?.DropDownPart ?? false;
@@ -872,20 +878,21 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         if (changed)
         {
             HoverApplicationNavigation(target);
-            if (!IsDisposed) Invalidate();
+            if (!IsDisposed) Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
         }
     }
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
         bool changed = _hot is not null || _hotKind is not null || _hotDropDown;
+        var bounds = _hot is not null && !IsApplicationMenu ? RibbonTarget.HoverBounds(Targets, _hot, null) : Rectangle.Empty;
         _hot = null;
         _hotKind = null;
         _hotDropDown = false;
         if (!_galleryKeyboardPreview || _galleryLastPointer != MousePosition)
         { _galleryKeyboardPreview = false; GallerySource?.CancelPreview(this); }
         StopOverflowRepeat();
-        if (changed) Invalidate();
+        if (changed) Invalidate(bounds.IsEmpty ? ClientRectangle : bounds);
     }
     protected override void OnMouseDown(MouseEventArgs e)
     {
@@ -948,6 +955,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
+        _automation?.NotifyFocus();
         StopOverflowRepeat();
         _ribbon.Popups.QueueActivationCheck();
     }
@@ -1052,7 +1060,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
         _bodyOffset = offset;
         _bodyLayout = BuildTabBody(tab, _bodyWidth, _bodyOffset);
         _targets.Clear(); _targets.AddRange(_bodyLayout.Targets);
-        _ribbon.SyncEditors(); Invalidate();
+        _ribbon.SyncEditors(scrolling: true); Invalidate();
     }
     private RibbonLayoutSnapshot BuildTabBody(RibbonTab tab, int width, int offset)
     {

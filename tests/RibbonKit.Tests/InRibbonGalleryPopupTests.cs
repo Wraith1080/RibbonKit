@@ -16,6 +16,85 @@ namespace RibbonKit.Tests;
 public sealed class InRibbonGalleryPopupTests
 {
     [Theory]
+    [InlineData(RibbonTheme.Office2024)]
+    [InlineData(RibbonTheme.CrystalLight)]
+    public void Tab_fade_preserves_gallery_popup_ownership_and_selection(RibbonTheme theme) => Sta.Run(() =>
+    {
+        ThemeManager.Apply(Sta.UseApplication(), theme);
+        var level = RibbonAnimation.GlobalLevel;
+        var respectSystem = RibbonAnimation.RespectSystemReduceMotion;
+        var tabSwitch = RibbonAnimation.GetActionOverride(RibbonAnimationAction.TabSwitch);
+        var ribbon = new Ribbon { TabContentAnimation = RibbonTabContentAnimation.Fade };
+        var outgoing = AddGalleryTab("Styles");
+        var incoming = AddGalleryTab("Colors");
+        ribbon.SelectedTab = ribbon.Tabs[0];
+        var window = new Window { Content = ribbon, Width = 900, Height = 400, Left = -10000, Top = -10000,
+            ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            RibbonAnimation.GlobalLevel = RibbonAnimationLevel.None;
+            RibbonAnimation.RespectSystemReduceMotion = false;
+            RibbonAnimation.ClearActionLevel(RibbonAnimationAction.TabSwitch);
+            window.Show(); Layout();
+            var outgoingStrip = Part<ScrollViewer>(outgoing, "PART_ScrollViewer");
+            var outgoingPresenter = Assert.IsType<ItemsPresenter>(outgoingStrip.Content);
+            outgoing.IsDropDownOpen = true;
+            Layout();
+            Assert.True(Part<Popup>(outgoing, "PART_Popup").IsOpen);
+
+            RibbonAnimation.GlobalLevel = RibbonAnimationLevel.Subtle;
+            ribbon.SelectedTab = ribbon.Tabs[1];
+            window.UpdateLayout();
+            var tabControl = Assert.IsType<RibbonTabControl>(ribbon.Template.FindName("TabControlHost", ribbon));
+            var foreground = Assert.IsType<Border>(tabControl.Template.FindName("ContentForeground", tabControl));
+            Assert.True(foreground.Child.HasAnimatedProperties);
+            var incomingStrip = Part<ScrollViewer>(incoming, "PART_ScrollViewer");
+            var incomingPresenter = Assert.IsType<ItemsPresenter>(incomingStrip.Content);
+            incoming.IsDropDownOpen = true;
+            Layout();
+            Assert.True(Part<Popup>(incoming, "PART_Popup").IsOpen);
+            Assert.False(outgoing.IsDropDownOpen);
+            var viewport = Part<ScrollViewer>(incoming, "PART_PopupScrollViewer");
+            Assert.Same(incomingPresenter, viewport.Content);
+            Assert.NotSame(PresentationSource.FromVisual(ribbon), PresentationSource.FromVisual(viewport));
+            Assert.Equal(4, incoming.SelectedIndex);
+
+            incoming.IsDropDownOpen = false;
+            Layout();
+            Assert.Same(incomingPresenter, incomingStrip.Content);
+            ribbon.SelectedTab = ribbon.Tabs[0];
+            Layout();
+            Assert.Same(outgoingPresenter, outgoingStrip.Content);
+            Assert.Equal(4, outgoing.SelectedIndex);
+        }
+        finally
+        {
+            window.Close();
+            RibbonAnimation.GlobalLevel = level;
+            RibbonAnimation.RespectSystemReduceMotion = respectSystem;
+            if (tabSwitch is { } value) RibbonAnimation.SetActionLevel(RibbonAnimationAction.TabSwitch, value);
+            else RibbonAnimation.ClearActionLevel(RibbonAnimationAction.TabSwitch);
+            Sta.ResetApplication();
+        }
+
+        InRibbonGallery AddGalleryTab(string header)
+        {
+            var gallery = new InRibbonGallery { Width = 258, DropDownHeader = header };
+            for (int i = 0; i < 9; i++) gallery.Items.Add(new RibbonGalleryItem { Content = $"Choice {i}" });
+            gallery.SelectedIndex = 4;
+            var group = new RibbonGroup { Header = header, CanResize = false };
+            group.Items.Add(gallery);
+            var tab = new RibbonTab { Header = header };
+            tab.Groups.Add(group);
+            ribbon.Tabs.Add(tab);
+            return gallery;
+        }
+
+        static T Part<T>(InRibbonGallery gallery, string name) => Assert.IsType<T>(gallery.Template.FindName(name, gallery));
+        void Layout() { Sta.Drain(); window.UpdateLayout(); Sta.Drain(); }
+    });
+
+    [Theory]
     [InlineData(FlowDirection.LeftToRight, false, RibbonAnimationLevel.None, RibbonDensity.Compact)]
     [InlineData(FlowDirection.RightToLeft, false, RibbonAnimationLevel.None, RibbonDensity.Compact)]
     [InlineData(FlowDirection.LeftToRight, true, RibbonAnimationLevel.None, RibbonDensity.Compact)]

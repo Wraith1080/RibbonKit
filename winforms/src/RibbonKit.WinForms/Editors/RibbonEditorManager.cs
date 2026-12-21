@@ -4,13 +4,18 @@ using RibbonKit.WinForms.Layout;
 namespace RibbonKit.WinForms;
 
 // One native editor per model. Popup windows borrow its presentation, never own it.
-internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
+internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDisposable
 {
     internal void SetBackdrop(bool enabled) { foreach (var presenter in _editors.Values) presenter.SetBackdrop(enabled); }
     internal void PaintNativeSurfaces()
     {
         foreach (var presenter in _editors.Values)
             if (presenter.Visible && presenter.IsHandleCreated) presenter.PaintNativeSurface();
+    }
+    internal void RepaintMovedBackdropEditors()
+    {
+        foreach (var presenter in _editors.Values)
+            presenter.RepaintMovedBackdropEditor();
     }
     internal void SetBackdropOpacity(byte alpha) { foreach (var presenter in _editors.Values) presenter.SetBackdropOpacity(alpha); }
     private readonly Dictionary<RibbonItem, Presenter> _editors = [];
@@ -195,15 +200,17 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
     public void Dispose()
     {
         _disposed = true;
+        CloseTextMenu();
         _preloadTimer?.Dispose();
         foreach (var presenter in _editors.Values.ToArray()) presenter.Dispose();
         _editors.Clear();
     }
 
-    private sealed class Presenter : Control
+    private sealed partial class Presenter : Control
     {
         private RibbonDrawingHold? _backdropOpacity;
         private bool _backdrop, _settingBackdrop, _backdropSurfaceReady;
+        private bool _backdropEditorMoved;
         private bool _comboHot;
         private byte _backdropAlpha = 255;
         private Presentation? _presentation;
@@ -258,6 +265,12 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 FlushNativeDrawing(); _backdropSurfaceReady = true;
                 SetBackdropOpacity(_ribbon.BackdropBodyMasked ? (byte)1 : (byte)255);
             }
+        }
+        internal void RepaintMovedBackdropEditor()
+        {
+            if (!_backdropEditorMoved) return;
+            _backdropEditorMoved = false;
+            if (_backdropOpacity is not null && Visible && IsHandleCreated) PaintNativeSurface();
         }
         protected override void OnHandleCreated(EventArgs e) { _presentation = null; base.OnHandleCreated(e); SetBackdrop(_backdrop || _ribbon.HasWindowBackdrop); }
         protected override void OnHandleDestroyed(EventArgs e) { _presentation = null; _backdropOpacity?.Dispose(); _backdropOpacity = null; _backdropSurfaceReady = false; base.OnHandleDestroyed(e); }
@@ -405,10 +418,15 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
         internal void Present(Control surface, RibbonTarget target)
         {
             SyncQuickAccess();
+            _editor.AccessibleName = _item.AccessibleName.Length > 0 ? _item.AccessibleName : _item.DisplayText;
+            _editor.AccessibleDescription = _item.AccessibleDescription;
             if (!_item.EffectiveEnabled && ListOpen) CloseChoice(true);
             if (!_item.EffectiveEnabled && _dirty && !TryCommit()) CancelEdit();
             if (IsDisposed) return;
             bool arriving = _presentation is null || !ReferenceEquals(Parent, surface);
+            var previousBounds = Bounds;
+            var previousEditorBounds = _editor.Bounds;
+            var previousClip = _clip;
             var (start, length) = Selection;
             _applying = true;
             try
@@ -422,6 +440,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 }
                 if (!ReferenceEquals(Parent, surface))
                 {
+                    _ribbon.Editors.CloseTextMenu(_editor);
                     CloseChoice(true);
                     Visible = false;
                     Parent = surface;
@@ -494,6 +513,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             finally { _applying = false; }
             SetBackdrop(_ribbon.HasWindowBackdrop);
             Visible = true;
+            _ribbon.Editors.UpdateTextMenu(_editor, _editor is TextBox { ReadOnly: true });
             // Layout/popup synchronization does not itself change a field's
             // drawing. Focus, hover, press and list changes invalidate separately.
             var next = new Presentation(surface, Bounds, _labelWidth, _clip, _ribbon.Theme, _ribbon.Painter, Font,
@@ -510,12 +530,15 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 _presentation = next; InvalidateFrame();
                 if (selectionPaintChanged) _editor.Invalidate();
             }
+            if (_backdropOpacity is not null && _ribbon.BackdropBodyMasked)
+                _backdropEditorMoved |= arriving || previousBounds != Bounds || previousEditorBounds != _editor.Bounds || previousClip != _clip;
             // Showing a retained presenter must also refresh its native text
             // subtree, not leave that work until after the tab motion uncovers it.
             if (arriving && IsHandleCreated) RibbonDrawingHold.Repaint(Handle);
         }
         internal void Park()
         {
+            _ribbon.Editors.CloseTextMenu(_editor);
             _presentation = null;
             SyncQuickAccess();
             if (_quickOpener is null)
@@ -571,6 +594,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 if (!CommitAndCloseList()) CloseChoice(true);
                 FocusChoiceOpener(reference, opener);
             }, () => CloseChoice(true), opener is RibbonPopupSurface);
+            _ribbon.AccessibilityChanged();
             _ribbon.Invalidate(); opener.Invalidate();
         }
         private void FocusChoiceOpener(RibbonQuickAccessComboBoxReference? reference, Control? opener)
@@ -677,6 +701,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             _listStart = null;
             popup?.Dispose();
             if (!IsDisposed) InvalidateFrame();
+            if (!_ribbon.Disposing && !_ribbon.IsDisposed) _ribbon.AccessibilityChanged();
             if (opener is { IsDisposed: false }) opener.Invalidate();
             _ribbon.Invalidate();
         }
@@ -684,6 +709,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
         {
             if (_editor is not ComboBox combo || IsDisposed) return;
             if (!open) { CloseChoice(true); return; }
+            _ribbon.Editors.CloseTextMenu(_editor);
             if (_quickOpener is not null) CloseChoice(true);
             if (ListOpen || !Visible || !Enabled || !combo.CanFocus) return;
             _ribbon.Editors.CloseLists(_item);
@@ -697,6 +723,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                     if (!CommitAndCloseList()) CloseChoice(true);
                     if (!IsDisposed) FocusEditor();
                 }, () => CloseChoice(true));
+            _ribbon.AccessibilityChanged();
             InvalidateFrame();
         }
         internal bool CommitAndCloseList()
@@ -739,6 +766,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
         }
         private bool ProcessEditorKey(Keys keys)
         {
+            if (keys is Keys.Apps or (Keys.Shift | Keys.F10) && ShowTextMenu(null)) return true;
             if (ProcessListKey(keys)) return true;
             if (_editor is ComboBox && keys is Keys.F4 or (Keys.Alt | Keys.Down))
             {
@@ -837,7 +865,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
         }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { _backdropOpacity?.Dispose(); _backdropOpacity = null; CloseChoice(false); Region = null; _ownedRegion?.Dispose(); _ownedRegion = null; }
+            if (disposing) { _ribbon.Editors.CloseTextMenu(_editor); _backdropOpacity?.Dispose(); _backdropOpacity = null; CloseChoice(false); Region = null; _ownedRegion?.Dispose(); _ownedRegion = null; }
             base.Dispose(disposing);
         }
         private sealed class NativeTextBox(Presenter presenter) : TextBox
@@ -848,13 +876,19 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
 
             protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
                 presenter.ProcessEditorKey(keyData) || base.ProcessCmdKey(ref msg, keyData);
+            protected override void WndProc(ref Message m)
+            {
+                if (!presenter.ProcessTextContext(ref m)) base.WndProc(ref m);
+            }
             protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); presenter.BeginEdit(); }
-            protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); presenter._editing = false; presenter.Invalidate(); }
+            protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); presenter.EndEditorFocus(); presenter.Invalidate(); }
+            protected override void OnHandleDestroyed(EventArgs e) { presenter._ribbon.Editors.CloseTextMenu(this); base.OnHandleDestroyed(e); }
             protected override void OnValidating(CancelEventArgs e) { base.OnValidating(e); presenter.ValidateEdit(e); }
             protected override void OnValidated(EventArgs e) { base.OnValidated(e); presenter.AcceptEdit(); }
         }
         private sealed class NativeComboBox(Presenter presenter) : ComboBox
         {
+            private readonly ComboEditContextWindow _editContext = new(presenter);
             private Rectangle _textClip;
             private Region? _textRegion;
             private int _metricFontHeight = -1;
@@ -885,6 +919,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
 
             internal void ClipToText()
             {
+                _editContext.Attach(ComboBoxNative.EditHandle(this));
                 ComboBoxNative.SetSelectionDirection(this, presenter._ribbon.IsRtl);
                 var text = TextSlot;
                 text.Y = (Height - Font.Height) / 2; text.Height = Font.Height;
@@ -934,6 +969,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
                 try
                 {
                     base.OnHandleCreated(e);
+                    _editContext.Attach(ComboBoxNative.EditHandle(this));
                     ComboBoxNative.SetSelectionDirection(this, presenter._ribbon.IsRtl);
                     var model = (RibbonComboBoxItem)presenter._item;
                     // Handle creation can precede population of the native Items.
@@ -954,11 +990,18 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); presenter._comboPressed = false; presenter.InvalidateFrame(); }
             protected override void Dispose(bool disposing)
             {
-                if (disposing) { Region = null; _textRegion?.Dispose(); _textRegion = null; }
+                if (disposing) { _editContext.Attach(0); Region = null; _textRegion?.Dispose(); _textRegion = null; }
                 base.Dispose(disposing);
+            }
+            protected override void OnHandleDestroyed(EventArgs e)
+            {
+                _editContext.Attach(0);
+                base.OnHandleDestroyed(e);
             }
             protected override void WndProc(ref Message m)
             {
+                if (m.Msg == TextContextMenu && DropDownStyle == ComboBoxStyle.DropDown
+                    && (m.LParam == -1 || m.WParam == _editContext.Handle) && presenter.ProcessTextContext(ref m)) return;
                 if (m.Msg == 0x14F) // CB_SHOWDROPDOWN
                 { presenter.SetDropDown(m.WParam != 0); m.Result = 0; return; }
                 if (DropDownStyle == ComboBoxStyle.DropDownList && m.Msg is 0x201 or 0x202 or 0x203)
@@ -974,7 +1017,7 @@ internal sealed class RibbonEditorManager(RibbonControl ribbon) : IDisposable
             protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
                 presenter.ProcessEditorKey(keyData) || base.ProcessCmdKey(ref msg, keyData);
             protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); presenter.BeginEdit(); }
-            protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); presenter._editing = false; presenter.InvalidateFrame(); }
+            protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); presenter.EndEditorFocus(); presenter.InvalidateFrame(); }
             protected override void OnValidating(CancelEventArgs e) { base.OnValidating(e); presenter.ValidateEdit(e); }
             protected override void OnValidated(EventArgs e) { base.OnValidated(e); presenter.AcceptEdit(); }
         }

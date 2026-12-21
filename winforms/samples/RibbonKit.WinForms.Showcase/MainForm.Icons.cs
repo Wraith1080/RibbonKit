@@ -35,6 +35,7 @@ public partial class MainForm
                 "Document view" or "Window" => "group-view", "More options" => "group-more", "Picture" => "group-picture",
                 "Galleries" or "Theme" or "Themes" or "Colors" => "group-galleries", "Application context" => "group-context", "Modal preview" => "group-preview",
                 "Input mode" => "group-input-mode", "Messages" => "group-messages", "Ribbon animation" => "animation-controls", "Quick Access" => "qat-move",
+                "Ribbon policy" => "ribbon-customize",
                 "Chart data" => "group-chart-data", "Chart context" => "group-chart-context", "Preview settings" => "group-preview-settings",
                 _ => throw new InvalidOperationException("Add an explicit group icon for " + group.Text)
             };
@@ -72,7 +73,7 @@ public partial class MainForm
             "Paste text only" => "paste-text", "Paste special" => "paste-special", "Chart context" => "chart", "Select Chart Design" => "chart-design",
             "Remove chart context" => "chart-remove", "Update chart" => "chart-update", "Chart data" => "chart-data", "Print preview" => "preview",
             "Add message" => "message-add", "Reopen messages" => "message-reopen", "Clear messages" => "message-clear",
-            "Move Quick Access Toolbar" => "qat-move", "Customize QAT" => "qat-customize", "Customize Ribbon" => "ribbon-customize",
+            "Move Quick Access Toolbar" => "qat-move", "Customize QAT" => "qat-customize", "Customize Ribbon" or "Feature Availability" => "ribbon-customize",
             "Apply" => "apply", "Cancel change" => "cancel", "Reset preview" => "reset", "Save preview" => "save-preview",
             "Restore preview" => "restore-preview", "Preview change" => "preview-change", "Redo" => "redo",
             "Simplified Ribbon" or "Square Backstage items" => "layout-simplified",

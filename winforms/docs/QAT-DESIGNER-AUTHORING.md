@@ -21,8 +21,12 @@ Open **Edit Ribbon → Quick Access Toolbar**. Its protected branches are:
   disabled while toolbar references use that command or its descendants. Remove
   those entries first to delete the command explicitly.
 
-Select the QAT branch or Toolbar entries branch to edit **Visible** and
-**Position** (TabRow, BelowRibbon, TitleBar). Placement retains the existing
+Select the QAT branch or Toolbar entries branch to edit **Visible**,
+**Icon appearance** and **Position** (TabRow, BelowRibbon, TitleBar).
+The default Original keeps the authored artwork. Check ForegroundTint,
+WhiteOverlay, ColorWithGlow and AdaptiveColor on a colored surface at runtime.
+Use **Edit source** for accessible labels shared with the source command.
+Placement retains the existing
 RibbonForm caption requirement and TabRow fallback. Protected branches cannot be
 removed or reordered; tabs retain their existing ordering independently of QAT.
 
