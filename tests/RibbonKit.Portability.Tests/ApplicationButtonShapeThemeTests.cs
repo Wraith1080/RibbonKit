@@ -59,6 +59,7 @@ public sealed class ApplicationButtonShapeThemeTests
             {
                 (RibbonTheme.Office2007, 4d),
                 (RibbonTheme.Office2010, 0d),
+                (RibbonTheme.WindowsXpLunaBlue, 0d),
                 (RibbonTheme.Office2013, 0d),
                 (RibbonTheme.Office2019, 0d),
                 (RibbonTheme.Office2024, 0d),

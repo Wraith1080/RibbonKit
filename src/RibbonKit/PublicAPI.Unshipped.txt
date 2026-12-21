@@ -73,3 +73,4 @@ RibbonKit.Controls.Ribbon.IsTitleBarAccented.get -> bool
 RibbonKit.Controls.Ribbon.IsTitleBarAccented.set -> void
 static readonly RibbonKit.Controls.Ribbon.AccentColorProperty -> System.Windows.DependencyProperty!
 static readonly RibbonKit.Controls.Ribbon.IsTitleBarAccentedProperty -> System.Windows.DependencyProperty!
+RibbonKit.Theming.RibbonTheme.WindowsXpLunaBlue = 8 -> RibbonKit.Theming.RibbonTheme

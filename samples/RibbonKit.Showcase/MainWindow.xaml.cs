@@ -421,7 +421,7 @@ public partial class MainWindow : RibbonWindow
         {
             RibbonTheme.CrystalLight => RibbonBackstageDesign.CrystalSidebar,
             RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021 => RibbonBackstageDesign.Classic,
-            RibbonTheme.Office2010 => RibbonBackstageDesign.Classic2010,
+            RibbonTheme.Office2010 or RibbonTheme.WindowsXpLunaBlue => RibbonBackstageDesign.Classic2010,
             RibbonTheme.Office2007 => RibbonBackstageDesign.Classic2007,
             _ => RibbonBackstageDesign.Modern, // Office 2024 and Office 2024 Flat.
         };
@@ -645,7 +645,7 @@ public partial class MainWindow : RibbonWindow
     // The legacy generations already expose their own optional Aero treatment.
     // Keep the saved modern Glass choice while those themes are active.
     private static bool SupportsGlassTreatment(RibbonTheme? theme) =>
-        theme is not (RibbonTheme.Office2007 or RibbonTheme.Office2010);
+        theme is not (RibbonTheme.Office2007 or RibbonTheme.Office2010 or RibbonTheme.WindowsXpLunaBlue);
 
     private void OnSelectMotionLevel(object sender, RoutedEventArgs e)
     {

@@ -608,6 +608,11 @@ without consuming the clicked ribbon command or File button's input.
 
 ### Theming & rendering
 
+Choose **View > Theme > Windows > Luna Blue** in Showcase or call
+`ThemeManager.Apply(Application.Current, RibbonTheme.WindowsXpLunaBlue)` for the
+XP-inspired cream ribbon with a green File tab and matte gold highlights.
+Luna is light only. A saved dark preference resumes on a supported theme.
+
 Office 2007, 2010, 2013, 2019, 2021 and 2024 each have light and dark/black palettes,
 with live theme/accent switching. **Office 2021** uses a square, full-width ribbon
 with a soft lower shadow, 2024-style tab and File indicators, and the Classic

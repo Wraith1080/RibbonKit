@@ -43,6 +43,9 @@ public enum RibbonTheme
 
     /// <summary>A square, full-width ribbon with modern tab indicators and Classic Backstage colors.</summary>
     Office2021,
+
+    /// <summary>Windows XP Luna Blue with a cream ribbon, matte buttons and a green File tab. Light only.</summary>
+    WindowsXpLunaBlue,
 }
 
 /// <summary>
@@ -99,10 +102,11 @@ public static class ThemeManager
 
         var palette = new ResourceDictionary();
         palette.MergedDictionaries.Add(new ResourceDictionary { Source = TokenDictionaryUri(theme) });
-        if (dark && SupportsDarkMode(theme))
+        bool effectiveDark = dark && SupportsDarkMode(theme);
+        if (effectiveDark)
             palette.MergedDictionaries.Add(new ResourceDictionary
             { Source = new Uri($"/RibbonKit;component/Themes/Tokens.{theme}.Dark.xaml", UriKind.Relative) });
-        ApplyAccentOverrides(palette, theme, dark, accent);
+        ApplyAccentOverrides(palette, theme, effectiveDark, accent);
         return palette;
     }
 
@@ -448,7 +452,8 @@ public static class ThemeManager
             resources[BackstageHoverKey] = Frozen(Mix(accent, Colors.White, 0.22));
             resources[BackstageSelectedKey] = Frozen(Mix(accent, Colors.Black, 0.28));
             resources[BackstageSelectedBorderKey] = Frozen(Mix(accent, Colors.Black, 0.30));
-            resources[BackstageSelectedGlassKey] = Gel(accent);
+            resources[BackstageSelectedGlassKey] = theme == RibbonTheme.WindowsXpLunaBlue
+                ? Frozen(Mix(accent, Colors.Black, 0.28)) : Gel(accent);
         }
         // In light palettes the Classic2010 selected marker tracks the accent (only visible when
         // that backstage design is active, harmless otherwise). Office 2010 replaces this baseline
@@ -468,11 +473,10 @@ public static class ThemeManager
         resources[MdiActiveCaptionKey] = Frozen(accent);
         resources[MdiActiveBorderKey] = Frozen(accent);
 
-        // Toggled/checked highlight follows the accent — EXCEPT in Office 2010 and 2007, where the
-        // hover/press/toggle highlight is always the gold/amber "hot" color regardless of the color
-        // scheme (authentic for both: the accent recolors the chrome, never the button highlight).
-        // Leaving these unset keeps each theme's own gradient (they were Removed above).
-        if (theme is not (RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.CrystalLight))
+        // Preserve the amber fills of Office 2007, Office 2010 and Luna, and Crystal's
+        // own glass washes, when an application supplies a custom accent.
+        if (theme is not (RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.CrystalLight
+            or RibbonTheme.WindowsXpLunaBlue))
         {
             resources[CheckedKey] = Frozen(Mix(accent, dark ? Colors.Black : Colors.White, dark ? 0.52 : 0.82));
             resources[CheckedHoverKey] = Frozen(Mix(accent, dark ? Colors.Black : Colors.White, dark ? 0.40 : 0.72));
@@ -769,7 +773,7 @@ public static class ThemeManager
         // white text, including when a custom accent is active. Office 2010 keeps its smooth
         // gel rather than flattening the open File tab; the Office 2019 colored-band branch
         // below replaces this baseline with the menu's neutral frame surface.
-        if (requestedAccent is Color customAccent && theme != RibbonTheme.CrystalLight)
+        if (requestedAccent is Color customAccent && theme is not (RibbonTheme.CrystalLight or RibbonTheme.WindowsXpLunaBlue))
         {
             if (theme == RibbonTheme.Office2010)
             {

@@ -53,8 +53,8 @@ public sealed class ThemeGalleryLayoutTests(ITestOutputHelper output)
             var popup = Assert.IsType<Border>(theme.Template.FindName("PART_PopupHost", theme));
             Assert.Equal(440, popup.ActualWidth, 2);
             var groups = theme.Items.Groups!.Cast<System.Windows.Data.CollectionViewGroup>().ToArray();
-            Assert.Equal(new[] { "Modern", "Office Modern", "Office Legacy" }, groups.Select(group => group.Name));
-            Assert.Equal(new[] { 1, 5, 2 }, groups.Select(group => group.ItemCount));
+            Assert.Equal(new[] { "Modern", "Office Modern", "Office Legacy", "Windows" }, groups.Select(group => group.Name));
+            Assert.Equal(new[] { 1, 5, 2, 1 }, groups.Select(group => group.ItemCount));
             foreach (var group in groups)
             {
                 var bounds = group.Items.Cast<RibbonGalleryItem>().Select(tile =>

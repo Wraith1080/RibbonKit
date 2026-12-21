@@ -905,6 +905,12 @@
                                                 <TextBlock Text="Office 2007" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </rk:RibbonGalleryItem>
+                                        <rk:RibbonGalleryItem Tag="WindowsXpLunaBlue" ToolTip="Windows XP Luna Blue">
+                                            <StackPanel Orientation="Horizontal" Width="112" Height="40">
+                                                <Image Source="{StaticResource Icon.Palette}" Width="22" Height="22" Margin="4,0,6,0" />
+                                                <TextBlock Text="Luna Blue" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </rk:RibbonGalleryItem>
                                     </x:Array>
                                 </CollectionViewSource.Source>
                             </CollectionViewSource>

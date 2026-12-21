@@ -94,8 +94,12 @@ public class BackstageDarkPaletteTests
     [Fact]
     public void Every_palette_defines_the_new_classic_navigation_contract()
     {
-        string[] files = Directory.GetFiles(ThemesDirectory(), "Tokens.Office*.xaml");
-        Assert.Equal(2 * Enum.GetValues<RibbonTheme>().Count(theme => theme != RibbonTheme.CrystalLight), files.Length);
+        var files = Enum.GetValues<RibbonTheme>()
+            .Where(theme => theme != RibbonTheme.CrystalLight)
+            .SelectMany(theme => ThemeManager.SupportsDarkMode(theme)
+                ? new[] { $"Tokens.{theme}.xaml", $"Tokens.{theme}.Dark.xaml" }
+                : new[] { $"Tokens.{theme}.xaml" })
+            .Select(name => Path.Combine(ThemesDirectory(), name));
 
         foreach (string file in files)
         {
@@ -106,6 +110,11 @@ public class BackstageDarkPaletteTests
             XElement shellGlass = Resource(
                 document,
                 "RibbonKit.Brushes.Backstage.Classic2007.ShellGlass");
+            if (Path.GetFileName(file) == "Tokens.WindowsXpLunaBlue.xaml")
+            {
+                Assert.Equal(Presentation + "SolidColorBrush", shellGlass.Name);
+                continue;
+            }
             Assert.Contains(
                 shellGlass.Elements(Presentation + "GradientStop")
                     .GroupBy(stop => (string?)stop.Attribute("Offset")),

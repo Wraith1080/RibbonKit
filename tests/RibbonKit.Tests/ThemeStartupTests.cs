@@ -11,6 +11,7 @@ namespace RibbonKit.Tests;
 public class ThemeStartupTests
 {
     [Theory]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue)]
     [InlineData(RibbonTheme.Office2007)]
     [InlineData(RibbonTheme.Office2010)]
     [InlineData(RibbonTheme.Office2013)]

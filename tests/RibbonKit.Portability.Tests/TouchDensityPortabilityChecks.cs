@@ -547,7 +547,12 @@ internal static class TouchDensityPortabilityChecks
                 if (theme == RibbonTheme.Office2010)
                     Assert.IsType<SolidColorBrush>(Part<Border>(ribbon, "QatBelowHost").Background);
                 Assert.Equal(36, Part<Image>(large, "LargeImage").ActualWidth);
-                Assert.Equal(20, Part<Image>(qat, "SmallImage").ActualWidth);
+                // Luna's blue caption uses the tinted silhouette even without an accent override.
+                FrameworkElement qatIcon = theme == RibbonTheme.WindowsXpLunaBlue
+                    ? Part<System.Windows.Shapes.Rectangle>(qat, "SmallImageTint")
+                    : Part<Image>(qat, "SmallImage");
+                Assert.True(qatIcon.IsVisible, $"{theme}/{flow}: expected visible QAT icon");
+                Assert.Equal(20, qatIcon.ActualWidth);
                 Assert.Equal(20, Part<Grid>(qatDropDown, "SmallIconHost").ActualWidth);
                 Assert.True(qatDropDown.ActualWidth >= 56);
                 var smallIcon = Part<Grid>(qatDropDown, "SmallIconHost");
@@ -785,7 +790,8 @@ internal static class TouchDensityPortabilityChecks
                                 .TranslatePoint(new Point(), messages).Y > 0);
                     }
                     var divider = Assert.Single(Descendants(ribbon).OfType<Border>(), b => b.Name == "MinimizedDivider");
-                    double expectedHeight = theme is RibbonTheme.Office2007 or RibbonTheme.Office2010 or RibbonTheme.Office2013 ? 1 : 0;
+                    double expectedHeight = theme is RibbonTheme.Office2007 or RibbonTheme.Office2010 or RibbonTheme.Office2013
+                        or RibbonTheme.WindowsXpLunaBlue ? 1 : 0;
                     Assert.Equal(expectedHeight, divider.Height);
                     bool shown = position != RibbonQuickAccessPosition.BelowRibbon && count == 0;
                     Assert.Equal(shown ? Visibility.Visible : Visibility.Collapsed, divider.Visibility);
