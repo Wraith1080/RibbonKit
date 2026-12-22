@@ -328,6 +328,25 @@ public sealed class RibbonContentThemingTests
         Assert.Equal(before, (list.Handle, checks.Handle, list.Bounds, list.TopIndex, list.SelectedIndex));
     });
 
+    [Theory]
+    [InlineData(20, 100)]
+    [InlineData(160, 20)]
+    public void Backstage_editor_recovers_when_docking_leaves_less_space_than_padding(int width, int height) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast) return;
+        using var page = new Panel { Size = new(160, 100), Padding = new Padding(19) };
+        using var editor = new TextBox { Multiline = true, Dock = DockStyle.Fill };
+        page.Controls.Add(editor);
+        var theme = RibbonThemes.Office2024Light;
+        RibbonContentTheming.ApplyChrome(page, new(theme, RibbonContentSurface.BackstagePage, new(theme.BackstagePageColor)));
+        Assert.NotNull(editor.Region);
+
+        page.Size = new(width, height);
+        Assert.Null(editor.Region);
+        page.Size = new(160, 100);
+        Assert.NotNull(editor.Region);
+    });
+
     [Fact]
     public void Hosted_native_editors_follow_the_theme_radius_without_replacing_their_windows() => FoundationTests.Sta(() =>
     {

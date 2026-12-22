@@ -23,7 +23,9 @@ internal sealed class RibbonContentEditorShape(Control control)
         }
 
         var size = control.Size;
-        radius = Math.Clamp(radius, 0, Math.Min(size.Width, size.Height) / 2);
+        // Docking can briefly give an editor negative bounds when padding exceeds the page size.
+        int maxRadius = Math.Max(0, Math.Min(size.Width, size.Height) / 2);
+        radius = Math.Clamp(radius, 0, maxRadius);
         if (size == _size && radius == _radius && ReferenceEquals(current, _ownedRegion)) return;
         _size = size;
         _radius = radius;
