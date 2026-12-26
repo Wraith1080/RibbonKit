@@ -43,6 +43,38 @@
                     </GeometryDrawing.Brush>
                 </GeometryDrawing>
             </DrawingGroup>
+            <!-- White flyout paper with the same fixed-depth Explorer edges. -->
+            <DrawingGroup x:Key="Luna.FlyoutHoverFace">
+                <GeometryDrawing Geometry="{StaticResource Luna.FaceBounds}">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="0,-3">
+                            <GradientStop Color="#DADADA" Offset="0" />
+                            <GradientStop Color="#F5F5F5" Offset="0.6" />
+                            <GradientStop Color="#FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="{StaticResource Luna.FaceBounds}">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="-2,0">
+                            <GradientStop Color="#23000000" Offset="0" />
+                            <GradientStop Color="#00000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+            </DrawingGroup>
+            <ResourceDictionary x:Key="RibbonKit.GroupFlyout.CommandBrushes">
+                <!-- Keep dark ink when pressing the near-white face. -->
+                <SolidColorBrush x:Key="RibbonKit.Brushes.Control.PressedForeground" Color="#151515" />
+                <DrawingBrush x:Key="RibbonKit.Brushes.Control.HoverBackground" Drawing="{StaticResource Luna.FlyoutHoverFace}"
+                              Stretch="None" AlignmentX="Right" AlignmentY="Bottom" />
+                <DrawingBrush x:Key="RibbonKit.Brushes.Control.SplitActiveHover" Drawing="{StaticResource Luna.FlyoutHoverFace}"
+                              Stretch="None" AlignmentX="Right" AlignmentY="Bottom" />
+                <LinearGradientBrush x:Key="RibbonKit.Brushes.Control.PressedBackground" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,3">
+                    <GradientStop Color="#DADADA" Offset="0" />
+                    <GradientStop Color="#EFEFEF" Offset="1" />
+                </LinearGradientBrush>
+            </ResourceDictionary>
             <GradientStopCollection x:Key="Luna.PressStops">
                 <GradientStop Color="#D6D5CE" Offset="0" />
                 <GradientStop Color="#E5E4DD" Offset="1" />

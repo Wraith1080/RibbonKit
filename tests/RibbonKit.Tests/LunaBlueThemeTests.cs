@@ -797,6 +797,23 @@ public class LunaBlueThemeTests
             Assert.Same(app.FindResource(BrushesKey + "ApplicationButton.SurfaceLight"), Part<Border>(file, "InnerRim").Background);
             Preview(window, "Luna-Neutral", 186);
             Preview(window, "Luna-NeutralFrame", dpi: 120);
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RIBBONKIT_LUNA_PREVIEWS")))
+            {
+                var group = Assert.IsType<RibbonGroup>(window.AcrylicToggle.Parent);
+                group.CollapsedButton!.IsChecked = true;
+                Layout(window);
+                var flyout = Part<Border>(group, "PART_PopupHost");
+                var wash = Part<Border>(window.AcrylicToggle, "HoverWash");
+                wash.Opacity = 1;
+                Preview(flyout, "Luna-GroupHover", dpi: 120);
+                wash.Opacity = 0;
+                SetState(window.AcrylicToggle, typeof(ButtonBase), "IsPressed", true);
+                Layout(window);
+                Preview(flyout, "Luna-GroupPressed", dpi: 120);
+                SetState(window.AcrylicToggle, typeof(ButtonBase), "IsPressed", false);
+                group.CollapsedButton.IsChecked = false;
+                Layout(window);
+            }
             window.AccentedTitleBarToggle.IsChecked = true;
             Layout(window);
             Preview(window, "Luna-Inactive", 186);
@@ -1095,14 +1112,57 @@ public class LunaBlueThemeTests
             var hover = Part<Border>(normal, "HoverWash");
             string key = BrushesKey + "Control.HoverBackground";
             Assert.Same(app.FindResource(key), hover.Background);
-            popup.Resources[key] = Brushes.Magenta;
             group.SetSizeState(RibbonGroupSizeState.Collapsed);
             group.CollapsedButton!.IsChecked = true;
             Layout(window);
             Assert.NotNull(group.FlyoutContent);
             CheckPopup(popup);
-            Console.WriteLine($"Normal logical {normal.Parent?.GetType()} visual {VisualTreeHelper.GetParent(normal)} actual hover {hover.Background} lookup {normal.TryFindResource(key)} popup {popup.TryFindResource(key)}");
-            Assert.Same(Brushes.Magenta, hover.Background);
+            var raised = Assert.IsType<DrawingBrush>(hover.Background);
+            var pressed = Assert.IsType<LinearGradientBrush>(Part<Border>(normal, "PressWash").Background);
+            Assert.Same(raised, Part<Border>(toggle, "HoverWash").Background);
+            Assert.Same(app.FindResource(BrushesKey + "Control.PressedBackground"),
+                Part<Border>(group.CollapsedButton, "Chrome").Background);
+
+            var drawing = new DrawingVisual();
+            using (var dc = drawing.RenderOpen())
+            {
+                dc.DrawRectangle(raised, null, new Rect(0, 0, 40, 40));
+                dc.DrawRectangle(pressed, null, new Rect(40, 0, 40, 40));
+            }
+            var bitmap = new RenderTargetBitmap(80, 40, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(drawing);
+            var pixels = new uint[80 * 40];
+            bitmap.CopyPixels(pixels, 80 * 4, 0);
+            Assert.Equal(0xFFFFFFFFu, pixels[20 * 80 + 20]);
+            Assert.Equal(0xFFEFEFEFu, pixels[20 * 80 + 60]);
+
+            var ink = CaptionColor(toggle);
+            SetState(toggle, typeof(ButtonBase), "IsPressed", true);
+            Assert.Equal(ink, CaptionColor(toggle));
+            SetState(toggle, typeof(ButtonBase), "IsPressed", false);
+            foreach (var button in new ButtonBase[] { Part<ToggleButton>(drop, "PART_Toggle"),
+                Part<Button>(split, "PART_Primary"), Part<ToggleButton>(split, "PART_Toggle") })
+            {
+                var face = Part<Border>(button, "Chrome");
+                SetState(button, typeof(UIElement), "IsMouseOver", true);
+                Assert.Same(raised.Drawing, Assert.IsType<DrawingBrush>(face.Background).Drawing);
+                SetState(button, typeof(ButtonBase), "IsPressed", true);
+                Assert.Same(pressed, face.Background);
+                SetState(button, typeof(ButtonBase), "IsPressed", false);
+                SetState(button, typeof(UIElement), "IsMouseOver", false);
+            }
+
+            var added = new RibbonButton { Header = "New" };
+            group.Items.Add(added);
+            Assert.Same(raised, added.FindResource(key));
+            group.Items.Remove(added);
+            Assert.Same(app.FindResource(key), added.FindResource(key));
+            group.SetSizeState(RibbonGroupSizeState.Large);
+            Layout(window);
+            Assert.Null(group.FlyoutContent);
+            Assert.Same(app.FindResource(key), hover.Background);
+            Assert.Same(app.FindResource(BrushesKey + "Control.PressedBackground"),
+                Part<Border>(normal, "PressWash").Background);
         }
         finally { RibbonAnimation.GlobalLevel = motion; Sta.ResetApplication(); }
     });

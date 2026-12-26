@@ -507,6 +507,11 @@ inherit through their content grid, so setting the inner button border's text
 color alone misses them. Luna tests sample the rendered center and edges and
 check label colors through press, release and popup transitions.
 
+Collapsed groups keep their logical items while moving the presenter. Scope
+Luna's white hover and light gray press brushes to the popup and those items
+until the presenter returns. This keeps the opener warm and the pressed
+labels readable on white. Popup resources alone miss direct items.
+
 File keeps its green state brushes with 4-DIP top corners, a flat bottom and
 inherited label typography. Message rows use a solid pale yellow. Dismissal
 shares the window close brushes and compact dimensions while retaining the
