@@ -473,6 +473,7 @@
                                         <Setter Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
                                         <Setter Property="controls:FocusVisualTracking.Background" Value="{DynamicResource RibbonKit.Brushes.Ribbon.Background}" />
                                         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.Foreground}" />
+                                        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                                         <Setter Property="Margin" Value="{DynamicResource RibbonKit.Metrics.ApplicationButtonMargin}" />
                                         <Setter Property="Padding" Value="{DynamicResource RibbonKit.Metrics.ApplicationButtonPadding}" />
                                         <Setter Property="Template">
@@ -526,6 +527,9 @@
                                                                           VerticalAlignment="Top" />
                                                     </Grid>
                                                     <ControlTemplate.Triggers>
+                                                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                                            <Setter TargetName="InnerRim" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.SurfaceLight}" />
+                                                        </Trigger>
                                                         <MultiTrigger>
                                                             <MultiTrigger.Conditions>
                                                                 <Condition Property="IsMouseOver" Value="True" />
@@ -578,6 +582,13 @@
                                                             <Setter TargetName="Chrome" Property="Effect"
                                                                     Value="{DynamicResource RibbonKit.Effects.ApplicationButtonMenuOpenShadow}" />
                                                         </DataTrigger>
+                                                        <MultiTrigger>
+                                                            <MultiTrigger.Conditions>
+                                                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                                                <Condition Property="IsChecked" Value="True" />
+                                                            </MultiTrigger.Conditions>
+                                                            <Setter TargetName="InnerRim" Property="Opacity" Value="0" />
+                                                        </MultiTrigger>
                                                         <!-- Orb mode. LAST in the list on purpose: the
                                                              hover/pressed/checked triggers above re-show
                                                              HoverUnderline, and the last matching setter for

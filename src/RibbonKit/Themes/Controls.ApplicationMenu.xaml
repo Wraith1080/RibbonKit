@@ -5,6 +5,7 @@
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.Focus.xaml" />
+        <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.FileSurface.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <controls:ApplicationMenuGeometryConverter x:Key="ApplicationMenuGeometry" />
@@ -159,7 +160,7 @@
                                     Style="{StaticResource RibbonKit.ApplicationMenuHitArea}"
                                     HorizontalContentAlignment="Center"
                                     VerticalContentAlignment="Center">
-                                <Path Data="M0,0 L4.5,4.5 L0,9 Z"
+                                <Path x:Name="PaneArrow" Data="M0,0 L4.5,4.5 L0,9 Z"
                                       Fill="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SecondaryForeground}" />
                             </Button>
                         </Grid>
@@ -181,6 +182,7 @@
                         </Trigger>
                         <!-- ACTIVE dropdown: both halves are one opener and remain merged. -->
                         <Trigger Property="IsActive" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Outline" Property="Opacity" Value="1" />
                             <Setter TargetName="MainFill" Property="Opacity" Value="1" />
                             <Setter TargetName="ArrowFill" Property="Opacity" Value="1" />
@@ -203,11 +205,13 @@
                              right column, so hovering a submenu reverse-inherits IsMouseOver to the
                              nav item and used to light its command half incorrectly. -->
                         <Trigger SourceName="PART_Primary" Property="IsMouseOver" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Outline" Property="Opacity" Value="1" />
                             <Setter TargetName="MainFill" Property="Opacity" Value="1" />
                             <Setter TargetName="ArrowFill" Property="Opacity" Value="1" />
                         </Trigger>
                         <Trigger SourceName="PART_Arrow" Property="IsMouseOver" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Outline" Property="Opacity" Value="1" />
                             <Setter TargetName="MainFill" Property="Opacity" Value="1" />
                             <Setter TargetName="ArrowFill" Property="Opacity" Value="1" />
@@ -229,6 +233,7 @@
 
                         <!-- PRESSED last of all, for the same reason. -->
                         <Trigger SourceName="PART_Primary" Property="IsPressed" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="MainFill" Property="Opacity" Value="1" />
                             <Setter TargetName="MainFill" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBackground}" />
@@ -237,6 +242,7 @@
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
                         </Trigger>
                         <Trigger SourceName="PART_Arrow" Property="IsPressed" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="ArrowFill" Property="Opacity" Value="1" />
                             <Setter TargetName="ArrowFill" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBackground}" />
@@ -277,6 +283,15 @@
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
                         </MultiTrigger>
 
+                        <Trigger Property="controls:UtilityChrome.SolidHighlight" Value="True">
+                            <Setter TargetName="MainFill" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="ArrowFill" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="MainFill" Property="Opacity" Value="1" />
+                            <Setter TargetName="ArrowFill" Property="Opacity" Value="1" />
+                            <Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="PART_Primary" Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="PaneArrow" Property="Fill" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.4" />
                         </Trigger>
@@ -325,6 +340,7 @@
          RibbonApplicationMenuPaneItem — a row inside the right pane
          ============================================================ -->
     <Style TargetType="{x:Type controls:RibbonApplicationMenuPaneItem}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Foreground}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -371,22 +387,36 @@
                             <Setter TargetName="HeaderText" Property="TextElement.Foreground"
                                     Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Foreground}" />
                         </Trigger>
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="HeaderText" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SecondaryForeground}" />
+                            <Setter TargetName="HeaderText" Property="TextElement.FontWeight" Value="Bold" />
+                        </Trigger>
                         <!-- No icon: reclaim the 32px column entirely rather than leaving a hole. -->
                         <Trigger Property="Icon" Value="{x:Null}">
                             <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="TextStack" Property="Margin" Value="0" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.HoverBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.HoverBorder}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
+                        </Trigger>
+                        <Trigger Property="controls:UtilityChrome.SolidHighlight" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="Chrome" Property="CornerRadius" Value="0" />
+                            <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="HeaderText" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="DescriptionText" Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
@@ -408,6 +438,7 @@
          RibbonApplicationMenuButton — the footer bar's buttons
          ============================================================ -->
     <Style TargetType="{x:Type controls:RibbonApplicationMenuButton}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Foreground}" />
         <Setter Property="Padding" Value="9,3" />
@@ -431,20 +462,17 @@
                                 CornerRadius="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}"
                                 Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Image x:Name="Glyph"
-                                       Source="{TemplateBinding Icon}"
-                                       Width="16"
-                                       Height="16"
-                                       Stretch="Uniform"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,6,0" />
+                                <Border x:Name="GlyphFrame" VerticalAlignment="Center" Margin="0,0,6,0">
+                                    <Image x:Name="Glyph" Source="{TemplateBinding Icon}"
+                                           Width="16" Height="16" Stretch="Uniform" />
+                                </Border>
                                 <ContentPresenter VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Icon" Value="{x:Null}">
-                            <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="GlyphFrame" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="Background"
@@ -458,6 +486,31 @@
                             <Setter TargetName="Chrome" Property="BorderBrush"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
                         </Trigger>
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}" />
+                            <Setter TargetName="GlyphFrame" Property="Width" Value="{DynamicResource RibbonKit.Metrics.FileSurface.CommandIconSize}" />
+                            <Setter TargetName="GlyphFrame" Property="Height" Value="{DynamicResource RibbonKit.Metrics.FileSurface.CommandIconSize}" />
+                            <Setter TargetName="GlyphFrame" Property="CornerRadius" Value="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}" />
+                            <Setter TargetName="GlyphFrame" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="GlyphFrame" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}" />
+                            <Setter TargetName="GlyphFrame" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.PaneBackground}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="IsMouseOver" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonHover}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonHoverBorder}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="IsPressed" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonPressed}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonPressedBorder}" />
+                        </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
                         </Trigger>
@@ -478,6 +531,7 @@
          RibbonApplicationMenu — the two-pane drop-down itself
          ============================================================ -->
     <Style TargetType="{x:Type controls:RibbonApplicationMenu}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Foreground}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
@@ -533,13 +587,21 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <!-- Top glass band. Taller than the 3px sides because the orb
-                                             sits half inside it — that is what it is FOR. -->
+                                        <!-- The orb overlaps the top band in 2007. Luna uses it for the
+                                             application identity, bounded by the two panes below it. -->
                                         <Border x:Name="TopBand"
                                                 Grid.Row="0"
                                                 Height="{DynamicResource RibbonKit.Metrics.ApplicationMenuTopBandHeight}"
                                                 CornerRadius="{DynamicResource RibbonKit.Metrics.ApplicationMenuTopBandCornerRadius}"
-                                                Background="{DynamicResource RibbonKit.Brushes.ApplicationMenu.TopBandBackground}" />
+                                                Background="{DynamicResource RibbonKit.Brushes.ApplicationMenu.TopBandBackground}">
+                                            <!-- Canvas keeps the title out of the menu's desired width.
+                                                 The panes determine the size even during live resizing. -->
+                                            <Canvas IsHitTestVisible="False" ClipToBounds="True">
+                                                <Control x:Name="FileBanner" Visibility="Collapsed" Background="Transparent"
+                                                         Width="{Binding ActualWidth, ElementName=TopBand}"
+                                                         Style="{StaticResource RibbonKit.FileSurface.Banner}" />
+                                            </Canvas>
+                                        </Border>
 
                                         <Border x:Name="ContentRim" Grid.Row="1"
                                                 Margin="3,0,3,0"
@@ -685,10 +747,20 @@
                                                 Height="{DynamicResource RibbonKit.Metrics.ApplicationMenuFooterHeight}"
                                                 CornerRadius="{DynamicResource RibbonKit.Metrics.ApplicationMenuFooterCornerRadius}"
                                                 Background="{DynamicResource RibbonKit.Brushes.ApplicationMenu.FooterBackground}">
-                                            <ContentPresenter Content="{TemplateBinding FooterContent}"
-                                                              HorizontalAlignment="Right"
-                                                              VerticalAlignment="Center"
-                                                              Margin="0,0,8,0" />
+                                            <Grid>
+                                                <Grid x:Name="FooterEdges" Visibility="Collapsed" IsHitTestVisible="False">
+                                                    <Border Style="{StaticResource RibbonKit.FileSurface.NearEdge}"
+                                                            Background="{DynamicResource RibbonKit.Brushes.FileSurface.BandEdge}"
+                                                            CornerRadius="{Binding CornerRadius, ElementName=FooterBand}" />
+                                                    <Border Style="{StaticResource RibbonKit.FileSurface.FarEdge}"
+                                                            Background="{DynamicResource RibbonKit.Brushes.FileSurface.BandEdge}"
+                                                            CornerRadius="{Binding CornerRadius, ElementName=FooterBand}" />
+                                                </Grid>
+                                                <ContentPresenter Content="{TemplateBinding FooterContent}"
+                                                                  HorizontalAlignment="Right"
+                                                                  VerticalAlignment="Center"
+                                                                  Margin="0,0,8,0" />
+                                            </Grid>
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -696,6 +768,16 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="FileBanner" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="FooterEdges" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ContentRim" Property="Margin" Value="0" />
+                            <Setter TargetName="ContentRim" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="ContentOutline" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="HeaderBand" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.PaneSurface}" />
+                            <Setter TargetName="HeaderBandJoin" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.PaneSurface}" />
+                            <Setter TargetName="FooterBand" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}" />
+                        </Trigger>
                         <Trigger SourceName="OutsideShadow" Property="Visibility" Value="Visible">
                             <Setter TargetName="Frame" Property="Effect" Value="{x:Null}" />
                         </Trigger>

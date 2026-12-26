@@ -194,6 +194,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.NavigationHoverBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
@@ -203,6 +204,7 @@
                         </Trigger>
                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
                                      Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.NavigationSelectedBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
@@ -217,6 +219,12 @@
                                      Value="True">
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
                         </DataTrigger>
+                    <Trigger Property="controls:UtilityChrome.SolidHighlight" Value="True">
+                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                        <Setter TargetName="Chrome" Property="CornerRadius" Value="0" />
+                        <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                    </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

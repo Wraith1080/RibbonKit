@@ -168,7 +168,7 @@ public sealed class ShowcaseViewChoiceTests
     [InlineData(RibbonTheme.Office2021, RibbonBackstageDesign.Classic, "2013 Rail")]
     [InlineData(RibbonTheme.Office2019, RibbonBackstageDesign.Classic, "2013 Rail")]
     [InlineData(RibbonTheme.Office2013, RibbonBackstageDesign.Classic, "2013 Rail")]
-    [InlineData(RibbonTheme.WindowsXpLunaBlue, RibbonBackstageDesign.Classic2010, "2010 Glass")]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, RibbonBackstageDesign.Classic2010, "Luna Backstage")]
     [InlineData(RibbonTheme.Office2010, RibbonBackstageDesign.Classic2010, "2010 Glass")]
     [InlineData(RibbonTheme.Office2007, RibbonBackstageDesign.Classic2007, "2007 Classic")]
     public void Selecting_a_theme_applies_its_preferred_backstage_layout(
@@ -277,7 +277,8 @@ public sealed class ShowcaseViewChoiceTests
             Select(legacy);
             Assert.False(window.GlassTreatmentToggle.IsEnabled);
             Assert.False(window.GlassTreatmentToggle.IsChecked);
-            Assert.Equal(legacy != RibbonTheme.WindowsXpLunaBlue, window.AeroFrameGroup.IsEnabled);
+            Assert.True(window.AeroFrameGroup.IsEnabled);
+            Assert.Equal(legacy == RibbonTheme.WindowsXpLunaBlue, window.LunaFrameToggle.IsEnabled);
             Assert.Equal(1, ((Brush)window.FindResource("RibbonKit.Brushes.Ribbon.BodyBackground")).Opacity);
             Assert.Equal(true, typeof(MainWindow).GetField("_glassTreatmentOverride",
                 BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window));

@@ -7,6 +7,7 @@
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.CrystalBackstage.xaml" />
+        <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.FileSurface.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="RibbonKit.Backstage.NavigationPanel" TargetType="controls:BackstageNavPanel">
@@ -47,12 +48,45 @@
          no translucent variant — it stays solid (Backstage.ContentBackground) so page text is
          crisp; only the nav rail reveals the material, matching Office on Windows 11. -->
 
+    <!-- Retain PART_BackButton and its localized tooltip, keyboard and UIA paths.
+         The full square is clickable, with the green face inset in the band. -->
+    <ControlTemplate x:Key="RibbonKit.Backstage.LunaBack" TargetType="{x:Type Button}">
+        <Grid Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="BackFace"
+                    Width="{DynamicResource RibbonKit.Metrics.BackstageBackButtonSize}"
+                    Height="{DynamicResource RibbonKit.Metrics.BackstageBackButtonSize}"
+                    Background="{DynamicResource RibbonKit.Brushes.ApplicationButton.Background}"
+                    BorderBrush="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}"
+                    BorderThickness="1" CornerRadius="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}">
+                <Border BorderBrush="{DynamicResource RibbonKit.Brushes.ApplicationButton.InnerGlow}"
+                        BorderThickness="2,1,2,1" CornerRadius="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}">
+                    <Path Data="M0,9 L9,0 12,3 8,7 H20 V11 H8 L12,15 9,18 Z"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Fill="{DynamicResource RibbonKit.Brushes.ApplicationButton.Foreground}" />
+                </Border>
+            </Border>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="BackFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.HoverBackground}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="BackFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.PressedBackground}" />
+            </Trigger>
+            <Trigger Property="controls:Ribbon.Density" Value="Touch">
+                <Setter TargetName="BackFace" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
+                <Setter TargetName="BackFace" Property="Height" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <!-- ============================================================
          Backstage — navigation column (back button + tabs) + content.
          The inherited Backstage.Design selects Office layouts here, or one
          of the keyed Crystal templates merged before this dictionary.
          ============================================================ -->
     <Style TargetType="{x:Type controls:Backstage}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="controls:UtilityChrome.QatTitleBarColored"
                 Value="{DynamicResource RibbonKit.Metrics.QatTitleBarColored}" />
@@ -70,20 +104,32 @@
                          entry point when focus wraps from the page back to navigation. -->
                     <Grid x:Name="RootGrid" Background="{TemplateBinding Background}"
                           KeyboardNavigation.TabNavigation="Cycle">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition x:Name="NavColumnDef" Width="220" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <!-- The Luna adorner covers the tabs. Its header and lower band
+                             keep navigation and the page aligned in the remaining space. -->
+                        <Control x:Name="FileBanner" Grid.ColumnSpan="2" Visibility="Collapsed"
+                                 Style="{StaticResource RibbonKit.FileSurface.Banner}" />
+                        <Border x:Name="FileBase" Grid.ColumnSpan="2" Grid.Row="2" Visibility="Collapsed"
+                                IsHitTestVisible="False" Height="{DynamicResource RibbonKit.Metrics.FileSurface.BaseHeight}"
+                                Background="{DynamicResource RibbonKit.Brushes.ApplicationMenu.FooterBackground}" />
                         <!-- Classic2007 uses a deliberately simple opaque blue perimeter. The
                              skeuomorphic depth belongs to its command tiles and cards; keeping the
                              outer frame flat prevents a second glass material competing with Aero. -->
-                        <Grid x:Name="Classic2007ShellMaterial"
+                        <Grid x:Name="Classic2007ShellMaterial" Grid.Row="1"
                               Grid.ColumnSpan="2"
                               IsHitTestVisible="False"
                               Visibility="Collapsed">
                             <Border Background="{DynamicResource RibbonKit.Brushes.Ribbon.Background}" />
                         </Grid>
-                        <Border x:Name="NavColumn" Grid.Column="0"
+                        <Border x:Name="NavColumn" Grid.Row="1" Grid.Column="0"
                                 Background="{DynamicResource RibbonKit.Brushes.Backstage.Classic.NavBackground}">
                             <Grid>
                                 <!-- Glass2007 composes the exact title/frame tint so its translucent
@@ -228,10 +274,10 @@
                              page content that wants its own colour still sets Foreground explicitly. -->
                         <!-- Reveal the rail material through the page's leading corner. Keep it
                              outside the shadow host so it does not square off the page silhouette. -->
-                        <Border x:Name="ModernPageBackdrop" Grid.Column="1"
+                        <Border x:Name="ModernPageBackdrop" Grid.Row="1" Grid.Column="1"
                                 Background="{Binding Background, ElementName=NavColumn}"
                                 IsHitTestVisible="False" Visibility="Collapsed" />
-                        <Grid x:Name="ContentAreaHost" Grid.Column="1">
+                        <Grid x:Name="ContentAreaHost" Grid.Row="1" Grid.Column="1">
                             <Border x:Name="ContentArea"
                                     Background="{DynamicResource RibbonKit.Brushes.Backstage.ContentBackground}"
                                     TextElement.Foreground="{DynamicResource RibbonKit.Brushes.Text.Primary}"
@@ -261,7 +307,7 @@
                              effect to ContentArea would also blur across the new top connector, so
                              this clipped strip gives the effect room to cast left into the rail
                              while containing its top and right spill. -->
-                        <Grid x:Name="Classic2010ContentLeftShadow"
+                        <Grid x:Name="Classic2010ContentLeftShadow" Grid.Row="1"
                               Grid.Column="0"
                               Width="14"
                               Margin="0,3,0,0"
@@ -277,7 +323,7 @@
                         </Grid>
                         <!-- The pane chrome follows the uniform eight-DIP shell inset. The real
                              application orb now remains at its window position above this surface. -->
-                        <Grid x:Name="Classic2007ShellChrome"
+                        <Grid x:Name="Classic2007ShellChrome" Grid.Row="1"
                               Grid.ColumnSpan="2"
                               IsHitTestVisible="False"
                               Visibility="Collapsed">
@@ -307,7 +353,7 @@
                                     BorderThickness="1"
                                     CornerRadius="3" />
                         </Grid>
-                        <Border x:Name="Classic2007PaneDivider"
+                        <Border x:Name="Classic2007PaneDivider" Grid.Row="1"
                                 Grid.Column="1"
                                 Width="1"
                                 Margin="0,37,0,9"
@@ -319,7 +365,7 @@
                         <!-- Backstage covers the window content's normal inner Aero highlight.
                              Restore the full four-sided white bevel between the Aero frame and the
                              authored Backstage shell, not merely the earlier top seam. -->
-                        <Border x:Name="Classic2007AeroJoinBevel"
+                        <Border x:Name="Classic2007AeroJoinBevel" Grid.Row="1"
                                 Grid.ColumnSpan="2"
                                 Panel.ZIndex="3"
                                 BorderBrush="{DynamicResource RibbonKit.Brushes.WindowFrame.AeroInnerHighlight}"
@@ -330,7 +376,7 @@
                         <!-- Word 2010 keeps a short blue continuation under the tab strip. Besides
                              completing the File-tab edge across the window, it prevents the first
                              selected navigation tile from visually merging into the open File tab. -->
-                        <Border x:Name="Classic2010TopSeam"
+                        <Border x:Name="Classic2010TopSeam" Grid.Row="1"
                                 Grid.ColumnSpan="2"
                                 Height="3"
                                 VerticalAlignment="Top"
@@ -387,6 +433,50 @@
                             <Setter TargetName="Classic2010ContentLeftShadow" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Classic2010TopSeam" Property="Visibility" Value="Visible" />
                         </Trigger>
+
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:Backstage.Design" Value="Classic2010" />
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Classic2010TopSeam" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Classic2010ContentLeftShadow" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="FileBanner" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="FileBase" Property="Visibility" Value="Visible" />
+                            <!-- Span the header with the existing docked button. Its square slot
+                                 reserves exactly the same height as the blue band. -->
+                            <Setter TargetName="RootGrid" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.NavBackground}" />
+                            <Setter TargetName="NavColumn" Property="Grid.Row" Value="0" />
+                            <Setter TargetName="NavColumn" Property="Grid.RowSpan" Value="2" />
+                            <Setter TargetName="NavColumn" Property="Background" Value="{x:Null}" />
+                            <Setter TargetName="PART_BackButton" Property="Margin" Value="0" />
+                            <Setter TargetName="PART_BackButton" Property="Width" Value="{DynamicResource RibbonKit.Metrics.ApplicationMenuTopBandHeight}" />
+                            <Setter TargetName="PART_BackButton" Property="Height" Value="{DynamicResource RibbonKit.Metrics.ApplicationMenuTopBandHeight}" />
+                            <Setter TargetName="PART_BackButton" Property="Template" Value="{StaticResource RibbonKit.Backstage.LunaBack}" />
+                            <Setter TargetName="PART_BackButton" Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
+                            <Setter TargetName="PART_BackButton" Property="controls:FocusVisualTracking.Background" Value="{Binding Background, ElementName=FileBanner}" />
+                            <Setter TargetName="FileBanner" Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BackstageHeader}" />
+                            <Setter TargetName="FileBanner" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.Luna}" />
+                            <Setter TargetName="NavColumn" Property="Padding" Value="0" />
+                            <Setter TargetName="ContentArea" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.PaneBackground}" />
+                            <Setter TargetName="ContentArea" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Separator}" />
+                            <Setter TargetName="ContentArea" Property="BorderThickness" Value="1,0,0,0" />
+                            <Setter TargetName="ContentArea" Property="Padding" Value="{DynamicResource RibbonKit.Metrics.FileSurface.PagePadding}" />
+                            <Setter TargetName="ContentArea" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SecondaryForeground}" />
+                        </MultiTrigger>
+
+                        <!-- A restored Luna window supplies the bottom edge itself. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding FrameAppearance, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonWindow}}}" Value="Luna" />
+                                <Condition Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonWindow}}}" Value="Normal" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="FileBase" Property="Visibility" Value="Collapsed" />
+                        </MultiDataTrigger>
+                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonWindow}}}" Value="False">
+                            <Setter TargetName="FileBanner" Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BackstageHeaderInactive}" />
+                            <Setter TargetName="FileBanner" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.LunaInactive}" />
+                        </DataTrigger>
 
                         <!-- RibbonKit-original Office 2007 glass Backstage. Its opaque state uses
                              the generation-specific glass rail; the translucent state below clears
@@ -529,6 +619,7 @@
          BackstageTabItem — nav row in the accent column
          ============================================================ -->
     <Style TargetType="{x:Type controls:BackstageTabItem}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
         <!-- Container Foreground is the PAGE CONTENT colour, NOT the nav-text colour: the page
              shown for the selected item inherits this container Foreground. It must be a
@@ -585,6 +676,8 @@
                                          the 16px slot stays blank and every item stays aligned. -->
                                     <Grid x:Name="NavIconHost"
                                           Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Image x:Name="ColorIcon" Visibility="Collapsed" Stretch="Uniform"
+                                               Source="{TemplateBinding Icon}" />
                                         <Rectangle x:Name="NavIcon" Fill="#FFFFFF">
                                             <Rectangle.OpacityMask>
                                                 <ImageBrush ImageSource="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -605,10 +698,12 @@
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.Classic.NavBackground}" />
                         </Trigger>
                         <Trigger SourceName="Chrome" Property="IsMouseOver" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.ItemHoverBackground}" />
                         </Trigger>
                         <Trigger Property="controls:BackstageNavigationChrome.IsActive" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Backstage.ItemSelectedBackground}" />
                         </Trigger>
@@ -790,6 +885,29 @@
                             <Setter TargetName="NavText" Property="TextElement.Foreground" Value="#FFFFFF" />
                             <Setter TargetName="NavIcon" Property="Fill" Value="#FFFFFF" />
                         </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:Backstage.Design" Value="Classic2010" />
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SecondaryForeground}" />
+                            <Setter TargetName="Chrome" Property="Padding" Value="{DynamicResource RibbonKit.Metrics.Backstage.NavigationPadding}" />
+                            <Setter TargetName="NavIconHost" Property="Width" Value="{DynamicResource RibbonKit.Metrics.FileSurface.CommandIconSize}" />
+                            <Setter TargetName="NavIconHost" Property="Height" Value="{DynamicResource RibbonKit.Metrics.FileSurface.CommandIconSize}" />
+                            <Setter TargetName="NavIcon" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="ColorIcon" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                        <Trigger Property="controls:UtilityChrome.SolidHighlight" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="Chrome" Property="CornerRadius" Value="0" />
+                            <Setter TargetName="SelBar" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Glass2007StateChrome" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="ColorIcon" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NavIcon" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="NavText" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="NavIcon" Property="Fill" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5" />
                         </Trigger>

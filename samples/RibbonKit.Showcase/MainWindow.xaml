@@ -83,11 +83,13 @@
                 <rk:Backstage x:Name="ShowcaseBackstage" Design="Modern" d:SelectedIndex="4">
                     <rk:BackstageTabItem Header="Home" Icon="{StaticResource Icon.Style}">
                         <Grid>
-                            <!-- Preserve the existing modern page verbatim for every established
-                                 Backstage design, including Glass2007. -->
-                            <StackPanel HorizontalAlignment="Left" MaxWidth="720">
-                                <StackPanel.Style>
-                                    <Style TargetType="{x:Type StackPanel}">
+                            <!-- The app owns its document samples. The two sections can flow side
+                                 by side on the Luna page and stack again at narrow widths. -->
+                            <ScrollViewer x:Name="HomePageScroll" Focusable="False"
+                                          VerticalScrollBarVisibility="Disabled"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <ScrollViewer.Style>
+                                    <Style TargetType="{x:Type ScrollViewer}">
                                         <Setter Property="Visibility" Value="Visible" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Design, RelativeSource={RelativeSource AncestorType={x:Type rk:Backstage}}}"
@@ -96,38 +98,46 @@
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </StackPanel.Style>
-                                <TextBlock Text="Good morning" FontSize="30" FontWeight="Light" Margin="0,0,0,20" />
-                                <TextBlock x:Name="BackstageDocumentTitle" FontSize="18" Margin="0,0,0,20" />
-                                <TextBlock Text="New" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                <WrapPanel Margin="0,0,0,28">
-                                    <Border Width="130" Height="168" Background="#FFFFFF" BorderBrush="#D1D1D1"
-                                            BorderThickness="1" CornerRadius="2" Margin="0,0,16,0">
-                                        <TextBlock Text="Blank document" HorizontalAlignment="Center"
-                                                   VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="12" />
-                                    </Border>
-                                    <Border Width="130" Height="168" Background="#1F3864" CornerRadius="2" Margin="0,0,16,0">
-                                        <TextBlock Text="Report" Foreground="#FFFFFF" HorizontalAlignment="Center"
-                                                   VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="12" />
-                                    </Border>
-                                    <Border Width="130" Height="168" Background="#2E75B6" CornerRadius="2">
-                                        <TextBlock Text="Newsletter" Foreground="#FFFFFF" HorizontalAlignment="Center"
-                                                   VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="12" />
-                                    </Border>
-                                </WrapPanel>
-                                <TextBlock Text="Recent" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                <TextBlock Text="Quarterly report.docx" Margin="0,5" Foreground="#1A1A1A" />
-                                <TextBlock Text="Meeting notes.docx" Margin="0,5" Foreground="#1A1A1A" />
-                                <TextBlock Text="RibbonKit roadmap.docx" Margin="0,5" Foreground="#1A1A1A" />
-                                <!-- Arbitrary page content opts into the active Backstage KeyTip level
-                                     by setting the same attached property used by ribbon controls. -->
-                                <Button Content="Create custom draft"
-                                        rk:KeyTip.Keys="CD"
-                                        Click="OnCustomSurfaceCommand"
-                                        HorizontalAlignment="Left"
-                                        Padding="12,6"
-                                        Margin="0,14,0,0" />
-                            </StackPanel>
+                                </ScrollViewer.Style>
+                                <StackPanel HorizontalAlignment="Left" MaxWidth="720">
+                                    <TextBlock Text="Good morning" FontSize="30" FontWeight="Light" Margin="0,0,0,20" />
+                                    <TextBlock x:Name="BackstageDocumentTitle" FontSize="18" Margin="0,0,0,20" />
+                                    <WrapPanel x:Name="HomeSections" Orientation="Vertical">
+                                        <StackPanel x:Name="HomeNewSection">
+                                            <TextBlock Text="New" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                            <WrapPanel x:Name="HomeTemplates" Margin="0,0,0,28">
+                                                <Border Width="130" Height="168" Background="#FFFFFF" BorderBrush="#D1D1D1"
+                                                        BorderThickness="1" CornerRadius="2" Margin="0,0,16,0">
+                                                    <TextBlock Text="Blank document" HorizontalAlignment="Center"
+                                                               VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="12" />
+                                                </Border>
+                                                <Border Width="130" Height="168" Background="#1F3864" CornerRadius="2" Margin="0,0,16,0">
+                                                    <TextBlock Text="Report" Foreground="#FFFFFF" HorizontalAlignment="Center"
+                                                               VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="12" />
+                                                </Border>
+                                                <Border Width="130" Height="168" Background="#2E75B6" CornerRadius="2">
+                                                    <TextBlock Text="Newsletter" Foreground="#FFFFFF" HorizontalAlignment="Center"
+                                                               VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="12" />
+                                                </Border>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="Recent" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                            <TextBlock Text="Quarterly report.docx" Margin="0,5" Foreground="#1A1A1A" />
+                                            <TextBlock Text="Meeting notes.docx" Margin="0,5" Foreground="#1A1A1A" />
+                                            <TextBlock Text="RibbonKit roadmap.docx" Margin="0,5" Foreground="#1A1A1A" />
+                                            <!-- Arbitrary page content opts into the active Backstage KeyTip level
+                                                 by setting the same attached property used by ribbon controls. -->
+                                            <Button Content="Create custom draft" Style="{DynamicResource RibbonKit.Styles.FileSurface.Action}"
+                                                    rk:KeyTip.Keys="CD"
+                                                    Click="OnCustomSurfaceCommand"
+                                                    HorizontalAlignment="Left"
+                                                    Padding="12,6"
+                                                    Margin="0,14,0,0" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ScrollViewer>
 
                             <!-- Reference-inspired content for Classic2007 only. This is deliberately
                                  a separate app page rather than a special-purpose library control. -->
@@ -236,7 +246,7 @@
                             </ScrollViewer>
                         </Grid>
                     </rk:BackstageTabItem>
-                    <rk:BackstageTabItem Header="Info">
+                    <rk:BackstageTabItem x:Name="BackstageInfoPage" Header="Info">
                         <StackPanel MaxWidth="560" HorizontalAlignment="Left">
                             <TextBlock Text="Info" FontSize="28" FontWeight="Light" Margin="0,0,0,16" />
                             <TextBlock Text="RibbonKit Showcase Document" FontSize="16" FontWeight="SemiBold" />
@@ -300,7 +310,7 @@
 
                  Declared here so the XAML designer shows it, then DETACHED in the constructor:
                  Ribbon.ApplicationMenu wins over Ribbon.Backstage whenever it is set, and the
-                 showcase wants the backstage by default. The saved "2007 Menu" toggle in the
+                 showcase wants the backstage by default. The saved application menu toggle in the
                  Backstage group hands it back, independently of the selected theme.
 
                  The row shapes on show here are all three:
@@ -324,17 +334,17 @@
                                        Margin="2,0,0,4" />
                             <Rectangle Height="1" Fill="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Separator}" />
                             <Rectangle Height="1" Fill="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SeparatorHighlight}" Margin="0,0,0,4" />
-                            <rk:RibbonApplicationMenuPaneItem Content="1  Quarterly report.docx"
+                            <rk:RibbonApplicationMenuPaneItem Content="1  Quarterly report.docx" Icon="{DynamicResource Showcase.FileDocumentIcon}"
                                                               Click="OnApplicationMenuCommand" />
-                            <rk:RibbonApplicationMenuPaneItem Content="2  Meeting notes.docx"
+                            <rk:RibbonApplicationMenuPaneItem Content="2  Meeting notes.docx" Icon="{DynamicResource Showcase.FileDocumentIcon}"
                                                               Click="OnApplicationMenuCommand" />
-                            <rk:RibbonApplicationMenuPaneItem Content="3  RibbonKit roadmap.docx"
+                            <rk:RibbonApplicationMenuPaneItem Content="3  RibbonKit roadmap.docx" Icon="{DynamicResource Showcase.FileDocumentIcon}"
                                                               Click="OnApplicationMenuCommand" />
-                            <rk:RibbonApplicationMenuPaneItem Content="4  Office 2007 theme plan.docx"
+                            <rk:RibbonApplicationMenuPaneItem Content="4  Office 2007 theme plan.docx" Icon="{DynamicResource Showcase.FileDocumentIcon}"
                                                               Click="OnApplicationMenuCommand" />
                             <!-- This is an ordinary WPF Button, not a RibbonApplicationMenuPaneItem.
                                  Its explicit key demonstrates custom default/pane content discovery. -->
-                            <Button Content="Manage recent locations"
+                            <Button Content="Manage recent locations" Style="{DynamicResource RibbonKit.Styles.FileSurface.Action}"
                                     rk:KeyTip.Keys="MR"
                                     Click="OnCustomSurfaceCommand"
                                     HorizontalAlignment="Stretch"
@@ -626,49 +636,49 @@
                         <rk:RibbonGalleryItem Tag="Normal">
                             <StackPanel Width="64">
                                 <TextBlock Text="AaBbCc" FontSize="14" HorizontalAlignment="Center" />
-                                <TextBlock Text="Normal" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Normal" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Heading 1">
                             <StackPanel Width="64">
-                                <TextBlock Text="AaBbCc" FontSize="15" FontWeight="SemiBold" Foreground="#0F6CBD" HorizontalAlignment="Center" />
-                                <TextBlock Text="Heading 1" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="AaBbCc" FontSize="15" FontWeight="SemiBold" Style="{StaticResource GalleryText.Heading1}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Heading 1" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Heading 2">
                             <StackPanel Width="64">
-                                <TextBlock Text="AaBbCc" FontSize="14" FontWeight="SemiBold" Foreground="#2B7FC7" HorizontalAlignment="Center" />
-                                <TextBlock Text="Heading 2" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="AaBbCc" FontSize="14" FontWeight="SemiBold" Style="{StaticResource GalleryText.Heading2}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Heading 2" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Title">
                             <StackPanel Width="64">
                                 <TextBlock Text="AaBbCc" FontSize="17" FontWeight="Light" HorizontalAlignment="Center" />
-                                <TextBlock Text="Title" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Title" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Subtitle">
                             <StackPanel Width="64">
-                                <TextBlock Text="AaBbCc" FontSize="13" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
-                                <TextBlock Text="Subtitle" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="AaBbCc" FontSize="13" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Subtitle" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Quote">
                             <StackPanel Width="64">
-                                <TextBlock Text="AaBbCc" FontSize="13" FontStyle="Italic" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
-                                <TextBlock Text="Quote" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="AaBbCc" FontSize="13" FontStyle="Italic" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Quote" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Strong">
                             <StackPanel Width="64">
                                 <TextBlock Text="AaBbCc" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" />
-                                <TextBlock Text="Strong" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Strong" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="Emphasis">
                             <StackPanel Width="64">
                                 <TextBlock Text="AaBbCc" FontSize="13" FontStyle="Italic" HorizontalAlignment="Center" />
-                                <TextBlock Text="Emphasis" FontSize="10" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Emphasis" FontSize="10" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                     </rk:InRibbonGallery>
@@ -940,7 +950,7 @@
                                            Checked="OnToggleAccentTitleBar"
                                            Unchecked="OnToggleAccentTitleBar"
                                            ScreenTipTitle="Colored title bar"
-                                           ScreenTipText="Color the title bar with the accent color (best in the Office 2024 theme)." />
+                                           ScreenTipText="Use a blue caption in Luna or the theme accent in Office." />
                     <rk:RibbonDropDownButton x:Name="QatIconAppearanceSelector"
                                              rk:Ribbon.CommandId="command.view.qatIconAppearance"
                                              Header="White Overlay" Size="Large"
@@ -977,7 +987,7 @@
                         <rk:RibbonGalleryItem Tag="reset" ToolTip="Theme default accent">
                             <Border Width="40" Height="22" CornerRadius="3"
                                     BorderThickness="1" BorderBrush="#B0B0B0" Background="Transparent">
-                                <TextBlock Text="Auto" FontSize="9" Foreground="#616161"
+                                <TextBlock Text="Auto" FontSize="9" Style="{StaticResource GalleryText.Auto}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         </rk:RibbonGalleryItem>
@@ -1101,6 +1111,7 @@
                                     <Style.Triggers>
                                         <Trigger Property="rk:Ribbon.Density" Value="Compact">
                                             <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                                            <Setter Property="Selector.IsSelected" Value="True" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -1115,6 +1126,7 @@
                                     <Style.Triggers>
                                         <Trigger Property="rk:Ribbon.Density" Value="Touch">
                                             <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                                            <Setter Property="Selector.IsSelected" Value="True" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -1160,7 +1172,7 @@
                                            ToolTip="Solid accent navigation in light themes and neutral gray in dark themes." />
                         <rk:RibbonMenuItem Header="2024 Rail" Tag="Modern" Click="OnSelectBackstageDesign"
                                            ToolTip="Neutral rail with an accent selection bar." />
-                        <rk:RibbonMenuItem Header="2010 Glass" Tag="Classic2010" Click="OnSelectBackstageDesign"
+                        <rk:RibbonMenuItem x:Name="Classic2010Design" Header="2010 Glass" Tag="Classic2010" Click="OnSelectBackstageDesign"
                                            ToolTip="Glass navigation with a glossy selected marker." />
                         <rk:RibbonMenuItem Header="2007 Modern" Tag="Glass2007" Click="OnSelectBackstageDesign"
                                            ToolTip="Modern Office 2007 glass rail." />
@@ -1205,6 +1217,16 @@
                                            Unchecked="OnToggleOffice2010AeroFrame"
                                            ScreenTipTitle="Office 2010 Aero-inspired frame"
                                            ScreenTipText="Extend the optional Aero frame through the tab row and add feathered white readability glass behind the tabs and QAT. Acrylic remains independently selectable." />
+                    <rk:RibbonToggleButton x:Name="LunaFrameToggle"
+                                           Header="Luna Frame"
+                                           SizeDefinition="Large, Medium, Small"
+                                           LargeIcon="{StaticResource Icon.Acrylic}"
+                                           Icon="{StaticResource Icon.Acrylic}"
+                                           Visibility="Collapsed"
+                                           Checked="OnToggleLunaFrame"
+                                           Unchecked="OnToggleLunaFrame"
+                                           ScreenTipTitle="Luna Frame"
+                                           ScreenTipText="Show opaque blue edges around the restored window. Colored Title Bar controls the caption separately." />
                     <StackPanel x:Name="AeroFrameSettingsPanel"
                                 Width="150"
                                 Margin="4,0"

@@ -11,6 +11,21 @@
                 <ResourceDictionary Source="/RibbonKit;component/Themes/Tokens.Office2024.xaml" />
                 <ResourceDictionary Source="Icons.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="GalleryText.Secondary" TargetType="TextBlock" BasedOn="{StaticResource RibbonKit.Styles.GalleryText}">
+                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Text.Secondary}" />
+            </Style>
+            <Style x:Key="GalleryText.Accent" TargetType="TextBlock" BasedOn="{StaticResource RibbonKit.Styles.GalleryText}">
+                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+            </Style>
+            <Style x:Key="GalleryText.Heading1" TargetType="TextBlock" BasedOn="{StaticResource RibbonKit.Styles.GalleryText}">
+                <Setter Property="Foreground" Value="#0F6CBD" />
+            </Style>
+            <Style x:Key="GalleryText.Heading2" TargetType="TextBlock" BasedOn="{StaticResource RibbonKit.Styles.GalleryText}">
+                <Setter Property="Foreground" Value="#2B7FC7" />
+            </Style>
+            <Style x:Key="GalleryText.Auto" TargetType="TextBlock" BasedOn="{StaticResource RibbonKit.Styles.GalleryText}">
+                <Setter Property="Foreground" Value="#616161" />
+            </Style>
             <!-- Host-owned Print Preview paint. Crystal overrides these in its
                  window-scoped palette; Office themes retain this baseline. -->
             <SolidColorBrush x:Key="Showcase.Brushes.PrintPreview.Canvas" Color="#6E6E6E" />

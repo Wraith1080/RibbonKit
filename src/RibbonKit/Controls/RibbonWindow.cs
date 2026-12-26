@@ -29,6 +29,12 @@ public enum RibbonWindowFrameAppearance
     /// apply <see cref="RibbonBackdrop.Acrylic"/> through <see cref="MicaHelper"/>.
     /// </summary>
     Office2010Aero,
+
+    /// <summary>
+    /// Draw opaque blue edges on a restored Luna Blue window. The caption color is
+    /// independent. Other palettes and maximized windows omit these edges.
+    /// </summary>
+    Luna,
 }
 
 /// <summary>

@@ -7,6 +7,25 @@ namespace RibbonKit.Controls;
 // Internal material and surface selectors for the shared templates.
 internal static class UtilityChrome
 {
+    // Resolve locally so scoped palettes work without global theme checks.
+    public static readonly DependencyProperty UseLunaChromeProperty = DependencyProperty.RegisterAttached(
+        "UseLunaChrome", typeof(bool), typeof(UtilityChrome), new FrameworkPropertyMetadata(false));
+    public static bool GetUseLunaChrome(DependencyObject target) => (bool)target.GetValue(UseLunaChromeProperty);
+    public static void SetUseLunaChrome(DependencyObject target, bool value) => target.SetValue(UseLunaChromeProperty, value);
+
+    // Button presses and thumb drags invert the same inner edge without moving the glyph.
+    public static readonly DependencyProperty IsRecessedProperty = DependencyProperty.RegisterAttached(
+        "IsRecessed", typeof(bool), typeof(UtilityChrome), new FrameworkPropertyMetadata(false));
+    public static bool GetIsRecessed(DependencyObject target) => (bool)target.GetValue(IsRecessedProperty);
+    public static void SetIsRecessed(DependencyObject target, bool value) => target.SetValue(IsRecessedProperty, value);
+
+    // Existing item-state triggers opt into a single, full-row highlight.
+    public static readonly DependencyProperty SolidHighlightProperty = DependencyProperty.RegisterAttached(
+        "SolidHighlight", typeof(bool), typeof(UtilityChrome), new FrameworkPropertyMetadata(false));
+    public static readonly PropertyPath SolidHighlightPath = new("(0)", SolidHighlightProperty);
+    public static bool GetSolidHighlight(DependencyObject target) => (bool)target.GetValue(SolidHighlightProperty);
+    public static void SetSolidHighlight(DependencyObject target, bool value) => target.SetValue(SolidHighlightProperty, value);
+
     internal const string QatIconGlowKey = "RibbonKit.Effects.Qat.IconGlow";
     public static readonly DependencyProperty QatIconGlowProperty = DependencyProperty.RegisterAttached(
         "QatIconGlow", typeof(bool), typeof(UtilityChrome),

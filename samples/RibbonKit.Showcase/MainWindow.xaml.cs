@@ -251,10 +251,7 @@ public partial class MainWindow : RibbonWindow
             ApplyAccentPreference(preferences.Accent);
 
             _preferredFrameAppearance = preferences.FrameAppearance;
-            Office2007AeroFrameToggle.IsChecked =
-                preferences.FrameAppearance == RibbonWindowFrameAppearance.Office2007Aero;
-            Office2010AeroFrameToggle.IsChecked =
-                preferences.FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
+            SyncFrameToggles();
             ApplyFrameAppearancePreference();
 
             _useAccentForAeroFrame = preferences.UseAccentForAeroFrame;
@@ -425,7 +422,6 @@ public partial class MainWindow : RibbonWindow
             RibbonTheme.Office2007 => RibbonBackstageDesign.Classic2007,
             _ => RibbonBackstageDesign.Modern, // Office 2024 and Office 2024 Flat.
         };
-        SyncBackstageLayoutLabel();
         UpdateDetachedDemoThemes();
         bool supportsDarkMode = ThemeManager.SupportsDarkMode(theme);
         DarkModeToggle.IsEnabled = supportsDarkMode;
@@ -433,7 +429,14 @@ public partial class MainWindow : RibbonWindow
 
         bool is2007 = theme == RibbonTheme.Office2007;
         bool is2010 = theme == RibbonTheme.Office2010;
-        AeroFrameGroup.IsEnabled = is2007 || is2010;
+        bool luna = theme == RibbonTheme.WindowsXpLunaBlue;
+        ApplyFileSampleAppearance(luna);
+
+        AeroFrameGroup.IsEnabled = is2007 || is2010 || luna;
+        AeroFrameGroup.Header = luna ? "Window Frame" : "Aero Frame";
+        LunaFrameToggle.Visibility = luna ? Visibility.Visible : Visibility.Collapsed;
+        LunaFrameToggle.IsEnabled = luna;
+        AeroFrameSettingsPanel.Visibility = luna ? Visibility.Collapsed : Visibility.Visible;
         Office2007AeroFrameToggle.Visibility = is2007
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -457,6 +460,29 @@ public partial class MainWindow : RibbonWindow
         ThemeManager.SetDarkMode(Application.Current, enabled);
         RefreshCrystalTint();
         SaveAppearancePreferences();
+    }
+
+    private void ApplyFileSampleAppearance(bool luna)
+    {
+        // Keep the existing design and saved File-surface choice across palette changes.
+        ApplicationMenuToggle.Header = luna ? "Luna Menu" : "2007 Menu";
+        ApplicationMenuToggle.ScreenTipTitle = luna ? "Luna application menu" : "Office 2007 application menu";
+        Classic2010Design.Header = luna ? "Luna Backstage" : "2010 Glass";
+        Classic2010Design.ToolTip = luna ? "Two panels beneath the blue title bar, with a green Back button."
+            : "Glass navigation with a glossy selected marker.";
+        SyncBackstageLayoutLabel();
+
+        // Showcase owns the document samples. Wrap the two sections at narrow
+        // widths and keep the custom draft command reachable in a short window.
+        HomePageScroll.VerticalScrollBarVisibility = luna ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        HomeSections.Orientation = luna ? Orientation.Horizontal : Orientation.Vertical;
+        HomeNewSection.Margin = luna ? new Thickness(0, 0, 36, 0) : default;
+        HomeTemplates.ItemHeight = luna ? 182 : double.NaN;
+        BackstageInfoPage.Icon = luna ? (ImageSource)FindResource("Icon.Backstage") : null;
+        if (luna)
+            Resources["Showcase.FileDocumentIcon"] = BackstageInfoPage.Icon;
+        else
+            Resources.Remove("Showcase.FileDocumentIcon");
     }
 
     // Swap which surface the File button opens. Assigning ApplicationMenu is all it takes: the
@@ -748,46 +774,37 @@ public partial class MainWindow : RibbonWindow
             ShowcaseBackdropPreference.Acrylic,
             MicaToggle);
 
-    private void OnToggleOffice2007AeroFrame(object sender, RoutedEventArgs e)
-    {
-        SelectFrameAppearance(
-            sender as RibbonToggleButton,
-            RibbonWindowFrameAppearance.Office2007Aero,
-            Office2010AeroFrameToggle);
-    }
+    private void OnToggleOffice2007AeroFrame(object sender, RoutedEventArgs e) =>
+        SelectFrameAppearance(sender, RibbonWindowFrameAppearance.Office2007Aero);
 
-    private void OnToggleOffice2010AeroFrame(object sender, RoutedEventArgs e)
-    {
-        SelectFrameAppearance(
-            sender as RibbonToggleButton,
-            RibbonWindowFrameAppearance.Office2010Aero,
-            Office2007AeroFrameToggle);
-    }
+    private void OnToggleOffice2010AeroFrame(object sender, RoutedEventArgs e) =>
+        SelectFrameAppearance(sender, RibbonWindowFrameAppearance.Office2010Aero);
 
-    private void SelectFrameAppearance(
-        RibbonToggleButton? toggle,
-        RibbonWindowFrameAppearance appearance,
-        RibbonToggleButton other)
-    {
-        if (_frameAppearanceSync || toggle is null)
-        {
-            return;
-        }
+    private void OnToggleLunaFrame(object sender, RoutedEventArgs e) =>
+        SelectFrameAppearance(sender, RibbonWindowFrameAppearance.Luna);
 
-        bool selected = toggle.IsChecked == true;
-        _preferredFrameAppearance = selected
+    private void SelectFrameAppearance(object sender, RibbonWindowFrameAppearance appearance)
+    {
+        if (_frameAppearanceSync || sender is not RibbonToggleButton toggle) return;
+
+        _preferredFrameAppearance = toggle.IsChecked == true
             ? appearance
             : RibbonWindowFrameAppearance.Default;
-
-        if (selected && other.IsChecked == true)
-        {
-            _frameAppearanceSync = true;
-            other.IsChecked = false;
-            _frameAppearanceSync = false;
-        }
-
+        SyncFrameToggles();
         ApplyFrameAppearancePreference();
         SaveAppearancePreferences();
+    }
+
+    private void SyncFrameToggles()
+    {
+        _frameAppearanceSync = true;
+        try
+        {
+            Office2007AeroFrameToggle.IsChecked = _preferredFrameAppearance == RibbonWindowFrameAppearance.Office2007Aero;
+            Office2010AeroFrameToggle.IsChecked = _preferredFrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
+            LunaFrameToggle.IsChecked = _preferredFrameAppearance == RibbonWindowFrameAppearance.Luna;
+        }
+        finally { _frameAppearanceSync = false; }
     }
 
     private void OnToggleAeroFrameAccent(object sender, RoutedEventArgs e)
@@ -832,11 +849,13 @@ public partial class MainWindow : RibbonWindow
                 RibbonWindowFrameAppearance.Office2007Aero,
             RibbonWindowFrameAppearance.Office2010Aero when theme == RibbonTheme.Office2010 =>
                 RibbonWindowFrameAppearance.Office2010Aero,
+            RibbonWindowFrameAppearance.Luna when theme == RibbonTheme.WindowsXpLunaBlue =>
+                RibbonWindowFrameAppearance.Luna,
             _ => RibbonWindowFrameAppearance.Default,
         };
 
         AeroFrameSettingsPanel.IsEnabled =
-            FrameAppearance != RibbonWindowFrameAppearance.Default;
+            FrameAppearance is RibbonWindowFrameAppearance.Office2007Aero or RibbonWindowFrameAppearance.Office2010Aero;
         UpdateBackdropSurfaceTransparency();
     }
 
@@ -941,7 +960,7 @@ public partial class MainWindow : RibbonWindow
 
     private void UpdateBackdropSurfaceTransparency()
     {
-        if (ActiveBackdrop == RibbonBackdrop.None)
+        if (ActiveBackdrop == RibbonBackdrop.None || FrameAppearance == RibbonWindowFrameAppearance.Luna)
         {
             SetResourceReference(
                 Control.BackgroundProperty,

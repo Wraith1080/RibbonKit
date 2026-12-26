@@ -610,8 +610,31 @@ without consuming the clicked ribbon command or File button's input.
 
 Choose **View > Theme > Windows > Luna Blue** in Showcase or call
 `ThemeManager.Apply(Application.Current, RibbonTheme.WindowsXpLunaBlue)` for the
-XP-inspired cream ribbon with a green File tab and matte gold highlights.
-Luna is light only. A saved dark preference resumes on a supported theme.
+warm gray Explorer toolbar and dimensional green File button. Luna is light
+only. A saved dark preference resumes on a supported theme.
+
+The caption starts neutral. **View > Colored Title Bar** switches it to XP blue.
+**Ribbon Lab > Window Frame > Luna Frame** independently enables opaque blue
+edges on restored windows. Showcase saves this choice with the frame preference.
+Hosts can set `RibbonWindow.FrameAppearance` to `RibbonWindowFrameAppearance.Luna`.
+The edges disappear when maximized or when another palette is active.
+
+Luna's File surfaces pair a white command column with a pale blue pane.
+In Showcase, open **View > Backstage**. Turn **Luna Menu** on for the drop-down
+with the window title and icon, or off for **Luna Backstage**.
+Applications use `RibbonApplicationMenu` or `Backstage Design="Classic2010"`.
+Luna Backstage covers the tabs and joins the title bar in one blue header.
+Only that window turns blue, and closing Backstage with the green Back button
+or Esc restores the title bar preference. A restored Luna frame supplies the
+bottom edge. Ordinary WPF buttons in custom File pages
+can use `RibbonKit.Styles.FileSurface.Action` for the blue hover and pressed
+states of the menu footer buttons.
+
+Luna uses the current accent for rectangular menu and gallery highlights.
+Toolbar command faces, the green File button and the blue caption keep their
+own colors. Gallery labels inherit contrasting text automatically. For custom
+label colors, base the label's `TextBlock` style on `RibbonKit.Styles.GalleryText`
+and set its normal foreground in a style setter.
 
 Office 2007, 2010, 2013, 2019, 2021 and 2024 each have light and dark/black palettes,
 with live theme/accent switching. **Office 2021** uses a square, full-width ribbon

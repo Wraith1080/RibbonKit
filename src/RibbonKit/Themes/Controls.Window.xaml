@@ -17,6 +17,8 @@
     <Style TargetType="{x:Type controls:RibbonWindow}">
         <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Window.Background}" />
         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+        <Setter Property="controls:UtilityChrome.QatTitleBarColored" Value="{DynamicResource RibbonKit.Metrics.QatTitleBarColored}" />
         <Setter Property="AeroFrameTint" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.AeroTint}" />
         <Setter Property="AeroFrameTintIntensity" Value="{DynamicResource RibbonKit.Metrics.WindowFrame.AeroTintIntensity}" />
         <Setter Property="WindowChrome.WindowChrome">
@@ -37,6 +39,28 @@
                 <ControlTemplate TargetType="{x:Type controls:RibbonWindow}">
                     <ControlTemplate.Resources>
                         <controls:WindowFrameGeometryConverter x:Key="WindowFrameGeometry" />
+                        <Style x:Key="LunaExtendedCaption" TargetType="{x:Type Border}">
+                            <Setter Property="IsHitTestVisible" Value="False" />
+                            <Setter Property="Margin">
+                                <Setter.Value>
+                                    <MultiBinding Converter="{StaticResource WindowFrameGeometry}" ConverterParameter="CaptionMargin">
+                                        <Binding ElementName="AeroFrameHost" Path="BorderThickness" />
+                                        <Binding RelativeSource="{RelativeSource Self}" Path="FlowDirection" />
+                                    </MultiBinding>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                        <Style x:Key="LunaCaptionGlyph" TargetType="{x:Type Path}">
+                            <Setter Property="Fill" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                            <Setter Property="RenderOptions.EdgeMode" Value="Aliased" />
+                            <Setter Property="SnapsToDevicePixels" Value="True" />
+                        </Style>
+                        <Style x:Key="LunaFrameCorner" TargetType="{x:Type Path}">
+                            <Setter Property="Width" Value="{DynamicResource RibbonKit.Metrics.WindowFrame.LunaInnerCornerRadius}" />
+                            <Setter Property="Height" Value="{DynamicResource RibbonKit.Metrics.WindowFrame.LunaInnerCornerRadius}" />
+                            <Setter Property="Stretch" Value="Fill" />
+                            <Setter Property="Fill" Value="{Binding BorderBrush, ElementName=AeroFrameHost}" />
+                        </Style>
                         <controls:BackstageCaptionForegroundConverter x:Key="BackstageCaptionForeground" />
                         <controls:BackstageCaptionIconOpacityConverter x:Key="BackstageCaptionIconOpacity" />
                     </ControlTemplate.Resources>
@@ -52,8 +76,8 @@
                          Word reference carries no app-painted band around the complete window:
                          its title and status bars run directly to the native one-pixel edge. The
                          wider blue beside the ribbon/document is client-area padding, not chrome.
-                         AeroFrameHost stays at zero thickness for that default; the explicit
-                         Office2007Aero appearance alone gives it a restored material frame. -->
+                         AeroFrameHost reserves the restored edges. Only the Office frame
+                         triggers enable the separate material layers. -->
                     <Border x:Name="AeroFrameHost"
                             BorderBrush="{DynamicResource RibbonKit.Brushes.WindowFrame.AeroFallback}"
                             BorderThickness="0"
@@ -100,6 +124,21 @@
                                 <Border x:Name="TitleBarBackgroundLayer"
                                         Grid.ColumnSpan="3"
                                         Background="{DynamicResource RibbonKit.Brushes.TitleBar.Background}" />
+
+                                <!-- Leave the extended side strips clear so the caption flows
+                                     into both rails without a dark line crossing the frame. -->
+                                <Border x:Name="LunaCaptionLip" Grid.ColumnSpan="3" VerticalAlignment="Bottom"
+                                        Visibility="Collapsed" IsHitTestVisible="False"
+                                        Height="{DynamicResource RibbonKit.Metrics.WindowFrame.CaptionLipHeight}"
+                                        Background="{DynamicResource RibbonKit.Brushes.WindowFrame.CaptionLip}" />
+
+                                <!-- Keep the user's normal caption, bevel and frame in place.
+                                     The blue extension shares Backstage's existing fade clock. -->
+                                <Border x:Name="LunaBackstageCaption" Grid.ColumnSpan="3"
+                                        Visibility="Collapsed" IsHitTestVisible="False"
+                                        Background="{DynamicResource RibbonKit.Brushes.FileSurface.BackstageCaption}"
+                                        TextElement.Foreground="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}"
+                                        Opacity="{Binding Path=(controls:UtilityChrome.BackstageCaptionSource).Opacity, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=0}" />
 
                                 <!-- Continue the Classic (Office 2013) rail through the caption.
                                      Its live width and brush belong to Backstage, so scoped accents,
@@ -201,38 +240,71 @@
                                            Margin="8,0" />
 
                                 <!-- Caption buttons -->
-                                <StackPanel Grid.Column="2"
-                                            Orientation="Horizontal"
-                                            WindowChrome.IsHitTestVisibleInChrome="True">
-                                    <StackPanel.Resources>
-                                        <Style x:Key="CaptionButtonStyle" TargetType="{x:Type Button}">
-                                            <Setter Property="Width" Value="46" />
+                                <Border Grid.Column="2" x:Name="CaptionClip">
+                                    <Border.Resources>
+                                        <!-- Size the paint and glyph together. The hit target still fills
+                                             its slot, including Close's padding at the screen edge. -->
+                                        <Style x:Key="LunaCaptionFace" TargetType="{x:Type Grid}">
+                                            <Setter Property="Width" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}" />
+                                            <Setter Property="Height" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}" />
+                                        </Style>
+                                        <!-- Border rounds each inset separately. Rounding the combined
+                                             vertical margin at 125% leaves a spare pixel below the face. -->
+                                        <Style x:Key="LunaCaptionSlot" TargetType="{x:Type Border}">
+                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                            <Setter Property="BorderThickness" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.FaceMargin}" />
+                                        </Style>
+                                        <Style x:Key="CaptionButtonBase" TargetType="{x:Type Button}">
+                                            <Setter Property="Width" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}" />
+                                            <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                                             <Setter Property="Height" Value="34" />
                                             <Setter Property="Focusable" Value="False" />
                                             <Setter Property="Foreground"
                                                     Value="{DynamicResource RibbonKit.Brushes.TitleBar.Foreground}" />
-                                            <Setter Property="Background" Value="Transparent" />
+                                            <Style.Triggers>
+                                                <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                                    <Setter Property="Width" Value="Auto" />
+                                                    <Setter Property="Height" Value="Auto" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                        <Style x:Key="CaptionButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource CaptionButtonBase}">
+                                            <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Background}" />
                                             <Setter Property="BorderBrush" Value="Transparent" />
                                             <Setter Property="BorderThickness" Value="0" />
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="{x:Type Button}">
-                                                        <Grid>
-                                                            <Border x:Name="Chrome"
-                                                                    Background="{TemplateBinding Background}"
-                                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                                                    SnapsToDevicePixels="True" />
-                                                            <Border x:Name="Office2010StateChrome"
-                                                                    Background="Transparent"
-                                                                    BorderBrush="Transparent"
-                                                                    BorderThickness="0"
-                                                                    SnapsToDevicePixels="True"
-                                                                    Visibility="Collapsed" />
-                                                            <ContentPresenter HorizontalAlignment="Center"
-                                                                              VerticalAlignment="Center" />
-                                                        </Grid>
+                                                        <Border x:Name="HitArea" Background="Transparent">
+                                                            <Grid x:Name="ButtonFace">
+                                                                <Border x:Name="Rim" Style="{DynamicResource RibbonKit.Styles.CaptionRim}" />
+                                                                <Border x:Name="Chrome"
+                                                                        Background="{TemplateBinding Background}"
+                                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                                        SnapsToDevicePixels="True">
+                                                                    <Border x:Name="InnerBevel" Opacity="0.75" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                                                                            controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                                                                </Border>
+                                                                <Border x:Name="Office2010StateChrome"
+                                                                        Background="Transparent"
+                                                                        BorderBrush="Transparent"
+                                                                        BorderThickness="0"
+                                                                        SnapsToDevicePixels="True"
+                                                                        Visibility="Collapsed" />
+                                                                <ContentPresenter HorizontalAlignment="Center"
+                                                                                  VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Border>
                                                         <ControlTemplate.Triggers>
+                                                            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                                                <Setter TargetName="HitArea" Property="Style" Value="{StaticResource LunaCaptionSlot}" />
+                                                                <Setter TargetName="ButtonFace" Property="Style" Value="{StaticResource LunaCaptionFace}" />
+                                                                <Setter TargetName="Chrome" Property="CornerRadius" Value="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}" />
+                                                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{x:Null}" />
+                                                                <Setter TargetName="Chrome" Property="BorderThickness" Value="1" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                                                            </Trigger>
                                                             <Trigger Property="IsMouseOver" Value="True">
                                                                 <Setter TargetName="Chrome" Property="Background"
                                                                         Value="{DynamicResource RibbonKit.Brushes.CaptionButton.HoverBackground}" />
@@ -302,31 +374,43 @@
                                                 </Setter.Value>
                                             </Setter>
                                         </Style>
-                                        <Style x:Key="CloseCaptionButtonStyle" TargetType="{x:Type Button}">
-                                            <Setter Property="Width" Value="46" />
-                                            <Setter Property="Height" Value="34" />
-                                            <Setter Property="Focusable" Value="False" />
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource RibbonKit.Brushes.TitleBar.Foreground}" />
+                                        <Style x:Key="CloseCaptionButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource CaptionButtonBase}">
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="{x:Type Button}">
-                                                        <Grid>
-                                                            <Border x:Name="Chrome" Background="Transparent" />
-                                                            <Border x:Name="Office2010StateChrome"
-                                                                    Background="Transparent"
-                                                                    BorderBrush="Transparent"
-                                                                    BorderThickness="0"
-                                                                    SnapsToDevicePixels="True"
-                                                                    Visibility="Collapsed" />
-                                                            <Path x:Name="Glyph"
-                                                                  Data="M0,0 L9,9 M9,0 L0,9"
-                                                                  Stroke="{TemplateBinding Foreground}"
-                                                                  StrokeThickness="1"
-                                                                  HorizontalAlignment="Center"
-                                                                  VerticalAlignment="Center" />
-                                                        </Grid>
+                                                        <Border x:Name="HitArea" Background="Transparent">
+                                                            <Grid x:Name="ButtonFace">
+                                                                <Border x:Name="Rim" Style="{DynamicResource RibbonKit.Styles.CaptionRim}" />
+                                                                <Border x:Name="Chrome" Background="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseBackground}">
+                                                                    <Border x:Name="InnerBevel" Opacity="0.75" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                                                                            controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                                                                </Border>
+                                                                <Border x:Name="Office2010StateChrome"
+                                                                        Background="Transparent"
+                                                                        BorderBrush="Transparent"
+                                                                        BorderThickness="0"
+                                                                        SnapsToDevicePixels="True"
+                                                                        Visibility="Collapsed" />
+                                                                <Path x:Name="Glyph"
+                                                                      Data="M0,0 L9,9 M9,0 L0,9"
+                                                                      Stroke="{TemplateBinding Foreground}"
+                                                                      StrokeThickness="1"
+                                                                      HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Border>
                                                         <ControlTemplate.Triggers>
+                                                            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                                                <Setter TargetName="HitArea" Property="Style" Value="{StaticResource LunaCaptionSlot}" />
+                                                                <Setter TargetName="HitArea" Property="BorderThickness" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.EdgePadding}" />
+                                                                <Setter TargetName="ButtonFace" Property="Style" Value="{StaticResource LunaCaptionFace}" />
+                                                                <Setter TargetName="Chrome" Property="CornerRadius" Value="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}" />
+                                                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{x:Null}" />
+                                                                <Setter TargetName="Chrome" Property="BorderThickness" Value="1" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                                                                <Setter TargetName="Glyph" Property="Data" Value="M1,1 L15,15 M15,1 L1,15" />
+                                                                <Setter TargetName="Glyph" Property="StrokeThickness" Value="2.6" />
+                                                            </Trigger>
                                                             <Trigger Property="IsMouseOver" Value="True">
                                                                 <Setter TargetName="Chrome" Property="Background"
                                                                         Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseHoverBackground}" />
@@ -372,41 +456,45 @@
                                                 </Setter.Value>
                                             </Setter>
                                         </Style>
-                                    </StackPanel.Resources>
-                                    <Button x:Name="PART_MinimizeButton"
-                                            Style="{StaticResource CaptionButtonStyle}"
-                                            Tag="{TemplateBinding FrameAppearance}"
-                                            Command="{x:Static SystemCommands.MinimizeWindowCommand}"
-                                            ToolTip="{localization:RibbonString Key=Minimize}">
-                                        <Path Data="M0,0 H10"
-                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                              StrokeThickness="1" />
-                                    </Button>
-                                    <Button x:Name="PART_MaximizeButton"
-                                            Style="{StaticResource CaptionButtonStyle}"
-                                            Tag="{TemplateBinding FrameAppearance}"
-                                            Command="{x:Static SystemCommands.MaximizeWindowCommand}"
-                                            ToolTip="{localization:RibbonString Key=Maximize}">
-                                        <Path Data="M0,0 H9 V9 H0 Z"
-                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                              StrokeThickness="1" />
-                                    </Button>
-                                    <Button x:Name="PART_RestoreButton"
-                                            Style="{StaticResource CaptionButtonStyle}"
-                                            Tag="{TemplateBinding FrameAppearance}"
-                                            Command="{x:Static SystemCommands.RestoreWindowCommand}"
-                                            ToolTip="{localization:RibbonString Key=RestoreDown}"
-                                            Visibility="Collapsed">
-                                        <Path Data="M0,2 H7 V9 H0 Z M2,2 V0 H9 V7 H7"
-                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                              StrokeThickness="1" />
-                                    </Button>
-                                    <Button x:Name="PART_CloseButton"
-                                            Style="{StaticResource CloseCaptionButtonStyle}"
-                                            Tag="{TemplateBinding FrameAppearance}"
-                                            Command="{x:Static SystemCommands.CloseWindowCommand}"
-                                            ToolTip="{localization:RibbonString Key=Close}" />
-                                </StackPanel>
+                                    </Border.Resources>
+                                    <StackPanel x:Name="CaptionButtons"
+                                                Orientation="Horizontal"
+                                                WindowChrome.IsHitTestVisibleInChrome="True">
+                                        <Button x:Name="PART_MinimizeButton"
+                                                Style="{StaticResource CaptionButtonStyle}"
+                                                Tag="{TemplateBinding FrameAppearance}"
+                                                Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                                                ToolTip="{localization:RibbonString Key=Minimize}">
+                                            <Path x:Name="MinimizeGlyph" Data="M0,0 H10"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                  StrokeThickness="1" />
+                                        </Button>
+                                        <Button x:Name="PART_MaximizeButton"
+                                                Style="{StaticResource CaptionButtonStyle}"
+                                                Tag="{TemplateBinding FrameAppearance}"
+                                                Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                                                ToolTip="{localization:RibbonString Key=Maximize}">
+                                            <Path x:Name="MaximizeGlyph" Data="M0,0 H9 V9 H0 Z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                  StrokeThickness="1" />
+                                        </Button>
+                                        <Button x:Name="PART_RestoreButton"
+                                                Style="{StaticResource CaptionButtonStyle}"
+                                                Tag="{TemplateBinding FrameAppearance}"
+                                                Command="{x:Static SystemCommands.RestoreWindowCommand}"
+                                                ToolTip="{localization:RibbonString Key=RestoreDown}"
+                                                Visibility="Collapsed">
+                                            <Path x:Name="RestoreGlyph" Data="M0,2 H7 V9 H0 Z M2,2 V0 H9 V7 H7"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                  StrokeThickness="1" />
+                                        </Button>
+                                        <Button x:Name="PART_CloseButton"
+                                                Style="{StaticResource CloseCaptionButtonStyle}"
+                                                Tag="{TemplateBinding FrameAppearance}"
+                                                Command="{x:Static SystemCommands.CloseWindowCommand}"
+                                                ToolTip="{localization:RibbonString Key=Close}" />
+                                    </StackPanel>
+                                </Border>
 
                                 <!-- Draw the title bevel after all caption content so hover/pressed
                                      button backgrounds cannot interrupt it or leave their lower edge
@@ -425,6 +513,38 @@
                             <AdornerDecorator x:Name="ContentAdornerHost" Grid.Row="1">
                                 <ContentPresenter />
                             </AdornerDecorator>
+
+                            <!-- Body and flyout shadows extend outside the client rectangle.
+                                 Repaint only the reserved rails, leaving the adorner layer unclipped. -->
+                            <Border x:Name="LunaClientRails" Grid.Row="1" IsHitTestVisible="False"
+                                    Visibility="Collapsed" BorderBrush="{Binding BorderBrush, ElementName=AeroFrameHost}">
+                                <Border.Margin>
+                                    <MultiBinding Converter="{StaticResource WindowFrameGeometry}" ConverterParameter="RailMargin">
+                                        <Binding ElementName="AeroFrameHost" Path="BorderThickness" />
+                                        <Binding RelativeSource="{RelativeSource Self}" Path="FlowDirection" />
+                                    </MultiBinding>
+                                </Border.Margin>
+                                <Border.BorderThickness>
+                                    <MultiBinding Converter="{StaticResource WindowFrameGeometry}" ConverterParameter="RailThickness">
+                                        <Binding ElementName="AeroFrameHost" Path="BorderThickness" />
+                                        <Binding RelativeSource="{RelativeSource Self}" Path="FlowDirection" />
+                                    </MultiBinding>
+                                </Border.BorderThickness>
+                            </Border>
+
+                            <!-- Cover just the four tips of the client rectangle. This keeps
+                                 the content, its adorners and native hit areas rectangular. -->
+                            <Grid x:Name="LunaInnerCorners" Grid.RowSpan="2"
+                                  IsHitTestVisible="False" Visibility="Collapsed">
+                                <Path x:Name="LunaTopLeft" Style="{StaticResource LunaFrameCorner}" Data="M0,0 H1 A1,1 0 0 0 0,1 Z"
+                                      HorizontalAlignment="Left" VerticalAlignment="Top" />
+                                <Path x:Name="LunaTopRight" Style="{StaticResource LunaFrameCorner}" Data="M1,0 V1 A1,1 0 0 0 0,0 Z"
+                                      HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                <Path Style="{StaticResource LunaFrameCorner}" Data="M1,1 H0 A1,1 0 0 0 1,0 Z"
+                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                <Path Style="{StaticResource LunaFrameCorner}" Data="M0,1 V0 A1,1 0 0 0 1,1 Z"
+                                      HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+                            </Grid>
                         </Grid>
                         </AdornerDecorator>
                     </Border>
@@ -537,6 +657,114 @@
                                     Property="Opacity"
                                     Value="{DynamicResource RibbonKit.Metrics.WindowFrame.InactiveTitleBarOpacity}" />
                         </Trigger>
+                        <!-- Luna keeps WindowChrome and the existing commands/hit targets. Only the
+                             restored border consumes space. The maximize trigger below removes it. -->
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <!-- Match the ribbon's device-pixel rounding, including in windows
+                                 whose application content uses fractional layout. -->
+                            <Setter TargetName="TitleBarBand" Property="UseLayoutRounding" Value="True" />
+                            <!-- The rounded faces and insets supply the standard minimum. -->
+                            <Setter TargetName="TitleBarBand" Property="MinHeight" Value="0" />
+                            <Setter TargetName="PART_Title" Property="FontWeight" Value="Bold" />
+                            <Setter TargetName="PART_Title" Property="HorizontalAlignment" Value="Left" />
+                            <!-- A 1.8-DIP inset keeps opposite sides off half-pixel ties
+                                 at quarter scales. Keep the diagonal Close antialiased. -->
+                            <Setter TargetName="MinimizeGlyph" Property="Style" Value="{StaticResource LunaCaptionGlyph}" />
+                            <Setter TargetName="MinimizeGlyph" Property="Stroke" Value="{x:Null}" />
+                            <Setter TargetName="MinimizeGlyph" Property="Data" Value="M0,0 H12 V4 H0 Z" />
+                            <Setter TargetName="MinimizeGlyph" Property="Margin" Value="0,12,4,0" />
+                            <Setter TargetName="MaximizeGlyph" Property="Style" Value="{StaticResource LunaCaptionGlyph}" />
+                            <Setter TargetName="MaximizeGlyph" Property="Stroke" Value="{x:Null}" />
+                            <Setter TargetName="MaximizeGlyph" Property="Data" Value="M0,0 H16 V16 H0 Z M1.8,4 H14.2 V14.2 H1.8 Z" />
+                            <Setter TargetName="RestoreGlyph" Property="Style" Value="{StaticResource LunaCaptionGlyph}" />
+                            <Setter TargetName="RestoreGlyph" Property="Stroke" Value="{x:Null}" />
+                            <Setter TargetName="RestoreGlyph" Property="Data" Value="M0,5 H11 V16 H0 Z M1.8,8.5 H9.2 V14.2 H1.8 Z M5,0 H16 V11 H12 V9.2 H14.2 V3.5 H5 Z" />
+                            <Setter TargetName="CaptionClip" Property="ClipToBounds" Value="True" />
+                        </Trigger>
+                        <!-- Round the full outside gaps once. Count the restored frame
+                             inside them, clipping the hit targets at its inner edge. -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="FrameAppearance" Value="Luna" />
+                                <Condition Property="WindowState" Value="Normal" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="CaptionButtons" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.FramedFaceMargin}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="controls:UtilityChrome.QatTitleBarColored" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="LunaCaptionLip" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Path=(controls:UtilityChrome.UseLunaChrome), RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding Path=(controls:UtilityChrome.BackstageCaptionSource).Design, RelativeSource={RelativeSource Self}}" Value="Classic2010" />
+                            </MultiDataTrigger.Conditions>
+                            <!-- Round the outer inset as well as the caption row. Otherwise
+                                 the two layers can snap a pixel apart in a fractional-DPI host. -->
+                            <Setter TargetName="AeroFrameHost" Property="UseLayoutRounding" Value="True" />
+                            <Setter TargetName="LunaBackstageCaption" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="LunaBackstageCaption" Property="Style" Value="{StaticResource LunaExtendedCaption}" />
+                            <Setter TargetName="PART_Title" Property="Foreground">
+                                <Setter.Value>
+                                    <MultiBinding Converter="{StaticResource BackstageCaptionForeground}" ConverterParameter="Luna">
+                                        <Binding ElementName="TitleBarBand" Path="(TextElement.Foreground)" />
+                                        <Binding ElementName="LunaBackstageCaption" Path="(TextElement.Foreground)" />
+                                        <Binding ElementName="LunaBackstageCaption" Path="Opacity" />
+                                    </MultiBinding>
+                                </Setter.Value>
+                            </Setter>
+                            <!-- These sit above the blue paint. Reveal them with the ribbon,
+                                 including on an interrupted exit. Leave the bottom corners alone. -->
+                            <Setter TargetName="LunaTopLeft" Property="Opacity"
+                                    Value="{Binding Opacity, ElementName=LunaBackstageCaption, Converter={StaticResource BackstageCaptionIconOpacity}}" />
+                            <Setter TargetName="LunaTopRight" Property="Opacity"
+                                    Value="{Binding Opacity, ElementName=LunaBackstageCaption, Converter={StaticResource BackstageCaptionIconOpacity}}" />
+                            <Setter TargetName="TitleBarContentHost" Property="Opacity"
+                                    Value="{Binding Opacity, ElementName=LunaBackstageCaption, Converter={StaticResource BackstageCaptionIconOpacity}}" />
+                        </MultiDataTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="FrameAppearance" Value="Luna" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="AeroFrameHost" Property="BorderThickness" Value="{DynamicResource RibbonKit.Metrics.WindowFrame.LunaThickness}" />
+                            <Setter TargetName="AeroFrameHost" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.Luna}" />
+                            <Setter TargetName="LunaClientRails" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="LunaInnerCorners" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="FrameAppearance" Value="Luna" />
+                                <Condition Property="controls:UtilityChrome.QatTitleBarColored" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <!-- Extend the same active/inactive gradient over the frame. Only
+                                 the paint moves. The title row and caption controls stay inset. -->
+                            <Setter TargetName="TitleBarBackgroundLayer" Property="Style" Value="{StaticResource LunaExtendedCaption}" />
+                            <Setter TargetName="LunaInnerCorners" Property="Grid.Row" Value="1" />
+                            <Setter TargetName="LunaInnerCorners" Property="Grid.RowSpan" Value="1" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="IsActive" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="LunaBackstageCaption" Property="Background" Value="{DynamicResource RibbonKit.Brushes.TitleBar.ColoredInactiveBackground}" />
+                            <Setter TargetName="CaptionButtons" Property="Opacity" Value="0.68" />
+                            <Setter TargetName="AeroFrameHost" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.LunaInactive}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="controls:UtilityChrome.QatTitleBarColored" Value="True" />
+                                <Condition Property="IsActive" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="TitleBarBackgroundLayer" Property="Background" Value="{DynamicResource RibbonKit.Brushes.TitleBar.ColoredInactiveBackground}" />
+                        </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="FrameAppearance" Value="Office2007Aero" />
@@ -676,6 +904,8 @@
                                  card keeps its side margin. Here we only swap the caption
                                  glyph from Maximize to Restore. -->
                             <Setter TargetName="AeroFrameHost" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="LunaClientRails" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="LunaInnerCorners" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="AeroFrameOverlay" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="PART_MaximizeButton" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="PART_RestoreButton" Property="Visibility" Value="Visible" />

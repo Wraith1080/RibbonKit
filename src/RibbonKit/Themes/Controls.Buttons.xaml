@@ -166,6 +166,7 @@
                                 <Condition Property="controls:RibbonPopupInteraction.SuppressHover" Value="False" />
                                 <Condition Property="controls:Ribbon.QatOnColoredSurface" Value="True" />
                             </MultiTrigger.Conditions>
+                            <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredHoverBackground}" />
                         </MultiTrigger>
@@ -174,10 +175,23 @@
                                 <Condition Property="IsPressed" Value="True" />
                                 <Condition Property="controls:Ribbon.QatOnColoredSurface" Value="True" />
                             </MultiTrigger.Conditions>
+                            <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredPressedBackground}" />
                             <Setter TargetName="ColoredStateRim" Property="Opacity" Value="1" />
                         </MultiTrigger>
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="SmallImageTint" Property="Fill" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                            <Setter TargetName="ColoredStateRim" Property="Opacity" Value="1" />
+                            <Setter TargetName="ColoredStateRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.HoverBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+                        </Trigger>
+                        <Trigger SourceName="Chrome" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="Chrome" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.Control.PressedForeground}" />
+                            <Setter TargetName="ColoredStateRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
+                        </Trigger>
                         <Trigger Property="controls:Ribbon.Density" Value="Touch">
                             <Setter TargetName="Chrome" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.Touch.ChromeMargin}" />
                             <Setter TargetName="SmallImage" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.IconSize}" />
@@ -472,6 +486,7 @@
                                 <Condition Property="controls:RibbonPopupInteraction.SuppressHover" Value="False" />
                                 <Condition Property="controls:Ribbon.QatOnColoredSurface" Value="True" />
                             </MultiTrigger.Conditions>
+                            <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredHoverBackground}" />
                         </MultiTrigger>
@@ -480,6 +495,7 @@
                                 <Condition Property="IsChecked" Value="True" />
                                 <Condition Property="controls:Ribbon.QatOnColoredSurface" Value="True" />
                             </MultiTrigger.Conditions>
+                            <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredPressedBackground}" />
                             <Setter TargetName="ColoredStateRim" Property="Opacity" Value="1" />
@@ -489,10 +505,35 @@
                                 <Condition Property="IsPressed" Value="True" />
                                 <Condition Property="controls:Ribbon.QatOnColoredSurface" Value="True" />
                             </MultiTrigger.Conditions>
+                            <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Qat.ColoredPressedBackground}" />
                             <Setter TargetName="ColoredStateRim" Property="Opacity" Value="1" />
                         </MultiTrigger>
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="SmallImageTint" Property="Fill" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                            <Setter TargetName="SmallOptionLabel" Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                            <Setter TargetName="MixedOptionMark" Property="Fill" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                            <Setter TargetName="ColoredStateRim" Property="Opacity" Value="1" />
+                            <Setter TargetName="ColoredStateRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.HoverBorder}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="IsChecked" Value="True" />
+                                <Condition Property="IsPressed" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                            <Setter TargetName="ColoredStateRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBorder}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+                        </Trigger>
+                        <Trigger SourceName="Chrome" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="Chrome" Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.Control.PressedForeground}" />
+                            <Setter TargetName="SmallOptionLabel" Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Control.PressedForeground}" />
+                            <Setter TargetName="ColoredStateRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
+                        </Trigger>
                         <Trigger Property="controls:Ribbon.Density" Value="Touch">
                             <Setter TargetName="Chrome" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.Touch.ChromeMargin}" />
                             <Setter TargetName="SmallImage" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.IconSize}" />

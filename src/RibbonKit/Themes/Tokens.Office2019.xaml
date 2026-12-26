@@ -515,6 +515,44 @@
     <system:Boolean x:Key="RibbonKit.Metrics.UseUtilityScrollMaterial">False</system:Boolean>
     <system:Boolean x:Key="RibbonKit.Metrics.ContextualUseCrystalMaterial">False</system:Boolean>
     <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.ContextualForeground" Color="Transparent" />
+    <system:Boolean x:Key="RibbonKit.Behaviors.SolidItemHighlight">False</system:Boolean>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Item.HighlightForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Control.PressedForeground" Color="#201F1E" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BandEdge" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonHover" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonHoverBorder" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonPressedBorder" Color="Transparent" />
+    <DropShadowEffect x:Key="RibbonKit.Effects.FileSurface.TitleShadow" Opacity="0" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BackstageCaption" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BackstageHeader" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BackstageHeaderInactive" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BandForeground" Color="#FFFFFF" />
+    <system:Double x:Key="RibbonKit.Metrics.FileSurface.BadgeSize">36</system:Double>
+    <system:Double x:Key="RibbonKit.Metrics.FileSurface.TitleSize">16</system:Double>
+    <system:Double x:Key="RibbonKit.Metrics.FileSurface.CommandIconSize">24</system:Double>
+    <system:Double x:Key="RibbonKit.Metrics.FileSurface.BaseHeight">7</system:Double>
+    <Thickness x:Key="RibbonKit.Metrics.FileSurface.PagePadding">26,18</Thickness>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BandRule" Color="Transparent" />
+    <system:Boolean x:Key="RibbonKit.Behaviors.LunaChrome">False</system:Boolean>
+    <system:Double x:Key="RibbonKit.Metrics.WindowFrame.CaptionLipHeight">0</system:Double>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.WindowFrame.CaptionLip" Color="Transparent" />
+    <Thickness x:Key="RibbonKit.Metrics.WindowFrame.LunaThickness">0</Thickness>
+    <system:Double x:Key="RibbonKit.Metrics.WindowFrame.LunaInnerCornerRadius">0</system:Double>
+    <system:Double x:Key="RibbonKit.Metrics.CaptionButton.Width">46</system:Double>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.CaptionButton.Foreground" Color="#FFFFFF" />
+    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.FaceMargin">0</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.FramedFaceMargin">0</Thickness>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Bevel.Rim" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Bevel.Shade" Color="Transparent" />
+    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.EdgePadding">0</Thickness>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationButton.SurfaceLight" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.WindowFrame.Luna" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.WindowFrame.LunaInactive" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.ColoredBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.ColoredInactiveBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.CaptionButton.Background" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.CaptionButton.CloseBackground" Color="Transparent" />
     <system:Boolean x:Key="RibbonKit.Metrics.QatTitleBarColored">False</system:Boolean>
     <system:Boolean x:Key="RibbonKit.Metrics.QatTabRowColored">False</system:Boolean>
     <system:Boolean x:Key="RibbonKit.Metrics.QatUseBackdropBrushes">False</system:Boolean>

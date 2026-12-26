@@ -80,6 +80,8 @@ public enum RibbonBackstageDesign
     /// grayscale. Pairs with the Office 2010 <b>and</b> Office 2007
     /// themes — both are glass generations, and the marker picks up whichever gradient profile the
     /// active theme derives (2010 a smooth gel, 2007 a hard-crease glass), so one value serves both.
+    /// Luna Blue uses the same navigation layout with a full-window two-panel surface
+    /// and a green Back button under the temporarily blue caption.
     /// </summary>
     Classic2010,
 

@@ -24,8 +24,8 @@ public enum BackstageItemPlacement
 /// <summary>
 /// The Office 2013+ style backstage view: a window-level File surface with a navigation
 /// column (back button + tabs) and a content area. Most designs cover the complete window
-/// content; <see cref="RibbonBackstageDesign.Classic2010"/> begins below the live ribbon tab
-/// headers. Assign one to
+/// content. <see cref="RibbonBackstageDesign.Classic2010"/> begins below the ribbon tab
+/// headers except in Luna Blue, where the File header meets the caption. Assign one to
 /// <see cref="Ribbon.Backstage"/>; the ribbon's File button opens it.
 /// <code language="xaml">
 /// &lt;rk:Ribbon.Backstage&gt;

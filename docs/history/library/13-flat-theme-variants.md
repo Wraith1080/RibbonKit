@@ -489,3 +489,84 @@ QAT, and disappears when the last message closes.
 The lower QAT matches the ribbon fill in both palettes. It uses the group
 separator color for a one-DIP top border in expanded and minimized layouts, with
 the ribbon shadow defining its lower edge.
+
+### 3.284 WPF Luna Blue Explorer surfaces and frame - 2026-12-26
+
+The XP screenshots supersede the original gold command palette. The ribbon body
+owns the warm horizontal gradient. Popup hosts resolve white content independently.
+Separate brush keys share private gradient stops. Top-level StaticResource aliases
+lost keys when the compiled dictionary loaded.
+
+The toolbar hover drawing is anchored to the bottom right with no stretch.
+The right shadow is 2 DIPs wide and the bottom shadow is 3 DIPs deep.
+Relative stops made the Cut command's shadow spread across its right side. Tests
+compare edge pixels at 96, 120, 144 and 192 DPI. Pressed and open commands
+use white labels on gray.
+Checked toggles keep dark labels on white. Drop-down and split command labels
+inherit through their content grid, so setting the inner button border's text
+color alone misses them. Luna tests sample the rendered center and edges and
+check label colors through press, release and popup transitions.
+
+File keeps its green state brushes with 4-DIP top corners, a flat bottom and
+inherited label typography. Message rows use a solid pale yellow. Dismissal
+shares the window close brushes and compact dimensions while retaining the
+message's own click handler and touch target. The larger vector caption glyphs
+sit above an inner highlight and a shadow that reverses on press. Scrollbar
+arrows and thumbs share this bevel inside white outlines. The shadow stays
+2 DIPs wide on the right and 3 DIPs deep below, regardless of thumb length.
+Luna opts native ScrollViewer bars into the same template as RibbonScrollBar.
+The grip turns across the scroll direction and the bevel reverses on drag.
+
+The application menu banner follows the host title and icon. The menu meets
+File with a flat top, rounds only the bottom and limits the banner to the
+measured two-pane width. The menu dismisses on resize, so check long titles
+after reopening it in the narrower window. Ordinary popups also use the menu
+header brush, so only the active File pane overrides that brush. The header
+and footer shade their edges over 12 DIPs. Footer and optional File action
+buttons share blue hover and recessed pressed brushes. Selection uses the accent.
+
+Luna Backstage shares Classic2010 navigation and overflow but covers the tabs.
+The existing docked Back button occupies a square slot over the banner, with
+a green File face and a vector arrow. A temporary blue layer covers the
+normal caption and bevel, meeting the banner on the active or inactive
+frame color. It follows Backstage opacity without changing preferences.
+Restore the QAT slot at logical close so the title starts moving immediately.
+The QAT and both upper corner tips fade back as the blue layer recedes.
+Waiting for adorner removal made them pop in after the ribbon was visible.
+A restored Luna frame supplies the lower edge. Showcase wraps its document samples and
+scrolls the Home page in short windows. Luna STA tests exercise the surfaces
+in a plain host and render Showcase separately.
+
+Solid highlights reuse existing hover, press and selection triggers. The highlight
+foreground follows the accent's linear luminance. Gallery labels with authored
+colors can derive from `RibbonKit.Styles.GalleryText` to keep their idle colors.
+A colored caption normally supplies QAT hover paint. Luna supplies toolbar paint
+to the detached QAT instead and uses dark glyphs on its pale command faces.
+
+`RibbonWindowFrameAppearance.Luna` reuses the restored border host and maximize
+inset without the Aero layers. A uniform 4-DIP inset keeps all four edges
+equal with a neutral title bar and the caption controls stationary when
+coloring changes. A colored caption extends its background by the physical
+frame inset so one gradient covers the top and both sides.
+Its last stop matches the rail color. Only the client width gets the dark
+lower bevel. Repainting the reserved rails above content prevents body
+shadows from darkening them while keeping the adorner layer unclipped.
+Pixel checks cover both caption joins and the full rails at 125% with
+Backstage open. Caption faces and the message panel's Close button are
+26-DIP squares. Round each 6-DIP outside gap separately before deducting
+the restored frame. Clip hit targets to the caption so the frame can still
+resize. Without the frame the outer gap stays clickable through Close.
+The buttons mirror in RTL and stay square in taller touch or custom title bars.
+
+Paint the white rim underneath the inset face. A stroked border left a
+hairline gap at fractional DPI. Use filled, pixel-aligned straight glyphs
+and antialias the diagonal Close. Luna tests sample the rim and Maximize
+sides at 100–200% after invalidating the cached layout for each DPI.
+
+Four noninteractive 3-DIP curves round the restored client opening below a
+colored caption or around the whole interior for a neutral caption. Maximizing removes both treatments.
+The caption color is independent of the list accent. Showcase persists the
+frame through its existing enum serializer. Luna-specific STA checks cover
+the rendered controls, caption continuity, corner placement and
+preference round trip. Native drag, Snap flyouts and real mixed-DPI transitions
+remain manual checks.
