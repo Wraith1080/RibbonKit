@@ -403,7 +403,7 @@
                                         </Grid.ColumnDefinitions>
 
                                         <!-- Page rail -->
-                                        <Border Grid.Column="0"
+                                        <Border x:Name="PageRail" Grid.Column="0"
                                                 Background="{DynamicResource RibbonKit.Brushes.OptionsDialog.RailBackground}"
                                                 BorderBrush="{DynamicResource RibbonKit.Brushes.Ribbon.Border}"
                                                 BorderThickness="0,0,1,0">
@@ -437,7 +437,7 @@
                                              The built-in RibbonQuickAccessPage opts OUT by
                                              capping its height to the viewport (see its style),
                                              so its own ListBoxes scroll and the dialog does not. -->
-                                        <Grid Grid.Column="1">
+                                        <Grid x:Name="PageArea" Grid.Column="1">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto" />
                                                 <RowDefinition Height="*" />
@@ -466,7 +466,7 @@
                                     </Grid>
 
                                     <!-- Action buttons: full width, below the rail + content. -->
-                                    <Border Grid.Row="1"
+                                    <Border x:Name="ActionBar" Grid.Row="1"
                                             BorderBrush="{DynamicResource RibbonKit.Brushes.Ribbon.Border}"
                                             BorderThickness="0,1,0,0">
                                         <StackPanel Orientation="Horizontal"
@@ -490,6 +490,10 @@
                     <ControlTemplate.Triggers>
                         <Trigger SourceName="DialogCaption" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
                             <Setter TargetName="PART_CloseButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCloseButton}" />
+                            <!-- Luna uses the Backstage panes and moves the rail color to the footer. -->
+                            <Setter TargetName="PageRail" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.NavBackground}" />
+                            <Setter TargetName="PageArea" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.PaneBackground}" />
+                            <Setter TargetName="ActionBar" Property="Background" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.RailBackground}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

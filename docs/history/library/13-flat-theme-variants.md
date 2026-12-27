@@ -552,7 +552,9 @@ the host changes the accent. The selection fill still follows the requested
 accent. Thin focus outlines and contextual labels darken pale colors for
 readability. An explicit tab foreground takes precedence. The Options and
 customization windows share a blue caption and the same 26-DIP close face
-as MDI children. The host still paints the document.
+as MDI children. Luna Options uses the Backstage navigation and content brushes
+for its two panes and the original rail brush for the full-width button bar.
+The host still paints the document.
 
 The application menu banner follows the host title and icon. The menu meets
 File with a flat top, rounds only the bottom and limits the banner to the

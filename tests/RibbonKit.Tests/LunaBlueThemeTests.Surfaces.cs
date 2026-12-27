@@ -310,6 +310,9 @@ public partial class LunaBlueThemeTests
         };
         dialog.Show();
         Layout(dialog);
+        Assert.Same(app.FindResource(BrushesKey + "ApplicationMenu.NavBackground"), Part<Border>(dialog, "PageRail").Background);
+        Assert.Same(app.FindResource(BrushesKey + "ApplicationMenu.PaneBackground"), Part<Grid>(dialog, "PageArea").Background);
+        Assert.Same(app.FindResource(BrushesKey + "OptionsDialog.RailBackground"), Part<Border>(dialog, "ActionBar").Background);
         var ok = Part<Button>(dialog, "PART_OkButton");
         Assert.IsType<LinearGradientBrush>(ok.Background);
         Assert.True(ok.IsDefault);
@@ -335,6 +338,7 @@ public partial class LunaBlueThemeTests
         Layout(dialog);
         Assert.Same(quick, Part<ListBox>(dialog, "PART_PageList").SelectedItem);
         Assert.True(((RibbonQuickAccessPage)quick.Content).IsVisible);
+        Preview(dialog, "Luna-OptionsQuickAccess", dpi: 120);
         dialog.Close();
 
         foreach (var child in new RibbonCustomizeEditDialog[] { new(), new RibbonCustomizeMoveTabDialog() })
