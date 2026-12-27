@@ -610,8 +610,10 @@ without consuming the clicked ribbon command or File button's input.
 
 Choose **View > Theme > Windows > Luna Blue** in Showcase or call
 `ThemeManager.Apply(Application.Current, RibbonTheme.WindowsXpLunaBlue)` for the
-warm gray Explorer toolbar and dimensional green File button. Luna is light
-only. A saved dark preference resumes on a supported theme.
+warm gray Explorer toolbar and dimensional green File button. A narrow orange
+edge marks the selected tab. Checkboxes and radio buttons use green marks on
+light inset faces. Luna is light only. A saved dark preference resumes on a
+supported theme.
 
 The caption starts neutral. **View > Colored Title Bar** switches it to XP blue.
 **Ribbon Lab > Window Frame > Luna Frame** independently enables opaque blue
@@ -631,8 +633,8 @@ can use `RibbonKit.Styles.FileSurface.Action` for the blue hover and pressed
 states of the menu footer buttons.
 
 Luna uses the current accent for rectangular menu and gallery highlights.
-Toolbar command faces, the green File button and the blue caption keep their
-own colors. Gallery labels inherit contrasting text automatically. For custom
+Toolbar command faces, the tab marker, the green File button and blue captions
+keep their own colors. Gallery labels inherit contrasting text automatically. For custom
 label colors, base the label's `TextBlock` style on `RibbonKit.Styles.GalleryText`
 and set its normal foreground in a style setter.
 

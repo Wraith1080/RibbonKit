@@ -11,6 +11,45 @@
         <ResourceDictionary>
             <Color x:Key="Luna.FrameColor">#0054E3</Color>
             <Color x:Key="Luna.InactiveFrameColor">#7C9FDB</Color>
+            <GradientStopCollection x:Key="Luna.RibbonBodyStops">
+                <GradientStop Color="#F0EFE6" Offset="0" />
+                <GradientStop Color="#F0EFE6" Offset="0.18" />
+                <GradientStop Color="#EEECE0" Offset="0.62" />
+                <GradientStop Color="#ECE9D8" Offset="1" />
+            </GradientStopCollection>
+            <GradientStopCollection x:Key="Luna.OptionStops">
+                <GradientStop Color="#D8D5C8" Offset="0" />
+                <GradientStop Color="#F3F2EE" Offset="0.32" />
+                <GradientStop Color="#FFFFFF" Offset="0.7" />
+                <GradientStop Color="#FFFFFF" Offset="1" />
+            </GradientStopCollection>
+            <!-- Default action is a keyboard behavior. Only actual focus gets a blue rim. -->
+            <GradientStopCollection x:Key="Luna.DialogButtonStops">
+                <GradientStop Color="#F8F8F5" Offset="0" />
+                <GradientStop Color="#F3F3EF" Offset="0.34" />
+                <GradientStop Color="#EFEFEC" Offset="1" />
+            </GradientStopCollection>
+            <Color x:Key="Luna.ButtonLightBlue">#C1D2F5</Color>
+            <Color x:Key="Luna.ButtonBlue">#98B5EB</Color>
+            <GradientStopCollection x:Key="Luna.ActiveCaptionStops">
+                <GradientStop Color="#0058E6" Offset="0" />
+                <GradientStop Color="#358DFF" Offset="0.035" />
+                <GradientStop Color="#288CFF" Offset="0.10" />
+                <GradientStop Color="#0967F2" Offset="0.22" />
+                <GradientStop Color="#0054E3" Offset="0.43" />
+                <GradientStop Color="#0059EB" Offset="0.76" />
+                <GradientStop Color="#0766F3" Offset="0.89" />
+                <GradientStop Color="{StaticResource Luna.FrameColor}" Offset="0.98" />
+                <GradientStop Color="{StaticResource Luna.FrameColor}" Offset="1" />
+            </GradientStopCollection>
+            <GradientStopCollection x:Key="Luna.InactiveCaptionStops">
+                <GradientStop Color="#668BCA" Offset="0" />
+                <GradientStop Color="#A4C2F4" Offset="0.1" />
+                <GradientStop Color="#82A6E3" Offset="0.36" />
+                <GradientStop Color="#799CE0" Offset="0.88" />
+                <GradientStop Color="{StaticResource Luna.InactiveFrameColor}" Offset="0.98" />
+                <GradientStop Color="{StaticResource Luna.InactiveFrameColor}" Offset="1" />
+            </GradientStopCollection>
             <GradientStopCollection x:Key="Luna.HoverStops">
                 <GradientStop Color="#FFFFFF" Offset="0" />
                 <GradientStop Color="#FAF9F5" Offset="0.045" />
@@ -164,25 +203,10 @@
     </RadialGradientBrush>
     <SolidColorBrush x:Key="RibbonKit.Brushes.WindowFrame.Luna" Color="{StaticResource Luna.FrameColor}" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.WindowFrame.LunaInactive" Color="{StaticResource Luna.InactiveFrameColor}" />
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.TitleBar.ColoredBackground" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#0058E6" Offset="0" />
-        <GradientStop Color="#358DFF" Offset="0.035" />
-        <GradientStop Color="#288CFF" Offset="0.10" />
-        <GradientStop Color="#0967F2" Offset="0.22" />
-        <GradientStop Color="#0054E3" Offset="0.43" />
-        <GradientStop Color="#0059EB" Offset="0.76" />
-        <GradientStop Color="#0766F3" Offset="0.89" />
-        <GradientStop Color="{StaticResource Luna.FrameColor}" Offset="0.98" />
-        <GradientStop Color="{StaticResource Luna.FrameColor}" Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.TitleBar.ColoredInactiveBackground" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#668BCA" Offset="0" />
-        <GradientStop Color="#A4C2F4" Offset="0.1" />
-        <GradientStop Color="#82A6E3" Offset="0.36" />
-        <GradientStop Color="#799CE0" Offset="0.88" />
-        <GradientStop Color="{StaticResource Luna.InactiveFrameColor}" Offset="0.98" />
-        <GradientStop Color="{StaticResource Luna.InactiveFrameColor}" Offset="1" />
-    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.TitleBar.ColoredBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.ActiveCaptionStops}" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.TitleBar.ColoredInactiveBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.InactiveCaptionStops}" />
     <!-- The lower bevel belongs to the client opening. The sides end on the rail color. -->
     <system:Double x:Key="RibbonKit.Metrics.WindowFrame.CaptionLipHeight">2</system:Double>
     <LinearGradientBrush x:Key="RibbonKit.Brushes.WindowFrame.CaptionLip" StartPoint="0,0" EndPoint="0,1">
@@ -218,12 +242,8 @@
         <GradientStop Color="#F0EFE6" Offset="0" />
         <GradientStop Color="#ECE9D8" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.Ribbon.BodyBackground" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#F0EFE6" Offset="0" />
-        <GradientStop Color="#F0EFE6" Offset="0.18" />
-        <GradientStop Color="#EEECE0" Offset="0.62" />
-        <GradientStop Color="#ECE9D8" Offset="1" />
-    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Ribbon.BodyBackground" StartPoint="0,0" EndPoint="1,0"
+                         GradientStops="{StaticResource Luna.RibbonBodyStops}" />
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.Control.SurfaceBackground" Color="#FFFFFF" />
 
@@ -260,12 +280,13 @@
     <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ButtonBackground" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#F1F6FF" Offset="0" />
         <GradientStop Color="#DCE7FC" Offset="0.28" />
-        <GradientStop Color="#C1D2F5" Offset="0.69" />
-        <GradientStop Color="#98B5EB" Offset="1" />
+        <GradientStop Color="{StaticResource Luna.ButtonLightBlue}" Offset="0.69" />
+        <GradientStop Color="{StaticResource Luna.ButtonBlue}" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="RibbonKit.Brushes.ScrollBar.ButtonBorder" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.ActionBackground" Color="#FFFEF9" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.ActionBorder" Color="#8297AD" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Dialog.ActionBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.DialogButtonStops}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.ActionBorder" Color="#003C74" />
     <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.Thumb" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#E0ECFF" Offset="0" />
         <GradientStop Color="#C3D6FB" Offset="0.28" />
@@ -342,8 +363,11 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverBorder" Color="#9D9D96" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Tab.HoverUnderline" Color="Transparent" />
 
+    <!-- Only the selected header carries the narrow Luna orange crown. -->
     <LinearGradientBrush x:Key="RibbonKit.Brushes.Tab.SelectedBackground" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#FF9B18" Offset="0" />
+        <GradientStop Color="#FF9B18" Offset="0.065" />
+        <GradientStop Color="#FFFFFF" Offset="0.07" />
         <GradientStop Color="#F9F9F6" Offset="0.25" />
         <GradientStop Color="#F0EFE6" Offset="1" />
     </LinearGradientBrush>
@@ -385,14 +409,14 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.Group.InnerHighlight" Color="#80FFFFFF" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Group.LabelBackground" Color="Transparent" />
     <Thickness x:Key="RibbonKit.Metrics.GroupBorderThickness">1</Thickness>
-    <CornerRadius x:Key="RibbonKit.Metrics.GroupCornerRadius">2</CornerRadius>
+    <CornerRadius x:Key="RibbonKit.Metrics.GroupCornerRadius">3</CornerRadius>
 
     <Thickness x:Key="RibbonKit.Metrics.GroupsRowMargin">3,2</Thickness>
     <Thickness x:Key="RibbonKit.Metrics.GroupCollapsedMargin">1</Thickness>
     <Thickness x:Key="RibbonKit.Metrics.GroupMargin">1,2,1,0</Thickness>
     <Thickness x:Key="RibbonKit.Metrics.GroupPadding">3,0,3,0</Thickness>
     <CornerRadius x:Key="RibbonKit.Metrics.GroupLabelCornerRadius">0</CornerRadius>
-    <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.Background" Color="#FBFDFF" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.Background" Color="#FFFFE1" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.Border" Color="#8DA5C4" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Popup.Border" Color="#A0A0A0" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.ItemHoverBackground" Color="#316AC5" />
@@ -420,11 +444,12 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.Modern.ItemHoverTranslucent" Color="#12000000" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.Modern.ItemSelectedTranslucent" Color="#1F000000" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.Modern.NavBackgroundTranslucent" Color="#00F5F4F3" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.RailBackground" Color="#F5F4F3" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.RailBackground" Color="#ECE9D8" />
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.ItemSelectedGlass" Color="#316AC5" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.PrimaryBackground" Color="#0754E4" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.PrimaryBorder" Color="#17578F" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Dialog.PrimaryBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.DialogButtonStops}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.PrimaryBorder" Color="#003C74" />
 
     <!-- Window and application buttons -->
     <LinearGradientBrush x:Key="RibbonKit.Brushes.CaptionButton.HoverBackground" StartPoint="0,0" EndPoint="1,1">
@@ -455,8 +480,8 @@
         <GradientStop Color="#E76335" Offset="1" />
     </LinearGradientBrush>
 
-    <SolidColorBrush x:Key="RibbonKit.Brushes.KeyTip.Background" Color="#FFFDE4" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.KeyTip.Border" Color="#8DA5C4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.KeyTip.Background" Color="#FFFFE1" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.KeyTip.Border" Color="#535353" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.KeyTip.Foreground" Color="#1E1E1E" />
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.TitleBar.Background" Color="#EDECE3" />
@@ -535,7 +560,7 @@
     <CornerRadius x:Key="RibbonKit.Metrics.MenuItemCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.InputCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.GalleryItemCornerRadius">0</CornerRadius>
-    <CornerRadius x:Key="RibbonKit.Metrics.OptionCornerRadius">3</CornerRadius>
+    <CornerRadius x:Key="RibbonKit.Metrics.OptionCornerRadius">1</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.SmallControlCornerRadius">2</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.PopupCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.DropDownHeaderCornerRadius">0</CornerRadius>
@@ -585,16 +610,18 @@
     <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThicknessMinimized">0,1,0,1</Thickness>
     <CornerRadius x:Key="RibbonKit.Metrics.QatExtenderCornerRadiusMinimized">0</CornerRadius>
 
-    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.ActiveCaptionBackground" Color="#0754E4" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.MdiChild.ActiveCaptionBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.ActiveCaptionStops}" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.ActiveCaptionForeground" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.InactiveCaptionBackground" Color="#7197CE" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.InactiveCaptionForeground" Color="#3B5A82" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.ActiveBorder" Color="#2E5E9E" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.InactiveBorder" Color="#A8BED8" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.MdiChild.InactiveCaptionBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.InactiveCaptionStops}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.InactiveCaptionForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.ActiveBorder" Color="#0054E3" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.InactiveBorder" Color="#7C9FDB" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.MdiClient.Background" Color="#AEC3DE" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.CaptionButtonHoverBackground" Color="#4DFFFFFF" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.CaptionButtonPressedBackground" Color="#66FFFFFF" />
-    <system:Double x:Key="RibbonKit.Metrics.MdiChild.CaptionHeight">30</system:Double>
+    <system:Double x:Key="RibbonKit.Metrics.MdiChild.CaptionHeight">34</system:Double>
     <CornerRadius x:Key="RibbonKit.Metrics.MdiChild.CornerRadius">3</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.MdiChild.CaptionCornerRadius">2,2,0,0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.MdiChild.CloseButtonCornerRadius">0,2,0,0</CornerRadius>
@@ -674,7 +701,9 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.PaneBackground" Color="#D3E5FA" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.PaneSurface" Color="#D3E5FA" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.PaneBorder" Color="#91B4DA" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.HeaderBackground" Color="#FFFFFF" />
+    <!-- Popup captions and group headings. File supplies its own blue pane surface. -->
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.ApplicationMenu.HeaderBackground" StartPoint="0,0" EndPoint="1,0"
+                         GradientStops="{StaticResource Luna.RibbonBodyStops}" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.Separator" Color="#96B5D7" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.SeparatorHighlight" Color="#F5FAFF" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.ButtonBackground" Color="Transparent" />
@@ -715,7 +744,7 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.Input.SurfaceBackground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Input.Border" Color="#7F9DB9" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ComboBox.PopupBorder" Color="#A0A0A0" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Input.HoverBorder" Color="#5C6B7F" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Input.HoverBorder" Color="#316AC5" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Input.FocusBorder" Color="#003C74" />
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.GalleryItem.HoverBorder" Color="#316AC5" />
@@ -725,21 +754,23 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.InRibbonGallery.PopupBackground" Color="#FFFFFF" />
 
     <!-- Options -->
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.IdleSurface" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.IdleBorder" Color="#5C6B7F" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.Glyph" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.SelectedSurface" Color="#23751B" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.SelectedBorder" Color="#175810" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Option.IdleSurface" StartPoint="0,0" EndPoint="1,1"
+                         GradientStops="{StaticResource Luna.OptionStops}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.IdleBorder" Color="#1C5180" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.Glyph" Color="#218523" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Option.SelectedSurface" StartPoint="0,0" EndPoint="1,1"
+                         GradientStops="{StaticResource Luna.OptionStops}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.SelectedBorder" Color="#003C74" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Option.ChromeFocusBorder" Color="#003C74" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.FocusBorder" Color="Transparent" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Option.FocusBorder" Color="#7A9CC6" />
 
-    <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.Surface" Color="#FBFDFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.OuterBorder" Color="#8DA5C4" />
-    <CornerRadius x:Key="RibbonKit.Metrics.ScreenTip.OuterCornerRadius">3</CornerRadius>
-    <CornerRadius x:Key="RibbonKit.Metrics.ScreenTip.InnerCornerRadius">3</CornerRadius>
-    <Thickness x:Key="RibbonKit.Metrics.ScreenTip.OuterMargin">0</Thickness>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.Surface" Color="#FFFFE1" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.OuterBorder" Color="#535353" />
+    <CornerRadius x:Key="RibbonKit.Metrics.ScreenTip.OuterCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="RibbonKit.Metrics.ScreenTip.InnerCornerRadius">0</CornerRadius>
+    <Thickness x:Key="RibbonKit.Metrics.ScreenTip.OuterMargin">1,1,5,5</Thickness>
     <SolidColorBrush x:Key="RibbonKit.Brushes.ScreenTip.InnerReflection" Color="Transparent" />
-    <DropShadowEffect x:Key="RibbonKit.Effects.ScreenTipShadow" Opacity="0" />
+    <DropShadowEffect x:Key="RibbonKit.Effects.ScreenTipShadow" BlurRadius="3" ShadowDepth="2" Direction="315" Opacity="0.26" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.NavigationHoverBackground" Color="#316AC5" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.NavigationHoverBorder" Color="#316AC5" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.NavigationSelectedBackground" Color="#316AC5" />
@@ -747,12 +778,21 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.NavigationSelectedForeground" Color="#FFFFFF" />
     <LinearGradientBrush x:Key="RibbonKit.Brushes.OptionsDialog.ActionHoverBackground" StartPoint="0,0" EndPoint="0,1"
                          GradientStops="{StaticResource Luna.HoverStops}" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryFocusBorder" Color="#17578F" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryFocusBorder" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource Luna.ButtonLightBlue}" Offset="0" />
+        <GradientStop Color="{StaticResource Luna.ButtonBlue}" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="RibbonKit.Brushes.Customize.SelectedBorder" Color="#316AC5" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryForeground" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryHoverWash" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryPressedWash" Color="#000000" />
-    <CornerRadius x:Key="RibbonKit.Metrics.OptionsDialog.ActionCornerRadius">2</CornerRadius>
+    <SolidColorBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryForeground" Color="#151515" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryHoverWash" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFDB92" Offset="0" />
+        <GradientStop Color="#F5AE35" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.OptionsDialog.PrimaryPressedWash" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E4E3DB" Offset="0" />
+        <GradientStop Color="#E1E0DB" Offset="1" />
+    </LinearGradientBrush>
+    <CornerRadius x:Key="RibbonKit.Metrics.OptionsDialog.ActionCornerRadius">3</CornerRadius>
     <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.ActionMinHeight">0</system:Double>
     <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.ReorderMinWidth">40</system:Double>
     <Thickness x:Key="RibbonKit.Metrics.OptionsDialog.ReorderPadding">6</Thickness>
@@ -761,7 +801,7 @@
     <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.SideMarkerOpacity">0</system:Double>
     <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.BottomMarkerOpacity">0</system:Double>
     <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.PrimaryHoverOpacity">0.22</system:Double>
-    <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.PrimaryPressedOpacity">0.16</system:Double>
+    <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.PrimaryPressedOpacity">0.10</system:Double>
     <CornerRadius x:Key="RibbonKit.Metrics.Customize.FrameCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.Customize.RowCornerRadius">0</CornerRadius>
     <Thickness x:Key="RibbonKit.Metrics.Customize.ListItemPadding">4,1</Thickness>

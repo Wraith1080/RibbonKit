@@ -15,7 +15,49 @@
          The rail and every other surface ride the theme tokens.
          ============================================================ -->
 
+    <!-- Both action and primary buttons use this face on Luna. The inset is
+         separate from the presenter so its thickness never moves the label. -->
+    <ControlTemplate x:Key="OptionsDialogInsetButtonTemplate" TargetType="{x:Type Button}">
+        <Border x:Name="Chrome"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionCornerRadius}"
+                SnapsToDevicePixels="True">
+            <Grid>
+                <Border x:Name="InnerRim" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                        Background="{x:Null}" Opacity="0.2" CornerRadius="2"
+                        controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                <ContentPresenter x:Name="Label" Margin="{TemplateBinding Padding}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  RecognizesAccessKey="True" />
+            </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="InnerRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.PrimaryFocusBorder}" />
+                <Setter TargetName="InnerRim" Property="BorderThickness" Value="2" />
+                <Setter TargetName="InnerRim" Property="Opacity" Value="1" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="InnerRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.PrimaryHoverWash}" />
+                <Setter TargetName="InnerRim" Property="BorderThickness" Value="2" />
+                <Setter TargetName="InnerRim" Property="Opacity" Value="1" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.PrimaryPressedWash}" />
+                <Setter TargetName="InnerRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Bevel.Rim}" />
+                <Setter TargetName="InnerRim" Property="BorderThickness" Value="1" />
+                <Setter TargetName="InnerRim" Property="Opacity" Value="0.2" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style x:Key="OptionsDialogActionButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="MinWidth" Value="88" />
         <Setter Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionMinHeight}" />
         <Setter Property="Padding" Value="14,6" />
@@ -61,6 +103,16 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Path=(controls:UtilityChrome.UseLunaChrome), RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Template" Value="{StaticResource OptionsDialogInsetButtonTemplate}" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            </MultiDataTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- The accent (OK) button needs its OWN template: the action style washes the button with
@@ -233,6 +285,18 @@
 
     <!-- Title-bar close button: transparent, X glyph, Windows-red hover. No min/max — a
          modal dialog needs only Close (reuses the RibbonWindow close-glyph pattern). -->
+    <Style x:Key="OptionsDialogCaptionStyle" TargetType="{x:Type Grid}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.TitleBar.ColoredBackground}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                <Setter Property="TextElement.FontWeight" Value="Bold" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="OptionsDialogCloseButtonStyle" TargetType="{x:Type Button}">
         <Setter Property="Width" Value="46" />
         <Setter Property="Height" Value="34" />
@@ -305,7 +369,7 @@
 
                                 <!-- Custom title bar: Title on the left (no icon),
                                      Close on the right (no minimize/maximize). -->
-                                <Grid Grid.Row="0" Background="Transparent">
+                                <Grid x:Name="DialogCaption" Grid.Row="0" Style="{StaticResource OptionsDialogCaptionStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -315,8 +379,7 @@
                                                FontSize="12"
                                                VerticalAlignment="Center"
                                                Margin="14,0,0,0"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                                               TextTrimming="CharacterEllipsis" />
                                     <Button x:Name="PART_CloseButton"
                                             Grid.Column="1"
                                             WindowChrome.IsHitTestVisibleInChrome="True"
@@ -424,6 +487,11 @@
                             </Grid>
                         </Border>
                     </AdornerDecorator>
+                    <ControlTemplate.Triggers>
+                        <Trigger SourceName="DialogCaption" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="PART_CloseButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCloseButton}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

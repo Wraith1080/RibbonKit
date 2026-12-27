@@ -47,6 +47,64 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Secondary windows share the caption face and keep their own click handlers.
+         The entire slot remains hit-testable around the fixed-size painted square. -->
+    <Style x:Key="RibbonKit.Styles.CompactCaptionButton" TargetType="{x:Type Button}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+        <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Background}" />
+        <Setter Property="Padding" Value="1,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <Grid Width="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}"
+                              Height="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}">
+                            <Border Style="{StaticResource RibbonKit.Styles.CaptionRim}" />
+                            <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                    CornerRadius="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}"
+                                    BorderThickness="1" SnapsToDevicePixels="True">
+                                <Border Style="{StaticResource RibbonKit.Styles.InnerBevel}" Opacity="0.75"
+                                        controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                            </Border>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.HoverBackground}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.PressedBackground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="RibbonKit.Styles.CompactCloseButton" TargetType="{x:Type Button}"
+           BasedOn="{StaticResource RibbonKit.Styles.CompactCaptionButton}">
+        <Setter Property="Padding" Value="1,0,4,0" />
+        <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseBackground}" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Path Data="M1,1 L15,15 M15,1 L1,15" StrokeThickness="2.6"
+                          Stroke="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseHoverBackground}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.ClosePressedBackground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+
     <!-- Consumers with multicolored gallery samples can derive their label styles
          from this style. Keep authored colors until a solid row needs contrast. -->
     <Style x:Key="RibbonKit.Styles.GalleryText" TargetType="{x:Type TextBlock}">

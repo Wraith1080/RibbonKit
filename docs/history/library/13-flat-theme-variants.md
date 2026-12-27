@@ -497,6 +497,12 @@ owns the warm horizontal gradient. Popup hosts resolve white content independent
 Separate brush keys share private gradient stops. Top-level StaticResource aliases
 lost keys when the compiled dictionary loaded.
 
+The selected tab has a thin orange top edge. Its bottom stop, connecting foot
+and body notch still use the same warm color. Align the Luna tab panel to the
+bottom of the strip so an optional taller Orb leaves space above the tabs.
+The group outline is 1 DIP with 3-DIP corners. The launcher stays centered
+beside the caption across scale changes.
+
 The toolbar hover drawing is anchored to the bottom right with no stretch.
 The right shadow is 2 DIPs wide and the bottom shadow is 3 DIPs deep.
 Relative stops made the Cut command's shadow spread across its right side. Tests
@@ -526,14 +532,36 @@ sit above an inner highlight and a shadow that reverses on press. Scrollbar
 arrows and thumbs keep just the 1-DIP light and shadow rim inside the white
 outline. Only the caption and message buttons use the deeper shadow fill.
 Luna opts native ScrollViewer bars into the same template as RibbonScrollBar.
+A 1-DIP gray border frames the whole rail within the existing 18-DIP thickness.
+The arrows take their square size from the rounded inner width or height.
 The grip turns across the scroll direction and the bevel reverses on drag.
+
+Checkboxes and radio buttons use green marks inside light inset faces.
+The combo arrow shares the scrollbar button's blue face and 1-DIP bevel.
+Touch keeps a 44-DIP arrow target and reserves space for short values such
+as a font size. ScreenTips and KeyTips use a light yellow background.
+
+The dialog default and ordinary actions share a neutral face and a thin blue
+outline. A 2-DIP inner rim uses the scrollbar blues on focus and orange on
+hover. Pressing replaces that rim with a reversed 1-DIP bevel on a gray face.
+Keep the rim separate from the content so the label stays put. OK retains
+its Enter behavior independently of keyboard focus.
+
+Luna keeps its system colors on the Options buttons and MDI captions when
+the host changes the accent. The selection fill still follows the requested
+accent. Thin focus outlines and contextual labels darken pale colors for
+readability. An explicit tab foreground takes precedence. The Options and
+customization windows share a blue caption and the same 26-DIP close face
+as MDI children. The host still paints the document.
 
 The application menu banner follows the host title and icon. The menu meets
 File with a flat top, rounds only the bottom and limits the banner to the
 measured two-pane width. The menu dismisses on resize, so check long titles
-after reopening it in the narrower window. Ordinary popups also use the menu
-header brush, so only the active File pane overrides that brush. The header
-and footer shade their edges over 12 DIPs. Footer buttons, optional File
+after reopening it in the narrower window. Drop-down, split-button and gallery
+captions and grouped section headings share the ribbon body's gradient stops
+over white popup content. The active File pane overrides the shared header
+brush with its pale blue surface. The File header and footer shade their
+edges over 12 DIPs. Footer buttons, optional File
 actions and the blue caption QAT share hover and pressed gradient stops
 and border colors. Open and checked QAT commands keep the recessed blue
 face and the chosen icon treatment. The neutral caption and lower QAT

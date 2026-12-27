@@ -1366,6 +1366,7 @@
                                     CornerRadius="{DynamicResource RibbonKit.Metrics.InputCornerRadius}"
                                     SnapsToDevicePixels="True" />
                             <ToggleButton x:Name="DropToggle"
+                                          controls:UtilityChrome.UseLunaChrome="{DynamicResource RibbonKit.Behaviors.LunaChrome}"
                                           ClickMode="Press"
                                           Focusable="False"
                                           IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
@@ -1375,16 +1376,59 @@
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="{x:Type ToggleButton}">
-                                                    <Border Background="Transparent">
-                                                        <Path Data="M0,0 L3.5,3.5 L7,0"
-                                                              Stroke="{DynamicResource RibbonKit.Brushes.Input.HoverBorder}"
-                                                              StrokeThickness="1.5"
-                                                              StrokeStartLineCap="Round"
-                                                              StrokeEndLineCap="Round"
-                                                              HorizontalAlignment="Right"
-                                                              VerticalAlignment="Center"
-                                                              Margin="0,0,7,0" />
-                                                    </Border>
+                                                    <!-- Keep the entire toggle hit-testable, including the non-editable text area. -->
+                                                    <Grid Background="Transparent">
+                                                        <Grid x:Name="ArrowHost" HorizontalAlignment="Right">
+                                                            <Border x:Name="ArrowFace" Visibility="Collapsed" Margin="1"
+                                                                    BorderThickness="1" SnapsToDevicePixels="True"
+                                                                    CornerRadius="{DynamicResource RibbonKit.Metrics.ScrollBar.ButtonCornerRadius}"
+                                                                    Background="{DynamicResource RibbonKit.Brushes.ScrollBar.ButtonBackground}"
+                                                                    BorderBrush="{DynamicResource RibbonKit.Brushes.ScrollBar.ButtonBorder}">
+                                                                <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                                                                        Background="{x:Null}" />
+                                                            </Border>
+                                                            <Path x:Name="Arrow" Data="M0,0 L3.5,3.5 L7,0"
+                                                                  Stroke="{DynamicResource RibbonKit.Brushes.Input.HoverBorder}"
+                                                                  StrokeThickness="1.5"
+                                                                  StrokeStartLineCap="Round"
+                                                                  StrokeEndLineCap="Round"
+                                                                  HorizontalAlignment="Right"
+                                                                  VerticalAlignment="Center"
+                                                                  Margin="0,0,7,0" />
+                                                        </Grid>
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                                            <Setter TargetName="ArrowHost" Property="Width" Value="22" />
+                                                            <Setter TargetName="ArrowFace" Property="Visibility" Value="Visible" />
+                                                            <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" />
+                                                            <Setter TargetName="Arrow" Property="StrokeThickness" Value="2" />
+                                                            <Setter TargetName="Arrow" Property="HorizontalAlignment" Value="Center" />
+                                                            <Setter TargetName="Arrow" Property="Margin" Value="0" />
+                                                        </Trigger>
+                                                        <MultiTrigger>
+                                                            <MultiTrigger.Conditions>
+                                                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                                                <Condition Property="controls:Ribbon.Density" Value="Touch" />
+                                                            </MultiTrigger.Conditions>
+                                                            <Setter TargetName="ArrowHost" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
+                                                        </MultiTrigger>
+                                                        <MultiTrigger>
+                                                            <MultiTrigger.Conditions>
+                                                                <Condition Property="IsMouseOver" Value="True" />
+                                                                <Condition Property="controls:RibbonPopupInteraction.SuppressHover" Value="False" />
+                                                            </MultiTrigger.Conditions>
+                                                            <Setter TargetName="ArrowFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.ThumbHover}" />
+                                                        </MultiTrigger>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter TargetName="ArrowFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.ThumbPressed}" />
+                                                            <Setter TargetName="InnerBevel" Property="controls:UtilityChrome.IsRecessed" Value="True" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter TargetName="ArrowFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.ThumbPressed}" />
+                                                            <Setter TargetName="InnerBevel" Property="controls:UtilityChrome.IsRecessed" Value="True" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
                                                 </ControlTemplate>
                                             </Setter.Value>
                                         </Setter>
@@ -1445,6 +1489,15 @@
                             <Setter TargetName="InputBox" Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
                             <Setter TargetName="PART_EditableTextBox" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.Touch.ComboEditMargin}" />
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition SourceName="DropToggle" Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                <Condition Property="controls:Ribbon.Density" Value="Touch" />
+                            </MultiTrigger.Conditions>
+                            <!-- Leave room for a short value beside the full touch target. -->
+                            <Setter TargetName="InputBox" Property="MinWidth" Value="76" />
+                            <Setter TargetName="ContentSite" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.Touch.ComboEditMargin}" />
+                        </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />

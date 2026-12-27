@@ -1027,6 +1027,10 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <!-- The Orb can make the header taller than the connected tabs. -->
+                        <Trigger SourceName="PART_ApplicationButton" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="PART_TabItemsPanel" Property="VerticalAlignment" Value="Bottom" />
+                        </Trigger>
                         <Trigger SourceName="PART_MinimizedBodyPopup" Property="IsOpen" Value="True">
                             <Setter TargetName="PART_ConnectNotch" Property="Visibility" Value="Collapsed" />
                         </Trigger>

@@ -444,7 +444,12 @@ public static class ThemeManager
             ? Mix(accent, Colors.White, 0.45) : accent;
         resources[AccentKey] = Frozen(displayAccent);
         resources[InputFocusBorderKey] = resources[AccentKey];
-        if (theme != RibbonTheme.CrystalLight)
+        if (theme == RibbonTheme.WindowsXpLunaBlue)
+        {
+            // Selection fills can be pale. Thin focus outlines still need contrast on white.
+            resources[InputFocusBorderKey] = resources[OptionChromeFocusBorderKey] = LunaDetailBrush(accent);
+        }
+        else if (theme != RibbonTheme.CrystalLight)
         {
             resources[OptionSelectedSurfaceKey] = resources[AccentKey];
             resources[OptionSelectedBorderKey] = resources[AccentKey];
@@ -463,6 +468,10 @@ public static class ThemeManager
             resources[BackstageSelectedGlassKey] = theme == RibbonTheme.WindowsXpLunaBlue
                 ? Frozen(Mix(accent, Colors.Black, 0.28)) : Gel(accent);
         }
+        // The Luna dialog default button and MDI caption use fixed system colors.
+        // Its selected navigation rows consume Accent and HighlightForeground directly.
+        if (theme == RibbonTheme.WindowsXpLunaBlue) return;
+
         // In light palettes the Classic2010 selected marker tracks the accent (only visible when
         // that backstage design is active, harmless otherwise). Office 2010 replaces this baseline
         // gel with its lower-center radial glow below. The dialog primary (OK) button is flat accent by default;
@@ -481,10 +490,9 @@ public static class ThemeManager
         resources[MdiActiveCaptionKey] = Frozen(accent);
         resources[MdiActiveBorderKey] = Frozen(accent);
 
-        // Preserve the command faces of Office 2007, Office 2010 and Luna, and Crystal's
+        // Preserve the command faces of Office 2007 and Office 2010, and Crystal's
         // own glass washes, when an application supplies a custom accent.
-        if (theme is not (RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.CrystalLight
-            or RibbonTheme.WindowsXpLunaBlue))
+        if (theme is not (RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.CrystalLight))
         {
             resources[CheckedKey] = Frozen(Mix(accent, dark ? Colors.Black : Colors.White, dark ? 0.52 : 0.82));
             resources[CheckedHoverKey] = Frozen(Mix(accent, dark ? Colors.Black : Colors.White, dark ? 0.40 : 0.72));
@@ -751,6 +759,16 @@ public static class ThemeManager
             }
         }
         return overrides;
+    }
+
+    // Limit luminance on the light Luna strip without changing the requested
+    // accent used for item selection. Preserve the hue of contextual labels.
+    internal static SolidColorBrush LunaDetailBrush(Color color)
+    {
+        float luminance = .2126f * color.ScR + .7152f * color.ScG + .0722f * color.ScB;
+        if (luminance <= .14f) return Frozen(Color.FromRgb(color.R, color.G, color.B));
+        float factor = .14f / luminance;
+        return Frozen(Color.FromScRgb(1, color.ScR * factor, color.ScG * factor, color.ScB * factor));
     }
 
     // Crossover of black/white text contrast in linear scRGB.

@@ -14,7 +14,7 @@ using Xunit;
 
 namespace RibbonKit.Tests;
 
-public class LunaBlueThemeTests
+public partial class LunaBlueThemeTests
 {
     private const RibbonTheme Luna = RibbonTheme.WindowsXpLunaBlue;
     private const string BrushesKey = "RibbonKit.Brushes.";
@@ -343,7 +343,7 @@ public class LunaBlueThemeTests
             ribbon.Density = RibbonDensity.Compact;
             foreach (double scale in new[] { 1d, 1.25, 1.5, 1.75, 2d })
             {
-                SetCaptionDpi(window, scale);
+                SetLayoutDpi(window, scale);
                 CheckCaptionSpacing();
                 var framed = CaptionPositions(window);
                 window.FrameAppearance = RibbonWindowFrameAppearance.Default;
@@ -436,7 +436,7 @@ public class LunaBlueThemeTests
             foreach (int dpi in new[] { 96, 120, 144, 168, 192 })
             {
                 double scale = dpi / 96d;
-                SetCaptionDpi(window, scale);
+                SetLayoutDpi(window, scale);
                 int Px(double dip) => (int)Math.Round(dip * scale);
                 int width = Px(window.ActualWidth), height = Px(42);
                 int captionBottom = Px(Part<Grid>(window, "TitleBarBand").ActualHeight +
@@ -494,7 +494,7 @@ public class LunaBlueThemeTests
             Origin(Part<Border>(Part<Button>(window, "PART_CloseButton"), "Chrome")));
     }
 
-    private static void SetCaptionDpi(RibbonWindow window, double scale)
+    private static void SetLayoutDpi(RibbonWindow window, double scale)
     {
         // SetRootDpi changes the DPI metadata but leaves the old rounded sizes
         // cached. Recreate the layout pass that a real monitor change requests.
@@ -880,11 +880,27 @@ public class LunaBlueThemeTests
             {
                 ribbon.SelectedTab = ribbon.Tabs.Single(tab => Equals(tab.Header, "Home"));
                 Layout(window);
+                Preview(window, "Luna-Home", 184, 120);
                 // Show the final hover frame without moving the desktop pointer.
                 var cutWash = Part<Border>(window.DemoButtonTarget, "HoverWash");
                 cutWash.Opacity = 1;
                 Preview(window, "Luna-Cut", 186);
                 cutWash.Opacity = 0;
+                window.DemoSplitTarget.IsDropDownOpen = true;
+                Layout(window);
+                Preview(Part<Border>(window.DemoSplitTarget, "PART_MenuHost"), "Luna-PasteMenu", dpi: 120);
+                window.DemoSplitTarget.IsDropDownOpen = false;
+                Layout(window);
+                window.StylesGallery.IsDropDownOpen = true;
+                Layout(window);
+                Preview(Part<Border>(window.StylesGallery, "PART_PopupHost"), "Luna-StylesMenu", dpi: 120);
+                window.StylesGallery.IsDropDownOpen = false;
+                Layout(window);
+                window.FontFamilyCombo.IsDropDownOpen = true;
+                Layout(window);
+                Preview(Part<Border>(window.FontFamilyCombo, "PART_PopupRoot"), "Luna-FontMenu", dpi: 120);
+                window.FontFamilyCombo.IsDropDownOpen = false;
+                Layout(window);
                 ribbon.SelectedTab = ribbon.Tabs.Single(tab => Equals(tab.Header, "View"));
                 Layout(window);
             }
@@ -1034,6 +1050,16 @@ public class LunaBlueThemeTests
             Layout(window);
             var framed = CaptionPositions(window);
             Preview(window, "Luna-CaptionFrameOn", 92, 120);
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RIBBONKIT_LUNA_PREVIEWS")))
+            {
+                Preview(window, "Luna-LabTouch", 270, 120);
+                var lab = ribbon.SelectedTab;
+                ribbon.SelectedTab = ribbon.Tabs.Single(tab => Equals(tab.Header, "Home"));
+                Layout(window);
+                Preview(window, "Luna-HomeTouch", 270, 120);
+                ribbon.SelectedTab = lab;
+                Layout(window);
+            }
             window.LunaFrameToggle.IsChecked = false;
             Layout(window);
             Assert.Equal(framed, CaptionPositions(window));
@@ -1150,6 +1176,27 @@ public class LunaBlueThemeTests
                 CheckInnerBevel(thumb, recessed: true);
                 SetState(thumb, typeof(Thumb), "IsDragging", false);
                 Assert.Same(app.FindResource(BrushesKey + "ScrollBar.Thumb"), pill.Background);
+            }
+
+            foreach (double scale in new[] { 1d, 1.25, 1.5, 2d })
+            {
+                SetLayoutDpi(window, scale);
+                foreach (var axis in new[] { Orientation.Vertical, Orientation.Horizontal })
+                {
+                    var bar = Part<ScrollBar>(viewer, $"PART_{axis}ScrollBar");
+                    var frame = Part<Border>(bar, "Root");
+                    Assert.Equal(new Thickness(1), frame.BorderThickness);
+                    Assert.Same(app.FindResource(BrushesKey + "Control.CompanionBorder"), frame.BorderBrush);
+                    Assert.NotEqual(ColorOf(frame.Background), ColorOf(frame.BorderBrush));
+                    var rail = Part<Grid>(bar, "Rail");
+                    foreach (string name in new[] { "DecreaseButton", "IncreaseButton" })
+                    {
+                        var arrow = Part<RepeatButton>(bar, name);
+                        Assert.Equal(arrow.ActualWidth, arrow.ActualHeight, 2);
+                        Assert.Equal(axis == Orientation.Vertical ? rail.ActualWidth : rail.ActualHeight, arrow.ActualWidth, 2);
+                        Assert.InRange(arrow.ActualWidth, 15, 17);
+                    }
+                }
             }
         }
         finally { Sta.ResetApplication(); }
@@ -1404,11 +1451,13 @@ public class LunaBlueThemeTests
             var search = new RibbonButton { Header = "Search" };
             var folders = new RibbonToggleButton { Header = "Folders", IsChecked = true };
             var up = new RibbonButton { Header = "Up" };
-            var drop = new RibbonDropDownButton { Header = "Views" };
+            var drop = new RibbonDropDownButton { Header = "Views", DropDownHeader = "Choose a view" };
             var row = new RibbonMenuItem { Header = "Thumbnails" };
             drop.Items.Add(row);
-            var split = new RibbonSplitButton { Header = "Split" };
-            var gallery = new InRibbonGallery { Items = { new RibbonGalleryItem { Content = "Normal" } } };
+            var split = new RibbonSplitButton { Header = "Paste", DropDownHeader = "Paste options",
+                Items = { new RibbonMenuItem { Header = "Keep text only" } } };
+            var gallery = new InRibbonGallery { DropDownHeader = "Styles",
+                Items = { new RibbonGalleryItem { Content = "Normal" } } };
             var group = new RibbonGroup { Header = "Collapsed" };
             var qat = new RibbonQuickAccessToolBar();
             var toolbar = new StackPanel { Orientation = Orientation.Horizontal,
@@ -1430,6 +1479,7 @@ public class LunaBlueThemeTests
             }
             foreach (var button in new ButtonBase[] { Part<ToggleButton>(drop, "PART_Toggle"),
                 Part<Button>(split, "PART_Primary"), Part<ToggleButton>(split, "PART_Toggle"),
+                Part<RepeatButton>(gallery, "PART_LineUp"), Part<RepeatButton>(gallery, "PART_LineDown"),
                 Part<ToggleButton>(gallery, "PART_ExpandToggle") })
             {
                 SetState(button, typeof(UIElement), "IsMouseOver", true);
@@ -1442,8 +1492,26 @@ public class LunaBlueThemeTests
             CheckPopup(Part<Border>(gallery, "PART_PopupHost"));
             CheckPopup(Part<Border>(group, "PART_PopupHost"));
             CheckPopup(Part<Border>(qat, "PART_OverflowPopupHost"));
+            var body = Assert.IsType<LinearGradientBrush>(app.FindResource(BrushesKey + "Ribbon.BodyBackground"));
+            void CheckHeader(Control control)
+            {
+                var header = Part<Border>(control, "DropDownHeaderHost");
+                Assert.True(header.IsVisible);
+                var background = Assert.IsType<LinearGradientBrush>(header.Background);
+                Assert.Same(body.GradientStops, background.GradientStops);
+                Assert.Equal(body.StartPoint, background.StartPoint);
+                Assert.Equal(body.EndPoint, background.EndPoint);
+            }
+
+            split.IsDropDownOpen = true;
+            Layout(window);
+            CheckHeader(split);
+            split.IsDropDownOpen = false;
+            Layout(window);
             drop.IsDropDownOpen = true;
             Layout(window);
+            CheckHeader(drop);
+            CheckPopup(Part<Border>(drop, "PART_MenuHost"));
             Assert.Equal(Colors.White, CaptionColor(drop));
             SetState(row, typeof(UIElement), "IsMouseOver", true);
             Assert.Equal(ColorOf((Brush)app.FindResource(BrushesKey + "Accent")), ColorOf(Part<Border>(row, "Chrome").Background));
@@ -1453,6 +1521,7 @@ public class LunaBlueThemeTests
             Assert.Equal(CaptionColor(search), CaptionColor(drop));
             gallery.IsDropDownOpen = true;
             Layout(window);
+            CheckHeader(gallery);
             var expand = Part<ToggleButton>(gallery, "PART_ExpandToggle");
             Assert.Same(app.FindResource(BrushesKey + "Control.PressedBackground"), Part<Border>(expand, "Chrome").Background);
             gallery.IsDropDownOpen = false;

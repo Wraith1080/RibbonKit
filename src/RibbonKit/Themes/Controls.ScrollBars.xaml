@@ -173,13 +173,15 @@
            TargetType="{x:Type Thumb}"
            BasedOn="{StaticResource RibbonKit.ScrollBarThumbStyle}" />
 
+    <!-- The Luna frame sits inside the existing rail. Size each arrow from
+         its rounded inner cross-section so it stays square at fractional DPI. -->
     <ControlTemplate x:Key="RibbonKit.VerticalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
         <Border x:Name="Root"
                 Background="{DynamicResource RibbonKit.Brushes.ScrollBar.Track}"
                 CornerRadius="{Binding Path=(controls:RibbonScrollBar.RailCornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
                 SnapsToDevicePixels="True"
                 UseLayoutRounding="True">
-          <Grid>
+          <Grid x:Name="Rail">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -228,6 +230,12 @@
           </Grid>
         </Border>
         <ControlTemplate.Triggers>
+            <Trigger SourceName="DecreaseButton" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter TargetName="Root" Property="BorderThickness" Value="1" />
+                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.CompanionBorder}" />
+                <Setter TargetName="DecreaseButton" Property="Height" Value="{Binding ActualWidth, ElementName=Rail}" />
+                <Setter TargetName="IncreaseButton" Property="Height" Value="{Binding ActualWidth, ElementName=Rail}" />
+            </Trigger>
             <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
                 <Setter TargetName="Root" Property="Background"
                         Value="{DynamicResource {x:Static SystemColors.ScrollBarBrushKey}}" />
@@ -247,7 +255,7 @@
                 CornerRadius="{Binding Path=(controls:RibbonScrollBar.RailCornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
                 SnapsToDevicePixels="True"
                 UseLayoutRounding="True">
-          <Grid>
+          <Grid x:Name="Rail">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -296,6 +304,12 @@
           </Grid>
         </Border>
         <ControlTemplate.Triggers>
+            <Trigger SourceName="DecreaseButton" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter TargetName="Root" Property="BorderThickness" Value="1" />
+                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Control.CompanionBorder}" />
+                <Setter TargetName="DecreaseButton" Property="Width" Value="{Binding ActualHeight, ElementName=Rail}" />
+                <Setter TargetName="IncreaseButton" Property="Width" Value="{Binding ActualHeight, ElementName=Rail}" />
+            </Trigger>
             <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
                 <Setter TargetName="Root" Property="Background"
                         Value="{DynamicResource {x:Static SystemColors.ScrollBarBrushKey}}" />

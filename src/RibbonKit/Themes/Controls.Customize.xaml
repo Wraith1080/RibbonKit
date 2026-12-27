@@ -488,11 +488,38 @@
                             </StackPanel>
                         </DataTemplate>
 
+                        <!-- Keep the tree's native CheckBox, binding and keyboard behavior. -->
+                        <ControlTemplate x:Key="TabVisibilityTemplate" TargetType="{x:Type CheckBox}">
+                            <Border x:Name="Indicator" Width="14" Height="14" BorderThickness="1"
+                                    CornerRadius="{DynamicResource RibbonKit.Metrics.OptionCornerRadius}"
+                                    Background="{DynamicResource RibbonKit.Brushes.Option.IdleSurface}"
+                                    BorderBrush="{DynamicResource RibbonKit.Brushes.Option.IdleBorder}">
+                                <Path x:Name="CheckMark" Data="M 1,5 L 4,8 L 10,1" Visibility="Collapsed"
+                                      Stroke="{DynamicResource RibbonKit.Brushes.Option.Glyph}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" Stretch="Uniform" Margin="2.5" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Indicator" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Option.SelectedSurface}" />
+                                    <Setter TargetName="Indicator" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Option.SelectedBorder}" />
+                                    <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Indicator" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Input.HoverBorder}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Indicator" Property="Opacity" Value="0.4" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+
                         <!-- Tree rows: visibility checkbox (tabs only) + optional icon + caption -->
                         <HierarchicalDataTemplate DataType="{x:Type controls:RibbonCustomizeNode}"
                                                   ItemsSource="{Binding Children}">
                             <StackPanel Orientation="Horizontal" Margin="0,1">
-                                <CheckBox IsChecked="{Binding IsVisibleChecked, Mode=TwoWay}"
+                                <CheckBox x:Name="TabVisibility" IsChecked="{Binding IsVisibleChecked, Mode=TwoWay}"
+                                          controls:UtilityChrome.UseLunaChrome="{DynamicResource RibbonKit.Behaviors.LunaChrome}"
                                           Visibility="{Binding ShowCheckBox, Converter={StaticResource BoolToVisibility}}"
                                           VerticalAlignment="Center"
                                           Margin="0,0,6,0"
@@ -517,6 +544,11 @@
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" />
                             </StackPanel>
+                            <HierarchicalDataTemplate.Triggers>
+                                <Trigger SourceName="TabVisibility" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                    <Setter TargetName="TabVisibility" Property="Template" Value="{StaticResource TabVisibilityTemplate}" />
+                                </Trigger>
+                            </HierarchicalDataTemplate.Triggers>
                         </HierarchicalDataTemplate>
                     </ControlTemplate.Resources>
                     <Grid>
@@ -736,7 +768,7 @@
                                 </Grid.RowDefinitions>
 
                                 <!-- Title bar: Title left (no icon), Close only -->
-                                <Grid Grid.Row="0" Background="Transparent">
+                                <Grid x:Name="DialogCaption" Grid.Row="0" Style="{StaticResource OptionsDialogCaptionStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -746,8 +778,7 @@
                                                FontSize="12"
                                                VerticalAlignment="Center"
                                                Margin="14,0,0,0"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                                               TextTrimming="CharacterEllipsis" />
                                     <Button x:Name="PART_CloseButton"
                                             Grid.Column="1"
                                             WindowChrome.IsHitTestVisibleInChrome="True"
@@ -846,6 +877,11 @@
                             </Grid>
                         </Border>
                     </AdornerDecorator>
+                    <ControlTemplate.Triggers>
+                        <Trigger SourceName="DialogCaption" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="PART_CloseButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCloseButton}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -861,10 +897,10 @@
                         <Border Background="{TemplateBinding Background}">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                <Grid Background="Transparent">
+                                <Grid x:Name="DialogCaption" Style="{StaticResource OptionsDialogCaptionStyle}">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <TextBlock Text="{TemplateBinding Title}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0"
-                                        TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}" />
+                                        TextTrimming="CharacterEllipsis" />
                                     <Button x:Name="PART_CloseButton" Grid.Column="1" WindowChrome.IsHitTestVisibleInChrome="True"
                                         Style="{StaticResource OptionsDialogCloseButtonStyle}" ToolTip="{localization:RibbonString Key=Close}" />
                                 </Grid>
@@ -891,6 +927,11 @@
                             </Grid>
                         </Border>
                     </AdornerDecorator>
+                    <ControlTemplate.Triggers>
+                        <Trigger SourceName="DialogCaption" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="PART_CloseButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCloseButton}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
