@@ -103,12 +103,13 @@
     <system:Boolean x:Key="RibbonKit.Behaviors.LunaChrome">True</system:Boolean>
     <Thickness x:Key="RibbonKit.Metrics.WindowFrame.LunaThickness">4</Thickness>
     <system:Double x:Key="RibbonKit.Metrics.WindowFrame.LunaInnerCornerRadius">3</system:Double>
-    <!-- 28-DIP square. The restored frame already supplies four of the five top DIPs. -->
+    <!-- The window fits 26-DIP faces and two 5-DIP insets in the 36-DIP caption. -->
     <system:Double x:Key="RibbonKit.Metrics.CaptionButton.Width">26</system:Double>
     <SolidColorBrush x:Key="RibbonKit.Brushes.CaptionButton.Foreground" Color="#FFFFFF" />
+    <!-- The message bar keeps its roomier close-button slot. -->
     <Thickness x:Key="RibbonKit.Metrics.CaptionButton.FaceMargin">1,6</Thickness>
-    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.FramedFaceMargin">0,-4,-4,0</Thickness>
-    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.EdgePadding">1,6,6,6</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.FramedFaceMargin">1,5</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.CaptionButton.EdgePadding">1,5,5,5</Thickness>
     <!-- The inner rim catches light at the leading corner. Crop the two absolute
          ramps at the opposite corner so a long thumb has the same edge as an arrow. -->
     <LinearGradientBrush x:Key="RibbonKit.Brushes.Bevel.Rim" StartPoint="0,0" EndPoint="1,1">
@@ -567,7 +568,7 @@
     <CornerRadius x:Key="RibbonKit.Metrics.QatExtenderCornerRadiusMinimizedMessageBar">0</CornerRadius>
 
     <Thickness x:Key="RibbonKit.Metrics.QatExtenderMarginMinimized">0</Thickness>
-    <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThicknessMinimized">0,0,0,1</Thickness>
+    <Thickness x:Key="RibbonKit.Metrics.QatExtenderBorderThicknessMinimized">0,1,0,1</Thickness>
     <CornerRadius x:Key="RibbonKit.Metrics.QatExtenderCornerRadiusMinimized">0</CornerRadius>
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.MdiChild.ActiveCaptionBackground" Color="#0754E4" />

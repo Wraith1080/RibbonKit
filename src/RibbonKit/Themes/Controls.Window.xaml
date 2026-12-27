@@ -39,8 +39,7 @@
                 <ControlTemplate TargetType="{x:Type controls:RibbonWindow}">
                     <ControlTemplate.Resources>
                         <controls:WindowFrameGeometryConverter x:Key="WindowFrameGeometry" />
-                        <Style x:Key="LunaExtendedCaption" TargetType="{x:Type Border}">
-                            <Setter Property="IsHitTestVisible" Value="False" />
+                        <Style x:Key="LunaCaptionBounds" TargetType="{x:Type FrameworkElement}">
                             <Setter Property="Margin">
                                 <Setter.Value>
                                     <MultiBinding Converter="{StaticResource WindowFrameGeometry}" ConverterParameter="CaptionMargin">
@@ -49,6 +48,9 @@
                                     </MultiBinding>
                                 </Setter.Value>
                             </Setter>
+                        </Style>
+                        <Style x:Key="LunaExtendedCaption" TargetType="{x:Type Border}" BasedOn="{StaticResource LunaCaptionBounds}">
+                            <Setter Property="IsHitTestVisible" Value="False" />
                         </Style>
                         <Style x:Key="LunaCaptionGlyph" TargetType="{x:Type Path}">
                             <Setter Property="Fill" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
@@ -113,28 +115,21 @@
                                         <Binding Path="(controls:UtilityChrome.BackstageCaptionSource).Opacity" RelativeSource="{RelativeSource TemplatedParent}" />
                                     </MultiBinding>
                                 </controls:UtilityChrome.SurfaceBrush>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
                                 <!-- Keep the opaque title fill separate from title content so the
                                      accepted Acrylic state can fade only the background away. -->
                                 <Border x:Name="TitleBarBackgroundLayer"
-                                        Grid.ColumnSpan="3"
                                         Background="{DynamicResource RibbonKit.Brushes.TitleBar.Background}" />
 
                                 <!-- Leave the extended side strips clear so the caption flows
                                      into both rails without a dark line crossing the frame. -->
-                                <Border x:Name="LunaCaptionLip" Grid.ColumnSpan="3" VerticalAlignment="Bottom"
+                                <Border x:Name="LunaCaptionLip" VerticalAlignment="Bottom"
                                         Visibility="Collapsed" IsHitTestVisible="False"
                                         Height="{DynamicResource RibbonKit.Metrics.WindowFrame.CaptionLipHeight}"
                                         Background="{DynamicResource RibbonKit.Brushes.WindowFrame.CaptionLip}" />
 
                                 <!-- Keep the user's normal caption, bevel and frame in place.
                                      The blue extension shares Backstage's existing fade clock. -->
-                                <Border x:Name="LunaBackstageCaption" Grid.ColumnSpan="3"
+                                <Border x:Name="LunaBackstageCaption"
                                         Visibility="Collapsed" IsHitTestVisible="False"
                                         Background="{DynamicResource RibbonKit.Brushes.FileSurface.BackstageCaption}"
                                         TextElement.Foreground="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}"
@@ -145,7 +140,7 @@
                                      density, RTL and template replacement retain the same seam.
                                      Share its fade and slide; clip only this paint, not the caption
                                      content or the Office 2007 orb overlapping the title row. -->
-                                <Border Grid.ColumnSpan="3" ClipToBounds="True" IsHitTestVisible="False">
+                                <Border ClipToBounds="True" IsHitTestVisible="False">
                                     <Grid x:Name="BackstageCaptionBand"
                                           IsHitTestVisible="False"
                                           Visibility="Collapsed"
@@ -167,7 +162,6 @@
                                      These remain useful over the opaque fallback and, when Acrylic
                                      is active, tint the material without covering it. -->
                                 <Grid x:Name="AeroTitleVisual"
-                                      Grid.ColumnSpan="3"
                                       IsHitTestVisible="False"
                                       Visibility="Collapsed">
                                     <Border x:Name="AeroTitleTintLayer"
@@ -183,64 +177,9 @@
                                             Visibility="Collapsed" />
                                 </Grid>
 
-                                <!-- Window identity plus quick-access slot. Classic Backstage
-                                     suppresses the caption icon without changing Window.Icon. -->
-                                <Grid Grid.Column="0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Image x:Name="PART_WindowIcon"
-                                           Grid.Column="0"
-                                           Width="16"
-                                           Height="16"
-                                           Margin="10,0,0,0"
-                                           VerticalAlignment="Center"
-                                           Stretch="Uniform"
-                                           Source="{TemplateBinding Icon}"
-                                           RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <ContentPresenter x:Name="TitleBarContentHost"
-                                                      Grid.Column="1"
-                                                      Content="{TemplateBinding TitleBarContent}"
-                                                      VerticalAlignment="Center"
-                                                      Margin="6,0,6,0"
-                                                      WindowChrome.IsHitTestVisibleInChrome="True" />
-                                </Grid>
-
-                                <!-- Retain only the icon's paint while its layout slot is collapsed.
-                                     This copy shares Backstage's fade, then hands back to the real
-                                     caption image on close without moving the image or hit targets. -->
-                                <Image x:Name="BackstageCaptionIconTransition"
-                                       Grid.ColumnSpan="3"
-                                       IsHitTestVisible="False"
-                                       Visibility="Collapsed"
-                                       HorizontalAlignment="Left"
-                                       VerticalAlignment="Center"
-                                       Width="{Binding Width, ElementName=PART_WindowIcon}"
-                                       Height="{Binding Height, ElementName=PART_WindowIcon}"
-                                       Margin="{Binding Margin, ElementName=PART_WindowIcon}"
-                                       Stretch="{Binding Stretch, ElementName=PART_WindowIcon}"
-                                       Source="{Binding Source, ElementName=PART_WindowIcon}"
-                                       RenderOptions.BitmapScalingMode="HighQuality"
-                                       Opacity="{Binding Path=(controls:UtilityChrome.BackstageCaptionSource).Opacity, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BackstageCaptionIconOpacity}, FallbackValue=0}" />
-
-                                <!-- Named part: the title sits in the star column between the
-                                     quick-access slot and the caption buttons, so collapsing that
-                                     slot moves its centre by half the slot's width. RibbonWindow
-                                     measures the position either side of the change and glides
-                                     the difference away instead of letting it teleport. -->
-                                <TextBlock x:Name="PART_Title"
-                                           Grid.Column="1"
-                                           Text="{TemplateBinding Title}"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource RibbonKit.Brushes.TitleBar.Foreground}"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="8,0" />
-
-                                <!-- Caption buttons -->
-                                <Border Grid.Column="2" x:Name="CaptionClip">
+                                <!-- Measure icon, QAT, title and buttons in one coordinate space.
+                                     The restored Luna frame clips input at the inner edge. -->
+                                <Border x:Name="CaptionClip">
                                     <Border.Resources>
                                         <!-- Size the paint and glyph together. The hit target still fills
                                              its slot, including Close's padding at the screen edge. -->
@@ -252,7 +191,7 @@
                                              vertical margin at 125% leaves a spare pixel below the face. -->
                                         <Style x:Key="LunaCaptionSlot" TargetType="{x:Type Border}">
                                             <Setter Property="BorderBrush" Value="Transparent" />
-                                            <Setter Property="BorderThickness" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.FaceMargin}" />
+                                            <Setter Property="BorderThickness" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.FramedFaceMargin}" />
                                         </Style>
                                         <Style x:Key="CaptionButtonBase" TargetType="{x:Type Button}">
                                             <Setter Property="Width" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}" />
@@ -457,50 +396,113 @@
                                             </Setter>
                                         </Style>
                                     </Border.Resources>
-                                    <StackPanel x:Name="CaptionButtons"
-                                                Orientation="Horizontal"
-                                                WindowChrome.IsHitTestVisibleInChrome="True">
-                                        <Button x:Name="PART_MinimizeButton"
-                                                Style="{StaticResource CaptionButtonStyle}"
-                                                Tag="{TemplateBinding FrameAppearance}"
-                                                Command="{x:Static SystemCommands.MinimizeWindowCommand}"
-                                                ToolTip="{localization:RibbonString Key=Minimize}">
-                                            <Path x:Name="MinimizeGlyph" Data="M0,0 H10"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                                  StrokeThickness="1" />
-                                        </Button>
-                                        <Button x:Name="PART_MaximizeButton"
-                                                Style="{StaticResource CaptionButtonStyle}"
-                                                Tag="{TemplateBinding FrameAppearance}"
-                                                Command="{x:Static SystemCommands.MaximizeWindowCommand}"
-                                                ToolTip="{localization:RibbonString Key=Maximize}">
-                                            <Path x:Name="MaximizeGlyph" Data="M0,0 H9 V9 H0 Z"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                                  StrokeThickness="1" />
-                                        </Button>
-                                        <Button x:Name="PART_RestoreButton"
-                                                Style="{StaticResource CaptionButtonStyle}"
-                                                Tag="{TemplateBinding FrameAppearance}"
-                                                Command="{x:Static SystemCommands.RestoreWindowCommand}"
-                                                ToolTip="{localization:RibbonString Key=RestoreDown}"
-                                                Visibility="Collapsed">
-                                            <Path x:Name="RestoreGlyph" Data="M0,2 H7 V9 H0 Z M2,2 V0 H9 V7 H7"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                                                  StrokeThickness="1" />
-                                        </Button>
-                                        <Button x:Name="PART_CloseButton"
-                                                Style="{StaticResource CloseCaptionButtonStyle}"
-                                                Tag="{TemplateBinding FrameAppearance}"
-                                                Command="{x:Static SystemCommands.CloseWindowCommand}"
-                                                ToolTip="{localization:RibbonString Key=Close}" />
-                                    </StackPanel>
+                                    <Grid x:Name="CaptionContent">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Window identity plus quick-access slot. Classic Backstage
+                                             suppresses the caption icon without changing Window.Icon. -->
+                                        <Grid Grid.Column="0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Image x:Name="PART_WindowIcon"
+                                                   Grid.Column="0"
+                                                   Width="16"
+                                                   Height="16"
+                                                   Margin="10,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   Stretch="Uniform"
+                                                   Source="{TemplateBinding Icon}"
+                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <ContentPresenter x:Name="TitleBarContentHost"
+                                                              Grid.Column="1"
+                                                              Content="{TemplateBinding TitleBarContent}"
+                                                              VerticalAlignment="Center"
+                                                              Margin="6,0,6,0"
+                                                              WindowChrome.IsHitTestVisibleInChrome="True" />
+                                        </Grid>
+
+                                        <!-- Retain only the icon's paint while its layout slot is collapsed.
+                                             This copy shares Backstage's fade, then hands back to the real
+                                             caption image on close without moving the image or hit targets. -->
+                                        <Image x:Name="BackstageCaptionIconTransition"
+                                               Grid.ColumnSpan="3"
+                                               IsHitTestVisible="False"
+                                               Visibility="Collapsed"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center"
+                                               Width="{Binding Width, ElementName=PART_WindowIcon}"
+                                               Height="{Binding Height, ElementName=PART_WindowIcon}"
+                                               Margin="{Binding Margin, ElementName=PART_WindowIcon}"
+                                               Stretch="{Binding Stretch, ElementName=PART_WindowIcon}"
+                                               Source="{Binding Source, ElementName=PART_WindowIcon}"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Opacity="{Binding Path=(controls:UtilityChrome.BackstageCaptionSource).Opacity, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BackstageCaptionIconOpacity}, FallbackValue=0}" />
+
+                                        <!-- Named part: the title sits in the star column between the
+                                             quick-access slot and the caption buttons, so collapsing that
+                                             slot moves its centre by half the slot's width. RibbonWindow
+                                             measures the position either side of the change and glides
+                                             the difference away instead of letting it teleport. -->
+                                        <TextBlock x:Name="PART_Title"
+                                                   Grid.Column="1"
+                                                   Text="{TemplateBinding Title}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource RibbonKit.Brushes.TitleBar.Foreground}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="8,0" />
+
+                                        <StackPanel x:Name="CaptionButtons" Grid.Column="2"
+                                                    Orientation="Horizontal"
+                                                    WindowChrome.IsHitTestVisibleInChrome="True">
+                                            <Button x:Name="PART_MinimizeButton"
+                                                    Style="{StaticResource CaptionButtonStyle}"
+                                                    Tag="{TemplateBinding FrameAppearance}"
+                                                    Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                                                    ToolTip="{localization:RibbonString Key=Minimize}">
+                                                <Path x:Name="MinimizeGlyph" Data="M0,0 H10"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                      StrokeThickness="1" />
+                                            </Button>
+                                            <Button x:Name="PART_MaximizeButton"
+                                                    Style="{StaticResource CaptionButtonStyle}"
+                                                    Tag="{TemplateBinding FrameAppearance}"
+                                                    Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                                                    ToolTip="{localization:RibbonString Key=Maximize}">
+                                                <Path x:Name="MaximizeGlyph" Data="M0,0 H9 V9 H0 Z"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                      StrokeThickness="1" />
+                                            </Button>
+                                            <Button x:Name="PART_RestoreButton"
+                                                    Style="{StaticResource CaptionButtonStyle}"
+                                                    Tag="{TemplateBinding FrameAppearance}"
+                                                    Command="{x:Static SystemCommands.RestoreWindowCommand}"
+                                                    ToolTip="{localization:RibbonString Key=RestoreDown}"
+                                                    Visibility="Collapsed">
+                                                <Path x:Name="RestoreGlyph" Data="M0,2 H7 V9 H0 Z M2,2 V0 H9 V7 H7"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                      StrokeThickness="1" />
+                                            </Button>
+                                            <Button x:Name="PART_CloseButton"
+                                                    Style="{StaticResource CloseCaptionButtonStyle}"
+                                                    Tag="{TemplateBinding FrameAppearance}"
+                                                    Command="{x:Static SystemCommands.CloseWindowCommand}"
+                                                    ToolTip="{localization:RibbonString Key=Close}" />
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
 
                                 <!-- Draw the title bevel after all caption content so hover/pressed
                                      button backgrounds cannot interrupt it or leave their lower edge
                                      overlapping the glass seam. It never participates in hit testing. -->
                                 <Border x:Name="AeroTitleBottomHighlight"
-                                        Grid.ColumnSpan="3"
                                         Panel.ZIndex="10"
                                         BorderBrush="{DynamicResource RibbonKit.Brushes.WindowFrame.AeroInnerHighlight}"
                                         BorderThickness="0,0,0,1"
@@ -681,16 +683,6 @@
                             <Setter TargetName="RestoreGlyph" Property="Data" Value="M0,5 H11 V16 H0 Z M1.8,8.5 H9.2 V14.2 H1.8 Z M5,0 H16 V11 H12 V9.2 H14.2 V3.5 H5 Z" />
                             <Setter TargetName="CaptionClip" Property="ClipToBounds" Value="True" />
                         </Trigger>
-                        <!-- Round the full outside gaps once. Count the restored frame
-                             inside them, clipping the hit targets at its inner edge. -->
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
-                                <Condition Property="FrameAppearance" Value="Luna" />
-                                <Condition Property="WindowState" Value="Normal" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="CaptionButtons" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.FramedFaceMargin}" />
-                        </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
@@ -731,6 +723,7 @@
                                 <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
                                 <Condition Property="FrameAppearance" Value="Luna" />
                             </MultiTrigger.Conditions>
+                            <Setter TargetName="CaptionContent" Property="Style" Value="{StaticResource LunaCaptionBounds}" />
                             <Setter TargetName="AeroFrameHost" Property="BorderThickness" Value="{DynamicResource RibbonKit.Metrics.WindowFrame.LunaThickness}" />
                             <Setter TargetName="AeroFrameHost" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.WindowFrame.Luna}" />
                             <Setter TargetName="LunaClientRails" Property="Visibility" Value="Visible" />
@@ -742,8 +735,7 @@
                                 <Condition Property="FrameAppearance" Value="Luna" />
                                 <Condition Property="controls:UtilityChrome.QatTitleBarColored" Value="True" />
                             </MultiTrigger.Conditions>
-                            <!-- Extend the same active/inactive gradient over the frame. Only
-                                 the paint moves. The title row and caption controls stay inset. -->
+                            <!-- The colored gradient spans the same bounds as the caption content. -->
                             <Setter TargetName="TitleBarBackgroundLayer" Property="Style" Value="{StaticResource LunaExtendedCaption}" />
                             <Setter TargetName="LunaInnerCorners" Property="Grid.Row" Value="1" />
                             <Setter TargetName="LunaInnerCorners" Property="Grid.RowSpan" Value="1" />
@@ -988,7 +980,7 @@
                         <!-- The title QAT keeps its density while Backstage hides its presenter.
                              Reserve its touch row and caption hit area through that transition. -->
                         <DataTrigger Binding="{Binding Path=TitleBarContent.(controls:Ribbon.Density), RelativeSource={RelativeSource Self}}" Value="Touch">
-                            <Setter TargetName="TitleBarBand" Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.Touch.TitleBarHeight}" />
+                            <Setter TargetName="CaptionContent" Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.Touch.TitleBarHeight}" />
                             <Setter TargetName="PART_MinimizeButton" Property="Height" Value="{DynamicResource RibbonKit.Metrics.Touch.TitleBarHeight}" />
                             <Setter TargetName="PART_MaximizeButton" Property="Height" Value="{DynamicResource RibbonKit.Metrics.Touch.TitleBarHeight}" />
                             <Setter TargetName="PART_RestoreButton" Property="Height" Value="{DynamicResource RibbonKit.Metrics.Touch.TitleBarHeight}" />

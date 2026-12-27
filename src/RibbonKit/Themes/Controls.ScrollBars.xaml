@@ -20,6 +20,8 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Arrows and thumbs keep only the 1-DIP light/shadow rim. A null bevel
+         background skips the deeper caption shadow without changing the blue face. -->
     <Style x:Key="RibbonKit.ScrollBarArrowButtonStyle" TargetType="{x:Type RepeatButton}">
         <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.ButtonBackground}" />
@@ -39,7 +41,7 @@
                             CornerRadius="{Binding Path=(controls:RibbonScrollBar.ButtonCornerRadius), RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}"
                             SnapsToDevicePixels="True">
                         <Grid>
-                            <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                            <Border x:Name="InnerBevel" Background="{x:Null}" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
                                     controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
@@ -123,7 +125,7 @@
                             </MultiBinding>
                         </Border.Background>
                         <Grid ClipToBounds="True" IsHitTestVisible="False">
-                            <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                            <Border x:Name="InnerBevel" Background="{x:Null}" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
                                     controls:UtilityChrome.IsRecessed="{TemplateBinding IsDragging}" />
                             <!-- The ribs are a fixed size even on a long thumb. -->
                             <Grid x:Name="Grip" HorizontalAlignment="Center" VerticalAlignment="Center"

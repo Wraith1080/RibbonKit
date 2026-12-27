@@ -63,6 +63,14 @@ public partial class RibbonTabControl
             {
                 if (version == _minimizedBodyMotionVersion) RibbonMotion.Rest(body);
             });
+
+            // Keep the ribbon as the placement target, but anchor to its tab row.
+            // The lower QAT and messages stay in layout underneath the popup.
+            if (_tabHeaderHost is { } header && popup.PlacementTarget is Ribbon ribbon)
+            {
+                var bounds = header.TransformToAncestor(ribbon).TransformBounds(new Rect(header.RenderSize));
+                popup.SetCurrentValue(Popup.PlacementRectangleProperty, bounds);
+            }
             popup.SetCurrentValue(Popup.IsOpenProperty, true);
             _minimizedBodyDismiss?.OnOpened();
         }

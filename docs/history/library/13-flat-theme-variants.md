@@ -512,13 +512,19 @@ Luna's white hover and light gray press brushes to the popup and those items
 until the presenter returns. This keeps the opener warm and the pressed
 labels readable on white. Popup resources alone miss direct items.
 
+A minimized Luna ribbon gives the lower QAT a 1-DIP top border in the
+same color as the tab divider. Expanding the ribbon returns that edge to
+the body. The shared WPF popup uses the tab header bounds in ribbon
+coordinates. The temporary body covers the lower QAT and any messages
+without moving the document. Closing it reveals the same rows.
+
 File keeps its green state brushes with 4-DIP top corners, a flat bottom and
 inherited label typography. Message rows use a solid pale yellow. Dismissal
 shares the window close brushes and compact dimensions while retaining the
 message's own click handler and touch target. The larger vector caption glyphs
 sit above an inner highlight and a shadow that reverses on press. Scrollbar
-arrows and thumbs share this bevel inside white outlines. The shadow stays
-2 DIPs wide on the right and 3 DIPs deep below, regardless of thumb length.
+arrows and thumbs keep just the 1-DIP light and shadow rim inside the white
+outline. Only the caption and message buttons use the deeper shadow fill.
 Luna opts native ScrollViewer bars into the same template as RibbonScrollBar.
 The grip turns across the scroll direction and the bevel reverses on drag.
 
@@ -558,9 +564,11 @@ lower bevel. Repainting the reserved rails above content prevents body
 shadows from darkening them while keeping the adorner layer unclipped.
 Pixel checks cover both caption joins and the full rails at 125% with
 Backstage open. Caption faces and the message panel's Close button are
-26-DIP squares. Round each 6-DIP outside gap separately before deducting
-the restored frame. Clip hit targets to the caption so the frame can still
-resize. Without the frame the outer gap stays clickable through Close.
+26-DIP squares. The standard 36-DIP caption includes the top frame and
+rounds each 5-DIP outside gap separately. The icon, QAT, title and window
+buttons share the extended caption bounds so toggling the frame keeps
+them in place. Clip hit targets to the client opening to preserve resizing.
+Without the frame the outer gap stays clickable through Close.
 The buttons mirror in RTL and stay square in taller touch or custom title bars.
 
 Paint the white rim underneath the inset face. A stroked border left a

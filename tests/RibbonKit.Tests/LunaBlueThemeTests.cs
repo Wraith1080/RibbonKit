@@ -159,6 +159,8 @@ public class LunaBlueThemeTests
             ribbon.QuickAccessItems.Add(command);
             ribbon.Tabs.Add(new RibbonTab { Header = "Home" });
             var window = Host(ribbon);
+            window.Title = "Luna";
+            window.Icon = new DrawingImage();
             window.Show();
             Layout(window);
             var frame = Part<Border>(window, "AeroFrameHost");
@@ -169,8 +171,10 @@ public class LunaBlueThemeTests
             var neutral = ColorOf(title.Background);
             Assert.InRange(Math.Abs(neutral.R - neutral.B), 0, 16);
             CheckCaptionSpacing();
+            var identity = CaptionPositions(window);
             window.FrameAppearance = RibbonWindowFrameAppearance.Luna;
             Layout(window);
+            Assert.Equal(identity, CaptionPositions(window));
             Assert.Equal(new Thickness(4), frame.BorderThickness);
             Assert.Equal(255, ColorOf(frame.BorderBrush).A);
             CheckNeutralFrameEdges(frame, 1);
@@ -206,6 +210,7 @@ public class LunaBlueThemeTests
             window.FrameAppearance = RibbonWindowFrameAppearance.Default;
             Layout(window);
             Assert.Same(caption, title.Background);
+            Assert.Equal(identity, CaptionPositions(window));
             CheckCaptionSpacing();
             Assert.Equal(controlPosition.X, captionButtons.TranslatePoint(new Point(), frame).X, 2);
             Assert.Equal(new Thickness(0), title.Margin);
@@ -259,6 +264,12 @@ public class LunaBlueThemeTests
             {
                 SetCaptionDpi(window, scale);
                 CheckCaptionSpacing();
+                var framed = CaptionPositions(window);
+                window.FrameAppearance = RibbonWindowFrameAppearance.Default;
+                Layout(window);
+                Assert.Equal(framed, CaptionPositions(window));
+                window.FrameAppearance = RibbonWindowFrameAppearance.Luna;
+                Layout(window);
             }
 
             void CheckCaptionSpacing(bool tall = false)
@@ -274,7 +285,7 @@ public class LunaBlueThemeTests
                     ? edge + frame.BorderThickness.Left
                     : root.ActualWidth - edge + frame.BorderThickness.Right;
                 double pixel = 1 / VisualTreeHelper.GetDpi(window).DpiScaleX;
-                Assert.InRange(Math.Abs(gap - 6), 0, pixel);
+                Assert.InRange(Math.Abs(gap - 5), 0, pixel);
                 foreach (var part in new[] { "PART_MinimizeButton", middle, "PART_CloseButton" })
                 {
                     var control = Part<Button>(window, part);
@@ -349,6 +360,8 @@ public class LunaBlueThemeTests
                 int width = Px(window.ActualWidth), height = Px(42);
                 int captionBottom = Px(Part<Grid>(window, "TitleBarBand").ActualHeight +
                     Part<Border>(window, "AeroFrameHost").BorderThickness.Top);
+                // WPF rounds the 26-DIP face and both insets independently.
+                Assert.Equal(Px(26) + 2 * Px(5), captionBottom);
                 var bitmap = new RenderTargetBitmap(width, height, dpi, dpi, PixelFormats.Pbgra32);
                 bitmap.Render(window);
                 var pixels = new int[width * height];
@@ -362,7 +375,7 @@ public class LunaBlueThemeTests
                     var origin = face.TranslatePoint(new Point(), window);
                     int left = Px(origin.X), top = Px(origin.Y), size = Px(face.ActualWidth);
                     Assert.Equal(Px(26), size);
-                    Assert.Equal(Px(6), top);
+                    Assert.Equal(Px(5), top);
                     Assert.Equal(top, captionBottom - top - size);
                     if (part == "PART_CloseButton") Assert.Equal(top, width - left - size);
                     const int white = unchecked((int)0xFFFFFFFF);
@@ -390,6 +403,15 @@ public class LunaBlueThemeTests
         }
         finally { Sta.ResetApplication(); }
     });
+
+    private static (Point Icon, Point Toolbar, Point Title, Point Close) CaptionPositions(RibbonWindow window)
+    {
+        Point Origin(FrameworkElement element) => element.TranslatePoint(new Point(), window);
+        return (Origin(Part<Image>(window, "PART_WindowIcon")),
+            Origin(Part<ContentPresenter>(window, "TitleBarContentHost")),
+            Origin(Part<TextBlock>(window, "PART_Title")),
+            Origin(Part<Border>(Part<Button>(window, "PART_CloseButton"), "Chrome")));
+    }
 
     private static void SetCaptionDpi(RibbonWindow window, double scale)
     {
@@ -904,6 +926,23 @@ public class LunaBlueThemeTests
             Preview(window, "Luna-Colored", 186);
             Preview(window, "Luna-Frame", dpi: 120);
             Preview(window, "Luna-Caption", 65, 120);
+
+            // With the QAT below the ribbon, even Touch keeps a compact window caption.
+            ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
+            ribbon.Density = RibbonDensity.Touch;
+            ribbon.SelectedTab = ribbon.Tabs.Single(tab => Equals(tab.Header, "Ribbon Lab"));
+            Layout(window);
+            var framed = CaptionPositions(window);
+            Preview(window, "Luna-CaptionFrameOn", 92, 120);
+            window.LunaFrameToggle.IsChecked = false;
+            Layout(window);
+            Assert.Equal(framed, CaptionPositions(window));
+            Preview(window, "Luna-CaptionFrameOff", 92, 120);
+            window.LunaFrameToggle.IsChecked = true;
+            ribbon.Density = RibbonDensity.Compact;
+            ribbon.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar;
+            ribbon.SelectedTab = ribbon.Tabs.Single(tab => Equals(tab.Header, "View"));
+            Layout(window);
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RIBBONKIT_LUNA_PREVIEWS")))
             {
                 window.ProtectedViewMessage.IsOpen = true;
@@ -1022,9 +1061,95 @@ public class LunaBlueThemeTests
         Assert.True(bevel.IsVisible);
         Assert.False(bevel.IsHitTestVisible);
         Assert.IsType<LinearGradientBrush>(bevel.BorderBrush);
-        Assert.IsType<DrawingBrush>(bevel.Background);
+        Assert.Equal(new Thickness(1), bevel.BorderThickness);
+        if (control is RepeatButton or Thumb)
+            Assert.Null(bevel.Background);
+        else
+            Assert.IsType<DrawingBrush>(bevel.Background);
         Assert.Equal(recessed, !bevel.RenderTransform.Value.IsIdentity);
     }
+
+    [Theory]
+    [InlineData(RibbonQuickAccessPosition.BelowRibbon)]
+    [InlineData(RibbonQuickAccessPosition.TitleBar)]
+    [InlineData(RibbonQuickAccessPosition.TabRow)]
+    public void Luna_minimized_body_overlays_lower_qat_and_messages_from_the_tab_edge(RibbonQuickAccessPosition position) => Sta.Run(() =>
+    {
+        var app = Sta.UseApplication();
+        var motion = RibbonAnimation.GlobalLevel;
+        try
+        {
+            ThemeManager.Apply(app, Luna);
+            RibbonAnimation.GlobalLevel = RibbonAnimationLevel.None;
+            var notice = new RibbonMessage { Title = "PROTECTED VIEW", Message = "Be careful with files from the Internet." };
+            var other = new RibbonMessage { Message = "Another notice", IsOpen = false };
+            var ribbon = new Ribbon
+            {
+                IsMinimized = true, Density = RibbonDensity.Touch, QuickAccessPosition = position,
+                QuickAccessItems = { new RibbonButton { Header = "Save", Size = RibbonControlSize.Small } },
+                MessageBar = new RibbonMessageBar { Items = { notice, other } },
+            };
+            var tab = new RibbonTab { Header = "Insert" };
+            tab.Groups.Add(new RibbonGroup { Header = "Tables", Items = { new RibbonButton { Header = "Table" } } });
+            ribbon.Tabs.Add(tab);
+            var document = new Border();
+            DockPanel.SetDock(ribbon, Dock.Top);
+            var window = Host(new DockPanel { Children = { ribbon, document } });
+            window.Show();
+            Layout(window);
+            var tabs = Part<RibbonTabControl>(ribbon, "TabControlHost");
+            var popup = Part<Popup>(tabs, "PART_MinimizedBodyPopup");
+            var qat = Part<Border>(ribbon, "QatBelowHost");
+            var header = Part<Grid>(tabs, "PART_TabHeaderHost");
+            if (position == RibbonQuickAccessPosition.BelowRibbon)
+            {
+                Assert.Equal(new Thickness(0, 1, 0, 1), qat.BorderThickness);
+                Assert.Equal(ColorOf(Part<Border>(ribbon, "MinimizedDivider").Background), ColorOf(qat.BorderBrush));
+            }
+
+            CheckOverlay();
+            other.IsOpen = true;
+            ribbon.FlowDirection = FlowDirection.RightToLeft;
+            ribbon.MessageBar.Margin = new Thickness(0, 3, 0, 7);
+            Layout(window);
+            CheckOverlay();
+            notice.Dismiss();
+            other.Dismiss();
+            ribbon.FlowDirection = FlowDirection.LeftToRight;
+            ribbon.Density = RibbonDensity.Compact;
+            Layout(window);
+            CheckOverlay();
+            if (position == RibbonQuickAccessPosition.BelowRibbon)
+                Assert.Equal(1, qat.BorderThickness.Top);
+            else
+                Assert.True(Part<Border>(ribbon, "MinimizedDivider").IsVisible);
+            ribbon.IsMinimized = false;
+            Layout(window);
+            Assert.Equal(0, qat.BorderThickness.Top);
+
+            void CheckOverlay()
+            {
+                var documentTop = document.TranslatePoint(new Point(), window).Y;
+                var messageWasOpen = notice.IsOpen;
+                var bottom = header.TranslatePoint(new Point(0, header.ActualHeight), ribbon).Y;
+                if (position == RibbonQuickAccessPosition.BelowRibbon)
+                    Assert.Equal(bottom, qat.TranslatePoint(new Point(), ribbon).Y, 3);
+                Assert.True(ribbon.OpenMinimizedTabBody(tab));
+                Layout(window);
+                Assert.Same(ribbon, popup.PlacementTarget);
+                Assert.True(popup.IsOpen);
+                Assert.Equal(ribbon.ActualWidth, popup.PlacementRectangle.Width);
+                Assert.Equal(bottom, popup.PlacementRectangle.Bottom, 3);
+                Assert.Equal(documentTop, document.TranslatePoint(new Point(), window).Y, 3);
+                ribbon.CloseMinimizedTabBody();
+                Layout(window);
+                Assert.Equal(documentTop, document.TranslatePoint(new Point(), window).Y, 3);
+                Assert.Equal(position == RibbonQuickAccessPosition.BelowRibbon, qat.IsVisible);
+                Assert.Equal(messageWasOpen, notice.IsVisible);
+            }
+        }
+        finally { RibbonAnimation.GlobalLevel = motion; Sta.ResetApplication(); }
+    });
 
     [Fact]
     public void Luna_message_uses_the_caption_close_face_but_only_dismisses_its_own_row() => Sta.Run(() =>
