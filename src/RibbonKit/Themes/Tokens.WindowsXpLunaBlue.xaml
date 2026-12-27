@@ -84,6 +84,20 @@
                 <GradientStop Color="#FBFBFA" Offset="0.6" />
                 <GradientStop Color="#FFFFFF" Offset="1" />
             </GradientStopCollection>
+            <GradientStopCollection x:Key="Luna.BandButtonHoverStops">
+                <GradientStop Color="#579DF0" Offset="0" />
+                <GradientStop Color="#2B78D5" Offset="0.14" />
+                <GradientStop Color="#1059B2" Offset="0.82" />
+                <GradientStop Color="#0A4692" Offset="1" />
+            </GradientStopCollection>
+            <Color x:Key="Luna.BandButtonHoverBorder">#9BCBFF</Color>
+            <GradientStopCollection x:Key="Luna.BandButtonPressedStops">
+                <GradientStop Color="#042E72" Offset="0" />
+                <GradientStop Color="#094492" Offset="0.16" />
+                <GradientStop Color="#1154AB" Offset="0.78" />
+                <GradientStop Color="#286EC6" Offset="1" />
+            </GradientStopCollection>
+            <Color x:Key="Luna.BandButtonPressedBorder">#073575</Color>
             <GradientStopCollection x:Key="Luna.FileDownStops">
                 <GradientStop Color="#123F0E" Offset="0" />
                 <GradientStop Color="#195E15" Offset="0.1" />
@@ -424,10 +438,10 @@
         <GradientStop Color="#528FF2" Offset="1" />
     </LinearGradientBrush>
 
-    <DrawingBrush x:Key="RibbonKit.Brushes.Qat.ColoredHoverBackground" Drawing="{StaticResource Luna.HoverFace}"
-                  Stretch="None" AlignmentX="Right" AlignmentY="Bottom" />
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.Qat.ColoredPressedBackground" MappingMode="Absolute"
-                         StartPoint="0,0" EndPoint="0,3" GradientStops="{StaticResource Luna.PressStops}" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Qat.ColoredHoverBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.BandButtonHoverStops}" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.Qat.ColoredPressedBackground" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.BandButtonPressedStops}" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Qat.ColoredCompanionBackground" Color="Transparent" />
 
     <LinearGradientBrush x:Key="RibbonKit.Brushes.CaptionButton.CloseHoverBackground" StartPoint="0,0" EndPoint="1,1">
@@ -592,20 +606,12 @@
 
     <!-- File surfaces use the Start menu palette. Generic popup headers remain white. -->
     <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.BandEdge" Color="#79002A78" />
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonHover" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#579DF0" Offset="0" />
-        <GradientStop Color="#2B78D5" Offset="0.14" />
-        <GradientStop Color="#1059B2" Offset="0.82" />
-        <GradientStop Color="#0A4692" Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonPressed" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#042E72" Offset="0" />
-        <GradientStop Color="#094492" Offset="0.16" />
-        <GradientStop Color="#1154AB" Offset="0.78" />
-        <GradientStop Color="#286EC6" Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonHoverBorder" Color="#9BCBFF" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonPressedBorder" Color="#073575" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonHover" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.BandButtonHoverStops}" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonPressed" StartPoint="0,0" EndPoint="0,1"
+                         GradientStops="{StaticResource Luna.BandButtonPressedStops}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonHoverBorder" Color="{StaticResource Luna.BandButtonHoverBorder}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.FileSurface.ButtonPressedBorder" Color="{StaticResource Luna.BandButtonPressedBorder}" />
     <DropShadowEffect x:Key="RibbonKit.Effects.FileSurface.TitleShadow" Color="#06316A"
                       Direction="315" ShadowDepth="1.25" BlurRadius="2" Opacity="0.9" />
     <!-- Keep the colored caption's top lighting, then settle on the rail blue.
@@ -870,8 +876,8 @@
     <system:Double x:Key="RibbonKit.Metrics.Touch.TitleBarHeight">46</system:Double>
 
     <DropShadowEffect x:Key="RibbonKit.Effects.PopupShadow" BlurRadius="4" ShadowDepth="2" Direction="315" Opacity="0.28" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Qat.ColoredStateBorder" Color="#A5A397" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.Qat.ColoredDropDownHoverBorder" Color="#CFCEC4" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Qat.ColoredStateBorder" Color="{StaticResource Luna.BandButtonPressedBorder}" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.Qat.ColoredDropDownHoverBorder" Color="{StaticResource Luna.BandButtonHoverBorder}" />
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.Modern.ItemSelectedBorder" Color="Transparent" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Backstage.Modern.PageFrameBorder" Color="Transparent" />

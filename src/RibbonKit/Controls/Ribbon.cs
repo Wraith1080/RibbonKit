@@ -3735,17 +3735,14 @@ public partial class Ribbon : Control
         bool backdrop = IsQuickAccessVisible && !colored && QuickAccessPosition != RibbonQuickAccessPosition.BelowRibbon
             && UtilityChrome.GetQatUseBackdropBrushes(this);
 
-        // Luna's blue caption buttons have their own paint. Keep Explorer toolbar
-        // faces even when the detached title-bar host needs light icons.
-        bool toolbar = titleBarColored && UsesLunaChrome;
-        string? hoverKey = toolbar ? "RibbonKit.Brushes.Control.HoverBackground"
+        // Luna shares the Start menu footer palette on blue. The neutral
+        // caption and lower QAT keep the Explorer toolbar states.
+        bool lunaCaption = titleBarColored && UsesLunaChrome;
+        string? hoverKey = lunaCaption ? QatColoredHoverBackgroundKey
             : titleBarColored ? "RibbonKit.Brushes.CaptionButton.HoverBackground"
             : tabRowColored ? "RibbonKit.Brushes.Tab.HoverBackground"
             : null;
-
-        // Pressed/checked-state brush for the same colored surfaces (matches the caption buttons'
-        // pressed look on the title bar). Falls back to the hover brush on the tab strip.
-        string? pressedKey = toolbar ? "RibbonKit.Brushes.Control.PressedBackground"
+        string? pressedKey = lunaCaption ? QatColoredPressedBackgroundKey
             : titleBarColored ? "RibbonKit.Brushes.CaptionButton.PressedBackground"
             : tabRowColored ? "RibbonKit.Brushes.Tab.HoverBackground"
             : null;

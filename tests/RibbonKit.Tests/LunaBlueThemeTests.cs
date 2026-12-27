@@ -148,6 +148,87 @@ public class LunaBlueThemeTests
     });
 
     [Fact]
+    public void Luna_colored_qat_matches_footer_buttons_and_keeps_light_icons() => Sta.Run(() =>
+    {
+        var app = Sta.UseApplication();
+        var motion = RibbonAnimation.GlobalLevel;
+        try
+        {
+            ThemeManager.Apply(app, Luna);
+            ThemeManager.SetAccentedTitleBar(app, true);
+            RibbonAnimation.GlobalLevel = RibbonAnimationLevel.None;
+            var save = new RibbonButton { Size = RibbonControlSize.Small };
+            var toggle = new RibbonToggleButton { Size = RibbonControlSize.Small };
+            var drop = new RibbonDropDownButton { Size = RibbonControlSize.Small, Items = { new RibbonMenuItem { Header = "Touch" } } };
+            var split = new RibbonSplitButton { Size = RibbonControlSize.Small, CheckOnClick = true };
+            var ribbon = new Ribbon { QuickAccessPosition = RibbonQuickAccessPosition.TitleBar,
+                QuickAccessItems = { save, toggle, drop, split }, Tabs = { new RibbonTab { Header = "Home" } } };
+            var window = Host(ribbon);
+            window.Show();
+            Layout(window);
+
+            var arrow = Part<ToggleButton>(drop, "PART_Toggle");
+            var primary = Part<Button>(split, "PART_Primary");
+            var menu = Part<ToggleButton>(split, "PART_Toggle");
+            var qat = Assert.IsType<RibbonQuickAccessToolBar>(window.TitleBarContent);
+            var overflow = Part<ToggleButton>(qat, "PART_OverflowButton");
+            overflow.ApplyTemplate();
+            foreach (var button in new ButtonBase[] { save, toggle, arrow, primary, menu, overflow })
+            {
+                SetState(button, typeof(UIElement), "IsMouseOver", true);
+                CheckFace(button, "Hover");
+                SetState(button, typeof(ButtonBase), "IsPressed", true);
+                CheckFace(button, "Pressed");
+                SetState(button, typeof(ButtonBase), "IsPressed", false);
+                SetState(button, typeof(UIElement), "IsMouseOver", false);
+            }
+            toggle.IsChecked = split.IsChecked = true;
+            drop.IsDropDownOpen = true;
+            Layout(window);
+            CheckFace(toggle, "Pressed");
+            CheckFace(primary, "Pressed");
+            CheckFace(arrow, "Pressed");
+            drop.IsDropDownOpen = false;
+            Layout(window);
+
+            ThemeManager.SetAccentedTitleBar(app, false);
+            Layout(window);
+            CheckExplorer();
+            ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
+            ThemeManager.SetAccentedTitleBar(app, true);
+            Layout(window);
+            CheckExplorer();
+
+            void CheckFace(ButtonBase button, string state)
+            {
+                var face = Part<Border>(button, "Chrome");
+                var rim = button == overflow ? Part<Border>(button, "CrystalUtilityRim")
+                    : button == save || button == toggle ? Part<Border>(button, "ColoredStateRim") : face;
+                var key = BrushesKey + "FileSurface.Button" + state;
+                var footer = Assert.IsType<LinearGradientBrush>(app.FindResource(key));
+                var fill = Assert.IsType<LinearGradientBrush>(face.Background);
+                Assert.Equal(footer.GradientStops.Select(s => (s.Offset, s.Color)), fill.GradientStops.Select(s => (s.Offset, s.Color)));
+                Assert.Equal(1, rim.Opacity);
+                Assert.Equal(ColorOf((Brush)app.FindResource(key + "Border")), ColorOf(rim.BorderBrush));
+                foreach (Control command in new Control[] { save, toggle, drop, split })
+                    Assert.Equal(Colors.White, ColorOf(Part<System.Windows.Shapes.Rectangle>(command, "SmallImageTint").Fill));
+                Assert.Equal(Colors.White, ColorOf(Part<System.Windows.Shapes.Path>(drop, "SmallChevron").Stroke));
+                Assert.Equal(Colors.White, ColorOf(Part<System.Windows.Shapes.Path>(menu, "ToggleChevron").Stroke));
+                Assert.Equal(Colors.White, ColorOf(Part<System.Windows.Shapes.Path>(overflow, "Chevron").Stroke));
+            }
+
+            void CheckExplorer()
+            {
+                Assert.False(Ribbon.GetQatOnColoredSurface(drop));
+                SetState(arrow, typeof(UIElement), "IsMouseOver", true);
+                Assert.Same(app.FindResource(BrushesKey + "Control.HoverBackground"), Part<Border>(arrow, "Chrome").Background);
+                SetState(arrow, typeof(UIElement), "IsMouseOver", false);
+            }
+        }
+        finally { RibbonAnimation.GlobalLevel = motion; Sta.ResetApplication(); }
+    });
+
+    [Fact]
     public void Luna_frame_is_opaque_restored_only_and_independent_of_caption_and_accent() => Sta.Run(() =>
     {
         var app = Sta.UseApplication();
@@ -199,7 +280,7 @@ public class LunaBlueThemeTests
             var caption = Assert.IsType<LinearGradientBrush>(title.Background);
             Assert.All(caption.GradientStops, stop => Assert.True(stop.Color.B > stop.Color.R));
             Assert.True(Ribbon.GetQatOnColoredSurface(command));
-            Assert.Same(app.FindResource(BrushesKey + "Control.HoverBackground"),
+            Assert.Same(app.FindResource(Ribbon.QatColoredHoverBackgroundKey),
                 command.FindResource(Ribbon.QatColoredHoverBackgroundKey));
             var close = Part<Button>(window, "PART_CloseButton");
             var maximize = Part<Button>(window, "PART_MaximizeButton");
@@ -926,6 +1007,25 @@ public class LunaBlueThemeTests
             Preview(window, "Luna-Colored", 186);
             Preview(window, "Luna-Frame", dpi: 120);
             Preview(window, "Luna-Caption", 65, 120);
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RIBBONKIT_LUNA_PREVIEWS")))
+            {
+                Assert.True(ribbon.AddToQuickAccess(window.TouchModeSelector));
+                Layout(window);
+                var touch = Assert.IsType<RibbonDropDownButton>(ribbon.QuickAccessItems[^1]);
+                var trigger = Part<ToggleButton>(touch, "PART_Toggle");
+                SetState(trigger, typeof(UIElement), "IsMouseOver", true);
+                Layout(window);
+                Assert.Same(app.FindResource(Ribbon.QatColoredHoverBackgroundKey), Part<Border>(trigger, "Chrome").Background);
+                Preview(window, "Luna-QatHover", 36, 120, 310);
+                SetState(trigger, typeof(ButtonBase), "IsPressed", true);
+                Layout(window);
+                Assert.Same(app.FindResource(Ribbon.QatColoredPressedBackgroundKey), Part<Border>(trigger, "Chrome").Background);
+                Preview(window, "Luna-QatPressed", 36, 120, 310);
+                SetState(trigger, typeof(ButtonBase), "IsPressed", false);
+                SetState(trigger, typeof(UIElement), "IsMouseOver", false);
+                ribbon.QuickAccessItems.Remove(touch);
+                Layout(window);
+            }
 
             // With the QAT below the ribbon, even Touch keeps a compact window caption.
             ribbon.QuickAccessPosition = RibbonQuickAccessPosition.BelowRibbon;
@@ -1667,7 +1767,7 @@ public class LunaBlueThemeTests
         window.UpdateLayout();
     }
 
-    private static void Preview(FrameworkElement element, string name, int height = 0, int dpi = 96)
+    private static void Preview(FrameworkElement element, string name, int height = 0, int dpi = 96, int width = 0)
     {
         string? directory = Environment.GetEnvironmentVariable("RIBBONKIT_LUNA_PREVIEWS");
         if (string.IsNullOrEmpty(directory)) return;
@@ -1675,7 +1775,7 @@ public class LunaBlueThemeTests
             element = root;
         Directory.CreateDirectory(directory);
         double scale = dpi / 96d;
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth * scale),
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling((width == 0 ? element.ActualWidth : width) * scale),
             (int)Math.Ceiling((height == 0 ? element.ActualHeight : height) * scale), dpi, dpi, PixelFormats.Pbgra32);
         bitmap.Render(element);
         var encoder = new PngBitmapEncoder();

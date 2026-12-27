@@ -533,8 +533,11 @@ File with a flat top, rounds only the bottom and limits the banner to the
 measured two-pane width. The menu dismisses on resize, so check long titles
 after reopening it in the narrower window. Ordinary popups also use the menu
 header brush, so only the active File pane overrides that brush. The header
-and footer shade their edges over 12 DIPs. Footer and optional File action
-buttons share blue hover and recessed pressed brushes. Selection uses the accent.
+and footer shade their edges over 12 DIPs. Footer buttons, optional File
+actions and the blue caption QAT share hover and pressed gradient stops
+and border colors. Open and checked QAT commands keep the recessed blue
+face and the chosen icon treatment. The neutral caption and lower QAT
+retain Explorer button states. Selection uses the accent.
 
 Luna Backstage shares Classic2010 navigation and overflow but covers the tabs.
 The existing docked Back button occupies a square slot over the banner, with
