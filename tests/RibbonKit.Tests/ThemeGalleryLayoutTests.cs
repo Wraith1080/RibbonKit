@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using RibbonKit.Animation;
@@ -17,6 +18,78 @@ namespace RibbonKit.Tests;
 
 public sealed class ThemeGalleryLayoutTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(RibbonTheme.Office2024, 1, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, 1.25, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.Office2010, 1.25, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.Office2010, 1.5, FlowDirection.RightToLeft)]
+    [InlineData(RibbonTheme.Office2010, 1.75, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.CrystalLight, 2, FlowDirection.RightToLeft)]
+    public void Side_buttons_share_height_and_match_the_trailing_inset(
+        RibbonTheme theme, double scale, FlowDirection flow) => Sta.Run(() =>
+    {
+        ThemeManager.Apply(Sta.UseApplication(), theme);
+        var gallery = new InRibbonGallery { Width = 180, Items = { "Normal", "Heading", "Title" }, SelectedIndex = 0 };
+        var window = new Window { Content = gallery, FlowDirection = flow, Width = 210, Height = 120,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false, UseLayoutRounding = true };
+        try
+        {
+            window.Show();
+            VisualTreeHelper.SetRootDpi(window, new DpiScale(scale, scale));
+            foreach (var density in new[] { RibbonDensity.Compact, RibbonDensity.Touch, RibbonDensity.Compact })
+            {
+                Ribbon.SetDensity(gallery, density);
+                Sta.Drain();
+                window.UpdateLayout();
+                var host = Assert.IsType<Grid>(gallery.Template.FindName("SideButtonHost", gallery));
+                Assert.Equal(gallery.ActualHeight, host.ActualHeight, 3);
+                var buttons = host.Children.OfType<ButtonBase>().Where(b => b.IsVisible).ToArray();
+                Assert.Equal(density == RibbonDensity.Touch ? 1 : 3, buttons.Length);
+                if (density == RibbonDensity.Touch)
+                {
+                    Assert.True(buttons[0].ActualWidth >= 44);
+                    Assert.True(buttons[0].ActualHeight >= 44);
+                }
+
+                // Check the face and stroke in device pixels. Equal DIP margins alone
+                // allow opposite edges to snap in different directions at 125%.
+                var faces = buttons.Select(button =>
+                {
+                    var border = Assert.IsType<Border>(button.Template.FindName("Chrome", button));
+                    var face = border.TransformToAncestor(host).TransformBounds(new Rect(border.RenderSize));
+                    face.Scale(scale, scale);
+                    var glyph = border.Child;
+                    var ink = glyph.TransformToAncestor(host).TransformBounds(VisualTreeHelper.GetDescendantBounds(glyph));
+                    ink.Scale(scale, scale);
+                    Assert.InRange(Math.Abs(ink.X + ink.Width / 2 - face.X - face.Width / 2), 0, 0.25);
+                    Assert.InRange(Math.Abs(ink.Y + ink.Height / 2 - face.Y - face.Height / 2), 0, 0.25);
+                    return face;
+                }).ToArray();
+                double edge = Math.Round(2 * scale, MidpointRounding.AwayFromZero);
+                Assert.Equal(edge, faces[0].Top, 3);
+                Assert.Equal(edge, host.ActualHeight * scale - faces[^1].Bottom, 3);
+                Assert.All(faces, face =>
+                {
+                    Assert.Equal(edge, host.ActualWidth * scale - face.Right, 3);
+                    Assert.Equal(Math.Round(face.Top), face.Top, 3);
+                    Assert.Equal(Math.Round(face.Bottom), face.Bottom, 3);
+                    Assert.Equal(faces[0].Height, face.Height, 3);
+                });
+                foreach (var button in buttons)
+                {
+                    Assert.Equal(host.ActualHeight / buttons.Length, button.ActualHeight, 3);
+                    foreach (var y in new[] { 0.25, button.ActualHeight - 0.25 })
+                    {
+                        var point = button.TranslatePoint(new Point(button.ActualWidth / 2, y), gallery);
+                        var hit = Assert.IsAssignableFrom<Visual>(gallery.InputHitTest(point));
+                        Assert.True(hit == button || button.IsAncestorOf(hit));
+                    }
+                }
+            }
+        }
+        finally { window.Close(); Sta.ResetApplication(); }
+    });
+
     [Theory]
     [InlineData(1.25)]
     [InlineData(2)]

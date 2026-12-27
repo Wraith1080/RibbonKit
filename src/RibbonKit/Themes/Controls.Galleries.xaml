@@ -246,17 +246,24 @@
                              live presenter can reset scrolling/focus before layout settles. -->
                         <Decorator x:Name="PART_StripPreviewHost" Grid.Column="0" Margin="2"
                                    IsHitTestVisible="False" />
-                        <Grid x:Name="SideButtonHost"
-                              Grid.Column="1"
-                              Margin="0,1"
-                              UseLayoutRounding="True">
+                        <!-- Keep equal hit rows. GallerySideButtonLayout snaps only the faces. -->
+                        <Grid x:Name="SideButtonHost" Grid.Column="1" UseLayoutRounding="False">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <Grid.Resources>
-                                <!-- Shared chrome for the three side buttons -->
+                                <!-- The stroke, including its caps, is centered in each glyph box. -->
+                                <Style x:Key="SideButtonGlyph" TargetType="Path">
+                                    <Setter Property="Width" Value="9" />
+                                    <Setter Property="Height" Value="5.5" />
+                                    <Setter Property="Stroke" Value="{DynamicResource RibbonKit.Brushes.Text.Secondary}" />
+                                    <Setter Property="StrokeThickness" Value="1.5" />
+                                    <Setter Property="StrokeStartLineCap" Value="Round" />
+                                    <Setter Property="StrokeEndLineCap" Value="Round" />
+                                    <Setter Property="StrokeLineJoin" Value="Round" />
+                                </Style>
                                 <Style x:Key="SideButtonStyle" TargetType="{x:Type ButtonBase}">
                                     <Setter Property="Focusable" Value="False" />
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -264,22 +271,17 @@
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type ButtonBase}">
-                                                <!-- The transparent root deliberately owns the complete
-                                                     row. The inset border is visual chrome only; margins
-                                                     must never create dead hit-test gutters at fractional DPI. -->
-                                                <Grid Background="Transparent"
-                                                      SnapsToDevicePixels="True"
-                                                      UseLayoutRounding="True">
-                                                    <Border x:Name="Chrome"
+                                                <layout:GallerySideButtonLayout>
+                                                    <Border x:Name="Chrome" IsHitTestVisible="False"
                                                             Background="Transparent"
                                                             BorderThickness="{DynamicResource RibbonKit.Metrics.ControlHighlightBorderThickness}"
                                                             CornerRadius="{DynamicResource RibbonKit.Metrics.SmallControlCornerRadius}"
-                                                            Margin="1,0,2,0"
                                                             SnapsToDevicePixels="True">
                                                         <ContentPresenter HorizontalAlignment="Center"
-                                                                          VerticalAlignment="Center" />
+                                                                          VerticalAlignment="Center"
+                                                                          SnapsToDevicePixels="False" />
                                                     </Border>
-                                                </Grid>
+                                                </layout:GallerySideButtonLayout>
                                                 <ControlTemplate.Triggers>
                                                     <MultiTrigger>
                                                         <MultiTrigger.Conditions>
@@ -311,39 +313,19 @@
                                     </Setter>
                                 </Style>
                             </Grid.Resources>
-                            <RepeatButton x:Name="PART_LineUp"
-                                          Grid.Row="0"
+                            <RepeatButton x:Name="PART_LineUp" Grid.Row="0"
                                           Style="{StaticResource SideButtonStyle}">
-                                <Path Data="M0,3.5 L3.5,0 L7,3.5"
-                                      Stroke="{DynamicResource RibbonKit.Brushes.Text.Secondary}"
-                                      StrokeThickness="1.5"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round" />
+                                <Path Style="{StaticResource SideButtonGlyph}" Data="M1,4.5 L4.5,1 8,4.5" />
                             </RepeatButton>
-                            <RepeatButton x:Name="PART_LineDown"
-                                          Grid.Row="1"
+                            <RepeatButton x:Name="PART_LineDown" Grid.Row="1"
                                           Style="{StaticResource SideButtonStyle}">
-                                <Path Data="M0,0 L3.5,3.5 L7,0"
-                                      Stroke="{DynamicResource RibbonKit.Brushes.Text.Secondary}"
-                                      StrokeThickness="1.5"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round" />
+                                <Path Style="{StaticResource SideButtonGlyph}" Data="M1,1 L4.5,4.5 8,1" />
                             </RepeatButton>
-                            <ToggleButton x:Name="PART_ExpandToggle"
-                                          Grid.Row="2"
+                            <ToggleButton x:Name="PART_ExpandToggle" Grid.Row="2"
                                           Style="{StaticResource SideButtonStyle}"
                                           IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                                <StackPanel>
-                                    <Rectangle Height="1.5" Width="8"
-                                               Fill="{DynamicResource RibbonKit.Brushes.Text.Secondary}"
-                                               Margin="0,0,0,2" />
-                                    <Path Data="M0,0 L3.5,3.5 L7,0"
-                                          Stroke="{DynamicResource RibbonKit.Brushes.Text.Secondary}"
-                                          StrokeThickness="1.5"
-                                          StrokeStartLineCap="Round"
-                                          StrokeEndLineCap="Round"
-                                          HorizontalAlignment="Center" />
-                                </StackPanel>
+                                <Path Style="{StaticResource SideButtonGlyph}" Height="9"
+                                      Data="M1.25,1 H7.75 M1,4.5 L4.5,8 8,4.5" />
                             </ToggleButton>
                         </Grid>
                         <!-- Expanded gallery: overlays the strip, like Office -->
