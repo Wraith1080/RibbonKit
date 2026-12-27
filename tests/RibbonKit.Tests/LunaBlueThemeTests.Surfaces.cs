@@ -108,6 +108,87 @@ public partial class LunaBlueThemeTests
     }
 
     [Fact]
+    public void Luna_scroll_and_combo_faces_lighten_on_hover_and_darken_on_press() => WithLuna(app =>
+    {
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Background = (Brush)app.FindResource(BrushesKey + "OptionsDialog.RailBackground"),
+        };
+        var window = Host(row);
+        window.Width = 516;
+        window.Height = 268;
+        window.Title = "Luna Blue";
+        window.Show();
+        var faces = new List<FrameworkElement[]>();
+        foreach (var state in new[] { "Normal", "Hover", "Pressed" })
+        {
+            var combo = new RibbonComboBox { InputWidth = 144, Items = { "Calibri" }, SelectedIndex = 0 };
+            var horizontal = new RibbonScrollBar { Orientation = Orientation.Horizontal, Width = 144 };
+            var vertical = new RibbonScrollBar { Orientation = Orientation.Vertical, Height = 110 };
+            var column = new StackPanel { Margin = new Thickness(14, 10, 14, 0) };
+            row.Children.Add(column);
+            column.Children.Add(new TextBlock { Text = state, Margin = new Thickness(0, 0, 0, 6) });
+            column.Children.Add(combo);
+            column.Children.Add(horizontal);
+            column.Children.Add(vertical);
+            foreach (var bar in new[] { horizontal, vertical })
+            {
+                bar.Margin = new Thickness(0, 12, 0, 0);
+                bar.Maximum = 100;
+                bar.ViewportSize = 100;
+                bar.Value = 50;
+            }
+            Layout(window);
+            var toggle = Part<ToggleButton>(combo, "DropToggle");
+            ApplyState(toggle);
+            foreach (var bar in new[] { horizontal, vertical })
+            {
+                ApplyState(Part<RepeatButton>(bar, "DecreaseButton"));
+                ApplyState(Part<RepeatButton>(bar, "IncreaseButton"));
+                ApplyState(Part<Thumb>(bar, "Thumb"));
+            }
+            faces.Add([
+                Part<Border>(toggle, "ArrowFace"),
+                Part<RepeatButton>(horizontal, "IncreaseButton"), Part<Thumb>(horizontal, "Thumb"),
+                Part<RepeatButton>(vertical, "DecreaseButton"), Part<Thumb>(vertical, "Thumb"),
+            ]);
+
+            void ApplyState(Control control)
+            {
+                if (state != "Normal") SetState(control, typeof(UIElement), "IsMouseOver", true);
+                if (state == "Pressed")
+                {
+                    if (control is Thumb) SetState(control, typeof(Thumb), "IsDragging", true);
+                    else SetState(control, typeof(ButtonBase), "IsPressed", true);
+                }
+            }
+        }
+        SetLayoutDpi(window, 1.25);
+        Preview(window, "Luna-ScrollStates", dpi: 120);
+        var bitmap = new RenderTargetBitmap((int)(window.Width * 1.25), (int)(window.Height * 1.25), 120, 120, PixelFormats.Pbgra32);
+        bitmap.Render(window);
+        for (int i = 0; i < faces[0].Length; i++)
+        {
+            var normal = Sample(faces[0][i]);
+            var hover = Sample(faces[1][i]);
+            var pressed = Sample(faces[2][i]);
+            Assert.True(hover.G > normal.G + 8 && normal.G > pressed.G + 8,
+                $"Expected distinct blue states, got {normal}, {hover}, {pressed}.");
+        }
+
+        Color Sample(FrameworkElement face)
+        {
+            // Stay clear of the outline, the chevron and the centered grip.
+            var point = face.TranslatePoint(new Point(4, 4), window);
+            var pixel = new byte[4];
+            bitmap.CopyPixels(new Int32Rect((int)(point.X * 1.25), (int)(point.Y * 1.25), 1, 1), pixel, 4, 0);
+            Assert.True(pixel[0] > pixel[2]);
+            return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+        }
+    });
+
+    [Fact]
     public void Luna_inputs_keep_light_wells_green_marks_and_room_for_touch_values() => WithLuna(app =>
     {
         var check = new RibbonCheckBox { Header = "Checked", IsChecked = true };
@@ -152,12 +233,15 @@ public partial class LunaBlueThemeTests
         var face = Part<Border>(toggle, "ArrowFace");
         Assert.True(face.IsVisible);
         Assert.Equal(Colors.White, ColorOf(face.BorderBrush));
+        CheckGradientAxis(face, toggle, vertical: false);
+        CheckInnerBevel(toggle);
         SetState(toggle, typeof(UIElement), "IsMouseOver", true);
         Assert.Same(app.FindResource(BrushesKey + "ScrollBar.ThumbHover"), face.Background);
         SetState(toggle, typeof(UIElement), "IsMouseOver", false);
         combo.IsDropDownOpen = true;
         Layout(window);
         Assert.Same(app.FindResource(BrushesKey + "ScrollBar.ThumbPressed"), face.Background);
+        CheckInnerBevel(toggle, recessed: true);
         CheckPopup(Part<Border>(combo, "PART_PopupRoot"));
         combo.IsDropDownOpen = false;
         Layout(window);

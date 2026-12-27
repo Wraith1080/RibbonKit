@@ -529,12 +529,13 @@ inherited label typography. Message rows use a solid pale yellow. Dismissal
 shares the window close brushes and compact dimensions while retaining the
 message's own click handler and touch target. The larger vector caption glyphs
 sit above an inner highlight and a shadow that reverses on press. Scrollbar
-arrows and thumbs keep just the 1-DIP light and shadow rim inside the white
-outline. Only the caption and message buttons use the deeper shadow fill.
+arrows and thumbs share a 1-DIP lower-right shadow inside a white outline.
+Press or drag reverses the shadow. Transposing the face keeps the gradient
+across the thumb and along the arrow axis without swapping the lit edges.
+The grip turns with the thumb. The arrow glyph keeps its command direction.
 Luna opts native ScrollViewer bars into the same template as RibbonScrollBar.
-A 1-DIP gray border frames the whole rail within the existing 18-DIP thickness.
+A 1-DIP gray border frames the white rail within the existing 18-DIP thickness.
 The arrows take their square size from the rounded inner width or height.
-The grip turns across the scroll direction and the bevel reverses on drag.
 
 Checkboxes and radio buttons use green marks inside light inset faces.
 The combo arrow shares the scrollbar button's blue face and 1-DIP bevel.

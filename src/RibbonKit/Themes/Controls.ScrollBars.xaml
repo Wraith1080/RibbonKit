@@ -15,13 +15,17 @@
         <Setter Property="Stretch" Value="Fill" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding Path=(controls:UtilityChrome.UseLunaChrome), RelativeSource={RelativeSource AncestorType={x:Type RepeatButton}}}" Value="True">
-                <Setter Property="StrokeThickness" Value="2" />
+                <Setter Property="StrokeThickness" Value="1.75" />
+                <Setter Property="StrokeStartLineCap" Value="Flat" />
+                <Setter Property="StrokeEndLineCap" Value="Flat" />
+                <Setter Property="StrokeLineJoin" Value="Miter" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
-    <!-- Arrows and thumbs keep only the 1-DIP light/shadow rim. A null bevel
-         background skips the deeper caption shadow without changing the blue face. -->
+    <!-- Transpose the Luna face instead of rotating it: the gradient changes
+         axis while the shadow stays on the right and bottom. -->
+    <MatrixTransform x:Key="RibbonKit.ScrollBar.Transpose" Matrix="0,1,1,0,0,0" />
     <Style x:Key="RibbonKit.ScrollBarArrowButtonStyle" TargetType="{x:Type RepeatButton}">
         <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.ButtonBackground}" />
@@ -41,12 +45,20 @@
                             CornerRadius="{Binding Path=(controls:RibbonScrollBar.ButtonCornerRadius), RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}"
                             SnapsToDevicePixels="True">
                         <Grid>
-                            <Border x:Name="InnerBevel" Background="{x:Null}" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                            <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.ScrollBevel}"
                                     controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter x:Name="Arrow" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Visibility, ElementName=InnerBevel}" Value="Visible" />
+                                <Condition Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}" Value="Vertical" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Chrome" Property="LayoutTransform" Value="{StaticResource RibbonKit.ScrollBar.Transpose}" />
+                            <Setter TargetName="Arrow" Property="LayoutTransform" Value="{StaticResource RibbonKit.ScrollBar.Transpose}" />
+                        </MultiDataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />
@@ -125,13 +137,13 @@
                             </MultiBinding>
                         </Border.Background>
                         <Grid ClipToBounds="True" IsHitTestVisible="False">
-                            <Border x:Name="InnerBevel" Background="{x:Null}" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                            <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.ScrollBevel}"
                                     controls:UtilityChrome.IsRecessed="{TemplateBinding IsDragging}" />
                             <!-- The ribs are a fixed size even on a long thumb. -->
                             <Grid x:Name="Grip" HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Visibility="{Binding Visibility, ElementName=InnerBevel}">
-                                <Path x:Name="GripShade" Data="M0,0.5 H8 M0,2.5 H8 M0,4.5 H8 M0,6.5 H8"
-                                      Stroke="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" Opacity="0.45"
+                                <Path x:Name="GripShade" Data="M0,0.5 H6 M0,2.5 H6 M0,4.5 H6 M0,6.5 H6"
+                                      Stroke="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" Opacity="0.35"
                                       Margin="0,1,0,0" />
                                 <Path Data="{Binding Data, ElementName=GripShade}" Margin="0,0,0,1"
                                       Stroke="{DynamicResource RibbonKit.Brushes.ScrollBar.ThumbBorder}" />
@@ -139,11 +151,13 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}" Value="Horizontal">
-                            <Setter TargetName="Grip" Property="LayoutTransform">
-                                <Setter.Value><RotateTransform Angle="90" /></Setter.Value>
-                            </Setter>
-                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Visibility, ElementName=InnerBevel}" Value="Visible" />
+                                <Condition Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}" Value="Horizontal" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Pill" Property="LayoutTransform" Value="{StaticResource RibbonKit.ScrollBar.Transpose}" />
+                        </MultiDataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />

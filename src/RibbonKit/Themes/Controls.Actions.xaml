@@ -47,6 +47,20 @@
         </Style.Triggers>
     </Style>
 
+    <!-- A single inner shadow against the white outline. The base style moves
+         it to the top and left on press without moving the arrow or grip. -->
+    <Style x:Key="RibbonKit.Styles.ScrollBevel" TargetType="{x:Type Border}"
+           BasedOn="{StaticResource RibbonKit.Styles.InnerBevel}">
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Background" Value="{x:Null}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" />
+                <Setter Property="BorderThickness" Value="0,0,1,1" />
+                <Setter Property="Opacity" Value="0.44" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Secondary windows share the caption face and keep their own click handlers.
          The entire slot remains hit-testable around the fixed-size painted square. -->
     <Style x:Key="RibbonKit.Styles.CompactCaptionButton" TargetType="{x:Type Button}">

@@ -1149,8 +1149,8 @@ public partial class LunaBlueThemeTests
                     var face = Part<Border>(arrow, "Chrome");
                     Assert.Equal(face.ActualWidth, face.ActualHeight, 2);
                     Assert.Equal(Colors.White, ColorOf(face.BorderBrush));
-                    Assert.Equal(new CornerRadius(3), face.CornerRadius);
-                    Assert.IsType<LinearGradientBrush>(face.Background);
+                    Assert.Equal(new CornerRadius(2), face.CornerRadius);
+                    CheckGradientAxis(face, arrow, vertical);
                     CheckInnerBevel(arrow);
                     SetState(arrow, typeof(UIElement), "IsMouseOver", true);
                     Assert.Same(app.FindResource(BrushesKey + "ScrollBar.ThumbHover"), face.Background);
@@ -1165,16 +1165,23 @@ public partial class LunaBlueThemeTests
                 var thumb = Part<Thumb>(bar, "Thumb");
                 var pill = Part<Border>(thumb, "Pill");
                 Assert.Equal(Colors.White, ColorOf(pill.BorderBrush));
-                Assert.IsType<LinearGradientBrush>(pill.Background);
-                Assert.Equal(vertical, pill.ActualHeight > pill.ActualWidth);
+                CheckGradientAxis(pill, thumb, !vertical);
+                var bounds = pill.TransformToAncestor(thumb).TransformBounds(new Rect(pill.RenderSize));
+                Assert.Equal(vertical, bounds.Height > bounds.Width);
                 var grip = Part<Grid>(thumb, "Grip");
                 Assert.True(grip.IsVisible);
-                Assert.Equal(vertical, grip.LayoutTransform.Value.IsIdentity);
+                var ribs = grip.TransformToAncestor(thumb).TransformBounds(new Rect(grip.RenderSize));
+                Assert.Equal(vertical, ribs.Width < ribs.Height);
                 CheckInnerBevel(thumb);
+                SetState(thumb, typeof(UIElement), "IsMouseOver", true);
+                Assert.Same(app.FindResource(BrushesKey + "ScrollBar.ThumbHover"), pill.Background);
+                CheckGradientAxis(pill, thumb, !vertical);
                 SetState(thumb, typeof(Thumb), "IsDragging", true);
                 Assert.Same(app.FindResource(BrushesKey + "ScrollBar.ThumbPressed"), pill.Background);
                 CheckInnerBevel(thumb, recessed: true);
+                CheckGradientAxis(pill, thumb, !vertical);
                 SetState(thumb, typeof(Thumb), "IsDragging", false);
+                SetState(thumb, typeof(UIElement), "IsMouseOver", false);
                 Assert.Same(app.FindResource(BrushesKey + "ScrollBar.Thumb"), pill.Background);
             }
 
@@ -1187,6 +1194,7 @@ public partial class LunaBlueThemeTests
                     var frame = Part<Border>(bar, "Root");
                     Assert.Equal(new Thickness(1), frame.BorderThickness);
                     Assert.Same(app.FindResource(BrushesKey + "Control.CompanionBorder"), frame.BorderBrush);
+                    Assert.Equal(Colors.White, ColorOf(frame.Background));
                     Assert.NotEqual(ColorOf(frame.Background), ColorOf(frame.BorderBrush));
                     var rail = Part<Grid>(bar, "Rail");
                     foreach (string name in new[] { "DecreaseButton", "IncreaseButton" })
@@ -1202,17 +1210,31 @@ public partial class LunaBlueThemeTests
         finally { Sta.ResetApplication(); }
     });
 
+    private static void CheckGradientAxis(Border face, Control control, bool vertical)
+    {
+        var gradient = Assert.IsType<LinearGradientBrush>(face.Background);
+        var transform = face.TransformToAncestor(control);
+        var axis = transform.Transform(gradient.EndPoint) - transform.Transform(gradient.StartPoint);
+        Assert.Equal(vertical ? new Vector(0, 1) : new Vector(1, 0), axis);
+    }
+
     private static void CheckInnerBevel(Control control, bool recessed = false)
     {
         var bevel = Part<Border>(control, "InnerBevel");
         Assert.True(bevel.IsVisible);
         Assert.False(bevel.IsHitTestVisible);
-        Assert.IsType<LinearGradientBrush>(bevel.BorderBrush);
-        Assert.Equal(new Thickness(1), bevel.BorderThickness);
-        if (control is RepeatButton or Thumb)
+        if (control is RepeatButton or Thumb or ToggleButton)
+        {
+            Assert.Equal(new Thickness(0, 0, 1, 1), bevel.BorderThickness);
+            Assert.Same(control.FindResource(BrushesKey + "ScrollBar.Glyph"), bevel.BorderBrush);
             Assert.Null(bevel.Background);
+        }
         else
+        {
+            Assert.IsType<LinearGradientBrush>(bevel.BorderBrush);
+            Assert.Equal(new Thickness(1), bevel.BorderThickness);
             Assert.IsType<DrawingBrush>(bevel.Background);
+        }
         Assert.Equal(recessed, !bevel.RenderTransform.Value.IsIdentity);
     }
 

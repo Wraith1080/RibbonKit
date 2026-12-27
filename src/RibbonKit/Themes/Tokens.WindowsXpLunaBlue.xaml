@@ -276,40 +276,40 @@
     <SolidColorBrush x:Key="RibbonKit.Brushes.QatExtender.Border" Color="#ACA899" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Text.Primary" Color="#151515" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Text.Secondary" Color="#45443F" />
-    <SolidColorBrush x:Key="RibbonKit.Brushes.ScrollBar.Track" Color="#F4F3EE" />
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ButtonBackground" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#F1F6FF" Offset="0" />
-        <GradientStop Color="#DCE7FC" Offset="0.28" />
-        <GradientStop Color="{StaticResource Luna.ButtonLightBlue}" Offset="0.69" />
-        <GradientStop Color="{StaticResource Luna.ButtonBlue}" Offset="1" />
+    <SolidColorBrush x:Key="RibbonKit.Brushes.ScrollBar.Track" Color="#FFFFFF" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ButtonBackground" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#D7E1FB" Offset="0" />
+        <GradientStop Color="#C9D8FB" Offset="0.26" />
+        <GradientStop Color="#BED2F9" Offset="0.72" />
+        <GradientStop Color="#B5CCF6" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="RibbonKit.Brushes.ScrollBar.ButtonBorder" Color="#FFFFFF" />
     <LinearGradientBrush x:Key="RibbonKit.Brushes.Dialog.ActionBackground" StartPoint="0,0" EndPoint="0,1"
                          GradientStops="{StaticResource Luna.DialogButtonStops}" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.Dialog.ActionBorder" Color="#003C74" />
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.Thumb" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#E0ECFF" Offset="0" />
-        <GradientStop Color="#C3D6FB" Offset="0.28" />
-        <GradientStop Color="#ABC4F4" Offset="0.69" />
-        <GradientStop Color="#8DABEA" Offset="1" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.Thumb" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#CBD9FB" Offset="0" />
+        <GradientStop Color="#C5D6FA" Offset="0.68" />
+        <GradientStop Color="#C0D3FA" Offset="0.78" />
+        <GradientStop Color="#BAD0F7" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ThumbHover" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#F2FAFF" Offset="0" />
-        <GradientStop Color="#D9ECFF" Offset="0.28" />
-        <GradientStop Color="#A8CEFF" Offset="0.69" />
-        <GradientStop Color="#77A6EE" Offset="1" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ThumbHover" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#E3F2FF" Offset="0" />
+        <GradientStop Color="#D9EBFF" Offset="0.28" />
+        <GradientStop Color="#D5E9FF" Offset="0.72" />
+        <GradientStop Color="#C6E3FD" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ThumbPressed" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#7399DA" Offset="0" />
-        <GradientStop Color="#8CAEE9" Offset="0.28" />
-        <GradientStop Color="#A3C1F5" Offset="0.69" />
-        <GradientStop Color="#C4DCFF" Offset="1" />
+    <LinearGradientBrush x:Key="RibbonKit.Brushes.ScrollBar.ThumbPressed" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#96ADE7" Offset="0" />
+        <GradientStop Color="#B1C6FB" Offset="0.22" />
+        <GradientStop Color="#A8C1FA" Offset="0.7" />
+        <GradientStop Color="#99B6F4" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="RibbonKit.Brushes.ScrollBar.ThumbBorder" Color="#FFFFFF" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ScrollBar.Glyph" Color="#455A88" />
     <system:Double x:Key="RibbonKit.Metrics.ScrollBar.Thickness">18</system:Double>
     <system:Double x:Key="RibbonKit.Metrics.ScrollBar.MinThumbLength">18</system:Double>
-    <CornerRadius x:Key="RibbonKit.Metrics.ScrollBar.ButtonCornerRadius">3</CornerRadius>
+    <CornerRadius x:Key="RibbonKit.Metrics.ScrollBar.ButtonCornerRadius">2</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.ScrollBar.ThumbCornerRadius">2</CornerRadius>
     <CornerRadius x:Key="RibbonKit.Metrics.ScrollBar.RailCornerRadius">0</CornerRadius>
     <Thickness x:Key="RibbonKit.Metrics.ScrollBar.ThumbBorderThickness">1</Thickness>

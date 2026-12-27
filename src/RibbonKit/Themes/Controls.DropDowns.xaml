@@ -1384,8 +1384,7 @@
                                                                     CornerRadius="{DynamicResource RibbonKit.Metrics.ScrollBar.ButtonCornerRadius}"
                                                                     Background="{DynamicResource RibbonKit.Brushes.ScrollBar.ButtonBackground}"
                                                                     BorderBrush="{DynamicResource RibbonKit.Brushes.ScrollBar.ButtonBorder}">
-                                                                <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
-                                                                        Background="{x:Null}" />
+                                                                <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.ScrollBevel}" />
                                                             </Border>
                                                             <Path x:Name="Arrow" Data="M0,0 L3.5,3.5 L7,0"
                                                                   Stroke="{DynamicResource RibbonKit.Brushes.Input.HoverBorder}"
@@ -1402,7 +1401,9 @@
                                                             <Setter TargetName="ArrowHost" Property="Width" Value="22" />
                                                             <Setter TargetName="ArrowFace" Property="Visibility" Value="Visible" />
                                                             <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" />
-                                                            <Setter TargetName="Arrow" Property="StrokeThickness" Value="2" />
+                                                            <Setter TargetName="Arrow" Property="StrokeThickness" Value="1.75" />
+                                                            <Setter TargetName="Arrow" Property="StrokeStartLineCap" Value="Flat" />
+                                                            <Setter TargetName="Arrow" Property="StrokeEndLineCap" Value="Flat" />
                                                             <Setter TargetName="Arrow" Property="HorizontalAlignment" Value="Center" />
                                                             <Setter TargetName="Arrow" Property="Margin" Value="0" />
                                                         </Trigger>
