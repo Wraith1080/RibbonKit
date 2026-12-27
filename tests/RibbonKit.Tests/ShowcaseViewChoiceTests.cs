@@ -18,6 +18,76 @@ namespace RibbonKit.Tests;
 
 public sealed class ShowcaseViewChoiceTests
 {
+    [Fact]
+    public void Luna_round_trips_in_a_fresh_window_and_restores_dark_office() => Sta.Run(() =>
+    {
+        var app = Sta.UseApplication(showcaseResources: true);
+        var level = RibbonAnimation.GlobalLevel;
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var restoring = typeof(MainWindow).GetField("_restoringAppearance", flags)!;
+        var window = new MainWindow();
+        var mdi = new MdiDemo();
+        var localization = new LocalizationRtlDemo();
+        try
+        {
+            // Exercise the real gallery, serializer and restore path without touching the user's profile.
+            ((List<MdiDemo>)typeof(MainWindow).GetField("_mdiDemos", flags)!.GetValue(window)!).Add(mdi);
+            typeof(MainWindow).GetField("_localizationRtlDemo", flags)!.SetValue(window, localization);
+            localization.AttachApplicationSurfaceSource(window);
+            window.ApplyAppearancePreferences(new ShowcaseAppearancePreferences
+            {
+                DarkMode = true, Accent = "#FFFFFAD0", AccentedTitleBar = true,
+                FrameAppearance = RibbonWindowFrameAppearance.Office2010Aero,
+                FileSurface = ShowcaseFileSurface.ApplicationMenu,
+            });
+            restoring.SetValue(window, true);
+            const string text = "RibbonKit.Brushes.Text.Primary";
+            var dark = ((SolidColorBrush)app.FindResource(text)).Color;
+            Select(RibbonTheme.CrystalLight);
+            Select(RibbonTheme.WindowsXpLunaBlue);
+            Assert.Equal(RibbonWindowFrameAppearance.Default, window.FrameAppearance);
+            Assert.Equal(Visibility.Collapsed, window.DarkModeToggle.Visibility);
+            foreach (Window demo in new Window[] { mdi, localization })
+            {
+                Assert.True((bool)demo.FindResource("RibbonKit.Behaviors.LunaChrome"));
+                Assert.Same(app.FindResource(text), demo.FindResource(text));
+            }
+            Assert.Equal(RibbonBackstageDesign.Classic2010, localization.DemoBackstage.Design);
+            window.LunaFrameToggle.IsChecked = true;
+            var saved = window.CaptureAppearancePreferences();
+            Assert.True(saved.DarkMode);
+            Assert.True(saved.AccentedTitleBar);
+            Assert.Equal("#FFFFFAD0", saved.Accent);
+            Assert.Equal(ShowcaseFileSurface.ApplicationMenu, saved.FileSurface);
+            var json = ShowcaseAppearancePreferencesSerializer.Serialize(saved);
+            Assert.True(ShowcaseAppearancePreferencesSerializer.TryDeserialize(json, out var restored));
+            mdi.Close();
+            localization.Close();
+            window.Close();
+            ThemeManager.SetDarkMode(app, false);
+            ThemeManager.SetAccentedTitleBar(app, false);
+            ThemeManager.ClearAccent(app);
+            ThemeManager.Apply(app, RibbonTheme.Office2024);
+            window = new MainWindow();
+            window.ApplyAppearancePreferences(restored);
+            restoring.SetValue(window, true);
+            Assert.Equal(saved, window.CaptureAppearancePreferences());
+            Assert.Equal(RibbonWindowFrameAppearance.Luna, window.FrameAppearance);
+            Assert.Equal(Visibility.Collapsed, window.DarkModeToggle.Visibility);
+            Assert.NotEqual(dark, ((SolidColorBrush)app.FindResource(text)).Color);
+            Select(RibbonTheme.Office2024);
+            Assert.Equal(Visibility.Visible, window.DarkModeToggle.Visibility);
+            Assert.True(window.DarkModeToggle.IsChecked);
+            Assert.Equal(dark, ((SolidColorBrush)app.FindResource(text)).Color);
+            Assert.Equal(RibbonWindowFrameAppearance.Default, window.FrameAppearance);
+            Select(RibbonTheme.WindowsXpLunaBlue);
+            Assert.Equal(RibbonWindowFrameAppearance.Luna, window.FrameAppearance);
+            void Select(RibbonTheme theme) => window.ThemeGallery.SelectedItem = window.ThemeGallery.Items
+                .Cast<RibbonGalleryItem>().Single(item => Equals(item.Tag, theme.ToString()));
+        }
+        finally { RibbonAnimation.GlobalLevel = level; Sta.ResetApplication(); }
+    });
+
     [Theory]
     [InlineData(RibbonAnimationLevel.None, "No Motion", true)]
     [InlineData(RibbonAnimationLevel.Subtle, "Subtle", false)]

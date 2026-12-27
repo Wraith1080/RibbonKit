@@ -615,6 +615,12 @@ edge marks the selected tab. Checkboxes and radio buttons use green marks on
 light inset faces. Luna is light only. A saved dark preference resumes on a
 supported theme.
 
+For one window, merge `ThemeManager.CreatePalette(RibbonTheme.WindowsXpLunaBlue)`
+into its resources. The ribbon derives its accent and caption brushes from that
+window's palette even when the application uses dark Office. To preview Luna
+in Ribbon Editor, choose **Design Preview > Theme > Windows XP Luna Blue**.
+Select **(project default)** to return to the project palette.
+
 The caption starts neutral. **View > Colored Title Bar** switches it to XP blue.
 **Ribbon Lab > Window Frame > Luna Frame** independently enables opaque blue
 edges on restored windows. Showcase saves this choice with the frame preference.
@@ -972,8 +978,10 @@ Writer includes native persistence, page settings, preview/printing, tables/pict
 contextual editing and Settings. Paper opens as one centered sheet that grows downward
 with the document; its dotted margin guide grows with it. Print Preview and printing
 retain physical pagination. View > Continuous provides a workspace-filling editor.
-Writer's View menu offers Mouse / Touch mode; Appearance includes Office 2024 Flat
-and the shared QAT icon choices. Preferences survive restart and support preview,
+Writer's View menu offers Mouse / Touch mode. Appearance includes Office 2024 Flat,
+Windows XP Luna Blue and the shared QAT icon choices. Selecting Luna starts with
+Classic 2010 Backstage. The Luna frame and blue title bar are independent options.
+Preferences survive restart and support preview,
 Apply/OK/Cancel. Writer synchronizes document presentation with ribbon layout,
 density and QAT transitions through the existing optional lifecycle; its
 [integration checkpoint](docs/19-WRITER-HOST-INTEGRATION.md) records the remaining live gates.

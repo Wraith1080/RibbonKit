@@ -18,6 +18,12 @@ internal sealed record WriterAppearancePreferences
 
     public bool DarkPalette { get; init; }
 
+    // Only the user's choices are serialized. A light-only theme suspends dark paint.
+    internal bool EffectiveDarkPalette => DarkPalette && ThemeManager.SupportsDarkMode(Theme);
+
+    internal bool SupportsGlass => Theme is not (RibbonTheme.Office2007 or RibbonTheme.Office2010
+        or RibbonTheme.WindowsXpLunaBlue);
+
     // Additive v1 fields: missing values retain the pre-1.1 presentation.
     public RibbonDensity Density { get; init; } = RibbonDensity.Compact;
 
@@ -148,7 +154,7 @@ internal static class WriterAppearanceCompatibility
                 && backstage != RibbonBackstageDesign.Classic2007
                 && preferences.BackstageTranslucent,
             BackstageDesign = backstage,
-            AccentedTitleBar = frame == RibbonWindowFrameAppearance.Default
+            AccentedTitleBar = frame is RibbonWindowFrameAppearance.Default or RibbonWindowFrameAppearance.Luna
                 && preferences.AccentedTitleBar,
         };
     }
@@ -158,7 +164,7 @@ internal static class WriterAppearanceCompatibility
         RibbonTheme.CrystalLight => RibbonBackstageDesign.CrystalSidebar,
         RibbonTheme.Office2024 or RibbonTheme.Office2024Flat => RibbonBackstageDesign.Modern,
         RibbonTheme.Office2021 or RibbonTheme.Office2019 or RibbonTheme.Office2013 => RibbonBackstageDesign.Classic,
-        RibbonTheme.Office2010 or RibbonTheme.Office2007 => RibbonBackstageDesign.Classic2010,
+        RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.WindowsXpLunaBlue => RibbonBackstageDesign.Classic2010,
         _ => RibbonBackstageDesign.Modern,
     };
 
@@ -170,7 +176,7 @@ internal static class WriterAppearanceCompatibility
             RibbonBackstageDesign.Modern or RibbonBackstageDesign.Classic =>
                 theme != RibbonTheme.CrystalLight,
             RibbonBackstageDesign.Classic2010 =>
-                theme is RibbonTheme.Office2010 or RibbonTheme.Office2007,
+                theme is RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.WindowsXpLunaBlue,
             RibbonBackstageDesign.Glass2007 or RibbonBackstageDesign.Classic2007 =>
                 theme == RibbonTheme.Office2007,
             _ => false,
@@ -182,13 +188,14 @@ internal static class WriterAppearanceCompatibility
             RibbonWindowFrameAppearance.Default => true,
             RibbonWindowFrameAppearance.Office2007Aero => theme == RibbonTheme.Office2007,
             RibbonWindowFrameAppearance.Office2010Aero => theme == RibbonTheme.Office2010,
+            RibbonWindowFrameAppearance.Luna => theme == RibbonTheme.WindowsXpLunaBlue,
             _ => false,
         };
 
     public static bool IsBackdropCompatible(
         RibbonWindowFrameAppearance frame,
         RibbonBackdrop backdrop) =>
-        frame == RibbonWindowFrameAppearance.Default
+        frame is RibbonWindowFrameAppearance.Default or RibbonWindowFrameAppearance.Luna
         || backdrop is RibbonBackdrop.None or RibbonBackdrop.Acrylic;
 
     public static RibbonBackdrop ResolveBackdrop(

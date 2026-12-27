@@ -415,6 +415,7 @@ public partial class Ribbon : Control
             OnLocalizationBindingSourceChanged,
             "Item[]");
         UpdateEffectiveApplicationButtonHeader();
+        SetResourceReference(ScopedPaletteProperty, Theming.ThemeManager.ScopedPaletteKey);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         LayoutUpdated += OnLayoutUpdated;

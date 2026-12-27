@@ -617,3 +617,30 @@ frame through its existing enum serializer. Luna-specific STA checks cover
 the rendered controls, caption continuity, corner placement and
 preference round trip. Native drag, Snap flyouts and real mixed-DPI transitions
 remain manual checks.
+
+#### XP-D preferences, designer and consumers
+
+On 2026-12-28 the independent consumer reproduced a pale selection accent
+replacing the blue caption in a scoped Luna window over dark Office. The
+global and scoped accent builders already used the effective dark setting.
+The ribbon's authored overrides still took the theme from the application.
+`CreatePalette` now carries a private identity with the theme and effective
+dark flag. Dynamic resource lookup refreshes the override dictionary and
+native window mode when that palette changes. A palette limited to a ribbon
+keeps its overrides inside that ribbon. Direct host resources still win.
+
+Ribbon Editor maps Windows XP Luna Blue to preview value 8. Resetting the
+preview restores the project palette while keeping authored accent and
+caption properties. Showcase adds a vector thumbnail to the existing Windows
+group. Writer suspends dark paint and Glass, retains the requested choices,
+and allows its Luna frame, blue caption and host backdrop independently.
+Only a new Luna picker selection defaults Writer to Classic 2010. Restoring
+preferences honors a compatible saved Backstage layout.
+
+Focused WPF checks cover two-window isolation, palette removal and replacement,
+designer preview and reset, detached demos, gallery layout and Writer settings.
+Two separate STA processes loaded the Debug Showcase assemblies and exchanged
+appearance JSON. The second restored identical settings and switched back to
+dark Office. This bypassed the user's settings file and startup I/O. The
+deployed net472 designer assembly has no runtime reference. Interactive Visual
+Studio and native backdrop acceptance remain separate checks.

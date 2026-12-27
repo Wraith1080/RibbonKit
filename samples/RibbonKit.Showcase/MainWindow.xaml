@@ -917,7 +917,23 @@
                                         </rk:RibbonGalleryItem>
                                         <rk:RibbonGalleryItem Tag="WindowsXpLunaBlue" ToolTip="Windows XP Luna Blue">
                                             <StackPanel Orientation="Horizontal" Width="112" Height="40">
-                                                <Image Source="{StaticResource Icon.Palette}" Width="22" Height="22" Margin="4,0,6,0" />
+                                                <Image Width="22" Height="22" Margin="4,0,6,0">
+                                                    <Image.Source>
+                                                        <DrawingImage>
+                                                            <DrawingImage.Drawing>
+                                                                <DrawingGroup>
+                                                                    <GeometryDrawing Brush="#0054E3" Geometry="M0,2 Q0,0 2,0 H20 Q22,0 22,2 V17 H0 Z" />
+                                                                    <GeometryDrawing Brush="#EDECE3" Geometry="M1,5 H21 V16 H1 Z" />
+                                                                    <GeometryDrawing Brush="#DB3914" Geometry="M17,1 H21 V4 H17 Z" />
+                                                                    <GeometryDrawing Brush="#348A22" Geometry="M1,6 H7 V10 H1 Z" />
+                                                                    <GeometryDrawing Brush="#FF9B18" Geometry="M8,6 H14 V7 H8 Z" />
+                                                                    <GeometryDrawing Brush="White" Geometry="M8,7 H14 V10 H8 Z M1,10 H21 V11 H1 Z" />
+                                                                    <GeometryDrawing Brush="#878479" Geometry="M3,13 H9 V14 H3 Z M12,13 H19 V14 H12 Z" />
+                                                                </DrawingGroup>
+                                                            </DrawingImage.Drawing>
+                                                        </DrawingImage>
+                                                    </Image.Source>
+                                                </Image>
                                                 <TextBlock Text="Luna Blue" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </rk:RibbonGalleryItem>

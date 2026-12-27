@@ -503,3 +503,12 @@ treats access denied as an unavailable clipboard during Paste and Paste Text Onl
 availability checks and when retrieving plain text. The adapter waits for a
 clipboard sequence change before retrying a denied availability query, so
 keyboard and selection changes can still refresh command state promptly.
+
+### Light-only appearance preferences — 2026-12-28
+
+Writer used the saved dark preference directly for its workspace and detached
+dialog title bars. With Luna, those could stay dark while the ribbon was light.
+Writer now derives the effective value with `ThemeManager.SupportsDarkMode`
+and keeps the requested value for persistence and switch-back. The appearance
+page also suspends Glass separately from the host backdrop. The picker and
+serializer checks cover this distinction without changing the settings schema.

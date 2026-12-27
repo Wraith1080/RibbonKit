@@ -64,6 +64,16 @@ public enum RibbonTheme
 /// </remarks>
 public static class ThemeManager
 {
+    // A fresh identity lets DynamicResource consumers re-derive authored overrides
+    // even when a host swaps two palettes of the same theme with different accents.
+    internal sealed class ScopedPalette(RibbonTheme theme, bool dark)
+    {
+        internal RibbonTheme Theme { get; } = theme;
+        internal bool Dark { get; } = dark;
+    }
+
+    internal const string ScopedPaletteKey = "RibbonKit.Internal.ScopedPalette";
+
     /// <summary>Creates the optional glass paint overlay from a scope's effective theme and accent.</summary>
     /// <param name="scope">The resource scope whose current brushes should be cloned.</param>
     /// <param name="dark">Whether to use the quieter dark-theme hover washes.</param>
@@ -97,16 +107,20 @@ public static class ThemeManager
     public static ResourceDictionary CreatePalette(RibbonTheme theme, Color? accent = null, bool dark = false)
     {
         if (!Enum.IsDefined(theme)) throw new ArgumentOutOfRangeException(nameof(theme));
-        if (theme == RibbonTheme.CrystalLight)
-            return CrystalPaletteBuilder.Create(accent ?? CrystalPaletteBuilder.Blue, dark);
-
-        var palette = new ResourceDictionary();
-        palette.MergedDictionaries.Add(new ResourceDictionary { Source = TokenDictionaryUri(theme) });
         bool effectiveDark = dark && SupportsDarkMode(theme);
-        if (effectiveDark)
-            palette.MergedDictionaries.Add(new ResourceDictionary
-            { Source = new Uri($"/RibbonKit;component/Themes/Tokens.{theme}.Dark.xaml", UriKind.Relative) });
-        ApplyAccentOverrides(palette, theme, effectiveDark, accent);
+        ResourceDictionary palette;
+        if (theme == RibbonTheme.CrystalLight)
+            palette = CrystalPaletteBuilder.Create(accent ?? CrystalPaletteBuilder.Blue, effectiveDark);
+        else
+        {
+            palette = new ResourceDictionary();
+            palette.MergedDictionaries.Add(new ResourceDictionary { Source = TokenDictionaryUri(theme) });
+            if (effectiveDark)
+                palette.MergedDictionaries.Add(new ResourceDictionary
+                { Source = new Uri($"/RibbonKit;component/Themes/Tokens.{theme}.Dark.xaml", UriKind.Relative) });
+            ApplyAccentOverrides(palette, theme, effectiveDark, accent);
+        }
+        palette[ScopedPaletteKey] = new ScopedPalette(theme, effectiveDark);
         return palette;
     }
 
@@ -738,15 +752,18 @@ public static class ThemeManager
 
     private static void ApplyTitleBarOverride(Application application) =>
         ApplyTitleBarOverride(application.Resources, CurrentTheme ?? RibbonTheme.Office2024,
-            _accent, _accentTitleBar, application.TryFindResource);
+            _accent, _accentTitleBar, _darkMode, application.TryFindResource);
 
     // Supply only derived brushes and chrome flags. Leave application tokens and host resources intact.
-    internal static ResourceDictionary CreateRibbonOverrides(FrameworkElement owner, RibbonTheme theme,
+    internal static ResourceDictionary CreateRibbonOverrides(FrameworkElement owner, ScopedPalette? scope,
         Color? accent, bool colorTitleBar)
     {
+        var theme = scope?.Theme ?? CurrentTheme ?? RibbonTheme.Office2024;
+        bool dark = scope?.Dark ?? (_darkMode && SupportsDarkMode(theme));
         var overrides = new ResourceDictionary();
-        ApplyAccentOverrides(overrides, theme, _darkMode && SupportsDarkMode(theme), accent);
-        ApplyTitleBarOverride(overrides, theme, accent ?? _accent, colorTitleBar || _accentTitleBar, owner.TryFindResource);
+        ApplyAccentOverrides(overrides, theme, dark, accent);
+        ApplyTitleBarOverride(overrides, theme, accent ?? (scope is null ? _accent : null),
+            colorTitleBar || _accentTitleBar, dark, owner.TryFindResource);
         // The editor accepts arbitrary colors, including white. Compare the contrast of black
         // and white ink using WPF's linear scRGB channels for a solid colored band.
         if ((colorTitleBar || _accentTitleBar) && overrides[TitleBarBackgroundKey] is SolidColorBrush band)
@@ -776,7 +793,7 @@ public static class ThemeManager
         .2126 * color.ScR + .7152 * color.ScG + .0722 * color.ScB > .179;
 
     private static void ApplyTitleBarOverride(ResourceDictionary resources, RibbonTheme theme,
-        Color? requestedAccent, bool accented, Func<object, object?> lookup)
+        Color? requestedAccent, bool accented, bool dark, Func<object, object?> lookup)
     {
 
         // Always clear first, then re-derive — so toggling off, or switching to a theme
@@ -842,8 +859,8 @@ public static class ThemeManager
         if (ribbonBackdrop && !accented)
         {
             resources[TitleBarBackgroundKey] = Brushes.Transparent;
-            Brush backdropHover = _darkMode ? DarkBackdropControlHover : BackdropControlHover;
-            Brush backdropPressed = _darkMode ? DarkBackdropControlPressed : BackdropControlPressed;
+            Brush backdropHover = dark ? DarkBackdropControlHover : BackdropControlHover;
+            Brush backdropPressed = dark ? DarkBackdropControlPressed : BackdropControlPressed;
             // Every hover/press chip that sits on a surface the backdrop shows through has to
             // go translucent with it. The caption buttons sit directly on the now-transparent
             // title bar; the tab-strip chrome buttons and the pressed File button sit on the

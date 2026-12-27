@@ -38,6 +38,7 @@ internal static class ThemePolishPortabilityChecks
         try
         {
             window.Show();
+            VerifyScopedLuna(application, window);
             foreach (var theme in Enum.GetValues<RibbonTheme>())
             foreach (bool dark in new[] { false, true })
             foreach (var flow in new[] { FlowDirection.LeftToRight, FlowDirection.RightToLeft })
@@ -120,6 +121,61 @@ internal static class ThemePolishPortabilityChecks
         }
 
         void Layout() { window.UpdateLayout(); Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle); window.UpdateLayout(); }
+    }
+
+    private static void VerifyScopedLuna(Application application, RibbonWindow office)
+    {
+        const string brushes = "RibbonKit.Brushes.";
+        ThemeManager.Apply(application, RibbonTheme.Office2024);
+        ThemeManager.SetDarkMode(application, true);
+        var officeTitle = office.FindResource(brushes + "TitleBar.Background");
+        var officeAccent = office.FindResource(brushes + "Accent");
+        var ribbon = new Ribbon { IsTitleBarAccented = true, AccentColor = Colors.LightYellow,
+            ApplicationButtonShape = RibbonApplicationButtonShape.Orb };
+        ribbon.Tabs.Add(new RibbonTab { Header = "Home" });
+        var window = new RibbonWindow { Content = ribbon, Width = 700, Height = 360,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        var palette = ThemeManager.CreatePalette(RibbonTheme.WindowsXpLunaBlue, Colors.Teal, dark: true);
+        window.Resources.MergedDictionaries.Add(palette);
+        window.Resources[brushes + "Input.FocusBorder"] = Brushes.Purple;
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var caption = Part<Border>(window, "TitleBarBackgroundLayer");
+            Assert.Same(palette[brushes + "TitleBar.ColoredBackground"], window.FindResource(brushes + "TitleBar.Background"));
+            Assert.Same(palette[brushes + (window.IsActive ? "TitleBar.ColoredBackground" : "TitleBar.ColoredInactiveBackground")], caption.Background);
+            Assert.Same(Brushes.White, window.FindResource(brushes + "TitleBar.Foreground"));
+            Assert.Same(Brushes.Purple, ribbon.FindResource(brushes + "Input.FocusBorder"));
+            Assert.Equal(Colors.LightYellow, ((SolidColorBrush)ribbon.FindResource(brushes + "Accent")).Color);
+            Assert.Same(Brushes.Black, ribbon.FindResource(brushes + "Item.HighlightForeground"));
+            Assert.Equal(RibbonApplicationButtonShape.Orb, ribbon.ApplicationButtonShape);
+            Assert.Equal(RibbonWindowFrameAppearance.Default, window.FrameAppearance);
+            foreach (string key in new[] { "ApplicationButton.Background", "CaptionButton.CloseBackground",
+                "Control.CheckedBackground", "Control.PressedBackground" })
+                Assert.Same(palette[brushes + key], ribbon.FindResource(brushes + key));
+
+            window.Resources.MergedDictionaries.Remove(palette);
+            Assert.Equal(Colors.LightYellow, Assert.IsType<SolidColorBrush>(caption.Background).Color);
+            window.Resources.MergedDictionaries.Add(palette);
+            Assert.Same(palette[brushes + "TitleBar.ColoredBackground"], window.FindResource(brushes + "TitleBar.Background"));
+            ribbon.AccentColor = null;
+            ribbon.IsTitleBarAccented = false;
+            Assert.Same(palette[brushes + "TitleBar.Background"], caption.Background);
+            Assert.Equal(Colors.Teal, ((SolidColorBrush)ribbon.FindResource(brushes + "Accent")).Color);
+
+            // With a narrower scope, authored colors must stay inside the ribbon.
+            window.Resources.MergedDictionaries.Remove(palette);
+            ribbon.Resources.MergedDictionaries.Add(palette);
+            ribbon.AccentColor = Colors.LightYellow;
+            Assert.Same(Brushes.Black, ribbon.FindResource(brushes + "Item.HighlightForeground"));
+            Assert.Same(officeAccent, window.FindResource(brushes + "Accent"));
+            Assert.Same(officeTitle, caption.Background);
+            Assert.Same(officeTitle, office.FindResource(brushes + "TitleBar.Background"));
+            Assert.Same(officeAccent, office.FindResource(brushes + "Accent"));
+            Assert.True(ThemeManager.IsDarkMode);
+        }
+        finally { window.Close(); }
     }
 
     private static T Part<T>(Control owner, string name) where T : class =>

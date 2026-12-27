@@ -171,6 +171,7 @@ public class RibbonWindow : Window
     /// <summary>Initializes the window and wires the caption button commands.</summary>
     public RibbonWindow()
     {
+        SetResourceReference(ScopedPaletteProperty, ThemeManager.ScopedPaletteKey);
         CommandBindings.Add(new System.Windows.Input.CommandBinding(
             SystemCommands.MinimizeWindowCommand,
             (_, _) => SystemCommands.MinimizeWindow(this)));
@@ -628,10 +629,19 @@ public class RibbonWindow : Window
         }
     }
 
+    private static readonly DependencyProperty ScopedPaletteProperty = DependencyProperty.Register(
+        "ScopedPalette", typeof(ThemeManager.ScopedPalette), typeof(RibbonWindow),
+        new FrameworkPropertyMetadata(null, (owner, _) =>
+        {
+            var window = (RibbonWindow)owner;
+            if (new WindowInteropHelper(window).Handle != IntPtr.Zero) window.ApplyNativeDarkMode();
+        }));
+
     private void ApplyNativeDarkMode()
     {
         RibbonTheme theme = ThemeManager.CurrentTheme ?? RibbonTheme.Office2024;
-        bool dark = ThemeManager.IsDarkMode && ThemeManager.SupportsDarkMode(theme);
+        bool dark = (GetValue(ScopedPaletteProperty) as ThemeManager.ScopedPalette)?.Dark
+            ?? (ThemeManager.IsDarkMode && ThemeManager.SupportsDarkMode(theme));
         MicaHelper.TrySetDarkMode(this, dark);
     }
 

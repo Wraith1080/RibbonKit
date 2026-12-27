@@ -1156,6 +1156,7 @@ records shared-state isolation and bounded test-only timeout exceptions.
 ### 3.284 WPF Luna Blue Explorer surfaces and frame - 2026-12-26
 
 [Toolbar, File surfaces, selection, caption and frame decisions](docs/history/library/13-flat-theme-variants.md#3284-wpf-luna-blue-explorer-surfaces-and-frame--2026-12-26).
+[XP-D preferences, scoped palettes, designer and consumers](docs/history/library/13-flat-theme-variants.md#xp-d-preferences-designer-and-consumers).
 
 ## 5. Current State & Next Steps
 

@@ -40,10 +40,10 @@ internal sealed class WriterAppearanceScope : IDisposable
                     _palette[key] = app.FindResource(key);
             _owner.Resources.MergedDictionaries.Add(_palette);
         }
-        if (preferences.GlassSurfaces && preferences.Theme is not (RibbonTheme.Office2007 or RibbonTheme.Office2010)
+        if (preferences.GlassSurfaces && preferences.SupportsGlass
             && !SystemParameters.HighContrast)
         {
-            _glass = ThemeManager.CreateGlassOverlay(_owner, preferences.DarkPalette);
+            _glass = ThemeManager.CreateGlassOverlay(_owner, preferences.EffectiveDarkPalette);
             _owner.Resources.MergedDictionaries.Add(_glass);
             if (_owner is RibbonKit.Writer.MainWindow writer && writer.FindName("MainRibbon") is Ribbon ribbon)
             {

@@ -128,6 +128,13 @@ public sealed class ThemeGalleryLayoutTests(ITestOutputHelper output)
             var groups = theme.Items.Groups!.Cast<System.Windows.Data.CollectionViewGroup>().ToArray();
             Assert.Equal(new[] { "Modern", "Office Modern", "Office Legacy", "Windows" }, groups.Select(group => group.Name));
             Assert.Equal(new[] { 1, 5, 2, 1 }, groups.Select(group => group.ItemCount));
+            var luna = Assert.IsType<RibbonGalleryItem>(Assert.Single(groups[^1].Items));
+            Assert.Equal(nameof(RibbonTheme.WindowsXpLunaBlue), luna.Tag);
+            Assert.Equal("Windows XP Luna Blue", luna.ToolTip);
+            var tileContent = Assert.IsType<StackPanel>(luna.Content);
+            Assert.Equal("Luna Blue", Assert.IsType<TextBlock>(tileContent.Children[1]).Text);
+            var thumbnail = Assert.IsType<DrawingImage>(Assert.IsType<Image>(tileContent.Children[0]).Source);
+            Assert.NotSame(main.FindResource("Icon.Palette"), thumbnail);
             foreach (var group in groups)
             {
                 var bounds = group.Items.Cast<RibbonGalleryItem>().Select(tile =>
@@ -158,6 +165,7 @@ public sealed class ThemeGalleryLayoutTests(ITestOutputHelper output)
                 Assert.Same(tile, theme.SelectedItem);
                 Assert.Equal(scale, VisualTreeHelper.GetDpi(tile).DpiScaleY, 5);
                 if (Equals(tile.Tag, "Office2024")) SavePreview(surface, scale);
+                if (tile == luna) SavePreview(surface, scale, "luna-theme-tile");
                 var viewer = Assert.IsType<ScrollViewer>(theme.Template.FindName("PART_ScrollViewer", theme));
                 var styleViewer = Assert.IsType<ScrollViewer>(styles.Template.FindName("PART_ScrollViewer", styles));
                 var styleTile = Assert.IsType<RibbonGalleryItem>(styles.Items[0]);

@@ -57,13 +57,25 @@ public partial class LunaBlueThemeTests
             ThemeManager.Apply(app, RibbonTheme.Office2024);
             ThemeManager.SetDarkMode(app, true);
             ThemeManager.SetAccent(app, Colors.Purple);
+            ThemeManager.SetTitleBarBackdrop(app, true);
+            Assert.Same(Brushes.Transparent, app.FindResource(BrushesKey + "TitleBar.Background"));
             var previous = Solid("Text.Primary");
             ThemeManager.Apply(app, Luna);
             Assert.False(ThemeManager.SupportsDarkMode(Luna));
             Assert.True(ThemeManager.IsDarkMode);
+            Assert.True(ThemeManager.IsTitleBarBackdrop);
+            Assert.Equal(byte.MaxValue, Solid("TitleBar.Background").A);
+            ThemeManager.SetAccentedTitleBar(app, true);
+            Assert.Same(app.FindResource(BrushesKey + "TitleBar.ColoredBackground"),
+                app.FindResource(BrushesKey + "TitleBar.Background"));
+            Assert.Equal(Colors.White, Solid("TitleBar.Foreground"));
+            ThemeManager.SetAccentedTitleBar(app, false);
             Assert.Equal(Color.FromRgb(0x15, 0x15, 0x15), Solid("Text.Primary"));
             Assert.Equal(Colors.Purple, Solid("Input.FocusBorder"));
             var scoped = ThemeManager.CreatePalette(Luna, Colors.Purple, dark: true);
+            Assert.Single(scoped.MergedDictionaries);
+            foreach (string key in new[] { "Text.Primary", "Input.FocusBorder", "Backstage.Classic.NavBackground" })
+                Assert.Equal(Solid(key), Assert.IsType<SolidColorBrush>(scoped[BrushesKey + key]).Color);
             LinearGradientBrush Face(string name) =>
                 Assert.IsType<LinearGradientBrush>(app.FindResource(BrushesKey + name));
             foreach (string name in new[] { "Control.PressedBackground",
@@ -91,6 +103,7 @@ public partial class LunaBlueThemeTests
             Assert.Equal(Solid("Tab.ConnectNotch"), selected.GradientStops.Last().Color);
             ThemeManager.Apply(app, RibbonTheme.Office2024);
             Assert.Equal(previous, Solid("Text.Primary"));
+            Assert.Same(Brushes.Transparent, app.FindResource(BrushesKey + "TitleBar.Background"));
         }
         finally { Sta.ResetApplication(); }
 

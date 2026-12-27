@@ -159,8 +159,8 @@ public class RibbonOptionsDialog : Window
     {
         base.OnSourceInitialized(e);
 
-        bool dark = ThemeManager.IsDarkMode
-            && ThemeManager.SupportsDarkMode(ThemeManager.CurrentTheme ?? RibbonTheme.Office2024);
+        bool dark = (TryFindResource(ThemeManager.ScopedPaletteKey) as ThemeManager.ScopedPalette)?.Dark
+            ?? (ThemeManager.IsDarkMode && ThemeManager.SupportsDarkMode(ThemeManager.CurrentTheme ?? RibbonTheme.Office2024));
         MicaHelper.TrySetDarkMode(this, dark);
 
         // WindowStyle=None windows don't get Windows 11 rounded corners for free — ask the DWM
