@@ -24,6 +24,11 @@ public sealed class RibbonScrollInputTests
         int forward = rtl ? -7 : 7;
         int pixels = RibbonLayoutEngine.Scale(forward, ribbon.DeviceDpi);
 
+        // Resolve the synthetic screen point inside this form even when another
+        // desktop window covers it. Keep native child hit testing and routing.
+        ribbon.WheelWindowFromPointOverride = screen =>
+            fixture.Form.GetChildAtPoint(fixture.Form.PointToClient(screen))?.Handle ?? 0;
+
         var fromDocument = Wheel(document, ribbon.PointToScreen(tab), forward, RibbonScrollInput.MouseHorizontalWheel);
         Assert.True(filter.PreFilterMessage(ref fromDocument));
         Assert.Equal(originalTab - pixels, fixture.TabX);

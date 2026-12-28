@@ -11,6 +11,8 @@ internal sealed class RibbonPopupManager : IDisposable
     private readonly List<Session> _sessions = [];
     private Form? _form;
     private bool _activationCheckPending;
+    // STA fixtures can model a foreground transition without taking desktop focus.
+    internal nint? ForegroundWindowOverride;
     private RibbonDropDownItem? _preparingMenu;
     private RibbonTabPopupDismissal? _dismissal;
     // Opening handlers may construct descendants without dismissing the parent
@@ -49,7 +51,7 @@ internal sealed class RibbonPopupManager : IDisposable
     internal bool OwnsWindow(nint handle) => _sessions.Any(s => s.Window.IsHandleCreated && s.Window.Handle == handle);
     internal bool HasActiveOwner
     {
-        get { nint active = GetForegroundWindow(); return _ribbon.FindForm() is { IsHandleCreated: true } form && active == form.Handle || OwnsWindow(active) || _ribbon.Editors.OwnsWindow(active); }
+        get { nint active = ForegroundWindowOverride ?? GetForegroundWindow(); return _ribbon.FindForm() is { IsHandleCreated: true } form && active == form.Handle || OwnsWindow(active) || _ribbon.Editors.OwnsWindow(active); }
     }
     internal void PrepareChoice(Control opener)
     {
@@ -342,7 +344,7 @@ internal sealed class RibbonPopupManager : IDisposable
                 return;
             // Per-thread keyboard focus can still identify a popup after another
             // application becomes active. Use the real foreground window instead.
-            nint foreground = GetForegroundWindow();
+            nint foreground = ForegroundWindowOverride ?? GetForegroundWindow();
             if (_form is { IsHandleCreated: true } && foreground == _form.Handle)
                 return;
             if (_sessions.Any(s => s.Window.IsHandleCreated && s.Window.Handle == foreground))

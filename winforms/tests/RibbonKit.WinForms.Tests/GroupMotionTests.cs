@@ -50,7 +50,9 @@ public sealed class GroupMotionTests
     [Theory] [InlineData(false)] [InlineData(true)]
     public void Simplified_borrowing_and_restoring_animate_root_and_temporary_body_without_cloning(bool minimized) => FoundationTests.Sta(() =>
     {
-        using var f = new Fixture(simplified: true); f.Ribbon.IsMinimized = minimized; RibbonPopupSurface? body = null;
+        using var f = new Fixture(simplified: true);
+        f.Ribbon.Popups.ForegroundWindowOverride = f.Form.Handle;
+        f.Ribbon.IsMinimized = minimized; RibbonPopupSurface? body = null;
         if (minimized) { f.Ribbon.Activate(f.Ribbon.Snapshot.Targets.Single(t => t.Element == f.Ribbon.SelectedTab)); body = f.Ribbon.Popups.Top!; }
         IReadOnlyList<RibbonTarget> Targets() => body?.Targets ?? f.Ribbon.Snapshot.Targets;
         nint handle = f.Ribbon.Editors.EditorFor(f.Combo)!.Handle; using var edit = f.Ribbon.CommandCatalog.BeginCustomization("group.motion"); string profile = edit.ExportJson();

@@ -4,6 +4,7 @@ namespace RibbonKit.WinForms;
 
 public partial class RibbonControl
 {
+    internal Func<Point, nint>? WheelWindowFromPointOverride;
     private RibbonTouchPan? _touchPan;
     internal RibbonTouchPan TouchPan => _touchPan ??= new(this, GetPanTarget, BeginTouchPan);
 

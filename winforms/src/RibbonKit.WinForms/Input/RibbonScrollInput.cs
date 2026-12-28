@@ -17,7 +17,8 @@ internal static class RibbonScrollInput
         int delta = unchecked((short)((long)message.WParam >> 16));
         if (delta == 0) return false;
         var screen = new Point(unchecked((short)message.LParam), unchecked((short)((long)message.LParam >> 16)));
-        for (var control = Control.FromChildHandle(WindowFromPoint(screen)); control is not null; control = control.Parent)
+        nint window = owner.WheelWindowFromPointOverride?.Invoke(screen) ?? WindowFromPoint(screen);
+        for (var control = Control.FromChildHandle(window); control is not null; control = control.Parent)
         {
             bool handled;
             if (control is RibbonPopupSurface popup)

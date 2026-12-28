@@ -117,16 +117,17 @@ public sealed class CustomizationEditorTests
     {
         using var ribbon = Ribbon(out var group, out var copy, out var undo); using var form = new Form { Width = 1000, Height = 500 };
         var groupEntry = new RibbonQuickAccessGroupReference { Id = "qat.group", Source = group }; ribbon.QuickAccessItems.Add(groupEntry);
-        form.Controls.Add(ribbon); form.Show(); form.Activate(); SetForegroundWindow(form.Handle); Application.DoEvents();
+        form.Controls.Add(ribbon); form.Show(); form.Activate(); Application.DoEvents();
+        ribbon.Popups.ForegroundWindowOverride = form.Handle;
         ribbon.Activate(ribbon.Snapshot.Targets.First(t => ReferenceEquals(t.Element, groupEntry)));
         Context(ribbon.Popups.Top!, copy, "AddToQuickAccess");
         ribbon.QuickAccessItems.Remove(groupEntry);
         ribbon.IsMinimized = true; Application.DoEvents();
-        form.Activate(); SetForegroundWindow(form.Handle);
+        form.Activate();
         ribbon.Activate(ribbon.Snapshot.Targets.First(t => t.Kind == TargetKind.Tab));
         Context(ribbon.Popups.Top!, copy, "AddToQuickAccess");
         ribbon.IsMinimized = false; ribbon.QuickAccessItems.Add(groupEntry); ribbon.QuickAccessMaxWidth = RibbonQuickAccess.ButtonWidth; Application.DoEvents();
-        form.Activate(); SetForegroundWindow(form.Handle);
+        form.Activate();
         ribbon.Activate(ribbon.Snapshot.Targets.First(t => t.Kind == TargetKind.QuickAccessOverflow));
         Context(ribbon.Popups.Top!, groupEntry, "RemoveFromQuickAccess");
 
@@ -138,6 +139,33 @@ public sealed class CustomizationEditorTests
             Assert.True(ribbon.HasCustomizationMenu); Assert.Equal(2, ribbon.Popups.Surfaces.Count()); Assert.False(popup.IsDisposed);
             Assert.NotNull(MenuButton(ribbon.CustomizationMenu!, command)); ribbon.CloseCustomizationMenu(); Application.DoEvents();
             Assert.Same(popup, Assert.Single(ribbon.Popups.Surfaces)); Assert.False(popup.IsDisposed); ribbon.Popups.CloseAll(false);
+        }
+    });
+
+    [Fact]
+    public void Deferred_activation_keeps_owned_windows_and_dismisses_for_an_unrelated_window() => FoundationTests.Sta(() =>
+    {
+        using var ribbon = Ribbon(out _, out var copy, out _);
+        using var form = new Form { Width = 1000, Height = 500 };
+        using var other = new Form();
+        form.Controls.Add(ribbon);
+        form.Show();
+        ribbon.ShowCustomizationMenu(ribbon, ribbon.PointToScreen(Point.Empty), copy);
+        var popup = Assert.Single(ribbon.Popups.Surfaces);
+
+        CheckActivation(popup.Parent!.Handle);
+        Assert.Same(popup, Assert.Single(ribbon.Popups.Surfaces));
+        CheckActivation(form.Handle);
+        Assert.Same(popup, Assert.Single(ribbon.Popups.Surfaces));
+        CheckActivation(other.Handle);
+        Assert.Empty(ribbon.Popups.Surfaces);
+        Assert.True(popup.IsDisposed);
+
+        void CheckActivation(nint window)
+        {
+            ribbon.Popups.ForegroundWindowOverride = window;
+            ribbon.Popups.QueueActivationCheck();
+            Application.DoEvents();
         }
     });
 
