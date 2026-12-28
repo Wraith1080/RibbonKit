@@ -1,6 +1,6 @@
 # Contributing to RibbonKit
 
-Thanks for your interest! RibbonKit v1.0.0 is published through GitHub Releases. The v1 public API is
+Thanks for your interest! RibbonKit for WPF and WinForms ships through GitHub Releases. Each shipped public API is
 frozen, so the most valuable contributions are focused fixes, documentation, showcase feedback, and
 discussion of additive post-v1 features.
 
@@ -13,12 +13,14 @@ discussion of additive post-v1 features.
 
 ## Public API compatibility
 
-`src/RibbonKit/PublicAPI.Shipped.txt` contains the frozen 1.0 and 1.1 API contracts. The
+`src/RibbonKit/PublicAPI.Shipped.txt` contains the WPF 1.0 through 1.2 API contracts.
+`winforms/src/RibbonKit.WinForms/PublicAPI.Shipped.txt` holds the independent WinForms 1.0 contract.
+Use each library's adjacent Unshipped file for reviewed additions. The
 `Microsoft.CodeAnalysis.PublicApiAnalyzers` checks run for all runtime target frameworks and fail the
 build when a public symbol is added, removed, or changes nullability without an explicit baseline
 update.
 
-- Compatible, intentional additions go in `src/RibbonKit/PublicAPI.Unshipped.txt` and require API-review justification in the pull request.
+- Compatible, intentional additions go in the corresponding `PublicAPI.Unshipped.txt` and require API-review justification in the pull request.
 - Do not edit `PublicAPI.Shipped.txt` to hide a breaking change. Removals and signature/nullability changes require a versioning decision.
 - Release preparation promotes reviewed compatible additions from Unshipped into Shipped while preserving every earlier entry. New work starts in Unshipped again.
 - Public members require XML documentation; missing or broken `cref` references fail the runtime build.
@@ -158,6 +160,25 @@ remain in force.
 
 Report focused tests, the full suite, and live acceptance separately. On a visual
 mismatch, inspect the failure artifact's actual/diff PNGs before changing approvals.
+
+## Preparing GitHub release assets
+
+Run `./eng/Prepare-GitHubRelease.ps1 -RunConsumer` in PowerShell from the clean
+release commit. The script rebuilds both solutions, runs WPF and WinForms unit
+test projects, checks both package pairs and builds isolated consumers. The
+switch also runs WPF toolbox and WinForms form and Backstage smoke checks.
+Use `-SkipTests` to reuse completed suite results for that revision.
+For offline WinForms dependency restore, pass `-DependencySource` with a local
+feed containing Svg and its dependencies. The staged package itself must match
+the copy restored by the consumer.
+
+The script replaces `artifacts/github-release-v<version>/` and writes both
+package pairs, SHA256SUMS.txt and the release notes. A pre-commit run is a
+rehearsal. Regenerate from the exact commit being tagged for accurate Source Link.
+CI validates WPF on main pushes and pull requests and by manual dispatch.
+Run WinForms checks locally. Pushing a tag leaves release creation and asset
+upload to the maintainer. Keep the package filenames intact and use GitHub
+asset labels to distinguish WPF from WinForms.
 
 ## Development setup
 

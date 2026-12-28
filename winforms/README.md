@@ -1,16 +1,25 @@
-# RibbonKit.WinForms native preview
+# RibbonKit for WinForms 1.0.0
 
-A separate native Windows Forms implementation, developed in `winforms/` on the
-user's `codex/Ribbonkit-Winform` branch. WPF v1.1.0 is the behavioral reference.
-This is an unpublished preview. The [M1 foundation ledger](docs/M1-STATUS.md)
-records its remaining review; [M2](docs/M2-STATUS.md) adds
-split buttons and native TextBox/ComboBox editing. The current [M3 slice](docs/M3-STATUS.md)
-adds button/toggle Quick Access, checkbox/radio icon references, ComboBox choosers
-and dropdown/split/group references.
-The current [M4 slice](docs/M4-STATUS.md) adds contextual-tab header colors,
-the two-pane Application Menu, native Backstage pages, dropdown/in-ribbon/QAT galleries
-and source-owned tab/group merging with modal scopes and Compact/Touch density. [Remaining slices](docs/M4-STATUS.md#remaining-slices)
-record the working sequence through galleries, customization and window integration.
+Native Windows Forms ribbon controls for .NET 10 on Windows. The package includes
+the Visual Studio designer, Ribbon Editor and Merge Source Editor. It runs independently of WPF.
+
+Download `RibbonKit.WinForms.1.0.0.nupkg` from the
+[combined v1.2.0 release](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0).
+From your WinForms application directory, add the local folder and keep NuGet.org
+available for the Svg dependency.
+
+```powershell
+dotnet add package RibbonKit.WinForms --version 1.0.0 --source C:\path\to\downloaded-packages --no-restore
+dotnet restore --source C:\path\to\downloaded-packages --source https://api.nuget.org/v3/index.json
+```
+
+Keep the local folder configured as a NuGet source for future clean restores.
+
+## Implementation history
+
+[M1](docs/M1-STATUS.md), [M2](docs/M2-STATUS.md), [M3](docs/M3-STATUS.md) and
+[M4](docs/M4-STATUS.md) cover the foundation, inputs, Quick Access, contextual tabs,
+File surfaces, galleries and merging.
 The [M5 implementation](docs/M5-STATUS.md) adds shared catalog discovery, detached
 Ribbon/QAT drafts, versioned JSON, Apply/Cancel checkpoints and an extensible native
 Options dialog with Customize Ribbon and Quick Access Toolbar pages.
@@ -542,7 +551,7 @@ Group presentation does not change customization JSON or native editor ownership
 Layered child presentation requires a Windows 8-or-later compatibility declaration
 in the application's manifest; the sample's `app.manifest` supplies a Windows 10
 declaration. DPI awareness still belongs to the host. Missing native support falls
-back to immediate geometry. This preview still needs human visual and performance
+back to immediate geometry. This behavior still needs human visual and performance
 acceptance; see the M6A plan for measured costs and pending gates.
 
 Custom renderers can override `GetTabIndicatorBounds` and `DrawTabIndicator` to
@@ -3782,9 +3791,9 @@ Dropdown indicators use an 8 x 6 logical-pixel vector shape rather than a text
 glyph. They scale with DPI and have reserved label/icon space in dropdowns,
 split buttons and collapsed groups.
 
-The provisional API is documented in XML and tracked in
-`src/RibbonKit.WinForms/PublicAPI.Unshipped.txt`. Nothing has been promoted to a
-shipped compatibility baseline. Public COM interfaces in the Accessibility
+The 1.0 API is documented in XML and tracked in
+`src/RibbonKit.WinForms/PublicAPI.Shipped.txt`. Reviewed additions belong in
+`PublicAPI.Unshipped.txt` until release. Public COM interfaces in the Accessibility
 namespace exist for the native UIA bridge and are hidden from IntelliSense;
 applications should use Windows UIA clients rather than implement those types.
 

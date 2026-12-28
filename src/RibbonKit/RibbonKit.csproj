@@ -19,9 +19,10 @@
   <PropertyGroup Label="Packaging">
     <PackageId>RibbonKit</PackageId>
     <Authors>RibbonKit contributors</Authors>
-    <Description>Open-source Office Fluent UI-style Ribbon control library for WPF on modern .NET: adaptive button sizing, galleries, backstage, contextual tabs, quick access toolbar, KeyTips, and Office 2007-2024 themes.</Description>
+    <Title>RibbonKit for WPF</Title>
+    <Description>Open-source Office Fluent UI-style Ribbon control library for WPF on modern .NET: adaptive button sizing, galleries, backstage, contextual tabs, quick access toolbar, KeyTips, Office 2007-2024 themes and Windows XP Luna Blue.</Description>
     <PackageTags>wpf;ribbon;fluent;office;ui;controls</PackageTags>
-    <PackageReleaseNotes>RibbonKit 1.1 adds Simplified Ribbon customization, Touch density, Crystal and Office 2024 Flat themes, richer Quick Access Toolbar projections, feature policies, coordinated layout motion and accessibility improvements. See RELEASE_NOTES.md for compatibility notes and accepted limits. Distributed through GitHub Releases.</PackageReleaseNotes>
+    <PackageReleaseNotes>WPF 1.2.0 adds Windows XP Luna Blue, Office 2021, square Backstage navigation, contextual tab placement, checkable split buttons, QAT icon options and designer settings. See https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>RibbonKit.png</PackageIcon>

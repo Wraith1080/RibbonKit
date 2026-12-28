@@ -1,3 +1,60 @@
+# RibbonKit v1.2.0
+
+| Platform | Package | Windows targets |
+| --- | --- | --- |
+| WPF | `RibbonKit.1.2.0.nupkg` | .NET 8 and 9 |
+| WinForms | `RibbonKit.WinForms.1.0.0.nupkg` | .NET 10 |
+
+Both packages are distributed through GitHub Releases with matching symbol packages
+and SHA-256 checksums. Choose the package that matches your application. Both
+solutions also support optional .NET 11 builds from source.
+
+## WPF 1.2.0
+
+- **Windows XP Luna Blue** brings the blue window frame, warm toolbar, orange tab
+  edge and Explorer-style selection to the shared controls. The theme covers
+  galleries, menus, Backstage, dialogs and message panels. Select
+  `RibbonTheme.WindowsXpLunaBlue` on a supported Windows system. The name describes
+  the appearance and does not imply Windows XP runtime support.
+- **Office 2021** joins the theme selection. Showcase and Writer support Luna
+  preferences and restoration. The Ribbon Editor supports theme preview and reset,
+  accent color and title-bar coloring. Luna also improves accessible presentation.
+- **Backstage** supports square navigation with icons above text, per-entry layout,
+  width constraints and a More menu when space runs out.
+- **Commands and navigation** gain checkable split buttons, checkbox and radio
+  icons, original-color and foreground-tinted Quick Access icons, contextual tab
+  placement and an observable presented tab order.
+- **Motion** adds a fade alternative to slide-down tab changes and improves temporary
+  minimized ribbon interaction. Writer handles denied clipboard reads during command updates.
+
+The WPF package retains its ID and all 1,357 earlier API entries. The 76 additions
+bring the baseline to 1,433. Hosts with exhaustive enum handling should review new
+theme, frame and icon choices. The isolated .NET Framework 4.7.2 XAML designer
+assembly is included under each runtime's Design folder.
+
+## WinForms 1.0.0
+
+This is the first stable release of the native Windows Forms implementation.
+It has its own API, designer and version sequence.
+
+- Classic and Simplified layouts, Compact and Touch density, adaptive groups,
+  command menus, editable controls, galleries, launchers and Quick Access customization.
+- Office 2007, 2010, 2013, 2019, 2021, 2024 and 2024 Flat appearances, dark mode,
+  accent colors, themed standard controls and optional window backdrops.
+- Application menu, Backstage with overflow, message panels, modal tabs, native MDI
+  child frames and ribbon merging through `RibbonMergeSource`.
+- Visual Studio Ribbon Editor and Merge Source Editor with packaged client and server components.
+- Localization, RTL, keyboard navigation, UI Automation, user permissions, touch
+  panning and horizontal touchpad scrolling. Fixes cover animation flicker,
+  editable-control repainting and Backstage sizing at 200% scaling.
+
+The initial compatibility baseline contains 2,825 entries. Restore Svg 3.4.8
+and its dependencies alongside the local package. See the
+[WinForms guide](winforms/README.md) for installation and bundled license notices.
+Luna Blue is available in WPF only.
+
+---
+
 # RibbonKit v1.1.0
 
 Release notes finalized on 2026-10-26. Distribution uses GitHub Releases;

@@ -105,8 +105,9 @@ function Invoke-DotNet {
 Assert-Condition (Test-Path -LiteralPath $packageDirectoryPath -PathType Container) "Package directory '$packageDirectoryPath' does not exist."
 
 $mainPackages = @(Get-ChildItem -LiteralPath $packageDirectoryPath -Filter 'RibbonKit.*.nupkg' -File |
-    Where-Object Extension -eq '.nupkg')
-$symbolPackages = @(Get-ChildItem -LiteralPath $packageDirectoryPath -Filter 'RibbonKit.*.snupkg' -File)
+    Where-Object Name -Match '^RibbonKit\.\d')
+$symbolPackages = @(Get-ChildItem -LiteralPath $packageDirectoryPath -Filter 'RibbonKit.*.snupkg' -File |
+    Where-Object Name -Match '^RibbonKit\.\d')
 
 Assert-Condition ($mainPackages.Count -eq 1) "Expected exactly one RibbonKit .nupkg in '$packageDirectoryPath'; found $($mainPackages.Count)."
 Assert-Condition ($symbolPackages.Count -eq 1) "Expected exactly one RibbonKit .snupkg in '$packageDirectoryPath'; found $($symbolPackages.Count)."

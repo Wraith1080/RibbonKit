@@ -2,7 +2,13 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>RibbonKit.WinForms</PackageId>
-    <Description>Native Windows Forms ribbon controls. Foundation preview.</Description>
+    <Title>RibbonKit for WinForms</Title>
+    <Description>Native Windows Forms ribbon controls with adaptive layouts, Office themes, Backstage, galleries, MDI merging and Visual Studio designer support.</Description>
+    <PackageTags>winforms;ribbon;windowsforms;office;ui;controls</PackageTags>
+    <RepositoryUrl>https://github.com/Wraith1080/RibbonKit</RepositoryUrl>
+    <PackageReleaseNotes>First stable WinForms release. See https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0</PackageReleaseNotes>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <Authors>RibbonKit contributors</Authors>
     <PackageLicenseExpression>MIT AND MS-PL</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

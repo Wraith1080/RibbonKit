@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>1.0.0</VersionPrefix>
     <Company>RibbonKit</Company>
     <Product>RibbonKit.WinForms</Product>
     <Copyright>Copyright (c) 2026 RibbonKit contributors</Copyright>

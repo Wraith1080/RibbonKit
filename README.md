@@ -4,7 +4,7 @@ An MIT-licensed, Office Fluent UI-style **WPF ribbon library** for
 `net8.0-windows` and `net9.0-windows`.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v1.1.0-blue)](RELEASE_NOTES.md)
+[![Version](https://img.shields.io/badge/version-v1.2.0-blue)](RELEASE_NOTES.md)
 
 [Getting started](#getting-started) · [Features](#feature-status) ·
 [Theming](#theming--rendering) · [Design tools](#developer-experience) ·
@@ -13,11 +13,22 @@ An MIT-licensed, Office Fluent UI-style **WPF ribbon library** for
 ![Showcase in Office 2024 with adaptive groups, gallery and QAT overflow](docs/images/theme-2024.png)
 
 RibbonKit uses lookless controls, WPF commands/binding and one shared template set
-for five Office generations. Vector chrome remains sharp when the host enables
+for the Office, Crystal and Luna palettes. Vector chrome remains sharp when the host enables
 per-monitor DPI awareness. Applications own their command icons and document model.
 
-This is RibbonKit `v1.1.0`, with package distribution through GitHub Releases.
-NuGet.org publication is not planned. See the [1.1 release notes](RELEASE_NOTES.md) and
+## Release packages
+
+The [v1.2.0 GitHub release](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0) groups two independently versioned packages.
+
+| UI framework | NuGet package | Windows targets | Visual Studio support |
+| --- | --- | --- | --- |
+| WPF | `RibbonKit.1.2.0.nupkg` | .NET 8 and 9 | XAML designer and Ribbon Editor |
+| [WinForms](winforms/README.md) | `RibbonKit.WinForms.1.0.0.nupkg` | .NET 10 | Native designer, Ribbon Editor and Merge Source Editor |
+
+Choose the package for your application. Each has a matching `.snupkg` for debugging.
+Windows XP Luna Blue is a WPF theme. Both projects support optional .NET 11 source builds.
+
+NuGet.org publication is not planned. See the [1.2 release notes](RELEASE_NOTES.md), [1.1 history](RELEASE_NOTES.md#ribbonkit-v110) and
 the preserved [1.0 release record](RELEASE_NOTES.md#ribbonkit-v100), plus
 [current progress](04-DESIGN-NOTES.md#5-current-state--next-steps) for dated acceptance limits.
 
@@ -874,12 +885,12 @@ remain in the [MDI plan](docs/05-MDI-EMULATION-PLAN.md).
 
 ## Getting started
 
-Download `RibbonKit.1.1.0.nupkg` from the
-[v1.1.0 release](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.1.0) into a local
+Download `RibbonKit.1.2.0.nupkg` from the
+[v1.2.0 release](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0) into a local
 package folder, then run in your WPF application project:
 
 ```powershell
-dotnet add package RibbonKit --version 1.1.0 --source C:\path\to\downloaded-packages
+dotnet add package RibbonKit --version 1.2.0 --source C:\path\to\downloaded-packages
 ```
 
 For source development, reference `src/RibbonKit/RibbonKit.csproj` instead.
