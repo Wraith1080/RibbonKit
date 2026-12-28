@@ -811,7 +811,7 @@
     <CornerRadius x:Key="RibbonKit.Metrics.OptionsDialog.PrimaryCornerRadius">3</CornerRadius>
     <system:Double x:Key="RibbonKit.Metrics.OptionsDialog.PrimaryTintOpacity">0</system:Double>
     <system:Boolean x:Key="RibbonKit.Metrics.MessageBar.ActionRecognizesAccessKey">False</system:Boolean>
-    <CornerRadius x:Key="RibbonKit.Metrics.MessageBar.ActionCornerRadius">2</CornerRadius>
+    <CornerRadius x:Key="RibbonKit.Metrics.MessageBar.ActionCornerRadius">3</CornerRadius>
 
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.InnerOutline" Color="#518DD2" />
     <SolidColorBrush x:Key="RibbonKit.Brushes.ApplicationMenu.ShadowCaster" Color="Black" />

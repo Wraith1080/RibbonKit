@@ -548,6 +548,11 @@ hover. Pressing replaces that rim with a reversed 1-DIP bevel on a gray face.
 Keep the rim separate from the content so the label stays put. OK retains
 its Enter behavior independently of keyboard focus.
 
+Message actions such as Enable Editing share this inset template with
+Customize. Keep the message template key stable so a host can replace it
+on one notice. The message retains its own padding, access-key handling,
+command and touch target. File and Backstage buttons keep their band colors.
+
 Luna keeps its system colors on the Options buttons and MDI captions when
 the host changes the accent. The selection fill still follows the requested
 accent. Thin focus outlines and contextual labels darken pale colors for

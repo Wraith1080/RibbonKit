@@ -461,6 +461,82 @@ public partial class LunaBlueThemeTests
     });
 
     [Fact]
+    public void Luna_message_action_matches_the_dialog_face_through_press_and_release() => WithLuna(app =>
+    {
+        var notice = new RibbonMessage { Title = "Protected View", ActionContent = "Enable Editing" };
+        var ribbon = new Ribbon { MessageBar = new RibbonMessageBar { Items = { notice } } };
+        ribbon.Tabs.Add(new RibbonTab { Header = "Home" });
+        var window = Host(ribbon);
+        window.Show();
+        var dialog = new RibbonOptionsDialog { ShowActivated = false, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+        dialog.Show();
+        Layout(dialog);
+        Layout(window);
+        var action = Part<Button>(notice, "PART_ActionButton");
+        var reference = Part<Button>(dialog, "PART_CancelButton");
+        var size = action.RenderSize;
+        Assert.True(action.IsVisible);
+        Assert.Same(reference.Background, action.Background);
+        Assert.Same(reference.BorderBrush, action.BorderBrush);
+        var label = Part<ContentPresenter>(action, "Label");
+        Assert.False(label.RecognizesAccessKey);
+        var position = label.TranslatePoint(new Point(), action);
+        CheckFace("Idle");
+        SetBoth(typeof(UIElement), "IsMouseOver", true);
+        CheckFace("Hover");
+        SetBoth(typeof(ButtonBase), "IsPressed", true);
+        CheckFace("Pressed");
+        SetBoth(typeof(ButtonBase), "IsPressed", false);
+        CheckFace("Released");
+        SetBoth(typeof(UIElement), "IsMouseOver", false);
+        SetBoth(typeof(UIElement), "IsKeyboardFocused", true);
+        CheckFace("Focus");
+        SetBoth(typeof(UIElement), "IsKeyboardFocused", false);
+        ribbon.Density = RibbonDensity.Touch;
+        Layout(window);
+        Assert.True(action.ActualHeight >= 44);
+        const string key = "RibbonKit.Templates.MessageBar.ActionButton";
+        var custom = new ControlTemplate(typeof(Button));
+        notice.Resources[key] = custom;
+        Layout(window);
+        Assert.Same(custom, action.Template);
+        notice.Resources.Remove(key);
+        Layout(window);
+        Assert.True(Part<Border>(action, "InnerRim").IsVisible);
+        ThemeManager.Apply(app, RibbonTheme.Office2024);
+        Layout(window);
+        Assert.Same(app.FindResource(BrushesKey + "Control.SurfaceBackground"), action.Background);
+        Assert.False(Part<Border>(action, "InnerRim").IsVisible);
+
+        void SetBoth(Type owner, string property, bool value)
+        {
+            SetState(reference, owner, property, value);
+            SetState(action, owner, property, value);
+        }
+
+        void CheckFace(string state)
+        {
+            Layout(window);
+            Layout(dialog);
+            foreach (string name in new[] { "Chrome", "InnerRim" })
+            {
+                var expected = Part<Border>(reference, name);
+                var actual = Part<Border>(action, name);
+                Assert.Same(expected.Background, actual.Background);
+                Assert.Same(expected.BorderBrush, actual.BorderBrush);
+                Assert.Equal(expected.CornerRadius, actual.CornerRadius);
+                Assert.Equal(expected.BorderThickness, actual.BorderThickness);
+                Assert.Equal(expected.Opacity, actual.Opacity);
+                Assert.Equal(expected.RenderTransform.Value, actual.RenderTransform.Value);
+            }
+            Assert.Equal(size, action.RenderSize);
+            Assert.Equal(position, label.TranslatePoint(new Point(), action));
+            Preview(notice, "Luna-MessageAction-" + state);
+        }
+    });
+
+    [Fact]
     public void Luna_dialog_buttons_share_the_normal_face_and_keep_state_rims_inside() => WithLuna(app =>
     {
         var dialog = new RibbonOptionsDialog

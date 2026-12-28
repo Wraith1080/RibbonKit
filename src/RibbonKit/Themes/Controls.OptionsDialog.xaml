@@ -15,46 +15,9 @@
          The rail and every other surface ride the theme tokens.
          ============================================================ -->
 
-    <!-- Both action and primary buttons use this face on Luna. The inset is
-         separate from the presenter so its thickness never moves the label. -->
-    <ControlTemplate x:Key="OptionsDialogInsetButtonTemplate" TargetType="{x:Type Button}">
-        <Border x:Name="Chrome"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionCornerRadius}"
-                SnapsToDevicePixels="True">
-            <Grid>
-                <Border x:Name="InnerRim" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
-                        Background="{x:Null}" Opacity="0.2" CornerRadius="2"
-                        controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
-                <ContentPresenter x:Name="Label" Margin="{TemplateBinding Padding}"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                  RecognizesAccessKey="True" />
-            </Grid>
-        </Border>
-        <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="InnerRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.PrimaryFocusBorder}" />
-                <Setter TargetName="InnerRim" Property="BorderThickness" Value="2" />
-                <Setter TargetName="InnerRim" Property="Opacity" Value="1" />
-            </Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="InnerRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.PrimaryHoverWash}" />
-                <Setter TargetName="InnerRim" Property="BorderThickness" Value="2" />
-                <Setter TargetName="InnerRim" Property="Opacity" Value="1" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.PrimaryPressedWash}" />
-                <Setter TargetName="InnerRim" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Bevel.Rim}" />
-                <Setter TargetName="InnerRim" Property="BorderThickness" Value="1" />
-                <Setter TargetName="InnerRim" Property="Opacity" Value="0.2" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.4" />
-            </Trigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.ActionTemplates.xaml" />
+    </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="OptionsDialogActionButtonStyle" TargetType="{x:Type Button}">
         <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
@@ -109,9 +72,14 @@
                     <Condition Binding="{Binding Path=(controls:UtilityChrome.UseLunaChrome), RelativeSource={RelativeSource Self}}" Value="True" />
                     <Condition Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="False" />
                 </MultiDataTrigger.Conditions>
-                <Setter Property="Template" Value="{StaticResource OptionsDialogInsetButtonTemplate}" />
+                <Setter Property="Template" Value="{StaticResource RibbonKit.Templates.MessageBar.ActionButton}" />
+                <Setter Property="controls:ActionChrome.CornerRadius" Value="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionCornerRadius}" />
+                <Setter Property="controls:ActionChrome.RecognizesAccessKey" Value="True" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             </MultiDataTrigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
         </Style.Triggers>
     </Style>
 
