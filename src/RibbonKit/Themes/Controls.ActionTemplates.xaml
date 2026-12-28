@@ -15,20 +15,24 @@
     <!-- Keep the message template key stable for host overrides and live theme changes.
          Luna dialog actions share the same inset without moving the label. -->
     <ControlTemplate x:Key="RibbonKit.Templates.MessageBar.ActionButton" TargetType="{x:Type Button}">
-        <Border x:Name="Chrome"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{TemplateBinding controls:ActionChrome.CornerRadius}">
-            <Grid>
+        <Grid>
+            <Border x:Name="Chrome"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding controls:ActionChrome.CornerRadius}">
                 <Border x:Name="InnerRim" Visibility="Collapsed"
                         Background="{x:Null}" Opacity="0.2" CornerRadius="2"
                         controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+            </Border>
+            <!-- Keep the label in a full-size border. A grid inside the rim rounds
+                 half-pixel centers differently on Office and Crystal buttons. -->
+            <Border BorderThickness="{TemplateBinding BorderThickness}">
                 <ContentPresenter x:Name="Label" Margin="{TemplateBinding Padding}"
                                   HorizontalAlignment="Center" VerticalAlignment="Center"
                                   RecognizesAccessKey="{TemplateBinding controls:ActionChrome.RecognizesAccessKey}" />
-            </Grid>
-        </Border>
+            </Border>
+        </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
                 <Setter TargetName="Chrome" Property="SnapsToDevicePixels" Value="True" />

@@ -52,7 +52,7 @@
          The full square is clickable, with the green face inset in the band. -->
     <ControlTemplate x:Key="RibbonKit.Backstage.LunaBack" TargetType="{x:Type Button}">
         <Grid Background="Transparent" SnapsToDevicePixels="True">
-            <Border x:Name="BackFace"
+            <Border x:Name="Chrome"
                     Width="{DynamicResource RibbonKit.Metrics.BackstageBackButtonSize}"
                     Height="{DynamicResource RibbonKit.Metrics.BackstageBackButtonSize}"
                     Background="{DynamicResource RibbonKit.Brushes.ApplicationButton.Background}"
@@ -68,14 +68,14 @@
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="BackFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.HoverBackground}" />
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.HoverBackground}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="BackFace" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.PressedBackground}" />
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationButton.PressedBackground}" />
             </Trigger>
             <Trigger Property="controls:Ribbon.Density" Value="Touch">
-                <Setter TargetName="BackFace" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
-                <Setter TargetName="BackFace" Property="Height" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
+                <Setter TargetName="Chrome" Property="Width" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
+                <Setter TargetName="Chrome" Property="Height" Value="{DynamicResource RibbonKit.Metrics.Touch.TargetSize}" />
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -453,6 +453,7 @@
                             <Setter TargetName="PART_BackButton" Property="Width" Value="{DynamicResource RibbonKit.Metrics.ApplicationMenuTopBandHeight}" />
                             <Setter TargetName="PART_BackButton" Property="Height" Value="{DynamicResource RibbonKit.Metrics.ApplicationMenuTopBandHeight}" />
                             <Setter TargetName="PART_BackButton" Property="Template" Value="{StaticResource RibbonKit.Backstage.LunaBack}" />
+                            <Setter TargetName="PART_BackButton" Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
                             <Setter TargetName="PART_BackButton" Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
                             <Setter TargetName="PART_BackButton" Property="controls:FocusVisualTracking.Background" Value="{Binding Background, ElementName=FileBanner}" />
                             <Setter TargetName="FileBanner" Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BackstageHeader}" />

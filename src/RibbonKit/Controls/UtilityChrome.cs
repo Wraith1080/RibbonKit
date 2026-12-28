@@ -7,6 +7,13 @@ namespace RibbonKit.Controls;
 // Internal material and surface selectors for the shared templates.
 internal static class UtilityChrome
 {
+    // Styles supply SystemParameters.HighContrastKey as a dynamic resource so an
+    // open window can respond without rebuilding the application's dictionaries.
+    public static readonly DependencyProperty HighContrastProperty = DependencyProperty.RegisterAttached(
+        "HighContrast", typeof(bool), typeof(UtilityChrome), new FrameworkPropertyMetadata(false));
+    public static bool GetHighContrast(DependencyObject target) => (bool)target.GetValue(HighContrastProperty);
+    public static void SetHighContrast(DependencyObject target, bool value) => target.SetValue(HighContrastProperty, value);
+
     // Resolve locally so scoped palettes work without global theme checks.
     public static readonly DependencyProperty UseLunaChromeProperty = DependencyProperty.RegisterAttached(
         "UseLunaChrome", typeof(bool), typeof(UtilityChrome), new FrameworkPropertyMetadata(false));

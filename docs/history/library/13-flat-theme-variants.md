@@ -678,3 +678,65 @@ Three shared WPF fixes came from these checks.
   layout rounding. Only beveled buttons now inset the glyph slot. Both
   Luna scrollbar previews were byte-identical before and after this change.
   Sixteen focused Office and Crystal scenes passed against existing approvals.
+
+#### XP-E3 and XP-E4 accessibility and validation
+
+On 2026-12-28 the File button failed the 3:1 keyboard outline check on
+three of its six green stops in both reading directions. Luna File and
+Back now measure the inset ring against the visible face. When the usual
+focus brush falls below 3:1, the ring uses the light or dark focus brush
+with the stronger minimum contrast across the opaque stops. Office
+gradients keep their existing focus brush. The Back button still owns
+the full hit area, tooltip, keyboard command and automation peer.
+
+The shared scrollbar, bevel, message and Customize action styles now
+follow WPF's dynamic high-contrast resource. A window-scoped test changes
+the resource while the controls are open, then restores it. It checks
+both scrollbar axes and the action templates without changing Windows
+settings. Luna also runs the tab and Backstage automation cases in both
+directions. The no-motion KeyTip case checks F10, the visible letter,
+contrast and Escape. Selected controls and KeyTips require at least
+4.5:1 text contrast in the tested palettes.
+
+Two findings came from comparing the Office and Crystal captures with
+the pre-Luna tree at `aae048e`.
+
+- Nesting a grid inside the message button border shifted Office and
+  Crystal labels and close glyphs by a pixel. The content and bevel now
+  share the same outer bounds in separate layers. Six Luna captures,
+  including all five action states, remained byte-identical.
+- The 170-DIP Backstage fixture already showed only More on the earlier
+  revision. Shell tests now capture the same top section of a 350-DIP
+  host so they cover selection again. The four 2007 and 2010 light and
+  dark references reflect the full-height gradients and visible second
+  row. The runtime overflow behavior is unchanged.
+
+**Focused checks.** Set `RIBBONKIT_PORTABILITY_SCOPE=Luna` for the
+independent consumer's Office 2024 to Luna transition. It shares the
+full suite's menu, input, option, gallery and File assertions. Run the
+WPF runtime tests filtered to `Luna` for theme-specific iterations.
+Clear the scope for normal release validation.
+
+**Automated evidence.** The Release solution and Debug Showcase built
+without warnings or errors. The focused Release rerun passed 202 tests,
+including designer, automation, focus, popup and scrollbar cases. The
+full visual suite and all 25 Writer appearance cases passed. The clean
+package built for .NET 8 and 9. Its smoke test loaded Luna from the
+package after collecting the existing resize measurements.
+The focused independent consumer passed in Debug and Release. The
+broader consumer run was stopped after keyboard navigation and all 144
+simplified customization combinations passed, including Luna.
+
+**Live checks.** Debug Showcase switched from dark Office 2024 to Luna,
+reopened in Luna and restored dark Office 2024 on switch-back. The
+Windows gallery entry, title color toggle, F10, File, Escape, maximize,
+restore, Close and message dismissal worked. The original light Office
+settings were restored. In Visual Studio 2026 the packaged Ribbon Editor
+previewed Luna and restored the project default without editing XAML.
+
+**Remaining validation.** Windows denied WPF clipboard access in three
+native text-menu tests and aborted Writer twice after 323 passes.
+The full runs are not recorded as passing. Synthetic DPI, window-local
+high contrast and disabled animations do not establish physical monitor
+transitions or acceptance with Windows accessibility settings enabled.
+User acceptance remains separate.

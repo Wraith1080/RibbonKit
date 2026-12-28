@@ -20,6 +20,7 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="OptionsDialogActionButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
         <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="MinWidth" Value="88" />
         <Setter Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionMinHeight}" />
@@ -67,16 +68,16 @@
             </Setter.Value>
         </Setter>
         <Style.Triggers>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding Path=(controls:UtilityChrome.UseLunaChrome), RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="False" />
-                </MultiDataTrigger.Conditions>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                    <Condition Property="controls:UtilityChrome.HighContrast" Value="False" />
+                </MultiTrigger.Conditions>
                 <Setter Property="Template" Value="{StaticResource RibbonKit.Templates.MessageBar.ActionButton}" />
                 <Setter Property="controls:ActionChrome.CornerRadius" Value="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionCornerRadius}" />
                 <Setter Property="controls:ActionChrome.RecognizesAccessKey" Value="True" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            </MultiDataTrigger>
+            </MultiTrigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4" />
             </Trigger>

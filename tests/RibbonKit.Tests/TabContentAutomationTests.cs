@@ -22,6 +22,8 @@ public sealed class TabContentAutomationTests
     [InlineData(RibbonTheme.Office2024, FlowDirection.RightToLeft)]
     [InlineData(RibbonTheme.CrystalLight, FlowDirection.LeftToRight)]
     [InlineData(RibbonTheme.CrystalLight, FlowDirection.RightToLeft)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, FlowDirection.RightToLeft)]
     public void Selected_tab_exposes_commands_without_replacing_consumer_bindings(
         RibbonTheme theme, FlowDirection direction) => Sta.Run(() =>
     {

@@ -150,6 +150,7 @@ public partial class LunaBlueThemeTests
             void Check(Color accent, Color ink)
             {
                 Layout(window);
+                Assert.True(KeyboardFocusInteractionTests.Contrast(accent, ink) >= 4.5);
                 foreach (var control in new Control[] { tile, menu, option })
                 {
                     var chrome = Part<Border>(control, "Chrome");
@@ -662,7 +663,7 @@ public partial class LunaBlueThemeTests
             var nav = Part<Border>(backstage, "NavColumn");
             var page = Part<Border>(backstage, "ContentArea");
             var back = Part<Button>(backstage, "PART_BackButton");
-            var face = Part<Border>(back, "BackFace");
+            var face = Part<Border>(back, "Chrome");
             Assert.True(back.IsVisible);
             Assert.False(Part<DockPanel>(banner, "Identity").IsVisible);
             Assert.Equal(Visibility.Collapsed, Part<Grid>(backstage, "Classic2010ContentLeftShadow").Visibility);

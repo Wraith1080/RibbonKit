@@ -92,7 +92,15 @@ internal static class ComboBoxQuickAccessPortabilityChecks
                             $"{theme}/{placement}/{density}: ribbon={ribbon.FlowDirection}, proxy={proxy.FlowDirection}, row={rows[0].FlowDirection}.");
                         Assert.Equal(density, Ribbon.GetDensity(rows[0]));
                         var chrome = Part<Border>(rows[0], "Chrome");
-                        Assert.Same(rows[0].FindResource("RibbonKit.Brushes.Control.CheckedBackground"), chrome.Background);
+                        if (theme == RibbonTheme.WindowsXpLunaBlue)
+                        {
+                            Assert.Same(rows[0].FindResource("RibbonKit.Brushes.Accent"), chrome.Background);
+                            Assert.Same(chrome.Background, chrome.BorderBrush);
+                            Assert.Same(rows[0].FindResource("RibbonKit.Brushes.Item.HighlightForeground"), rows[0].Foreground);
+                            Assert.Equal(new CornerRadius(0), chrome.CornerRadius);
+                        }
+                        else
+                            Assert.Same(rows[0].FindResource("RibbonKit.Brushes.Control.CheckedBackground"), chrome.Background);
                         Assert.Contains(Descendants<TextBlock>(rows[1]), text => text.Text == "14 pt");
                         foreach (var row in rows)
                         {

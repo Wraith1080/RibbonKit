@@ -130,6 +130,8 @@ public sealed class BackstageAutomationTests
     [InlineData(RibbonTheme.Office2024, RibbonBackstageDesign.Modern, true)]
     [InlineData(RibbonTheme.Office2010, RibbonBackstageDesign.Classic2010, false)]
     [InlineData(RibbonTheme.Office2010, RibbonBackstageDesign.Classic2010, true)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, RibbonBackstageDesign.Classic2010, false)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, RibbonBackstageDesign.Classic2010, true)]
     [InlineData(RibbonTheme.Office2007, RibbonBackstageDesign.Classic2007, false)]
     [InlineData(RibbonTheme.Office2007, RibbonBackstageDesign.Classic2007, true)]
     [InlineData(RibbonTheme.CrystalLight, RibbonBackstageDesign.CrystalFloating, false)]

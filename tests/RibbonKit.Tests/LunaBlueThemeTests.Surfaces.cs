@@ -341,6 +341,11 @@ public partial class LunaBlueThemeTests
         var badge = Assert.Single(layer.GetAdorners(tab)!.OfType<KeyTipAdorner>());
         var face = Assert.IsType<Border>(VisualTreeHelper.GetChild(badge, 0));
         Assert.Equal(ColorOf(rim.Background), ColorOf(face.Background));
+        var label = Assert.IsType<TextBlock>(face.Child);
+        Assert.Equal("H", label.Text);
+        Assert.True(KeyboardFocusInteractionTests.Contrast(ColorOf(label.Foreground), ColorOf(face.Background)) >= 4.5);
+        Assert.False(face.HasAnimatedProperties);
+        Assert.Equal(1, face.Opacity);
         Preview(window, "Luna-KeyTips", 125, 120);
         LunaKey(window, Key.Escape);
         Assert.Empty((layer.GetAdorners(tab) ?? []).OfType<KeyTipAdorner>());
@@ -459,6 +464,49 @@ public partial class LunaBlueThemeTests
             Assert.Same(app.FindResource(BrushesKey + "CaptionButton.ClosePressedBackground"), face.Background);
             SetState(close, typeof(ButtonBase), "IsPressed", false);
             SetState(close, typeof(UIElement), "IsMouseOver", false);
+        }
+    });
+
+    [Fact]
+    public void Luna_high_contrast_changes_refresh_open_actions_and_scrollbars() => WithLuna(app =>
+    {
+        var notice = new RibbonMessage { Title = "Protected View", ActionContent = "Enable Editing" };
+        var ribbon = new Ribbon { MessageBar = new RibbonMessageBar { Items = { notice } },
+            Tabs = { new RibbonTab { Header = "Home" } } };
+        var vertical = new RibbonScrollBar { Height = 180, Maximum = 100, ViewportSize = 20 };
+        var horizontal = new RibbonScrollBar { Orientation = Orientation.Horizontal, Width = 180, Maximum = 100, ViewportSize = 20 };
+        var window = Host(new StackPanel { Children = { ribbon, vertical, horizontal } });
+        var dialog = new RibbonOptionsDialog { ShowActivated = false, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+        window.Show();
+        dialog.Show();
+        Layout(window);
+        Layout(dialog);
+        var action = Part<Button>(notice, "PART_ActionButton");
+        var cancel = Part<Button>(dialog, "PART_CancelButton");
+        Assert.Equal(SystemParameters.HighContrast, UtilityChrome.GetHighContrast(action));
+
+        // Exercise WPF's live resource invalidation without changing the desktop.
+        foreach (bool highContrast in new[] { false, true, false })
+        {
+            window.Resources[SystemParameters.HighContrastKey] = highContrast;
+            dialog.Resources[SystemParameters.HighContrastKey] = highContrast;
+            Layout(window);
+            Layout(dialog);
+            Assert.Equal(!highContrast, Part<Border>(action, "InnerRim").IsVisible);
+            Assert.Equal(!highContrast, cancel.Template.FindName("InnerRim", cancel) is Border);
+            foreach (var bar in new[] { vertical, horizontal })
+            {
+                var arrow = Part<RepeatButton>(bar, "DecreaseButton");
+                Assert.Equal(!highContrast, Part<Border>(arrow, "InnerBevel").IsVisible);
+                Assert.Same(highContrast ? SystemColors.ScrollBarBrush : bar.FindResource(BrushesKey + "ScrollBar.Track"),
+                    Part<Border>(bar, "Root").Background);
+                if (highContrast)
+                {
+                    Assert.Same(SystemColors.ControlTextBrush, arrow.Foreground);
+                    Assert.Same(SystemColors.HighlightBrush, Part<Thumb>(bar, "Thumb").Background);
+                }
+            }
         }
     });
 

@@ -23,6 +23,7 @@
 
     <!-- A paint-only layer inside the white outline. Rotate only the lighting on press. -->
     <Style x:Key="RibbonKit.Styles.InnerBevel" TargetType="{x:Type Border}">
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Visibility" Value="Collapsed" />
         <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
@@ -41,9 +42,9 @@
                     <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
                 </Setter>
             </Trigger>
-            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
+            <Trigger Property="controls:UtilityChrome.HighContrast" Value="True">
                 <Setter Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
+            </Trigger>
         </Style.Triggers>
     </Style>
 
@@ -219,15 +220,16 @@
     <Style x:Key="RibbonKit.Styles.MessageBar.ActionButton" TargetType="{x:Type Button}"
            BasedOn="{StaticResource RibbonKit.Styles.ActionButton}">
         <!-- Preserve the message's scoped template extension point. -->
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
         <Setter Property="Template" Value="{DynamicResource RibbonKit.Templates.MessageBar.ActionButton}" />
         <Setter Property="controls:ActionChrome.CornerRadius" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionCornerRadius}" />
         <Setter Property="controls:ActionChrome.RecognizesAccessKey" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionRecognizesAccessKey}" />
         <Setter Property="controls:ActionChrome.UseGlassMaterial" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionUseGlassMaterial}" />
         <Setter Property="controls:ActionChrome.DisabledOpacity" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionDisabledOpacity}" />
         <Style.Triggers>
-            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="False">
+            <Trigger Property="controls:UtilityChrome.HighContrast" Value="False">
                 <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
-            </DataTrigger>
+            </Trigger>
             <!-- The inset template owns hover and press. Keep the base toolbar washes off its face. -->
             <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
                 <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Dialog.ActionBackground}" />

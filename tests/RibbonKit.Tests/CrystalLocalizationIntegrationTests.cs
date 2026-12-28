@@ -88,9 +88,7 @@ public sealed class CrystalLocalizationIntegrationTests
     [InlineData(720, 2)]
     public void Detached_rtl_lab_applies_crystal_and_restores_office_options(double width, double scale) => Sta.Run(() =>
     {
-        var application = Sta.UseApplication();
-        application.Resources.MergedDictionaries.Add(new ResourceDictionary
-        { Source = new Uri("/RibbonKit.Showcase;component/Icons.xaml", UriKind.Relative) });
+        var application = Sta.UseApplication(showcaseResources: true);
         ThemeManager.Apply(application, RibbonTheme.Office2024);
         var demo = new LocalizationRtlDemo
         {

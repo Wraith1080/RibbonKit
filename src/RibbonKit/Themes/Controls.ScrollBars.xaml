@@ -255,7 +255,7 @@
                 <Setter TargetName="DecreaseButton" Property="Height" Value="{Binding ActualWidth, ElementName=Rail}" />
                 <Setter TargetName="IncreaseButton" Property="Height" Value="{Binding ActualWidth, ElementName=Rail}" />
             </Trigger>
-            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
+            <Trigger Property="controls:UtilityChrome.HighContrast" Value="True">
                 <Setter TargetName="Root" Property="Background"
                         Value="{DynamicResource {x:Static SystemColors.ScrollBarBrushKey}}" />
                 <Setter TargetName="DecreaseButton" Property="Foreground"
@@ -264,7 +264,7 @@
                         Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
                 <Setter TargetName="Thumb" Property="Background"
                         Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-            </DataTrigger>
+            </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
@@ -329,7 +329,7 @@
                 <Setter TargetName="DecreaseButton" Property="Width" Value="{Binding ActualHeight, ElementName=Rail}" />
                 <Setter TargetName="IncreaseButton" Property="Width" Value="{Binding ActualHeight, ElementName=Rail}" />
             </Trigger>
-            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
+            <Trigger Property="controls:UtilityChrome.HighContrast" Value="True">
                 <Setter TargetName="Root" Property="Background"
                         Value="{DynamicResource {x:Static SystemColors.ScrollBarBrushKey}}" />
                 <Setter TargetName="DecreaseButton" Property="Foreground"
@@ -338,11 +338,12 @@
                         Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
                 <Setter TargetName="Thumb" Property="Background"
                         Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-            </DataTrigger>
+            </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
     <Style x:Key="RibbonKit.ScrollBarStyle" TargetType="{x:Type ScrollBar}">
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
         <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.Track}" />
         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" />
         <Setter Property="Width" Value="{DynamicResource RibbonKit.Metrics.ScrollBar.Thickness}" />

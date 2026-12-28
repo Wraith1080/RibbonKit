@@ -324,6 +324,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using RibbonKit.Controls;
+using RibbonKit.Theming;
 
 namespace PackageConsumer;
 
@@ -370,16 +371,27 @@ public partial class ConsumerWindow : RibbonWindow
             long managedAfter = GC.GetTotalMemory(forceFullCollection: true);
 
             using Process process = Process.GetCurrentProcess();
+            long workingSet = process.WorkingSet64;
+            long privateMemory = process.PrivateMemorySize64;
+
+            // Load the compiled palette from the package after the resize measurement.
+            // The default Office startup path cannot detect a missing Luna dictionary.
+            var luna = ThemeManager.CreatePalette(RibbonTheme.WindowsXpLunaBlue, dark: true);
+            if (luna["RibbonKit.Behaviors.LunaChrome"] is not true
+                || luna["RibbonKit.Brushes.ApplicationButton.Background"] is not System.Windows.Media.LinearGradientBrush)
+                throw new InvalidOperationException("The packaged Luna palette did not supply its File button resources.");
+
             File.WriteAllText(resultPath, JsonSerializer.Serialize(new
             {
                 succeeded = true,
+                lunaPaletteLoaded = true,
                 toolboxTypesChecked,
                 contentRenderedMilliseconds,
                 managedBeforeBytes = managedBefore,
                 managedAfterBytes = managedAfter,
                 managedChangeBytes = managedAfter - managedBefore,
-                workingSetBytes = process.WorkingSet64,
-                privateMemoryBytes = process.PrivateMemorySize64
+                workingSetBytes = workingSet,
+                privateMemoryBytes = privateMemory
             }, new JsonSerializerOptions { WriteIndented = true }));
             Application.Current.Shutdown(0);
         }

@@ -49,7 +49,7 @@ public class RibbonWindowSnapLayoutTests
         Assert.Equal("{x:Static SystemCommands.MaximizeWindowCommand}", (string?)maximize.Attribute("Command"));
         Assert.Equal("Button", restore.Name.LocalName);
         Assert.Equal("{x:Static SystemCommands.RestoreWindowCommand}", (string?)restore.Attribute("Command"));
-        Assert.Equal("Transparent", (string?)backgroundSetter.Attribute("Value"));
+        Assert.Equal("{DynamicResource RibbonKit.Brushes.CaptionButton.Background}", (string?)backgroundSetter.Attribute("Value"));
         Assert.Equal("{TemplateBinding Background}", (string?)chrome.Attribute("Background"));
         Assert.Equal("{TemplateBinding BorderBrush}", (string?)chrome.Attribute("BorderBrush"));
         Assert.Equal("{TemplateBinding BorderThickness}", (string?)chrome.Attribute("BorderThickness"));

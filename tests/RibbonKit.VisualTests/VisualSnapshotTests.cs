@@ -28,6 +28,9 @@ public sealed class VisualSnapshotTests
 {
     private const int Width = 760;
     private const int Height = 170;
+    // Shell snapshots capture the top of a normal Backstage host. A 170-DIP host
+    // switches to the compact More menu before any of the selected rows can paint.
+    private const int BackstageHostHeight = 350;
     private const double BaseDpi = 96d;
     private readonly ITestOutputHelper _output;
     private readonly SnapshotSelection _selection;
@@ -972,6 +975,7 @@ public sealed class VisualSnapshotTests
     private static FrameworkElement CreateBidirectionalBackstageScene(FlowDirection flowDirection)
     {
         var root = (Grid)CreateScene(flowDirection);
+        root.Height = BackstageHostHeight;
         root.Children.Clear();
         root.Language = XmlLanguage.GetLanguage("ar-SA");
 
@@ -1019,6 +1023,7 @@ public sealed class VisualSnapshotTests
     private static FrameworkElement CreateOffice2010BackstageShellScene(FlowDirection flowDirection)
     {
         var root = (Grid)CreateScene(flowDirection);
+        root.Height = BackstageHostHeight;
         root.Children.Clear();
 
         var backstage = new Backstage
@@ -1060,7 +1065,7 @@ public sealed class VisualSnapshotTests
     }
 
     private static FrameworkElement CreateClassicBackstageShellScene(FlowDirection flowDirection) =>
-        CreateClassicBackstageShellScene(flowDirection, "Dark Gray Backstage", Height);
+        CreateClassicBackstageShellScene(flowDirection, "Dark Gray Backstage", BackstageHostHeight);
 
     private static FrameworkElement CreateClassicBackstageShellScene(FlowDirection flowDirection, string pageHeading, int height)
     {
@@ -1094,9 +1099,7 @@ public sealed class VisualSnapshotTests
     private static FrameworkElement CreateFlat2024BackstageScene(FlowDirection flowDirection)
     {
         InitializeWindowRendering();
-        var root = (Grid)CreateModernBackstageShellScene(flowDirection);
-        root.Height = 350;
-        return root;
+        return CreateModernBackstageShellScene(flowDirection);
     }
 
     private static FrameworkElement CreateFlat2024MessageBarScene(FlowDirection flowDirection)
@@ -1177,6 +1180,7 @@ public sealed class VisualSnapshotTests
     private static FrameworkElement CreateModernBackstageShellScene(FlowDirection flowDirection)
     {
         var root = (Grid)CreateScene(flowDirection);
+        root.Height = BackstageHostHeight;
         root.Children.Clear();
 
         var backstage = new Backstage

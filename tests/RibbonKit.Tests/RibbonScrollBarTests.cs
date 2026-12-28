@@ -388,9 +388,13 @@ public sealed class RibbonScrollBarTests
                     template.Descendants().Where(element => element.Name.LocalName == "RibbonScrollBarTrack"),
                     track => (string?)track.Attribute(Xaml + "Name") == "PART_Track");
                 Assert.Contains(
-                    template.Descendants(Presentation + "DataTrigger"),
-                    trigger => ((string?)trigger.Attribute("Binding"))?.Contains("SystemParameters.HighContrast") == true);
+                    template.Descendants(Presentation + "Trigger"),
+                    trigger => (string?)trigger.Attribute("Property") == "controls:UtilityChrome.HighContrast"
+                        && (string?)trigger.Attribute("Value") == "True");
             });
+        Assert.Contains(scrollBars.Descendants(Presentation + "Setter"),
+            setter => (string?)setter.Attribute("Property") == "controls:UtilityChrome.HighContrast"
+                && (string?)setter.Attribute("Value") == "{DynamicResource {x:Static SystemParameters.HighContrastKey}}");
 
         XElement derivedStyle = Assert.Single(
             scrollBars.Root!.Elements(Presentation + "Style"),

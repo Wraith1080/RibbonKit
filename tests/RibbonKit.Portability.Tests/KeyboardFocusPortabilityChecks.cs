@@ -330,19 +330,33 @@ internal static class KeyboardFocusPortabilityChecks
                 && ownerBackstage.Template.FindName("NavColumn", ownerBackstage) is Border rail)
                 backdrop = rail.Background;
 
+            var chrome = (target.Template.FindName("Chrome", target)
+                ?? target.Template.FindName("HeaderChrome", target)) as Border;
+            bool fileTab = target.Name == "PART_ApplicationButton" && sphere is not { IsVisible: true };
+            bool backButton = target.Name == "PART_BackButton"
+                && target.TemplatedParent is Backstage { Design: RibbonBackstageDesign.Classic2010 };
+            if ((fileTab || backButton) && target.TryFindResource("RibbonKit.Behaviors.LunaChrome") is true)
+            {
+                Assert.NotNull(chrome);
+                var face = Assert.IsType<LinearGradientBrush>(chrome.Background);
+                Assert.All(face.GradientStops, stop => CheckContrast(stop.Color));
+                return;
+            }
             if (backdrop is not SolidColorBrush { Color.A: 255, Opacity: 1 } band)
             {
                 Assert.Same(target.FindResource("RibbonKit.Brushes.Input.FocusBorder"), actual);
                 return;
             }
-            var chrome = (target.Template.FindName("Chrome", target)
-                ?? target.Template.FindName("HeaderChrome", target)) as Border;
-            Color background = chrome?.Background is SolidColorBrush { Color.A: 255, Opacity: 1 } fill
-                ? fill.Color : band.Color;
-            Color stroke = Assert.IsType<SolidColorBrush>(actual).Color;
-            double light = Luminance(stroke), dark = Luminance(background);
-            double contrast = (Math.Max(light, dark) + 0.05) / (Math.Min(light, dark) + 0.05);
-            Assert.True(contrast >= 3, $"{target.GetType().Name}/{target.Name}: outline={stroke}, surface={background}, contrast={contrast}");
+            CheckContrast(chrome?.Background is SolidColorBrush { Color.A: 255, Opacity: 1 } fill
+                ? fill.Color : band.Color);
+
+            void CheckContrast(Color background)
+            {
+                Color stroke = Assert.IsType<SolidColorBrush>(actual).Color;
+                double light = Luminance(stroke), dark = Luminance(background);
+                double contrast = (Math.Max(light, dark) + 0.05) / (Math.Min(light, dark) + 0.05);
+                Assert.True(contrast >= 3, $"{target.GetType().Name}/{target.Name}: outline={stroke}, surface={background}, contrast={contrast}");
+            }
         }
     }
 

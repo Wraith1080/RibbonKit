@@ -221,21 +221,24 @@
                                                     BorderBrush="Transparent"
                                                     BorderThickness="1"
                                                     CornerRadius="{DynamicResource RibbonKit.Metrics.SmallControlCornerRadius}">
-                                                <Grid>
-                                                    <Border x:Name="InnerBevel" Opacity="0.75" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
-                                                            controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
-                                                    <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8"
-                                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonMessage}}}"
-                                                          StrokeThickness="1.2"
-                                                          StrokeStartLineCap="Round"
-                                                          StrokeEndLineCap="Round"
-                                                          HorizontalAlignment="Center"
-                                                          VerticalAlignment="Center">
-                                                        <Path.RenderTransform>
-                                                            <TranslateTransform X="0.5" Y="0.5" />
-                                                        </Path.RenderTransform>
-                                                    </Path>
-                                                </Grid>
+                                                <Border x:Name="InnerBevel" Opacity="0.75" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                                                        controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                                            </Border>
+                                            <!-- Keep the original glyph alignment independent of the Luna bevel. -->
+                                            <Border BorderThickness="1"
+                                                    Width="{Binding Width, ElementName=Chrome}" Height="{Binding Height, ElementName=Chrome}"
+                                                    Margin="{Binding Margin, ElementName=Chrome}">
+                                                <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonMessage}}}"
+                                                      StrokeThickness="1.2"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center">
+                                                    <Path.RenderTransform>
+                                                        <TranslateTransform X="0.5" Y="0.5" />
+                                                    </Path.RenderTransform>
+                                                </Path>
                                             </Border>
                                         </Grid>
                                         <ControlTemplate.Triggers>

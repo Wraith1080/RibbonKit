@@ -166,8 +166,19 @@ internal static class FocusVisualTracking
         private void UpdateBrush(FrameworkElement target, FrameworkElement surface)
         {
             if (target.TryFindResource("RibbonKit.Brushes.Input.FocusBorder") is not Brush brush) return;
-            if (brush is SolidColorBrush normal
-                && GetBackground(target) is SolidColorBrush { Color.A: 255, Opacity: 1 } band)
+            var backing = GetBackground(target);
+            if (brush is SolidColorBrush preferred && backing is GradientBrush && UtilityChrome.GetUseLunaChrome(target)
+                && surface is Border { Background: GradientBrush { Opacity: 1 } face })
+            {
+                // Luna File and Back have an opaque face over a separate gradient band.
+                // Re-evaluate the face when hover, press or the scoped palette changes.
+                if (MinimumContrast(preferred.Color, face) < 3
+                    && target.TryFindResource("RibbonKit.Brushes.KeyboardFocus.Light") is SolidColorBrush light
+                    && target.TryFindResource("RibbonKit.Brushes.KeyboardFocus.Dark") is SolidColorBrush dark)
+                    brush = MinimumContrast(light.Color, face) >= MinimumContrast(dark.Color, face) ? light : dark;
+            }
+            else if (brush is SolidColorBrush normal
+                && backing is SolidColorBrush { Color.A: 255, Opacity: 1 } band)
             {
                 Color background = band.Color;
                 if (surface is Border { Background: SolidColorBrush fill })
@@ -189,6 +200,17 @@ internal static class FocusVisualTracking
 
             static byte Composite(byte foreground, byte background, double alpha) =>
                 (byte)Math.Round(foreground * alpha + background * (1 - alpha));
+
+            static double MinimumContrast(Color ink, GradientBrush face)
+            {
+                double minimum = double.PositiveInfinity;
+                foreach (var stop in face.GradientStops)
+                {
+                    if (stop.Color.A != 255) return double.PositiveInfinity;
+                    minimum = Math.Min(minimum, Contrast(ink, stop.Color));
+                }
+                return minimum;
+            }
         }
 
         private static double Contrast(Color a, Color b)
