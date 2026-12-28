@@ -1157,6 +1157,7 @@ records shared-state isolation and bounded test-only timeout exceptions.
 
 [Toolbar, File surfaces, selection, caption and frame decisions](docs/history/library/13-flat-theme-variants.md#3284-wpf-luna-blue-explorer-surfaces-and-frame--2026-12-26).
 [XP-D preferences, scoped palettes, designer and consumers](docs/history/library/13-flat-theme-variants.md#xp-d-preferences-designer-and-consumers).
+[XP-E1 and XP-E2 resource and layout checks](docs/history/library/13-flat-theme-variants.md#xp-e1-and-xp-e2-resource-and-layout-checks).
 
 ## 5. Current State & Next Steps
 

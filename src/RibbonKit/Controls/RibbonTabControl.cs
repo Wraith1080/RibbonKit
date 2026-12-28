@@ -225,12 +225,14 @@ public partial class RibbonTabControl : TabControl
         if (_tabScroll is not null)
         {
             _tabScroll.OffsetChanged -= OnTabScrollOffsetChanged;
+            Binding.RemoveTargetUpdatedHandler(_tabScroll, OnTabScrollClipUpdated);
         }
 
         _tabScroll = GetTemplateChild("PART_TabScroll") as RibbonKit.Layout.RibbonScrollContentHost;
         if (_tabScroll is not null)
         {
             _tabScroll.OffsetChanged += OnTabScrollOffsetChanged;
+            Binding.AddTargetUpdatedHandler(_tabScroll, OnTabScrollClipUpdated);
         }
 
         _connectNotch = GetTemplateChild("PART_ConnectNotch") as Border;
@@ -403,6 +405,13 @@ public partial class RibbonTabControl : TabControl
         }
     }
 
+    private void OnTabScrollClipUpdated(object? sender, DataTransferEventArgs e)
+    {
+        // An arrow can finish measuring after the scroll offset has already settled.
+        if (e.TargetObject == _tabScroll && e.Property == ClipProperty)
+            UpdateConnectNotch();
+    }
+
     private void OnTabScrollOffsetChanged(object? sender, EventArgs e)
     {
         // Track the strip scrolling under the notch. Offset is AffectsArrange, so the scroller's
@@ -498,8 +507,10 @@ public partial class RibbonTabControl : TabControl
             if (_tabScroll is { IsVisible: true } scroll)
             {
                 Point scrollOrigin = scroll.TransformToVisual(host).Transform(new Point(0d, 0d));
-                left = Math.Max(left, scrollOrigin.X);
-                right = Math.Min(right, scrollOrigin.X + scroll.ActualWidth);
+                // The notch lives outside the scroller, so also exclude the arrow slots.
+                var viewport = scroll.Clip?.Bounds ?? new Rect(scroll.RenderSize);
+                left = Math.Max(left, scrollOrigin.X + viewport.Left);
+                right = Math.Min(right, scrollOrigin.X + viewport.Right);
             }
         }
         catch (InvalidOperationException)

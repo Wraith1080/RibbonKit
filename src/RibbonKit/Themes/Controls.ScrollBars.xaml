@@ -38,26 +38,31 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type RepeatButton}">
-                    <Border x:Name="Chrome"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{Binding Path=(controls:RibbonScrollBar.ButtonCornerRadius), RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}"
-                            SnapsToDevicePixels="True">
-                        <Grid>
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{Binding Path=(controls:RibbonScrollBar.ButtonCornerRadius), RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}">
                             <Border x:Name="InnerBevel" Style="{DynamicResource RibbonKit.Styles.ScrollBevel}"
                                     controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                        </Border>
+                        <!-- Center ordinary glyphs against the full button. Centering inside
+                             a one-pixel rim changes half-pixel layout rounding on odd glyphs. -->
+                        <Grid x:Name="ArrowSlot">
                             <ContentPresenter x:Name="Arrow" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger SourceName="InnerBevel" Property="Visibility" Value="Visible">
+                            <Setter TargetName="ArrowSlot" Property="Margin" Value="{Binding BorderThickness, ElementName=Chrome}" />
+                        </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Visibility, ElementName=InnerBevel}" Value="Visible" />
                                 <Condition Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType={x:Type ScrollBar}}}" Value="Vertical" />
                             </MultiDataTrigger.Conditions>
                             <Setter TargetName="Chrome" Property="LayoutTransform" Value="{StaticResource RibbonKit.ScrollBar.Transpose}" />
-                            <Setter TargetName="Arrow" Property="LayoutTransform" Value="{StaticResource RibbonKit.ScrollBar.Transpose}" />
                         </MultiDataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

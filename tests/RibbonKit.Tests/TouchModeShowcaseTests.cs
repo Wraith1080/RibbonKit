@@ -209,6 +209,7 @@ public class TouchModeShowcaseTests
     [InlineData(RibbonTheme.Office2019)]
     [InlineData(RibbonTheme.Office2024)]
     [InlineData(RibbonTheme.CrystalLight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue)]
     public void Touch_commands_are_consistent_and_the_body_fits_its_content(RibbonTheme theme) => Sta.Run(() =>
     {
         var application = Sta.UseApplication(showcaseResources: true);
@@ -217,7 +218,9 @@ public class TouchModeShowcaseTests
         MainWindow? window = null;
         try
         {
-            ThemeManager.Apply(application, theme);
+            // Start from the factory theme. Preselecting the test theme in the constructor
+            // would skip the gallery change handler while preference loading is detached.
+            ThemeManager.Apply(application, RibbonTheme.Office2024);
             // This checks the expanded layout, independently of the desktop's tracking limits.
             window = new MainWindow { Width = 1540, MinWidth = 1540, Height = 900, Left = -10000, Top = -10000,
                 ShowActivated = false, ShowInTaskbar = false };
@@ -262,7 +265,12 @@ public class TouchModeShowcaseTests
             foreach (bool colored in new[] { false, true })
             {
                 window.AccentedTitleBarToggle.IsChecked = colored; Layout(window);
-                foreach (var command in new Control[] { window.DarkModeToggle, window.AccentedTitleBarToggle,
+                if (theme == RibbonTheme.WindowsXpLunaBlue)
+                    Assert.Equal(Visibility.Collapsed, window.DarkModeToggle.Visibility);
+                else
+                    Assert.InRange(window.DarkModeToggle.ActualHeight, window.TouchModeSelector.ActualHeight - 1,
+                        window.TouchModeSelector.ActualHeight + 1);
+                foreach (var command in new Control[] { window.AccentedTitleBarToggle,
                     window.TouchModeSelector, window.GlassTreatmentToggle, window.MicaToggle, window.AcrylicToggle })
                     Assert.InRange(command.ActualHeight, window.TouchModeSelector.ActualHeight - 1,
                         window.TouchModeSelector.ActualHeight + 1);

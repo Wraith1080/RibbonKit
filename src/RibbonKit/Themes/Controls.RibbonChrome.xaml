@@ -370,6 +370,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:RibbonTabControl}">
+                    <ControlTemplate.Resources>
+                        <controls:TabStripClipConverter x:Key="TabStripClip" />
+                    </ControlTemplate.Resources>
                     <!-- Scope order to the visual root rather than TabControl's remembered
                          selected header. Z-order for shadows/notches must not order Tab stops. -->
                     <Grid KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0">
@@ -660,6 +663,18 @@
                                      PART_TabMarker lives INSIDE the scroller with the TabPanel so it
                                      scrolls in lockstep and stays under its tab. -->
                                 <layout:RibbonScrollContentHost x:Name="PART_TabScroll" ConstrainChildWidth="False">
+                                    <layout:RibbonScrollContentHost.Clip>
+                                        <MultiBinding Converter="{StaticResource TabStripClip}" NotifyOnTargetUpdated="True">
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="ActualWidth" />
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="ActualHeight" />
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="CanScrollLeft" />
+                                            <Binding ElementName="TabScrollLeft" Path="ActualWidth" />
+                                            <Binding ElementName="TabScrollLeft" Path="Margin" />
+                                            <Binding RelativeSource="{RelativeSource Self}" Path="CanScrollRight" />
+                                            <Binding ElementName="TabScrollRight" Path="ActualWidth" />
+                                            <Binding ElementName="TabScrollRight" Path="Margin" />
+                                        </MultiBinding>
+                                    </layout:RibbonScrollContentHost.Clip>
                                     <Grid>
                                         <TabPanel x:Name="PART_TabItemsPanel" IsItemsHost="True"
                                                   Margin="{DynamicResource RibbonKit.Metrics.TabStripMargin}"
@@ -701,12 +716,12 @@
                                      bare outline, and ThemeManager repaints it with the accent on
                                      a coloured 2019 strip, which turned the chevron accent-on-dark
                                      instead of reading like the selected tab. -->
-                                <RepeatButton Style="{StaticResource RibbonKit.TabScrollLeftButton}"
+                                <RepeatButton x:Name="TabScrollLeft" Style="{StaticResource RibbonKit.TabScrollLeftButton}"
                                               HorizontalAlignment="Left"
                                               Margin="{DynamicResource RibbonKit.Metrics.TabStripMargin}"
                                               Command="{Binding ScrollLeftCommand, ElementName=PART_TabScroll}"
                                               Visibility="{Binding CanScrollLeft, ElementName=PART_TabScroll, Converter={StaticResource RibbonKit.BoolToVis}}" />
-                                <RepeatButton Style="{StaticResource RibbonKit.TabScrollRightButton}"
+                                <RepeatButton x:Name="TabScrollRight" Style="{StaticResource RibbonKit.TabScrollRightButton}"
                                               HorizontalAlignment="Right"
                                               Margin="{DynamicResource RibbonKit.Metrics.TabStripMargin}"
                                               Command="{Binding ScrollRightCommand, ElementName=PART_TabScroll}"

@@ -210,7 +210,11 @@ public class RibbonDesignThemePreviewTests
             "TabPreview.cs"));
 
         Assert.Contains("BuildPreviewRow(\"Theme\", _themeCombo)", editor, StringComparison.Ordinal);
-        Assert.Contains($"WindowsXpLunaBlue = {(int)RibbonTheme.WindowsXpLunaBlue},", provider, StringComparison.Ordinal);
+        foreach (var theme in Enum.GetValues<RibbonTheme>())
+        {
+            Assert.Contains($"{theme} = {(int)theme},", provider, StringComparison.Ordinal);
+            Assert.Contains($", ThemePreview.{theme})", editor, StringComparison.Ordinal);
+        }
         Assert.Contains("AddThemePreview(\"Windows XP Luna Blue\", ThemePreview.WindowsXpLunaBlue)", editor, StringComparison.Ordinal);
         Assert.Contains("AddThemePreview(\"Crystal Light\", ThemePreview.CrystalLight)",
             editor, StringComparison.Ordinal);

@@ -649,3 +649,32 @@ appearance JSON. The second restored identical settings and switched back to
 dark Office. This bypassed the user's settings file and startup I/O. The
 deployed net472 designer assembly has no runtime reference. Interactive Visual
 Studio and native backdrop acceptance remain separate checks.
+
+#### XP-E1 and XP-E2 resource and layout checks
+
+On 2026-12-28 the palette test checked the 487 distinct RibbonKit dynamic
+resource keys used by shared XAML directly against the compiled Luna
+dictionary. An explicit null is valid for the optional edge shadow. Two
+open windows exercised every application theme with dark mode requested.
+The scoped window retained Luna, its accent and a host focus brush. The
+editor mapping check covers every runtime theme value and picker entry.
+
+The Showcase Home test narrows the window from 1540 to 360 DIPs, scrolls
+the tabs and groups, opens simplified overflow, then expands and restores
+the classic layout. It checks both densities and reading directions.
+Related cases cover merged contextual tabs, open group flyouts, QAT
+placement, minimized content and gallery geometry.
+
+Three shared WPF fixes came from these checks.
+
+- Tab labels could show through the outside margin of a scroll arrow.
+  The tab strip clips painting and hit testing to the area between active
+  arrows without changing the measured viewport. The selected-tab notch
+  follows the clip when an arrow finishes measuring.
+- Layout animation lost the notch when the docked body acquired a wrapper
+  for minimized mode. The vector snapshot now finds the visible notch in
+  the tab control template during layout and density transitions.
+- The Luna bevel shifted ordinary scrollbar glyphs by one pixel through
+  layout rounding. Only beveled buttons now inset the glyph slot. Both
+  Luna scrollbar previews were byte-identical before and after this change.
+  Sixteen focused Office and Crystal scenes passed against existing approvals.

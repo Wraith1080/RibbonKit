@@ -260,6 +260,8 @@ public partial class LunaBlueThemeTests
 
     [Theory]
     [InlineData(false, FlowDirection.LeftToRight)]
+    [InlineData(false, FlowDirection.RightToLeft)]
+    [InlineData(true, FlowDirection.LeftToRight)]
     [InlineData(true, FlowDirection.RightToLeft)]
     public void Luna_overflows_stay_white_and_dismiss_with_escape(bool simplified, FlowDirection direction) => WithLuna(app =>
     {

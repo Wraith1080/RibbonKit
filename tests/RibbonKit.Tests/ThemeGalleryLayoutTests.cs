@@ -20,7 +20,10 @@ public sealed class ThemeGalleryLayoutTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData(RibbonTheme.Office2024, 1, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, 1, FlowDirection.RightToLeft)]
     [InlineData(RibbonTheme.WindowsXpLunaBlue, 1.25, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, 1.5, FlowDirection.RightToLeft)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, 2, FlowDirection.LeftToRight)]
     [InlineData(RibbonTheme.Office2010, 1.25, FlowDirection.LeftToRight)]
     [InlineData(RibbonTheme.Office2010, 1.5, FlowDirection.RightToLeft)]
     [InlineData(RibbonTheme.Office2010, 1.75, FlowDirection.LeftToRight)]

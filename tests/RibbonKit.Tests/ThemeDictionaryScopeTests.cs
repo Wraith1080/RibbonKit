@@ -178,6 +178,18 @@ public class ThemeDictionaryScopeTests
 
     // ---------------------------------------------------------------- helpers
 
+    // The STA palette checks use these references to catch keys missing from both
+    // the reference palette and the palette under test. Ignore commented examples.
+    internal static IEnumerable<string> SharedDynamicResourceKeys()
+    {
+        var reference = new Regex(@"\{DynamicResource\s+(RibbonKit\.[^\s}]+)\s*\}");
+        return Directory.EnumerateFiles(ThemesDirectory(), "*.xaml")
+            .Where(path => !Path.GetFileName(path).StartsWith("Tokens.", StringComparison.Ordinal))
+            .SelectMany(path => reference.Matches(StripComments(File.ReadAllText(path))))
+            .Select(match => match.Groups[1].Value)
+            .Distinct(StringComparer.Ordinal);
+    }
+
     private static Dictionary<string, ThemePart> LoadParts()
     {
         var themes = ThemesDirectory();

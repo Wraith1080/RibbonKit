@@ -29,6 +29,13 @@ public partial class LunaBlueThemeTests
             var office = ThemeManager.CreatePalette(RibbonTheme.Office2010).MergedDictionaries.Single();
             var palette = ThemeManager.CreatePalette(Luna);
             var luna = Assert.Single(palette.MergedDictionaries);
+            // Resolve directly on the compiled dictionary, including merged styles.
+            // A lookup on the control could accidentally fall back to global Office.
+            var keys = ThemeDictionaryScopeTests.SharedDynamicResourceKeys().ToArray();
+            Assert.Contains("RibbonKit.Behaviors.LunaChrome", keys);
+            Assert.Contains("RibbonKit.Styles.MessageBar.ActionButton", keys);
+            // An explicit x:Null (the optional ribbon edge shadow) is a valid definition.
+            Assert.All(keys, key => Assert.True(luna.Contains(key), $"Unresolved Luna resource: {key}"));
             Assert.Equal(office.Count, luna.Count);
             foreach (object key in office.Keys)
             {
@@ -849,6 +856,24 @@ public partial class LunaBlueThemeTests
         }
     });
 
+    private static MainWindow CreateLunaShowcase(double width, ShowcaseAppearancePreferences preferences)
+    {
+        var window = new MainWindow { Width = width, Height = 600, Left = -10000, Top = -10000,
+            WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+        // Exercise the real preference path without reading or saving the user's settings.
+        window.Loaded -= (RoutedEventHandler)typeof(MainWindow).GetMethod("OnWindowLoaded",
+            BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate(typeof(RoutedEventHandler), window);
+        ApplyShowcasePreferences(window, preferences);
+        return window;
+    }
+
+    private static void ApplyShowcasePreferences(MainWindow window, ShowcaseAppearancePreferences preferences)
+    {
+        window.ApplyAppearancePreferences(preferences);
+        typeof(MainWindow).GetField("_restoringAppearance", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(window, true);
+    }
+
     [Fact]
     public void Luna_showcase_restores_frame_and_renders_file_and_dropdown() => Sta.Run(() =>
     {
@@ -857,20 +882,12 @@ public partial class LunaBlueThemeTests
         try
         {
             ThemeManager.Apply(app, Luna);
-            var window = new MainWindow { Width = 1160, Height = 600, Left = -10000, Top = -10000,
-                WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
-            // Exercise the real preference path without reading or saving the user's settings.
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            window.Loaded -= (RoutedEventHandler)typeof(MainWindow).GetMethod("OnWindowLoaded", flags)!
-                .CreateDelegate(typeof(RoutedEventHandler), window);
-            var restoring = typeof(MainWindow).GetField("_restoringAppearance", flags)!;
-            window.ApplyAppearancePreferences(new ShowcaseAppearancePreferences
+            var window = CreateLunaShowcase(1160, new ShowcaseAppearancePreferences
             {
                 Theme = Luna, FileSurface = ShowcaseFileSurface.ApplicationMenu,
                 BackstageDesign = RibbonBackstageDesign.Classic2010,
                 MotionLevel = RibbonAnimationLevel.None,
             });
-            restoring.SetValue(window, true);
             Assert.Equal(Visibility.Visible, window.LunaFrameToggle.Visibility);
             Assert.Equal(Visibility.Collapsed, window.AeroFrameSettingsPanel.Visibility);
             Assert.False(window.AccentedTitleBarToggle.IsChecked);
@@ -878,8 +895,7 @@ public partial class LunaBlueThemeTests
             string json = ShowcaseAppearancePreferencesSerializer.Serialize(window.CaptureAppearancePreferences());
             Assert.True(ShowcaseAppearancePreferencesSerializer.TryDeserialize(json, out var saved));
             window.LunaFrameToggle.IsChecked = false;
-            window.ApplyAppearancePreferences(saved);
-            restoring.SetValue(window, true);
+            ApplyShowcasePreferences(window, saved);
             Assert.Equal(RibbonWindowFrameAppearance.Luna, window.FrameAppearance);
             Assert.True(window.LunaFrameToggle.IsChecked);
             Assert.Equal("Luna Menu", window.ApplicationMenuToggle.Header);

@@ -366,12 +366,10 @@ internal sealed class RibbonLayoutSnapshot
         var chromeVisual = new ContainerVisual();
         if (RibbonVectorSnapshot.Capture(chrome, surface, includeAncestors: false) is { } bodyChrome)
             chromeVisual.Children.Add(bodyChrome.Visual);
-        // The connected-tab cut is a sibling of the body so it can cover its
-        // border. Playback sits above both: carry the cut with the opaque chrome,
-        // otherwise the animated top border briefly closes the selected tab.
-        if (chrome?.Name == "ContentHost" && surface.Parent is Panel bodyParent
-            && bodyParent.Children.OfType<FrameworkElement>()
-                .FirstOrDefault(child => child.Name == "PART_ConnectNotch") is { IsVisible: true } notch
+        // Playback sits above the connected-tab cut. Capture it with the opaque chrome
+        // through the template, since the docked body has its own reparenting wrapper.
+        if (chrome?.Name == "ContentHost" && surface.TemplatedParent is RibbonTabControl tabs
+            && tabs.Template?.FindName("PART_ConnectNotch", tabs) is FrameworkElement { IsVisible: true } notch
             && RibbonVectorSnapshot.Capture(notch, surface, includeAncestors: false) is { } cut)
             chromeVisual.Children.Add(cut.Visual);
         var allContent = new HashSet<Visual>();
