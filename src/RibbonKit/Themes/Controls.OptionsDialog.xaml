@@ -15,7 +15,13 @@
          The rail and every other surface ride the theme tokens.
          ============================================================ -->
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.ActionTemplates.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <Style x:Key="OptionsDialogActionButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="MinWidth" Value="88" />
         <Setter Property="MinHeight" Value="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionMinHeight}" />
         <Setter Property="Padding" Value="14,6" />
@@ -61,6 +67,21 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                    <Condition Property="controls:UtilityChrome.HighContrast" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Template" Value="{StaticResource RibbonKit.Templates.MessageBar.ActionButton}" />
+                <Setter Property="controls:ActionChrome.CornerRadius" Value="{DynamicResource RibbonKit.Metrics.OptionsDialog.ActionCornerRadius}" />
+                <Setter Property="controls:ActionChrome.RecognizesAccessKey" Value="True" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            </MultiTrigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- The accent (OK) button needs its OWN template: the action style washes the button with
@@ -194,6 +215,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.NavigationHoverBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
@@ -203,6 +225,7 @@
                         </Trigger>
                         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
                                      Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.NavigationSelectedBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
@@ -217,6 +240,12 @@
                                      Value="True">
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
                         </DataTrigger>
+                    <Trigger Property="controls:UtilityChrome.SolidHighlight" Value="True">
+                        <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                        <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                        <Setter TargetName="Chrome" Property="CornerRadius" Value="0" />
+                        <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                    </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -225,6 +254,18 @@
 
     <!-- Title-bar close button: transparent, X glyph, Windows-red hover. No min/max — a
          modal dialog needs only Close (reuses the RibbonWindow close-glyph pattern). -->
+    <Style x:Key="OptionsDialogCaptionStyle" TargetType="{x:Type Grid}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.TitleBar.ColoredBackground}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                <Setter Property="TextElement.FontWeight" Value="Bold" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="OptionsDialogCloseButtonStyle" TargetType="{x:Type Button}">
         <Setter Property="Width" Value="46" />
         <Setter Property="Height" Value="34" />
@@ -297,7 +338,7 @@
 
                                 <!-- Custom title bar: Title on the left (no icon),
                                      Close on the right (no minimize/maximize). -->
-                                <Grid Grid.Row="0" Background="Transparent">
+                                <Grid x:Name="DialogCaption" Grid.Row="0" Style="{StaticResource OptionsDialogCaptionStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -307,8 +348,7 @@
                                                FontSize="12"
                                                VerticalAlignment="Center"
                                                Margin="14,0,0,0"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
+                                               TextTrimming="CharacterEllipsis" />
                                     <Button x:Name="PART_CloseButton"
                                             Grid.Column="1"
                                             WindowChrome.IsHitTestVisibleInChrome="True"
@@ -332,7 +372,7 @@
                                         </Grid.ColumnDefinitions>
 
                                         <!-- Page rail -->
-                                        <Border Grid.Column="0"
+                                        <Border x:Name="PageRail" Grid.Column="0"
                                                 Background="{DynamicResource RibbonKit.Brushes.OptionsDialog.RailBackground}"
                                                 BorderBrush="{DynamicResource RibbonKit.Brushes.Ribbon.Border}"
                                                 BorderThickness="0,0,1,0">
@@ -366,7 +406,7 @@
                                              The built-in RibbonQuickAccessPage opts OUT by
                                              capping its height to the viewport (see its style),
                                              so its own ListBoxes scroll and the dialog does not. -->
-                                        <Grid Grid.Column="1">
+                                        <Grid x:Name="PageArea" Grid.Column="1">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto" />
                                                 <RowDefinition Height="*" />
@@ -395,7 +435,7 @@
                                     </Grid>
 
                                     <!-- Action buttons: full width, below the rail + content. -->
-                                    <Border Grid.Row="1"
+                                    <Border x:Name="ActionBar" Grid.Row="1"
                                             BorderBrush="{DynamicResource RibbonKit.Brushes.Ribbon.Border}"
                                             BorderThickness="0,1,0,0">
                                         <StackPanel Orientation="Horizontal"
@@ -416,6 +456,15 @@
                             </Grid>
                         </Border>
                     </AdornerDecorator>
+                    <ControlTemplate.Triggers>
+                        <Trigger SourceName="DialogCaption" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="PART_CloseButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCloseButton}" />
+                            <!-- Luna uses the Backstage panes and moves the rail color to the footer. -->
+                            <Setter TargetName="PageRail" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.NavBackground}" />
+                            <Setter TargetName="PageArea" Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.PaneBackground}" />
+                            <Setter TargetName="ActionBar" Property="Background" Value="{DynamicResource RibbonKit.Brushes.OptionsDialog.RailBackground}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

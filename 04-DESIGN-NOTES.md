@@ -1153,6 +1153,13 @@ records shared-state isolation and bounded test-only timeout exceptions.
 
 [Shared palette, caption, tab and Backstage decisions](docs/history/library/13-flat-theme-variants.md#3283-office-2021-theme-trial--2026-11-29).
 
+### 3.284 WPF Luna Blue Explorer surfaces and frame - 2026-12-26
+
+[Toolbar, File surfaces, selection, caption and frame decisions](docs/history/library/13-flat-theme-variants.md#3284-wpf-luna-blue-explorer-surfaces-and-frame--2026-12-26).
+[XP-D preferences, scoped palettes, designer and consumers](docs/history/library/13-flat-theme-variants.md#xp-d-preferences-designer-and-consumers).
+[XP-E1 and XP-E2 resource and layout checks](docs/history/library/13-flat-theme-variants.md#xp-e1-and-xp-e2-resource-and-layout-checks).
+[XP-E3 and XP-E4 accessibility and validation](docs/history/library/13-flat-theme-variants.md#xp-e3-and-xp-e4-accessibility-and-validation).
+
 ## 5. Current State & Next Steps
 
 > Subsystem summary; linked active plans own current slice and acceptance status.

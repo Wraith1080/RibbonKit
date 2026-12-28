@@ -489,3 +489,254 @@ QAT, and disappears when the last message closes.
 The lower QAT matches the ribbon fill in both palettes. It uses the group
 separator color for a one-DIP top border in expanded and minimized layouts, with
 the ribbon shadow defining its lower edge.
+
+### 3.284 WPF Luna Blue Explorer surfaces and frame - 2026-12-26
+
+The XP screenshots supersede the original gold command palette. The ribbon body
+owns the warm horizontal gradient. Popup hosts resolve white content independently.
+Separate brush keys share private gradient stops. Top-level StaticResource aliases
+lost keys when the compiled dictionary loaded.
+
+The selected tab has a thin orange top edge. Its bottom stop, connecting foot
+and body notch still use the same warm color. Align the Luna tab panel to the
+bottom of the strip so an optional taller Orb leaves space above the tabs.
+The group outline is 1 DIP with 3-DIP corners. The launcher stays centered
+beside the caption across scale changes.
+
+The toolbar hover drawing is anchored to the bottom right with no stretch.
+The right shadow is 2 DIPs wide and the bottom shadow is 3 DIPs deep.
+Relative stops made the Cut command's shadow spread across its right side. Tests
+compare edge pixels at 96, 120, 144 and 192 DPI. Pressed and open commands
+use white labels on gray.
+Checked toggles keep dark labels on white. Drop-down and split command labels
+inherit through their content grid, so setting the inner button border's text
+color alone misses them. Luna tests sample the rendered center and edges and
+check label colors through press, release and popup transitions.
+
+Collapsed groups keep their logical items while moving the presenter. Scope
+Luna's white hover and light gray press brushes to the popup and those items
+until the presenter returns. This keeps the opener warm and the pressed
+labels readable on white. Popup resources alone miss direct items.
+
+A minimized Luna ribbon gives the lower QAT a 1-DIP top border in the
+same color as the tab divider. Expanding the ribbon returns that edge to
+the body. The shared WPF popup uses the tab header bounds in ribbon
+coordinates. The temporary body covers the lower QAT and any messages
+without moving the document. Closing it reveals the same rows.
+
+File keeps its green state brushes with 4-DIP top corners, a flat bottom and
+inherited label typography. Message rows use a solid pale yellow. Dismissal
+shares the window close brushes and compact dimensions while retaining the
+message's own click handler and touch target. The larger vector caption glyphs
+sit above an inner highlight and a shadow that reverses on press. Scrollbar
+arrows and thumbs share a 1-DIP lower-right shadow inside a white outline.
+Press or drag reverses the shadow. Transposing the face keeps the gradient
+across the thumb and along the arrow axis without swapping the lit edges.
+The grip turns with the thumb. The arrow glyph keeps its command direction.
+Luna opts native ScrollViewer bars into the same template as RibbonScrollBar.
+A 1-DIP gray border frames the white rail within the existing 18-DIP thickness.
+The arrows take their square size from the rounded inner width or height.
+
+Checkboxes and radio buttons use green marks inside light inset faces.
+The combo arrow shares the scrollbar button's blue face and 1-DIP bevel.
+Touch keeps a 44-DIP arrow target and reserves space for short values such
+as a font size. ScreenTips and KeyTips use a light yellow background.
+
+The dialog default and ordinary actions share a neutral face and a thin blue
+outline. A 2-DIP inner rim uses the scrollbar blues on focus and orange on
+hover. Pressing replaces that rim with a reversed 1-DIP bevel on a gray face.
+Keep the rim separate from the content so the label stays put. OK retains
+its Enter behavior independently of keyboard focus.
+
+Message actions such as Enable Editing share this inset template with
+Customize. Keep the message template key stable so a host can replace it
+on one notice. The message retains its own padding, access-key handling,
+command and touch target. File and Backstage buttons keep their band colors.
+
+Luna keeps its system colors on the Options buttons and MDI captions when
+the host changes the accent. The selection fill still follows the requested
+accent. Thin focus outlines and contextual labels darken pale colors for
+readability. An explicit tab foreground takes precedence. The Options and
+customization windows share a blue caption and the same 26-DIP close face
+as MDI children. Luna Options uses the Backstage navigation and content brushes
+for its two panes and the original rail brush for the full-width button bar.
+The host still paints the document.
+
+The application menu banner follows the host title and icon. The menu meets
+File with a flat top, rounds only the bottom and limits the banner to the
+measured two-pane width. The menu dismisses on resize, so check long titles
+after reopening it in the narrower window. Drop-down, split-button and gallery
+captions and grouped section headings share the ribbon body's gradient stops
+over white popup content. The active File pane overrides the shared header
+brush with its pale blue surface. The File header and footer shade their
+edges over 12 DIPs. Footer buttons, optional File
+actions and the blue caption QAT share hover and pressed gradient stops
+and border colors. Open and checked QAT commands keep the recessed blue
+face and the chosen icon treatment. The neutral caption and lower QAT
+retain Explorer button states. Selection uses the accent.
+
+Luna Backstage shares Classic2010 navigation and overflow but covers the tabs.
+The existing docked Back button occupies a square slot over the banner, with
+a green File face and a vector arrow. A temporary blue layer covers the
+normal caption and bevel, meeting the banner on the active or inactive
+frame color. It follows Backstage opacity without changing preferences.
+Restore the QAT slot at logical close so the title starts moving immediately.
+The QAT and both upper corner tips fade back as the blue layer recedes.
+Waiting for adorner removal made them pop in after the ribbon was visible.
+A restored Luna frame supplies the lower edge. Showcase wraps its document samples and
+scrolls the Home page in short windows. Luna STA tests exercise the surfaces
+in a plain host and render Showcase separately.
+
+Solid highlights reuse existing hover, press and selection triggers. The highlight
+foreground follows the accent's linear luminance. Gallery labels with authored
+colors can derive from `RibbonKit.Styles.GalleryText` to keep their idle colors.
+A colored caption normally supplies QAT hover paint. Luna supplies toolbar paint
+to the detached QAT instead and uses dark glyphs on its pale command faces.
+
+`RibbonWindowFrameAppearance.Luna` reuses the restored border host and maximize
+inset without the Aero layers. A uniform 4-DIP inset keeps all four edges
+equal with a neutral title bar and the caption controls stationary when
+coloring changes. A colored caption extends its background by the physical
+frame inset so one gradient covers the top and both sides.
+Its last stop matches the rail color. Only the client width gets the dark
+lower bevel. Repainting the reserved rails above content prevents body
+shadows from darkening them while keeping the adorner layer unclipped.
+Pixel checks cover both caption joins and the full rails at 125% with
+Backstage open. Caption faces and the message panel's Close button are
+26-DIP squares. The standard 36-DIP caption includes the top frame and
+rounds each 5-DIP outside gap separately. The icon, QAT, title and window
+buttons share the extended caption bounds so toggling the frame keeps
+them in place. Clip hit targets to the client opening to preserve resizing.
+Without the frame the outer gap stays clickable through Close.
+The buttons mirror in RTL and stay square in taller touch or custom title bars.
+
+Paint the white rim underneath the inset face. A stroked border left a
+hairline gap at fractional DPI. Use filled, pixel-aligned straight glyphs
+and antialias the diagonal Close. Luna tests sample the rim and Maximize
+sides at 100–200% after invalidating the cached layout for each DPI.
+
+Four noninteractive 3-DIP curves round the restored client opening below a
+colored caption or around the whole interior for a neutral caption. Maximizing removes both treatments.
+The caption color is independent of the list accent. Showcase persists the
+frame through its existing enum serializer. Luna-specific STA checks cover
+the rendered controls, caption continuity, corner placement and
+preference round trip. Native drag, Snap flyouts and real mixed-DPI transitions
+remain manual checks.
+
+#### XP-D preferences, designer and consumers
+
+On 2026-12-28 the independent consumer reproduced a pale selection accent
+replacing the blue caption in a scoped Luna window over dark Office. The
+global and scoped accent builders already used the effective dark setting.
+The ribbon's authored overrides still took the theme from the application.
+`CreatePalette` now carries a private identity with the theme and effective
+dark flag. Dynamic resource lookup refreshes the override dictionary and
+native window mode when that palette changes. A palette limited to a ribbon
+keeps its overrides inside that ribbon. Direct host resources still win.
+
+Ribbon Editor maps Windows XP Luna Blue to preview value 8. Resetting the
+preview restores the project palette while keeping authored accent and
+caption properties. Showcase adds a vector thumbnail to the existing Windows
+group. Writer suspends dark paint and Glass, retains the requested choices,
+and allows its Luna frame, blue caption and host backdrop independently.
+Only a new Luna picker selection defaults Writer to Classic 2010. Restoring
+preferences honors a compatible saved Backstage layout.
+
+Focused WPF checks cover two-window isolation, palette removal and replacement,
+designer preview and reset, detached demos, gallery layout and Writer settings.
+Two separate STA processes loaded the Debug Showcase assemblies and exchanged
+appearance JSON. The second restored identical settings and switched back to
+dark Office. This bypassed the user's settings file and startup I/O. The
+deployed net472 designer assembly has no runtime reference. Interactive Visual
+Studio and native backdrop acceptance remain separate checks.
+
+#### XP-E1 and XP-E2 resource and layout checks
+
+On 2026-12-28 the palette test checked the 487 distinct RibbonKit dynamic
+resource keys used by shared XAML directly against the compiled Luna
+dictionary. An explicit null is valid for the optional edge shadow. Two
+open windows exercised every application theme with dark mode requested.
+The scoped window retained Luna, its accent and a host focus brush. The
+editor mapping check covers every runtime theme value and picker entry.
+
+The Showcase Home test narrows the window from 1540 to 360 DIPs, scrolls
+the tabs and groups, opens simplified overflow, then expands and restores
+the classic layout. It checks both densities and reading directions.
+Related cases cover merged contextual tabs, open group flyouts, QAT
+placement, minimized content and gallery geometry.
+
+Three shared WPF fixes came from these checks.
+
+- Tab labels could show through the outside margin of a scroll arrow.
+  The tab strip clips painting and hit testing to the area between active
+  arrows without changing the measured viewport. The selected-tab notch
+  follows the clip when an arrow finishes measuring.
+- Layout animation lost the notch when the docked body acquired a wrapper
+  for minimized mode. The vector snapshot now finds the visible notch in
+  the tab control template during layout and density transitions.
+- The Luna bevel shifted ordinary scrollbar glyphs by one pixel through
+  layout rounding. Only beveled buttons now inset the glyph slot. Both
+  Luna scrollbar previews were byte-identical before and after this change.
+  Sixteen focused Office and Crystal scenes passed against existing approvals.
+
+#### XP-E3 and XP-E4 accessibility and validation
+
+On 2026-12-28 the File button failed the 3:1 keyboard outline check on
+three of its six green stops in both reading directions. Luna File and
+Back now measure the inset ring against the visible face. When the usual
+focus brush falls below 3:1, the ring uses the light or dark focus brush
+with the stronger minimum contrast across the opaque stops. Office
+gradients keep their existing focus brush. The Back button still owns
+the full hit area, tooltip, keyboard command and automation peer.
+
+The shared scrollbar, bevel, message and Customize action styles now
+follow WPF's dynamic high-contrast resource. A window-scoped test changes
+the resource while the controls are open, then restores it. It checks
+both scrollbar axes and the action templates without changing Windows
+settings. Luna also runs the tab and Backstage automation cases in both
+directions. The no-motion KeyTip case checks F10, the visible letter,
+contrast and Escape. Selected controls and KeyTips require at least
+4.5:1 text contrast in the tested palettes.
+
+Two findings came from comparing the Office and Crystal captures with
+the pre-Luna tree at `aae048e`.
+
+- Nesting a grid inside the message button border shifted Office and
+  Crystal labels and close glyphs by a pixel. The content and bevel now
+  share the same outer bounds in separate layers. Six Luna captures,
+  including all five action states, remained byte-identical.
+- The 170-DIP Backstage fixture already showed only More on the earlier
+  revision. Shell tests now capture the same top section of a 350-DIP
+  host so they cover selection again. The four 2007 and 2010 light and
+  dark references reflect the full-height gradients and visible second
+  row. The runtime overflow behavior is unchanged.
+
+**Focused checks.** Set `RIBBONKIT_PORTABILITY_SCOPE=Luna` for the
+independent consumer's Office 2024 to Luna transition. It shares the
+full suite's menu, input, option, gallery and File assertions. Run the
+WPF runtime tests filtered to `Luna` for theme-specific iterations.
+Clear the scope for normal release validation.
+
+**Automated evidence.** The Release solution and Debug Showcase built
+without warnings or errors. The focused Release rerun passed 202 tests,
+including designer, automation, focus, popup and scrollbar cases. The
+full visual suite and all 25 Writer appearance cases passed. The clean
+package built for .NET 8 and 9. Its smoke test loaded Luna from the
+package after collecting the existing resize measurements.
+The focused independent consumer passed in Debug and Release. The
+broader consumer run was stopped after keyboard navigation and all 144
+simplified customization combinations passed, including Luna.
+
+**Live checks.** Debug Showcase switched from dark Office 2024 to Luna,
+reopened in Luna and restored dark Office 2024 on switch-back. The
+Windows gallery entry, title color toggle, F10, File, Escape, maximize,
+restore, Close and message dismissal worked. The original light Office
+settings were restored. In Visual Studio 2026 the packaged Ribbon Editor
+previewed Luna and restored the project default without editing XAML.
+
+**Remaining validation.** Windows denied WPF clipboard access in three
+native text-menu tests and aborted Writer twice after 323 passes.
+The full runs are not recorded as passing. Synthetic DPI, window-local
+high contrast and disabled animations do not establish physical monitor
+transitions or acceptance with Windows accessibility settings enabled.
+User acceptance remains separate.

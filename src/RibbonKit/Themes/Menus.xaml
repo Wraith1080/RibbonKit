@@ -128,6 +128,7 @@
                              normal button) — the thickness is reserved above so only the brush
                              changes and the row never shifts. -->
                         <Trigger Property="IsHighlighted" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.HoverBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
@@ -136,10 +137,20 @@
                         <!-- Mouse-DOWN press feedback, so clicking a menu item feels responsive.
                              MenuItem exposes IsPressed; placed after Highlighted so it wins while held. -->
                         <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="controls:UtilityChrome.SolidHighlight" Value="{DynamicResource RibbonKit.Behaviors.SolidItemHighlight}" />
                             <Setter TargetName="Chrome" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBackground}" />
                             <Setter TargetName="Chrome" Property="BorderBrush"
                                     Value="{DynamicResource RibbonKit.Brushes.Control.PressedBorder}" />
+                        </Trigger>
+                        <Trigger Property="controls:UtilityChrome.SolidHighlight" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Accent}" />
+                            <Setter TargetName="Chrome" Property="CornerRadius" Value="0" />
+                            <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="Check" Property="Stroke" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+                            <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />

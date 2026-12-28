@@ -59,6 +59,7 @@ public sealed class ApplicationButtonShapeThemeTests
             {
                 (RibbonTheme.Office2007, 4d),
                 (RibbonTheme.Office2010, 0d),
+                (RibbonTheme.WindowsXpLunaBlue, 0d),
                 (RibbonTheme.Office2013, 0d),
                 (RibbonTheme.Office2019, 0d),
                 (RibbonTheme.Office2024, 0d),
@@ -156,6 +157,12 @@ public sealed class ApplicationButtonShapeThemeTests
     public void Theme_default_and_local_value_follow_wpf_precedence() => RunSta(() =>
     {
         var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        if (Environment.GetEnvironmentVariable("RIBBONKIT_PORTABILITY_SCOPE") == "Luna")
+        {
+            ThemeManager.Apply(application, RibbonTheme.Office2024);
+            VerifyScope("Luna", () => VerifyThemeSurfacesAndConsumers(application, lunaOnly: true));
+            return;
+        }
         if (Environment.GetEnvironmentVariable("RIBBONKIT_PORTABILITY_SCOPE") == "TextEditMenus")
         {
             VerifyScope("TextEditMenuChecks.Verify", () => TextEditMenuChecks.Verify(application));
@@ -531,6 +538,11 @@ public sealed class ApplicationButtonShapeThemeTests
             VerifyScope("DropDownScrollBarChecks.Verify", () => DropDownScrollBarChecks.Verify(application));
         }
         VerifyScope("CommandCopyChecks.Verify", () => CommandCopyChecks.Verify(application));
+        VerifyThemeSurfacesAndConsumers(application, lunaOnly: false);
+    });
+
+    private void VerifyThemeSurfacesAndConsumers(Application application, bool lunaOnly)
+    {
         Assert.Equal(new CornerRadius(4), application.Resources["RibbonKit.Metrics.MenuItemCornerRadius"]);
         Assert.Equal(new CornerRadius(4), application.Resources["RibbonKit.Metrics.InputCornerRadius"]);
         var ribbon = new Ribbon
@@ -591,6 +603,7 @@ public sealed class ApplicationButtonShapeThemeTests
 
             foreach (RibbonTheme theme in Enum.GetValues<RibbonTheme>())
             {
+                if (lunaOnly && theme != RibbonTheme.WindowsXpLunaBlue) continue;
                 ThemeManager.Apply(application, theme);
                 Drain();
                 AssertShape(ribbon, theme == RibbonTheme.Office2007
@@ -598,14 +611,16 @@ public sealed class ApplicationButtonShapeThemeTests
                     : RibbonApplicationButtonShape.Tab);
                 double radius = theme switch
                 {
-                    RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021 => 0,
+                    RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021 or RibbonTheme.WindowsXpLunaBlue => 0,
                     RibbonTheme.CrystalLight or RibbonTheme.Office2024 or RibbonTheme.Office2024Flat => 4,
                     _ => 3,
                 };
                 AssertMenuRadius(menuItem, radius);
                 AssertInputMaterials(textInput, comboInput, theme == RibbonTheme.CrystalLight, radius);
-                AssertOptionAndGallery(check, radio, gallery, tile, theme == RibbonTheme.CrystalLight, radius);
+                AssertOptionAndGallery(check, radio, gallery, tile, theme == RibbonTheme.CrystalLight, radius,
+                    luna: theme == RibbonTheme.WindowsXpLunaBlue);
             }
+            if (lunaOnly) return;
 
             ThemeManager.Apply(application, RibbonTheme.CrystalLight);
             Drain();
@@ -763,7 +778,7 @@ public sealed class ApplicationButtonShapeThemeTests
             ThemeManager.SetDarkMode(application, false);
             application.Shutdown();
         }
-    });
+    }
 
     private static ResourceDictionary Tokens(string name) => new()
     {
@@ -1078,7 +1093,7 @@ public sealed class ApplicationButtonShapeThemeTests
     }
 
     private static void AssertOptionAndGallery(RibbonCheckBox check, RibbonRadioButton radio,
-        InRibbonGallery gallery, RibbonGalleryItem tile, bool crystal, double radius)
+        InRibbonGallery gallery, RibbonGalleryItem tile, bool crystal, double radius, bool luna = false)
     {
         check.ApplyTemplate();
         radio.ApplyTemplate();
@@ -1087,14 +1102,15 @@ public sealed class ApplicationButtonShapeThemeTests
         var checkIndicator = Assert.IsType<Border>(check.Template.FindName("Indicator", check));
         var radioIndicator = Assert.IsType<Ellipse>(radio.Template.FindName("Indicator", radio));
         var tileChrome = Assert.IsType<Border>(tile.Template.FindName("Chrome", tile));
-        Assert.Equal(new CornerRadius(crystal ? 3 : radius), checkIndicator.CornerRadius);
+        Assert.Equal(new CornerRadius(crystal ? 3 : luna ? 1 : radius), checkIndicator.CornerRadius);
         Assert.Equal(new CornerRadius(crystal ? 5 : radius), tileChrome.CornerRadius);
         Assert.Equal(crystal, checkIndicator.Background is DrawingBrush);
         Assert.Equal(crystal, radioIndicator.Fill is DrawingBrush);
         Assert.Equal(crystal, tile.FindResource("RibbonKit.Brushes.GalleryItem.HoverBorder") is DrawingBrush);
         Assert.Equal(crystal, gallery.FindResource("RibbonKit.Brushes.InRibbonGallery.SurfaceBackground") is DrawingBrush);
         var focus = Assert.IsType<Border>(check.Template.FindName("FocusRing", check));
-        Assert.Equal(!crystal, Assert.IsType<SolidColorBrush>(focus.BorderBrush).Color == Colors.Transparent);
+        Assert.Equal(!crystal && !luna, Assert.IsType<SolidColorBrush>(focus.BorderBrush).Color == Colors.Transparent);
+        Assert.Same(check.FindResource("RibbonKit.Brushes.Option.FocusBorder"), focus.BorderBrush);
         Assert.True(check.IsChecked);
         Assert.True(radio.IsChecked);
         Assert.Same(tile, gallery.SelectedItem);

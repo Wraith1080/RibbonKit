@@ -29,6 +29,7 @@ internal enum ThemePreview
     CrystalLight = 5,
     Office2024Flat = 6,
     Office2021 = 7,
+    WindowsXpLunaBlue = 8,
 }
 
 /// <summary>

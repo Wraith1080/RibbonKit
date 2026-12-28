@@ -415,6 +415,7 @@ public partial class Ribbon : Control
             OnLocalizationBindingSourceChanged,
             "Item[]");
         UpdateEffectiveApplicationButtonHeader();
+        SetResourceReference(ScopedPaletteProperty, Theming.ThemeManager.ScopedPaletteKey);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         LayoutUpdated += OnLayoutUpdated;
@@ -2364,9 +2365,13 @@ public partial class Ribbon : Control
         }
     }
 
+    private bool UsesLunaChrome => TryFindResource("RibbonKit.Behaviors.LunaChrome") is true;
+
+    // Luna shares the navigation layout but covers the tabs and supplies its own Back button.
     private bool WantsBelowTabsBackstagePlacement() =>
         ApplicationMenu is null
-        && Backstage is Controls.Backstage { Design: RibbonBackstageDesign.Classic2010 };
+        && Backstage is Controls.Backstage { Design: RibbonBackstageDesign.Classic2010 }
+        && !UsesLunaChrome;
 
     private bool IsBelowTabsBackstagePlacementActive() =>
         WantsBelowTabsBackstagePlacement()
@@ -2436,13 +2441,12 @@ public partial class Ribbon : Control
         {
             // The caption paints the same live surface through the exit. Removing the
             // source at the logical close would snap the title back before the fade ends.
-            UtilityChrome.SetBackstageCaptionSource(ribbonWindow,
-                (IsBackstageOpen || _backstageAdorner is not null) && !belowTabs ? Backstage as Backstage : null);
-            // Full-content Backstage hides the title QAT. Word 2010 keeps the caption QAT and
-            // tab row exposed above its File surface.
-            ribbonWindow.SetCurrentValue(
-                RibbonWindow.IsTitleBarContentVisibleProperty,
-                !IsBackstageOpen || belowTabs);
+            var captionSource = (IsBackstageOpen || _backstageAdorner is not null) && !belowTabs
+                ? Backstage as Backstage : null;
+            UtilityChrome.SetBackstageCaptionSource(ribbonWindow, captionSource);
+            // Restore the QAT slot at the start of closing so the title moves with
+            // Backstage. Luna fades its glyphs in as the temporary blue recedes.
+            ribbonWindow.SetCurrentValue(RibbonWindow.IsTitleBarContentVisibleProperty, !IsBackstageOpen || belowTabs);
         }
     }
 
@@ -3732,15 +3736,15 @@ public partial class Ribbon : Control
         bool backdrop = IsQuickAccessVisible && !colored && QuickAccessPosition != RibbonQuickAccessPosition.BelowRibbon
             && UtilityChrome.GetQatUseBackdropBrushes(this);
 
-        // Match the hover of the neighbouring chrome: the caption buttons in the title bar,
-        // the tabs on the strip.
-        string? hoverKey = titleBarColored ? "RibbonKit.Brushes.CaptionButton.HoverBackground"
+        // Luna shares the Start menu footer palette on blue. The neutral
+        // caption and lower QAT keep the Explorer toolbar states.
+        bool lunaCaption = titleBarColored && UsesLunaChrome;
+        string? hoverKey = lunaCaption ? QatColoredHoverBackgroundKey
+            : titleBarColored ? "RibbonKit.Brushes.CaptionButton.HoverBackground"
             : tabRowColored ? "RibbonKit.Brushes.Tab.HoverBackground"
             : null;
-
-        // Pressed/checked-state brush for the same colored surfaces (matches the caption buttons'
-        // pressed look on the title bar). Falls back to the hover brush on the tab strip.
-        string? pressedKey = titleBarColored ? "RibbonKit.Brushes.CaptionButton.PressedBackground"
+        string? pressedKey = lunaCaption ? QatColoredPressedBackgroundKey
+            : titleBarColored ? "RibbonKit.Brushes.CaptionButton.PressedBackground"
             : tabRowColored ? "RibbonKit.Brushes.Tab.HoverBackground"
             : null;
 

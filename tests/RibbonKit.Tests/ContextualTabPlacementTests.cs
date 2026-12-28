@@ -52,6 +52,8 @@ public sealed class ContextualTabPlacementTests
 
     [Theory]
     [InlineData(RibbonTheme.Office2010, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, FlowDirection.RightToLeft)]
     [InlineData(RibbonTheme.Office2024, FlowDirection.RightToLeft)]
     public void Realized_merged_tab_keeps_selection_and_marker_as_it_moves(RibbonTheme theme, FlowDirection direction) => Sta.Run(() =>
     {
@@ -130,7 +132,7 @@ public sealed class ContextualTabPlacementTests
             Assert.Same(contextual, ribbon.SelectedTab);
             Assert.Same(contextual, host.SelectedItem);
             Assert.Equal(ribbon.Tabs.IndexOf(contextual), ribbon.SelectedIndex);
-            if (theme == RibbonTheme.Office2010)
+            if (theme is RibbonTheme.Office2010 or RibbonTheme.WindowsXpLunaBlue)
             {
                 var notch = Assert.IsType<Border>(host.Template.FindName("PART_ConnectNotch", host));
                 var container = Assert.IsAssignableFrom<Visual>(notch.Parent);

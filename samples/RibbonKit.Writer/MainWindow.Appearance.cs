@@ -316,7 +316,7 @@ public partial class MainWindow
         foreach (var (dialog, scope) in _dialogAppearanceScopes)
         {
             scope.Apply(preferences);
-            MicaHelper.TrySetDarkMode(dialog, preferences.DarkPalette);
+            MicaHelper.TrySetDarkMode(dialog, preferences.EffectiveDarkPalette);
         }
         ApplyCapturedPopups(preferences.CapturedPopupBackdrop && !SystemParameters.HighContrast);
         WriterBackstage.Translucent = preferences.BackstageTranslucent
@@ -324,7 +324,7 @@ public partial class MainWindow
                 preferences,
                 ActiveBackdrop != RibbonBackdrop.None);
 
-        bool dark = preferences.DarkPalette && ThemeManager.SupportsDarkMode(preferences.Theme);
+        bool dark = preferences.EffectiveDarkPalette;
         MicaHelper.TrySetDarkMode(this, dark);
         if (openDialog is not null)
             MicaHelper.TrySetDarkMode(openDialog, dark);
@@ -353,7 +353,7 @@ public partial class MainWindow
                 "RibbonKit.Brushes.Window.Background");
             ApplyWorkspaceBackground(
                 isBackdropActive: false,
-                darkPalette: preferences.DarkPalette,
+                darkPalette: preferences.EffectiveDarkPalette,
                 theme: preferences.Theme);
             return;
         }
@@ -365,7 +365,7 @@ public partial class MainWindow
         WriterContentRoot.Background = Brushes.Transparent;
         ApplyWorkspaceBackground(
             isBackdropActive: true,
-            darkPalette: preferences.DarkPalette,
+            darkPalette: preferences.EffectiveDarkPalette,
             theme: preferences.Theme);
     }
 
@@ -430,7 +430,7 @@ public partial class MainWindow
         var scope = new WriterAppearanceScope(dialog);
         _dialogAppearanceScopes.Add(dialog, scope);
         scope.Apply(_appearancePreferences);
-        MicaHelper.TrySetDarkMode(dialog, _appearancePreferences.DarkPalette);
+        MicaHelper.TrySetDarkMode(dialog, _appearancePreferences.EffectiveDarkPalette);
         dialog.Closed += OnAppearanceDialogClosed;
     }
 

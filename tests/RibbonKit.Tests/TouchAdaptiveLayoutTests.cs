@@ -78,6 +78,8 @@ public class TouchAdaptiveLayoutTests
     [InlineData(RibbonTheme.Office2019, true)]
     [InlineData(RibbonTheme.Office2024, true)]
     [InlineData(RibbonTheme.CrystalLight, true)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, false)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, true)]
     public void Density_changes_in_a_collapsed_flyout_keep_reduction_and_overflow_current(RibbonTheme theme, bool startTouch) => Sta.Run(() =>
     {
         var application = Sta.UseApplication();

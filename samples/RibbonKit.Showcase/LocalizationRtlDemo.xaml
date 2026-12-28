@@ -171,6 +171,7 @@
                                     <Style.Triggers>
                                         <Trigger Property="rk:Ribbon.Density" Value="Compact">
                                             <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                                            <Setter Property="Selector.IsSelected" Value="True" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -185,6 +186,7 @@
                                     <Style.Triggers>
                                         <Trigger Property="rk:Ribbon.Density" Value="Touch">
                                             <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.CheckedBackground}" />
+                                            <Setter Property="Selector.IsSelected" Value="True" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -345,13 +347,13 @@
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="عنوان 1 — Heading 1">
                             <StackPanel Width="100">
-                                <TextBlock Text="أبجد AaBb" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource RibbonKit.Brushes.Accent}" HorizontalAlignment="Center" />
+                                <TextBlock Text="أبجد AaBb" FontSize="15" FontWeight="SemiBold" Style="{StaticResource GalleryText.Accent}" HorizontalAlignment="Center" />
                                 <TextBlock Text="عنوان 1 — Heading 1" FontSize="10" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="عنوان 2 — Heading 2">
                             <StackPanel Width="100">
-                                <TextBlock Text="أبجد AaBb" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource RibbonKit.Brushes.Accent}" HorizontalAlignment="Center" />
+                                <TextBlock Text="أبجد AaBb" FontSize="14" FontWeight="SemiBold" Style="{StaticResource GalleryText.Accent}" HorizontalAlignment="Center" />
                                 <TextBlock Text="عنوان 2 — Heading 2" FontSize="10" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>
@@ -363,7 +365,7 @@
                         </rk:RibbonGalleryItem>
                         <rk:RibbonGalleryItem Tag="عنوان فرعي — Subtitle">
                             <StackPanel Width="100">
-                                <TextBlock Text="أبجد AaBb" FontSize="13" Foreground="{DynamicResource RibbonKit.Brushes.Text.Secondary}" HorizontalAlignment="Center" />
+                                <TextBlock Text="أبجد AaBb" FontSize="13" Style="{StaticResource GalleryText.Secondary}" HorizontalAlignment="Center" />
                                 <TextBlock Text="عنوان فرعي — Subtitle" FontSize="10" HorizontalAlignment="Center" />
                             </StackPanel>
                         </rk:RibbonGalleryItem>

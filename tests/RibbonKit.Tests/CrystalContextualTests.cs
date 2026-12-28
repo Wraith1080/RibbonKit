@@ -27,7 +27,11 @@ public class CrystalContextualTests
         var crystal = new ResourceDictionary
         { Source = new Uri("/RibbonKit;component/Themes/Tokens.Crystal.Light.xaml", UriKind.Relative) };
         foreach (object key in office.Keys)
-            Assert.NotNull(crystal[key]);
+        {
+            // The edge shadow is deliberately disabled with an explicit x:Null.
+            Assert.True(crystal.Contains(key), $"Missing Crystal resource: {key}");
+            if (office[key] is not null) Assert.NotNull(crystal[key]);
+        }
 
         host.Resources.MergedDictionaries.Add(crystal);
         var button = new RibbonButton { Header = "Crystal" };

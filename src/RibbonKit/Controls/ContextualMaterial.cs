@@ -97,6 +97,10 @@ internal sealed class ContextualMaterialConverter : IMultiValueConverter
             && owner.ReadLocalValue(Control.ForegroundProperty) != DependencyProperty.UnsetValue
             && values[7] is Brush explicitText) return explicitText;
 
+        if (role == "Text" && contextual && tint is SolidColorBrush ink
+            && values[8] is RibbonTab tab && tab.TryFindResource("RibbonKit.Behaviors.LunaChrome") is true)
+            return Theming.ThemeManager.LunaDetailBrush(ink.Color);
+
         if (!contextual || values[3] is not true || tint is not SolidColorBrush solid)
             return (object?)((role is "Text" or "Marker") ? tint ?? original : original) ?? DependencyProperty.UnsetValue;
         if (original is null || !ContextualMaterial.GetEnabled(original))

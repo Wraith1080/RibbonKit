@@ -30,6 +30,7 @@
                         <ComboBoxItem Content="Office 2013" Tag="{x:Static theming:RibbonTheme.Office2013}" />
                         <ComboBoxItem Content="Office 2010" Tag="{x:Static theming:RibbonTheme.Office2010}" />
                         <ComboBoxItem Content="Office 2007" Tag="{x:Static theming:RibbonTheme.Office2007}" />
+                        <ComboBoxItem Content="Windows XP Luna Blue" Tag="{x:Static theming:RibbonTheme.WindowsXpLunaBlue}" />
                     </controls:RibbonComboBox>
                 </StackPanel>
                 <StackPanel Margin="0,0,0,5">
@@ -87,6 +88,7 @@
                         <ComboBoxItem Content="Theme default" Tag="{x:Static controls:RibbonWindowFrameAppearance.Default}" />
                         <ComboBoxItem Content="Office 2007 Aero" Tag="{x:Static controls:RibbonWindowFrameAppearance.Office2007Aero}" />
                         <ComboBoxItem Content="Office 2010 Aero" Tag="{x:Static controls:RibbonWindowFrameAppearance.Office2010Aero}" />
+                        <ComboBoxItem Content="Luna" Tag="{x:Static controls:RibbonWindowFrameAppearance.Luna}" />
                     </controls:RibbonComboBox>
                 </StackPanel>
                 <StackPanel Margin="0,0,0,5">

@@ -608,6 +608,42 @@ without consuming the clicked ribbon command or File button's input.
 
 ### Theming & rendering
 
+Choose **View > Theme > Windows > Luna Blue** in Showcase or call
+`ThemeManager.Apply(Application.Current, RibbonTheme.WindowsXpLunaBlue)` for the
+warm gray Explorer toolbar and dimensional green File button. A narrow orange
+edge marks the selected tab. Checkboxes and radio buttons use green marks on
+light inset faces. Luna is light only. A saved dark preference resumes on a
+supported theme.
+
+For one window, merge `ThemeManager.CreatePalette(RibbonTheme.WindowsXpLunaBlue)`
+into its resources. The ribbon derives its accent and caption brushes from that
+window's palette even when the application uses dark Office. To preview Luna
+in Ribbon Editor, choose **Design Preview > Theme > Windows XP Luna Blue**.
+Select **(project default)** to return to the project palette.
+
+The caption starts neutral. **View > Colored Title Bar** switches it to XP blue.
+**Ribbon Lab > Window Frame > Luna Frame** independently enables opaque blue
+edges on restored windows. Showcase saves this choice with the frame preference.
+Hosts can set `RibbonWindow.FrameAppearance` to `RibbonWindowFrameAppearance.Luna`.
+The edges disappear when maximized or when another palette is active.
+
+Luna's File surfaces pair a white command column with a pale blue pane.
+In Showcase, open **View > Backstage**. Turn **Luna Menu** on for the drop-down
+with the window title and icon, or off for **Luna Backstage**.
+Applications use `RibbonApplicationMenu` or `Backstage Design="Classic2010"`.
+Luna Backstage covers the tabs and joins the title bar in one blue header.
+Only that window turns blue, and closing Backstage with the green Back button
+or Esc restores the title bar preference. A restored Luna frame supplies the
+bottom edge. Ordinary WPF buttons in custom File pages
+can use `RibbonKit.Styles.FileSurface.Action` for the blue hover and pressed
+states of the menu footer buttons.
+
+Luna uses the current accent for rectangular menu and gallery highlights.
+Toolbar command faces, the tab marker, the green File button and blue captions
+keep their own colors. Gallery labels inherit contrasting text automatically. For custom
+label colors, base the label's `TextBlock` style on `RibbonKit.Styles.GalleryText`
+and set its normal foreground in a style setter.
+
 Office 2007, 2010, 2013, 2019, 2021 and 2024 each have light and dark/black palettes,
 with live theme/accent switching. **Office 2021** uses a square, full-width ribbon
 with a soft lower shadow, 2024-style tab and File indicators, and the Classic
@@ -942,8 +978,10 @@ Writer includes native persistence, page settings, preview/printing, tables/pict
 contextual editing and Settings. Paper opens as one centered sheet that grows downward
 with the document; its dotted margin guide grows with it. Print Preview and printing
 retain physical pagination. View > Continuous provides a workspace-filling editor.
-Writer's View menu offers Mouse / Touch mode; Appearance includes Office 2024 Flat
-and the shared QAT icon choices. Preferences survive restart and support preview,
+Writer's View menu offers Mouse / Touch mode. Appearance includes Office 2024 Flat,
+Windows XP Luna Blue and the shared QAT icon choices. Selecting Luna starts with
+Classic 2010 Backstage. The Luna frame and blue title bar are independent options.
+Preferences survive restart and support preview,
 Apply/OK/Cancel. Writer synchronizes document presentation with ribbon layout,
 density and QAT transitions through the existing optional lifecycle; its
 [integration checkpoint](docs/19-WRITER-HOST-INTEGRATION.md) records the remaining live gates.

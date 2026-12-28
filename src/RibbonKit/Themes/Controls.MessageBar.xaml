@@ -204,6 +204,7 @@
                                     CommandParameter="{TemplateBinding ActionCommandParameter}" />
 
                             <Button x:Name="PART_CloseButton"
+                                    controls:UtilityChrome.UseLunaChrome="{DynamicResource RibbonKit.Behaviors.LunaChrome}"
                                     Grid.Column="4"
                                     Width="22" Height="22"
                                     Margin="4,0,8,0"
@@ -211,23 +212,35 @@
                                     ToolTip="{localization:RibbonString Key=Close}">
                                 <Button.Template>
                                     <ControlTemplate TargetType="{x:Type Button}">
-                                        <Border x:Name="Chrome"
-                                                Background="Transparent"
-                                                BorderBrush="Transparent"
-                                                BorderThickness="1"
-                                                CornerRadius="{DynamicResource RibbonKit.Metrics.SmallControlCornerRadius}">
-                                            <Path Data="M0,0 L8,8 M8,0 L0,8"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonMessage}}}"
-                                                  StrokeThickness="1.2"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center">
-                                                <Path.RenderTransform>
-                                                    <TranslateTransform X="0.5" Y="0.5" />
-                                                </Path.RenderTransform>
-                                            </Path>
-                                        </Border>
+                                        <Grid Background="Transparent">
+                                            <Border x:Name="Rim" Style="{DynamicResource RibbonKit.Styles.CaptionRim}"
+                                                    Width="{Binding Width, ElementName=Chrome}" Height="{Binding Height, ElementName=Chrome}"
+                                                    Margin="{Binding Margin, ElementName=Chrome}" />
+                                            <Border x:Name="Chrome"
+                                                    Background="Transparent"
+                                                    BorderBrush="Transparent"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{DynamicResource RibbonKit.Metrics.SmallControlCornerRadius}">
+                                                <Border x:Name="InnerBevel" Opacity="0.75" Style="{DynamicResource RibbonKit.Styles.InnerBevel}"
+                                                        controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                                            </Border>
+                                            <!-- Keep the original glyph alignment independent of the Luna bevel. -->
+                                            <Border BorderThickness="1"
+                                                    Width="{Binding Width, ElementName=Chrome}" Height="{Binding Height, ElementName=Chrome}"
+                                                    Margin="{Binding Margin, ElementName=Chrome}">
+                                                <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonMessage}}}"
+                                                      StrokeThickness="1.2"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center">
+                                                    <Path.RenderTransform>
+                                                        <TranslateTransform X="0.5" Y="0.5" />
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                            </Border>
+                                        </Grid>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="Chrome" Property="Background"
@@ -241,6 +254,35 @@
                                                 <Setter TargetName="Chrome" Property="BorderBrush"
                                                         Value="{DynamicResource RibbonKit.Brushes.MessageBar.CloseHoverBorder}" />
                                             </Trigger>
+                                            <!-- Use caption paint only. The message still owns focus and dismissal. -->
+                                            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                                                <Setter TargetName="Chrome" Property="Width" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}" />
+                                                <Setter TargetName="Chrome" Property="Height" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}" />
+                                                <Setter TargetName="Chrome" Property="Margin" Value="{DynamicResource RibbonKit.Metrics.CaptionButton.FaceMargin}" />
+                                                <Setter TargetName="Chrome" Property="CornerRadius" Value="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}" />
+                                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{x:Null}" />
+                                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseBackground}" />
+                                                <Setter TargetName="Glyph" Property="Data" Value="M1,1 L15,15 M15,1 L1,15" />
+                                                <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                                                <Setter TargetName="Glyph" Property="StrokeThickness" Value="2.6" />
+                                                <Setter TargetName="Glyph" Property="StrokeStartLineCap" Value="Flat" />
+                                                <Setter TargetName="Glyph" Property="StrokeEndLineCap" Value="Flat" />
+                                                <Setter TargetName="Glyph" Property="RenderTransform" Value="{x:Null}" />
+                                            </Trigger>
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                                    <Condition Property="IsMouseOver" Value="True" />
+                                                </MultiTrigger.Conditions>
+                                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseHoverBackground}" />
+                                            </MultiTrigger>
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                                                    <Condition Property="IsPressed" Value="True" />
+                                                </MultiTrigger.Conditions>
+                                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.ClosePressedBackground}" />
+                                            </MultiTrigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Button.Template>
@@ -261,6 +303,10 @@
                         </Trigger>
                         <Trigger Property="ActionContent" Value="{x:Null}">
                             <Setter TargetName="PART_ActionButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger SourceName="PART_CloseButton" Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                            <Setter TargetName="PART_CloseButton" Property="Width" Value="Auto" />
+                            <Setter TargetName="PART_CloseButton" Property="Height" Value="Auto" />
                         </Trigger>
                         <Trigger Property="IsDismissible" Value="False">
                             <Setter TargetName="PART_CloseButton" Property="Visibility" Value="Collapsed" />

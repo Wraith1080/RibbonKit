@@ -43,6 +43,9 @@ public enum RibbonTheme
 
     /// <summary>A square, full-width ribbon with modern tab indicators and Classic Backstage colors.</summary>
     Office2021,
+
+    /// <summary>Windows XP Luna Blue with Explorer toolbar buttons and a green File tab. Light only.</summary>
+    WindowsXpLunaBlue,
 }
 
 /// <summary>
@@ -61,6 +64,16 @@ public enum RibbonTheme
 /// </remarks>
 public static class ThemeManager
 {
+    // A fresh identity lets DynamicResource consumers re-derive authored overrides
+    // even when a host swaps two palettes of the same theme with different accents.
+    internal sealed class ScopedPalette(RibbonTheme theme, bool dark)
+    {
+        internal RibbonTheme Theme { get; } = theme;
+        internal bool Dark { get; } = dark;
+    }
+
+    internal const string ScopedPaletteKey = "RibbonKit.Internal.ScopedPalette";
+
     /// <summary>Creates the optional glass paint overlay from a scope's effective theme and accent.</summary>
     /// <param name="scope">The resource scope whose current brushes should be cloned.</param>
     /// <param name="dark">Whether to use the quieter dark-theme hover washes.</param>
@@ -94,19 +107,25 @@ public static class ThemeManager
     public static ResourceDictionary CreatePalette(RibbonTheme theme, Color? accent = null, bool dark = false)
     {
         if (!Enum.IsDefined(theme)) throw new ArgumentOutOfRangeException(nameof(theme));
+        bool effectiveDark = dark && SupportsDarkMode(theme);
+        ResourceDictionary palette;
         if (theme == RibbonTheme.CrystalLight)
-            return CrystalPaletteBuilder.Create(accent ?? CrystalPaletteBuilder.Blue, dark);
-
-        var palette = new ResourceDictionary();
-        palette.MergedDictionaries.Add(new ResourceDictionary { Source = TokenDictionaryUri(theme) });
-        if (dark && SupportsDarkMode(theme))
-            palette.MergedDictionaries.Add(new ResourceDictionary
-            { Source = new Uri($"/RibbonKit;component/Themes/Tokens.{theme}.Dark.xaml", UriKind.Relative) });
-        ApplyAccentOverrides(palette, theme, dark, accent);
+            palette = CrystalPaletteBuilder.Create(accent ?? CrystalPaletteBuilder.Blue, effectiveDark);
+        else
+        {
+            palette = new ResourceDictionary();
+            palette.MergedDictionaries.Add(new ResourceDictionary { Source = TokenDictionaryUri(theme) });
+            if (effectiveDark)
+                palette.MergedDictionaries.Add(new ResourceDictionary
+                { Source = new Uri($"/RibbonKit;component/Themes/Tokens.{theme}.Dark.xaml", UriKind.Relative) });
+            ApplyAccentOverrides(palette, theme, effectiveDark, accent);
+        }
+        palette[ScopedPaletteKey] = new ScopedPalette(theme, effectiveDark);
         return palette;
     }
 
     private const string AccentKey = "RibbonKit.Brushes.Accent";
+    private const string HighlightForegroundKey = "RibbonKit.Brushes.Item.HighlightForeground";
     private const string InputFocusBorderKey = "RibbonKit.Brushes.Input.FocusBorder";
     private const string OptionSelectedSurfaceKey = "RibbonKit.Brushes.Option.SelectedSurface";
     private const string OptionSelectedBorderKey = "RibbonKit.Brushes.Option.SelectedBorder";
@@ -168,7 +187,7 @@ public static class ThemeManager
     // theme's accent overrides before re-deriving for the new one.
     private static readonly string[] AccentOverrideKeys =
     {
-        AccentKey, InputFocusBorderKey, OptionSelectedSurfaceKey, OptionSelectedBorderKey,
+        AccentKey, HighlightForegroundKey, InputFocusBorderKey, OptionSelectedSurfaceKey, OptionSelectedBorderKey,
         OptionChromeFocusBorderKey, OptionsNavigationSelectedBackgroundKey,
         OptionsNavigationSelectedForegroundKey, OptionsPrimaryFocusBorderKey,
         CheckedKey, CheckedHoverKey, BackstageHoverKey, BackstageSelectedKey,
@@ -366,7 +385,8 @@ public static class ThemeManager
     /// <summary>
     /// Toggles an accent-colored title bar (white caption text/glyphs over the accent),
     /// à la Office 2024's colored title bar option. Uses the custom accent when one is
-    /// set, otherwise the current theme's accent. Persists across <see cref="Apply"/>.
+    /// set, otherwise the current theme's accent. Luna always uses its blue caption gradient.
+    /// Persists across <see cref="Apply"/>.
     /// </summary>
     public static void SetAccentedTitleBar(Application application, bool enabled)
     {
@@ -426,13 +446,24 @@ public static class ThemeManager
             return;
         }
 
+        if (theme == RibbonTheme.WindowsXpLunaBlue)
+        {
+            // XP list selections are opaque, including when a host supplies an alpha channel.
+            accent = Color.FromRgb(accent.R, accent.G, accent.B);
+            resources[HighlightForegroundKey] = UseBlackInk(accent) ? Brushes.Black : Brushes.White;
+        }
 
         // Crystal uses the accent as text on dark glass; keep that semantic brush readable.
         Color displayAccent = theme == RibbonTheme.CrystalLight && dark
             ? Mix(accent, Colors.White, 0.45) : accent;
         resources[AccentKey] = Frozen(displayAccent);
         resources[InputFocusBorderKey] = resources[AccentKey];
-        if (theme != RibbonTheme.CrystalLight)
+        if (theme == RibbonTheme.WindowsXpLunaBlue)
+        {
+            // Selection fills can be pale. Thin focus outlines still need contrast on white.
+            resources[InputFocusBorderKey] = resources[OptionChromeFocusBorderKey] = LunaDetailBrush(accent);
+        }
+        else if (theme != RibbonTheme.CrystalLight)
         {
             resources[OptionSelectedSurfaceKey] = resources[AccentKey];
             resources[OptionSelectedBorderKey] = resources[AccentKey];
@@ -448,8 +479,13 @@ public static class ThemeManager
             resources[BackstageHoverKey] = Frozen(Mix(accent, Colors.White, 0.22));
             resources[BackstageSelectedKey] = Frozen(Mix(accent, Colors.Black, 0.28));
             resources[BackstageSelectedBorderKey] = Frozen(Mix(accent, Colors.Black, 0.30));
-            resources[BackstageSelectedGlassKey] = Gel(accent);
+            resources[BackstageSelectedGlassKey] = theme == RibbonTheme.WindowsXpLunaBlue
+                ? Frozen(Mix(accent, Colors.Black, 0.28)) : Gel(accent);
         }
+        // The Luna dialog default button and MDI caption use fixed system colors.
+        // Its selected navigation rows consume Accent and HighlightForeground directly.
+        if (theme == RibbonTheme.WindowsXpLunaBlue) return;
+
         // In light palettes the Classic2010 selected marker tracks the accent (only visible when
         // that backstage design is active, harmless otherwise). Office 2010 replaces this baseline
         // gel with its lower-center radial glow below. The dialog primary (OK) button is flat accent by default;
@@ -468,10 +504,8 @@ public static class ThemeManager
         resources[MdiActiveCaptionKey] = Frozen(accent);
         resources[MdiActiveBorderKey] = Frozen(accent);
 
-        // Toggled/checked highlight follows the accent — EXCEPT in Office 2010 and 2007, where the
-        // hover/press/toggle highlight is always the gold/amber "hot" color regardless of the color
-        // scheme (authentic for both: the accent recolors the chrome, never the button highlight).
-        // Leaving these unset keeps each theme's own gradient (they were Removed above).
+        // Preserve the command faces of Office 2007 and Office 2010, and Crystal's
+        // own glass washes, when an application supplies a custom accent.
         if (theme is not (RibbonTheme.Office2010 or RibbonTheme.Office2007 or RibbonTheme.CrystalLight))
         {
             resources[CheckedKey] = Frozen(Mix(accent, dark ? Colors.Black : Colors.White, dark ? 0.52 : 0.82));
@@ -718,22 +752,23 @@ public static class ThemeManager
 
     private static void ApplyTitleBarOverride(Application application) =>
         ApplyTitleBarOverride(application.Resources, CurrentTheme ?? RibbonTheme.Office2024,
-            _accent, _accentTitleBar, application.TryFindResource);
+            _accent, _accentTitleBar, _darkMode, application.TryFindResource);
 
     // Supply only derived brushes and chrome flags. Leave application tokens and host resources intact.
-    internal static ResourceDictionary CreateRibbonOverrides(FrameworkElement owner, RibbonTheme theme,
+    internal static ResourceDictionary CreateRibbonOverrides(FrameworkElement owner, ScopedPalette? scope,
         Color? accent, bool colorTitleBar)
     {
+        var theme = scope?.Theme ?? CurrentTheme ?? RibbonTheme.Office2024;
+        bool dark = scope?.Dark ?? (_darkMode && SupportsDarkMode(theme));
         var overrides = new ResourceDictionary();
-        ApplyAccentOverrides(overrides, theme, _darkMode && SupportsDarkMode(theme), accent);
-        ApplyTitleBarOverride(overrides, theme, accent ?? _accent, colorTitleBar || _accentTitleBar, owner.TryFindResource);
+        ApplyAccentOverrides(overrides, theme, dark, accent);
+        ApplyTitleBarOverride(overrides, theme, accent ?? (scope is null ? _accent : null),
+            colorTitleBar || _accentTitleBar, dark, owner.TryFindResource);
         // The editor accepts arbitrary colors, including white. Compare the contrast of black
         // and white ink using WPF's linear scRGB channels for a solid colored band.
         if ((colorTitleBar || _accentTitleBar) && overrides[TitleBarBackgroundKey] is SolidColorBrush band)
         {
-            var color = band.Color;
-            double luminance = .2126 * color.ScR + .7152 * color.ScG + .0722 * color.ScB;
-            if (luminance > .179)
+            if (UseBlackInk(band.Color))
             {
                 overrides[TitleBarForegroundKey] = Brushes.Black;
                 if (theme == RibbonTheme.Office2019)
@@ -743,8 +778,22 @@ public static class ThemeManager
         return overrides;
     }
 
+    // Limit luminance on the light Luna strip without changing the requested
+    // accent used for item selection. Preserve the hue of contextual labels.
+    internal static SolidColorBrush LunaDetailBrush(Color color)
+    {
+        float luminance = .2126f * color.ScR + .7152f * color.ScG + .0722f * color.ScB;
+        if (luminance <= .14f) return Frozen(Color.FromRgb(color.R, color.G, color.B));
+        float factor = .14f / luminance;
+        return Frozen(Color.FromScRgb(1, color.ScR * factor, color.ScG * factor, color.ScB * factor));
+    }
+
+    // Crossover of black/white text contrast in linear scRGB.
+    private static bool UseBlackInk(Color color) =>
+        .2126 * color.ScR + .7152 * color.ScG + .0722 * color.ScB > .179;
+
     private static void ApplyTitleBarOverride(ResourceDictionary resources, RibbonTheme theme,
-        Color? requestedAccent, bool accented, Func<object, object?> lookup)
+        Color? requestedAccent, bool accented, bool dark, Func<object, object?> lookup)
     {
 
         // Always clear first, then re-derive — so toggling off, or switching to a theme
@@ -769,7 +818,7 @@ public static class ThemeManager
         // white text, including when a custom accent is active. Office 2010 keeps its smooth
         // gel rather than flattening the open File tab; the Office 2019 colored-band branch
         // below replaces this baseline with the menu's neutral frame surface.
-        if (requestedAccent is Color customAccent && theme != RibbonTheme.CrystalLight)
+        if (requestedAccent is Color customAccent && theme is not (RibbonTheme.CrystalLight or RibbonTheme.WindowsXpLunaBlue))
         {
             if (theme == RibbonTheme.Office2010)
             {
@@ -810,8 +859,8 @@ public static class ThemeManager
         if (ribbonBackdrop && !accented)
         {
             resources[TitleBarBackgroundKey] = Brushes.Transparent;
-            Brush backdropHover = _darkMode ? DarkBackdropControlHover : BackdropControlHover;
-            Brush backdropPressed = _darkMode ? DarkBackdropControlPressed : BackdropControlPressed;
+            Brush backdropHover = dark ? DarkBackdropControlHover : BackdropControlHover;
+            Brush backdropPressed = dark ? DarkBackdropControlPressed : BackdropControlPressed;
             // Every hover/press chip that sits on a surface the backdrop shows through has to
             // go translucent with it. The caption buttons sit directly on the now-transparent
             // title bar; the tab-strip chrome buttons and the pressed File button sit on the
@@ -828,6 +877,15 @@ public static class ThemeManager
 
         if (!accented)
         {
+            return;
+        }
+
+        if (theme == RibbonTheme.WindowsXpLunaBlue)
+        {
+            // The classic blue caption is independent of the list selection color.
+            resources[TitleBarBackgroundKey] = lookup("RibbonKit.Brushes.TitleBar.ColoredBackground");
+            resources[TitleBarForegroundKey] = Brushes.White;
+            resources[QatTitleBarColoredKey] = true;
             return;
         }
 

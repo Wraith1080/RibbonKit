@@ -144,6 +144,11 @@ public partial class RibbonGroup : HeaderedItemsControl
             typeof(RibbonGroup),
             new FrameworkPropertyMetadata(HorizontalAlignment.Center));
 
+    private static readonly DependencyProperty FlyoutBrushesProperty = DependencyProperty.Register(
+        "FlyoutBrushes", typeof(ResourceDictionary), typeof(RibbonGroup),
+        new PropertyMetadata(null, (d, e) => ((RibbonGroup)d).SetFlyoutBrushes((ResourceDictionary?)e.NewValue)));
+
+    private (ResourceDictionary Brushes, FrameworkElement[] Hosts)? _flyoutBrushes;
     private Decorator? _normalHost;
     private Border? _popupHost;
     private Popup? _popup;
@@ -427,6 +432,7 @@ public partial class RibbonGroup : HeaderedItemsControl
     protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
     {
         base.OnItemsChanged(e);
+        if (_flyoutBrushes is { } applied) SetFlyoutBrushes(applied.Brushes);
         InvalidateHostPanel();
     }
 
@@ -477,6 +483,7 @@ public partial class RibbonGroup : HeaderedItemsControl
         {
             _normalHost.Child = null;
             _popupHost.Child = content;
+            SetResourceReference(FlyoutBrushesProperty, "RibbonKit.GroupFlyout.CommandBrushes");
         }
 
         // Unfold the WHOLE flyout surface — border, shadow and the re-homed content together
@@ -630,6 +637,25 @@ public partial class RibbonGroup : HeaderedItemsControl
             _collapsedButton.Focus();
     }
 
+    // Direct items still resolve DynamicResource through the group, even while
+    // the presenter is in the popup. Scope the optional brushes to those items
+    // and the popup itself, leaving the on-ribbon opener and local overrides alone.
+    private void SetFlyoutBrushes(ResourceDictionary? brushes)
+    {
+        if (_flyoutBrushes is { } applied)
+        {
+            foreach (var host in applied.Hosts)
+                host.Resources.MergedDictionaries.Remove(applied.Brushes);
+            _flyoutBrushes = null;
+        }
+        if (brushes is null || _popupHost is null) return;
+
+        var hosts = Items.OfType<FrameworkElement>().Append(_popupHost).ToArray();
+        _flyoutBrushes = (brushes, hosts);
+        foreach (var host in hosts)
+            host.Resources.MergedDictionaries.Insert(0, brushes);
+    }
+
     private void RestoreFlyoutContent()
     {
         // Any gallery still expanded inside this flyout must close FIRST, so it
@@ -644,6 +670,7 @@ public partial class RibbonGroup : HeaderedItemsControl
         // Move the content back into the ribbon so it is ready when the group expands.
         if (_popupHost?.Child is { } content && _normalHost is not null)
         {
+            ClearValue(FlyoutBrushesProperty);
             _popupHost.Child = null;
             _normalHost.Child = content;
         }

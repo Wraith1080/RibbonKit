@@ -94,6 +94,7 @@
          MdiChild: caption bar + content host + resize overlay.
          ============================================================ -->
     <Style TargetType="{x:Type controls:MdiChild}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
         <Setter Property="MinWidth" Value="140" />
         <Setter Property="MinHeight" Value="100" />
         <Setter Property="Template">
@@ -143,7 +144,7 @@
                                         </Grid>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                             <Button x:Name="PART_MinimizeButton" Style="{StaticResource RibbonKit.MdiCaptionButton}">
-                                                <Path Data="M 0,0 H 10"
+                                                <Path x:Name="MinimizeGlyph" Data="M 0,0 H 10"
                                                       StrokeThickness="1"
                                                       VerticalAlignment="Center"
                                                       Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
@@ -187,7 +188,16 @@
                         </Grid>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsActive" Value="True">
+                        <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                        <Setter TargetName="PART_MinimizeButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCaptionButton}" />
+                        <Setter TargetName="PART_MaximizeRestoreButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCaptionButton}" />
+                        <Setter TargetName="PART_CloseButton" Property="Style" Value="{DynamicResource RibbonKit.Styles.CompactCloseButton}" />
+                        <Setter TargetName="MinimizeGlyph" Property="StrokeThickness" Value="3" />
+                        <Setter TargetName="MinimizeGlyph" Property="Margin" Value="0,8,0,0" />
+                        <Setter TargetName="MaximizeGlyph" Property="StrokeThickness" Value="2" />
+                        <Setter TargetName="RestoreGlyph" Property="StrokeThickness" Value="1.5" />
+                    </Trigger>
+                    <Trigger Property="IsActive" Value="True">
                             <Setter TargetName="Caption" Property="Background"
                                     Value="{DynamicResource RibbonKit.Brushes.MdiChild.ActiveCaptionBackground}" />
                             <Setter TargetName="Caption" Property="TextElement.Foreground"

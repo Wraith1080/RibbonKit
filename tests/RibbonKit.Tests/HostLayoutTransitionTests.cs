@@ -26,6 +26,8 @@ public sealed class HostLayoutTransitionTests
     [InlineData(RibbonTheme.Office2007, true)]
     [InlineData(RibbonTheme.Office2010, true)]
     [InlineData(RibbonTheme.Office2013, true)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, false)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, true)]
     public void Connected_tab_cut_remains_in_opaque_chrome_during_mode_and_density_motion(RibbonTheme theme, bool rtl) => Run((window, ribbon) =>
     {
         ThemeManager.Apply(Application.Current, theme);
@@ -89,6 +91,8 @@ public sealed class HostLayoutTransitionTests
     [InlineData(RibbonTheme.Office2024Flat, true)]
     [InlineData(RibbonTheme.CrystalLight, false)]
     [InlineData(RibbonTheme.CrystalLight, true)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, false)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, true)]
     public void Colored_caption_changes_do_not_start_a_ribbon_theme_fade(RibbonTheme theme, bool dark) => Run((window, ribbon) =>
     {
         ThemeManager.Apply(Application.Current, theme);
@@ -319,6 +323,7 @@ public sealed class HostLayoutTransitionTests
     [Theory]
     [InlineData(RibbonTheme.Office2024)]
     [InlineData(RibbonTheme.CrystalLight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue)]
     public void Main_window_document_uses_shared_progress_for_mode_density_and_both_Qat_routes(RibbonTheme theme) => Sta.Run(() =>
     {
         ThemeManager.Apply(Sta.UseApplication(showcaseResources: true), theme);

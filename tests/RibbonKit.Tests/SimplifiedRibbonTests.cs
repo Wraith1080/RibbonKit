@@ -366,6 +366,7 @@ public sealed class SimplifiedRibbonTests
     [Theory]
     [InlineData(RibbonTheme.Office2007)]
     [InlineData(RibbonTheme.Office2010)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue)]
     public void Legacy_overflow_open_state_uses_the_same_gradient_and_border_as_commands(RibbonTheme theme) => Sta.Run(() =>
     {
         using var host = new Host();

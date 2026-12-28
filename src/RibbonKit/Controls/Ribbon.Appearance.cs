@@ -33,6 +33,10 @@ public partial class Ribbon
         set => SetValue(IsTitleBarAccentedProperty, value);
     }
 
+    private static readonly DependencyProperty ScopedPaletteProperty = DependencyProperty.Register(
+        "ScopedPalette", typeof(ThemeManager.ScopedPalette), typeof(Ribbon),
+        new FrameworkPropertyMetadata(null, OnAppearanceChanged));
+
     private ResourceDictionary? _appearanceResources;
     private ResourceDictionary? _appearanceOwner;
 
@@ -55,18 +59,20 @@ public partial class Ribbon
     {
         ClearAppearance();
         if (AccentColor is null && !IsTitleBarAccented) return;
-        var theme = ThemeManager.CurrentTheme ?? RibbonTheme.Office2024;
+        var scope = (ThemeManager.ScopedPalette?)GetValue(ScopedPaletteProperty);
         FrameworkElement owner = this;
         if (DesignerProperties.GetIsInDesignMode(this))
         {
-            if (_designPreviewThemeDictionary is not null) theme = (RibbonTheme)DesignPreviewTheme;
+            if (_designPreviewThemeDictionary is not null)
+                scope = new ThemeManager.ScopedPalette((RibbonTheme)DesignPreviewTheme, dark: false);
         }
-        else if (Window.GetWindow(this) is RibbonWindow window)
+        else if (Window.GetWindow(this) is RibbonWindow window
+            && ReferenceEquals(scope, window.TryFindResource(ThemeManager.ScopedPaletteKey)))
         {
             owner = window;
         }
 
-        _appearanceResources = ThemeManager.CreateRibbonOverrides(owner, theme, AccentColor, IsTitleBarAccented);
+        _appearanceResources = ThemeManager.CreateRibbonOverrides(owner, scope, AccentColor, IsTitleBarAccented);
         _appearanceOwner = owner.Resources;
         _appearanceOwner.MergedDictionaries.Add(_appearanceResources);
     }

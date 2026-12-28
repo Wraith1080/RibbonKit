@@ -15,6 +15,10 @@ internal sealed class BackstageCaptionForegroundConverter : IMultiValueConverter
         if (values[1] is not Brush page || values[2] is not double progress || progress <= 0d) return normal;
         if (progress >= 1d || ReferenceEquals(normal, page)) return page;
 
+        // On Luna, blending dark and white ink creates gray text that disappears
+        // against the fading blue. Switch where the two inks have similar contrast.
+        if (parameter is "Luna") return progress >= 0.75 ? page : normal;
+
         // Drawing brushes also preserve app-authored gradient foregrounds.
         var geometry = new RectangleGeometry(new Rect(0, 0, 1, 1));
         var drawing = new DrawingGroup();

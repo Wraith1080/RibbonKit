@@ -121,7 +121,7 @@ public class KeyboardFocusInteractionTests
 
     private static Color ColorOf(object brush) => Assert.IsType<SolidColorBrush>(brush).Color;
 
-    private static double Contrast(Color a, Color b)
+    internal static double Contrast(Color a, Color b)
     {
         double x = Luminance(a), y = Luminance(b);
         return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
@@ -134,6 +134,61 @@ public class KeyboardFocusInteractionTests
     }
 
     [Theory]
+    [InlineData(FlowDirection.LeftToRight)]
+    [InlineData(FlowDirection.RightToLeft)]
+    public void Luna_file_and_back_focus_follow_the_green_face(FlowDirection flow) => Sta.Run(() =>
+    {
+        var app = Sta.UseApplication();
+        var previous = RibbonAnimation.GlobalLevel;
+        var backstage = new Backstage { Design = RibbonBackstageDesign.Classic2010,
+            Items = { new BackstageTabItem { Header = "Info", Content = new Button() } } };
+        var ribbon = new Ribbon { Backstage = backstage, ApplicationButtonShape = RibbonApplicationButtonShape.Tab,
+            Tabs = { new RibbonTab { Header = "Home" } } };
+        DockPanel.SetDock(ribbon, Dock.Top);
+        var window = CreateWindow(new AdornerDecorator { Child = new DockPanel { Children = { ribbon, new TextBox() } } }, flow);
+        try
+        {
+            RibbonAnimation.GlobalLevel = RibbonAnimationLevel.None;
+            ThemeManager.Apply(app, RibbonTheme.WindowsXpLunaBlue);
+            window.Show();
+            Sta.Drain();
+            var tabs = Assert.IsType<RibbonTabControl>(ribbon.Template.FindName("TabControlHost", ribbon));
+            Check(Assert.IsType<ToggleButton>(tabs.Template.FindName("PART_ApplicationButton", tabs)));
+            ThemeManager.SetAccent(app, Colors.LemonChiffon);
+            ribbon.IsBackstageOpen = true;
+            Sta.Drain();
+            Check(Assert.IsType<Button>(backstage.Template.FindName("PART_BackButton", backstage)));
+        }
+        finally { window.Close(); Sta.ResetApplication(); RibbonAnimation.GlobalLevel = previous; }
+
+        void Check(Control target)
+        {
+            Assert.True(target.Focus());
+            ShowFocusVisual();
+            window.UpdateLayout();
+            PumpFrames();
+            var adorner = Assert.Single(AdornerLayer.GetAdornerLayer(target)!.GetAdorners(target)!);
+            var ring = Assert.IsType<Border>(FindBorder(adorner));
+            var chrome = Assert.IsType<Border>(target.Template.FindName("Chrome", target));
+            Assert.Equal(chrome.ActualWidth - 4, ring.ActualWidth, 2);
+            Assert.Equal(chrome.ActualHeight - 4, ring.ActualHeight, 2);
+            foreach (var state in new[] { "Background", "HoverBackground", "PressedBackground", "Background" })
+            {
+                var face = Assert.IsType<LinearGradientBrush>(target.FindResource("RibbonKit.Brushes.ApplicationButton." + state));
+                if (state != "Background") chrome.Background = face;
+                else chrome.ClearValue(Border.BackgroundProperty);
+                PumpFrames();
+                Assert.Same(face, chrome.Background);
+                Assert.All(face.GradientStops, stop =>
+                    Assert.True(Contrast(ColorOf(ring.BorderBrush), stop.Color) >= 3,
+                        $"{target.Name}/{state}: {ring.BorderBrush} on {stop.Color}"));
+            }
+        }
+    });
+
+    [Theory]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, FlowDirection.LeftToRight)]
+    [InlineData(RibbonTheme.WindowsXpLunaBlue, FlowDirection.RightToLeft)]
     [InlineData(RibbonTheme.Office2024, FlowDirection.LeftToRight)]
     [InlineData(RibbonTheme.Office2024, FlowDirection.RightToLeft)]
     [InlineData(RibbonTheme.CrystalLight, FlowDirection.LeftToRight)]

@@ -15,6 +15,7 @@ internal partial class WriterAppearancePage : UserControl
     private string? _accent;
     private RibbonDensity _density;
     private bool _glassSurfacesChoice;
+    private bool _darkPaletteChoice;
 
     public WriterAppearancePage()
     {
@@ -50,7 +51,9 @@ internal partial class WriterAppearancePage : UserControl
             Select(ThemeCombo, preferences.Theme);
             _density = preferences.Density;
             Select(QatIconCombo, preferences.QuickAccessIconAppearance);
-            Select(PaletteCombo, preferences.DarkPalette.ToString());
+            _darkPaletteChoice = preferences.DarkPalette;
+            PaletteCombo.IsEnabled = ThemeManager.SupportsDarkMode(preferences.Theme);
+            Select(PaletteCombo, preferences.EffectiveDarkPalette.ToString());
             _accent = preferences.Accent;
             CustomAccentCheck.IsChecked = _accent is not null;
             UpdateAccentButton();
@@ -62,7 +65,7 @@ internal partial class WriterAppearancePage : UserControl
             Select(AnimationCombo, preferences.AnimationLevel);
             BackstageTranslucentCheck.IsChecked = preferences.BackstageTranslucent;
             _glassSurfacesChoice = preferences.GlassSurfaces;
-            GlassSurfacesCheck.IsEnabled = preferences.Theme is not (RibbonTheme.Office2007 or RibbonTheme.Office2010);
+            GlassSurfacesCheck.IsEnabled = preferences.SupportsGlass;
             GlassSurfacesCheck.IsChecked = GlassSurfacesCheck.IsEnabled && preferences.GlassSurfaces;
             CapturedPopupBackdropCheck.IsChecked = preferences.CapturedPopupBackdrop;
             RespectReducedMotionCheck.IsChecked = preferences.RespectSystemReducedMotion;
@@ -83,10 +86,8 @@ internal partial class WriterAppearancePage : UserControl
             Theme = Selected<RibbonTheme>(ThemeCombo),
             Density = _density,
             QuickAccessIconAppearance = Selected<RibbonQuickAccessIconAppearance>(QatIconCombo),
-            DarkPalette = string.Equals(
-                SelectedTag(PaletteCombo)?.ToString(),
-                bool.TrueString,
-                StringComparison.OrdinalIgnoreCase),
+            DarkPalette = PaletteCombo.IsEnabled
+                ? Equals(SelectedTag(PaletteCombo), bool.TrueString) : _darkPaletteChoice,
             Accent = CustomAccentCheck.IsChecked == true ? _accent ?? "#FF2B579A" : null,
             AccentedTitleBar = AccentedTitleBarCheck.IsChecked == true,
             BackstageDesign = Selected<RibbonBackstageDesign>(BackstageCombo),
@@ -106,7 +107,8 @@ internal partial class WriterAppearancePage : UserControl
 
     private void OnValueChanged(object sender, RoutedEventArgs e) => PublishChange();
 
-    private void OnValueChanged(object sender, SelectionChangedEventArgs e) => PublishChange();
+    private void OnValueChanged(object sender, SelectionChangedEventArgs e) =>
+        PublishChange(themeChanged: sender == ThemeCombo);
 
     private void OnAccentModeChanged(object sender, RoutedEventArgs e)
     {
@@ -138,12 +140,15 @@ internal partial class WriterAppearancePage : UserControl
 
     private void OnApply(object sender, RoutedEventArgs e) => ApplyRequested?.Invoke(this, EventArgs.Empty);
 
-    private void PublishChange()
+    private void PublishChange(bool themeChanged = false)
     {
         if (_updating || ThemeCombo.SelectedItem is null)
             return;
 
         WriterAppearancePreferences preferences = BuildPreferences();
+        // Only a fresh picker selection supplies a default. Respect saved layout overrides.
+        if (themeChanged && preferences.Theme == RibbonTheme.WindowsXpLunaBlue)
+            preferences = preferences with { BackstageDesign = WriterAppearanceCompatibility.DefaultBackstageDesign(preferences.Theme) };
         SetPreferences(preferences);
         PreferencesChanged?.Invoke(this, preferences);
     }
@@ -184,24 +189,32 @@ internal partial class WriterAppearancePage : UserControl
             preferences,
             MicaHelper.IsSupported);
         BackstageTranslucentCheck.IsEnabled = translucent;
+        bool luna = preferences.Theme == RibbonTheme.WindowsXpLunaBlue;
+        AccentedTitleBarCheck.Content = luna ? "Use blue title bar" : "Use accent color";
+        System.Windows.Automation.AutomationProperties.SetName(AccentedTitleBarCheck,
+            luna ? "Use blue title bar" : "Use accented title bar");
         AccentedTitleBarCheck.IsEnabled =
-            preferences.FrameAppearance == RibbonWindowFrameAppearance.Default;
+            preferences.FrameAppearance is RibbonWindowFrameAppearance.Default or RibbonWindowFrameAppearance.Luna;
         AccentButton.IsEnabled = CustomAccentCheck.IsChecked == true;
 
         var notes = new List<string>();
         if (!MicaHelper.IsSupported)
             notes.Add("Mica, Acrylic, and Tabbed backdrops require Windows 11 22H2 or newer; Writer uses None on this system.");
-        else if (preferences.FrameAppearance != RibbonWindowFrameAppearance.Default)
-            notes.Add("Historical Aero frames support None or Acrylic; incompatible backdrop choices fall back to None.");
+        else if (preferences.FrameAppearance is RibbonWindowFrameAppearance.Office2007Aero or RibbonWindowFrameAppearance.Office2010Aero)
+            notes.Add("Historical Aero frames support None or Acrylic. Incompatible backdrop choices fall back to None.");
 
-        if (preferences.Theme is not RibbonTheme.Office2007 and not RibbonTheme.Office2010)
+        if (luna)
+            notes.Add("Luna uses a light palette and keeps your dark and Glass choices for supported themes. Classic 2010 provides Luna Backstage.");
+        else if (preferences.Theme is not RibbonTheme.Office2007 and not RibbonTheme.Office2010)
             notes.Add("Historical Backstage and Aero choices remain visible but are available only with their matching Office generation.");
         notes.Add(preferences.Theme == RibbonTheme.Office2007
             ? "Office 2007 always uses the Orb so its application surface and Classic 2007 Backstage share the correct anchor."
             : "The File tab is used automatically outside Office 2007.");
         if (!translucent)
             notes.Add("Backstage translucency needs an active supported backdrop and is unavailable for Classic 2007.");
-        notes.Add("Glass is available in modern themes and follows collapsed groups and ribbon overflow. Office 2007/2010 keep Aero and preserve the saved modern Glass choice. Optional popup blur also supports dropdowns; Backstage keeps its shared theme surface.");
+        if (!luna)
+            notes.Add("Glass is available in modern themes and follows collapsed groups and ribbon overflow. Office 2007/2010 keep Aero and preserve the saved modern Glass choice.");
+        notes.Add("Optional popup blur also supports dropdowns. Backstage keeps its shared theme surface.");
 
         CompatibilityText.Text = string.Join(" ", notes);
     }

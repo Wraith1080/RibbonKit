@@ -5,9 +5,176 @@
         <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.Focus.xaml" />
         <ResourceDictionary Source="/RibbonKit;component/Themes/Controls.ActionTemplates.xaml" />
     </ResourceDictionary.MergedDictionaries>
+    <!-- Paint the rim as a solid underlay. A stroked round border can leave
+         a one-pixel gap between its pen and the inset fill at fractional DPI. -->
+    <Style x:Key="RibbonKit.Styles.CaptionRim" TargetType="{x:Type Border}">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                <Setter Property="CornerRadius" Value="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- A paint-only layer inside the white outline. Rotate only the lighting on press. -->
+    <Style x:Key="RibbonKit.Styles.InnerBevel" TargetType="{x:Type Border}">
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Bevel.Rim}" />
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Bevel.Shade}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="1" />
+                <Setter Property="SnapsToDevicePixels" Value="True" />
+            </Trigger>
+            <Trigger Property="controls:UtilityChrome.IsRecessed" Value="True">
+                <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+                <Setter Property="RenderTransform">
+                    <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
+                </Setter>
+            </Trigger>
+            <Trigger Property="controls:UtilityChrome.HighContrast" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- A single inner shadow against the white outline. The base style moves
+         it to the top and left on press without moving the arrow or grip. -->
+    <Style x:Key="RibbonKit.Styles.ScrollBevel" TargetType="{x:Type Border}"
+           BasedOn="{StaticResource RibbonKit.Styles.InnerBevel}">
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Background" Value="{x:Null}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.ScrollBar.Glyph}" />
+                <Setter Property="BorderThickness" Value="0,0,1,1" />
+                <Setter Property="Opacity" Value="0.44" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Secondary windows share the caption face and keep their own click handlers.
+         The entire slot remains hit-testable around the fixed-size painted square. -->
+    <Style x:Key="RibbonKit.Styles.CompactCaptionButton" TargetType="{x:Type Button}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+        <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.Background}" />
+        <Setter Property="Padding" Value="1,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <Grid Width="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}"
+                              Height="{DynamicResource RibbonKit.Metrics.CaptionButton.Width}">
+                            <Border Style="{StaticResource RibbonKit.Styles.CaptionRim}" />
+                            <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                    CornerRadius="{DynamicResource RibbonKit.Metrics.ControlCornerRadius}"
+                                    BorderThickness="1" SnapsToDevicePixels="True">
+                                <Border Style="{StaticResource RibbonKit.Styles.InnerBevel}" Opacity="0.75"
+                                        controls:UtilityChrome.IsRecessed="{TemplateBinding IsPressed}" />
+                            </Border>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.HoverBackground}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.PressedBackground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="RibbonKit.Styles.CompactCloseButton" TargetType="{x:Type Button}"
+           BasedOn="{StaticResource RibbonKit.Styles.CompactCaptionButton}">
+        <Setter Property="Padding" Value="1,0,4,0" />
+        <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseBackground}" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Path Data="M1,1 L15,15 M15,1 L1,15" StrokeThickness="2.6"
+                          Stroke="{DynamicResource RibbonKit.Brushes.CaptionButton.Foreground}" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.CloseHoverBackground}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.CaptionButton.ClosePressedBackground}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+
+    <!-- Consumers with multicolored gallery samples can derive their label styles
+         from this style. Keep authored colors until a solid row needs contrast. -->
+    <Style x:Key="RibbonKit.Styles.GalleryText" TargetType="{x:Type TextBlock}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Path={x:Static controls:UtilityChrome.SolidHighlightPath}, RelativeSource={RelativeSource AncestorType={x:Type controls:RibbonGalleryItem}}}"
+                         Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Item.HighlightForeground}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Optional File-page actions stay ordinary WPF buttons for routing and KeyTips. -->
+    <Style x:Key="RibbonKit.Styles.FileSurface.Action" TargetType="{x:Type Button}">
+        <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Template" Value="{StaticResource RibbonKit.Templates.ActionButton}" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource RibbonKit.KeyboardFocusVisual}" />
+                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SecondaryForeground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.Separator}" />
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.ApplicationMenu.SeparatorHighlight}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="controls:ActionChrome.RecognizesAccessKey" Value="True" />
+            </Trigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                    <Condition Property="IsMouseOver" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}" />
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonHoverBorder}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                    <Condition Property="IsPressed" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.FileSurface.BandForeground}" />
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.FileSurface.ButtonPressedBorder}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="controls:UtilityChrome.UseLunaChrome" Value="True" />
+                    <Condition Property="IsEnabled" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Opacity" Value="{DynamicResource RibbonKit.Metrics.Backstage.ActionDisabledOpacity}" />
+            </MultiTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Shared message/Backstage action behavior. Palettes supply material and metrics. -->
     <Style x:Key="RibbonKit.Styles.ActionButton" TargetType="{x:Type Button}">
-        <Setter Property="Template" Value="{StaticResource RibbonKit.Templates.MessageBar.ActionButton}" />
+        <Setter Property="Template" Value="{StaticResource RibbonKit.Templates.ActionButton}" />
         <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Control.SurfaceBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource RibbonKit.Brushes.Text.Primary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.ScreenTip.Border}" />
@@ -53,11 +220,23 @@
     <Style x:Key="RibbonKit.Styles.MessageBar.ActionButton" TargetType="{x:Type Button}"
            BasedOn="{StaticResource RibbonKit.Styles.ActionButton}">
         <!-- Preserve the message's scoped template extension point. -->
+        <Setter Property="controls:UtilityChrome.HighContrast" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
         <Setter Property="Template" Value="{DynamicResource RibbonKit.Templates.MessageBar.ActionButton}" />
         <Setter Property="controls:ActionChrome.CornerRadius" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionCornerRadius}" />
         <Setter Property="controls:ActionChrome.RecognizesAccessKey" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionRecognizesAccessKey}" />
         <Setter Property="controls:ActionChrome.UseGlassMaterial" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionUseGlassMaterial}" />
         <Setter Property="controls:ActionChrome.DisabledOpacity" Value="{DynamicResource RibbonKit.Metrics.MessageBar.ActionDisabledOpacity}" />
+        <Style.Triggers>
+            <Trigger Property="controls:UtilityChrome.HighContrast" Value="False">
+                <Setter Property="controls:UtilityChrome.UseLunaChrome" Value="{DynamicResource RibbonKit.Behaviors.LunaChrome}" />
+            </Trigger>
+            <!-- The inset template owns hover and press. Keep the base toolbar washes off its face. -->
+            <Trigger Property="controls:UtilityChrome.UseLunaChrome" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RibbonKit.Brushes.Dialog.ActionBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RibbonKit.Brushes.Dialog.ActionBorder}" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="RibbonKit.Styles.MessageBar.CrystalActionButton" TargetType="{x:Type Button}"
            BasedOn="{StaticResource RibbonKit.Styles.MessageBar.ActionButton}">

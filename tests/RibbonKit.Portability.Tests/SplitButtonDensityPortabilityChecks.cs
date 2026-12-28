@@ -110,7 +110,8 @@ internal static class SplitButtonDensityPortabilityChecks
         Assert.True(split.IsVisible && split.ActualWidth > 0);
         var primary = Part<Button>(split, "PART_Primary");
         var arrow = Part<ToggleButton>(split, "PART_Toggle");
-        if (ThemeManager.CurrentTheme is RibbonTheme.Office2007 or RibbonTheme.Office2010 or RibbonTheme.Office2024Flat)
+        if (ThemeManager.CurrentTheme is RibbonTheme.Office2007 or RibbonTheme.Office2010 or RibbonTheme.Office2024Flat
+            or RibbonTheme.WindowsXpLunaBlue)
         {
             var mainChrome = Part<Border>(primary, "Chrome");
             var arrowChrome = Part<Border>(arrow, "Chrome");

@@ -77,6 +77,43 @@ public class RibbonDesignThemePreviewTests
     });
 
     [Fact]
+    public void Luna_preview_keeps_the_authored_accent_and_resets_to_the_project_palette() => Sta.Run(() =>
+    {
+        var app = Sta.UseApplication();
+        try
+        {
+            ThemeManager.Apply(app, RibbonTheme.Office2024);
+            ThemeManager.SetDarkMode(app, true);
+            var ribbon = new Ribbon();
+            DesignerProperties.SetIsInDesignMode(ribbon, true);
+            ribbon.AccentColor = Colors.LightYellow;
+            ribbon.IsTitleBarAccented = true;
+            ribbon.DesignPreviewTheme = (int)RibbonTheme.WindowsXpLunaBlue;
+            const string brushes = "RibbonKit.Brushes.";
+            Assert.Same(ribbon.FindResource(brushes + "TitleBar.ColoredBackground"),
+                ribbon.FindResource(brushes + "TitleBar.Background"));
+            Assert.Same(Brushes.White, ribbon.FindResource(brushes + "TitleBar.Foreground"));
+            Assert.Same(Brushes.Black, ribbon.FindResource(brushes + "Item.HighlightForeground"));
+            Assert.NotEqual(Colors.LightYellow, ((SolidColorBrush)ribbon.FindResource(brushes + "Input.FocusBorder")).Color);
+            ribbon.AccentColor = Colors.Purple;
+            Assert.Same(Brushes.White, ribbon.FindResource(brushes + "Item.HighlightForeground"));
+            ribbon.IsTitleBarAccented = false;
+            Assert.IsType<SolidColorBrush>(ribbon.FindResource(brushes + "TitleBar.Background"));
+            Assert.False((bool)app.FindResource("RibbonKit.Behaviors.LunaChrome"));
+            ribbon.IsTitleBarAccented = true;
+            ribbon.DesignPreviewTheme = -1;
+            Assert.Equal(Colors.Purple, ((SolidColorBrush)ribbon.FindResource(brushes + "TitleBar.Background")).Color);
+            Assert.Equal(DesignerSerializationVisibility.Hidden,
+                TypeDescriptor.GetProperties(ribbon)[nameof(Ribbon.DesignPreviewTheme)]!.SerializationVisibility);
+            ribbon.AccentColor = null;
+            ribbon.IsTitleBarAccented = false;
+            Assert.Empty(ribbon.Resources.MergedDictionaries);
+            Assert.Same(app.FindResource(brushes + "Text.Primary"), ribbon.FindResource(brushes + "Text.Primary"));
+        }
+        finally { Sta.ResetApplication(); }
+    });
+
+    [Fact]
     public void Theme_preview_is_inert_at_runtime() => Sta.Run(() =>
     {
         var ribbon = new Ribbon
@@ -173,6 +210,12 @@ public class RibbonDesignThemePreviewTests
             "TabPreview.cs"));
 
         Assert.Contains("BuildPreviewRow(\"Theme\", _themeCombo)", editor, StringComparison.Ordinal);
+        foreach (var theme in Enum.GetValues<RibbonTheme>())
+        {
+            Assert.Contains($"{theme} = {(int)theme},", provider, StringComparison.Ordinal);
+            Assert.Contains($", ThemePreview.{theme})", editor, StringComparison.Ordinal);
+        }
+        Assert.Contains("AddThemePreview(\"Windows XP Luna Blue\", ThemePreview.WindowsXpLunaBlue)", editor, StringComparison.Ordinal);
         Assert.Contains("AddThemePreview(\"Crystal Light\", ThemePreview.CrystalLight)",
             editor, StringComparison.Ordinal);
         Assert.Contains("TabPreviewCoordinator.SetTheme(_ribbon, theme)", editor, StringComparison.Ordinal);

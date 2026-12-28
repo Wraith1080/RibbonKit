@@ -25,6 +25,10 @@ The final layout refinements consolidated from the screenshot passes are:
 - Native gallery strips derive one row of equal cells from tile/viewport geometry;
   Compact, expanded and explicitly sized panels keep WrapPanel layout. Deferred
   refresh retains the selected row after resize/density/popup return.
+- In-ribbon gallery side buttons retain equal, full hit rows. Round the 2-DIP
+  top, bottom and trailing insets once in device pixels. At 125% independently
+  snapping the two edges of a face made opposite gaps differ by a pixel.
+  Center the stroked glyphs inside the snapped faces, including their line caps.
 - Application menus enlarge hit areas without shrinking labels; Classic2007
   keeps its rail aligned to the content top and puts orb clearance inside the rail.
 - Overflow proxies preserve local left alignment while ribbon dropdowns center.
