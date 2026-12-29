@@ -3,7 +3,7 @@
 Aurora, Warm Sand and Graphite Copper remain design candidates. The Office 2021
 trial is available as a `RibbonTheme` value for review.
 Crystal Light has begun staged promotion into RibbonKit. Current support is in
-[README](../README.md#theming--rendering).
+[WPF theming and rendering](WPF.md#theming--rendering).
 The remaining intended order is Aurora → Warm Sand → Graphite Copper;
 Evergreen, Aubergine and Polar Slate remain exploratory.
 

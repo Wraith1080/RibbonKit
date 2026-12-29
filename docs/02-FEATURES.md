@@ -1,6 +1,7 @@
 # Feature inventory
 
-The maintained public feature inventory is [README — Feature status](../README.md#feature-status).
+See the [framework comparison](../README.md#choose-a-package), [WPF feature inventory](WPF.md#feature-status)
+and [WinForms guide](../winforms/README.md).
 Current implementation progress and acceptance limits are in
 [design notes §5](../04-DESIGN-NOTES.md#5-current-state--next-steps).
 
