@@ -5,15 +5,15 @@ the Visual Studio designer, Ribbon Editor and Merge Source Editor. It runs indep
 
 Download `RibbonKit.WinForms.1.0.0.nupkg` from the
 [combined v1.2.0 release](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0).
-From your WinForms application directory, add the local folder and keep NuGet.org
-available for the Svg dependency.
+Register the download folder once as a local NuGet source. Keep NuGet.org
+enabled for Svg and its dependencies. From your WinForms application directory, run
 
 ```powershell
-dotnet add package RibbonKit.WinForms --version 1.0.0 --source C:\path\to\downloaded-packages --no-restore
-dotnet restore --source C:\path\to\downloaded-packages --source https://api.nuget.org/v3/index.json
+dotnet nuget add source "C:\path\to\downloaded-packages" --name RibbonKitLocal
+dotnet add package RibbonKit.WinForms --version 1.0.0
 ```
 
-Keep the local folder configured as a NuGet source for future clean restores.
+If the folder is already registered, run only the second command.
 
 ## Implementation history
 

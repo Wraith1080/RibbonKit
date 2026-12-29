@@ -108,7 +108,27 @@ try {
             Copy-Item -Destination $temp
         Copy-Item -LiteralPath (Join-Path $fixture 'Assets') -Destination $temp -Recurse
         $project = Join-Path $temp 'RibbonKit.WinForms.DesignerConsumer.csproj'
-        Invoke-DotNet @('restore', $project, '--source', $releaseDirectory, '--source', $DependencySource, '--packages', $cache, '-m:1')
+        # Mixed --source arguments can turn the HTTPS feed into a Windows path.
+        # Keep this consumer independent of the user's configured feeds and cache.
+        $configPath = Join-Path $temp 'NuGet.Config'
+        $config = [xml]@'
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="release" value="" />
+    <add key="dependencies" value="" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="release"><package pattern="RibbonKit.WinForms" /></packageSource>
+    <packageSource key="dependencies"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+'@
+        # Windows PowerShell 5.1's XML property setter rejects the wrapped Join-Path result.
+        $config.configuration.packageSources.add[0].SetAttribute('value', [string]$releaseDirectory)
+        $config.configuration.packageSources.add[1].SetAttribute('value', [string]$DependencySource)
+        $config.Save($configPath)
+        Invoke-DotNet @('restore', $project, '--configfile', $configPath, '--packages', $cache, '-m:1')
         $restored = Join-Path $cache "ribbonkit.winforms/$nativeVersion/ribbonkit.winforms.$nativeVersion.nupkg"
         if ((Get-FileHash $restored).Hash -ne (Get-FileHash $nativePackage).Hash) { throw 'Wrong WinForms package restored.' }
         Invoke-DotNet @('build', $project, '--no-restore', '-c', 'Release', '-m:1')
