@@ -24,7 +24,8 @@ dotnet add package RibbonKit --version 1.2.0 --source C:\path\to\downloaded-pack
 ```
 
 For source development, reference `src/RibbonKit/RibbonKit.csproj` instead.
-Use `urn:ribbonkit`; Office 2024 light is the default. A minimal window:
+Follow the [App.xaml setup](WPF.md#load-the-theme-and-stock-icons) to merge the
+Office 2024 palette and the sample `Icons.xaml` before using this window.
 
 ```xml
 <rk:RibbonWindow x:Class="MyApp.MainWindow"
@@ -35,10 +36,10 @@ Use `urn:ribbonkit`; Office 2024 light is the default. A minimal window:
     <rk:Ribbon DockPanel.Dock="Top" QuickAccessPosition="BelowRibbon">
       <rk:RibbonTab Header="Home">
         <rk:RibbonGroup Header="Clipboard">
-          <rk:RibbonButton Header="Paste" Size="Large"
+          <rk:RibbonButton Header="Paste" Size="Large" Icon="{StaticResource Icon.Paste}"
               Command="{Binding PasteCommand}" ScreenTipTitle="Paste (Ctrl+V)" />
-          <rk:RibbonButton Header="Cut" Size="Small" />
-          <rk:RibbonButton Header="Copy" Size="Small" />
+          <rk:RibbonButton Header="Cut" Size="Small" Icon="{StaticResource Icon.Cut}" />
+          <rk:RibbonButton Header="Copy" Size="Small" Icon="{StaticResource Icon.Copy}" />
         </rk:RibbonGroup>
       </rk:RibbonTab>
     </rk:Ribbon>
