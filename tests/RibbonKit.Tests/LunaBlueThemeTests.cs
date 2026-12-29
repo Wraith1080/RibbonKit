@@ -337,9 +337,10 @@ public partial class LunaBlueThemeTests
             Layout(window);
             Assert.Equal(new Thickness(4), frame.BorderThickness);
             Assert.Equal(neutral, ColorOf(title.Background));
+            // Exercise the 100% to 125% transition even on a high-DPI test host.
+            SetLayoutDpi(window, 1d);
             window.FlowDirection = FlowDirection.RightToLeft;
-            VisualTreeHelper.SetRootDpi(window, new DpiScale(1.25, 1.25));
-            Layout(window);
+            SetLayoutDpi(window, 1.25);
             Assert.Equal(new Thickness(4), frame.BorderThickness);
             CheckNeutralFrameEdges(frame, 1.25);
             Assert.True(close.ActualWidth > 0 && maximize.ActualWidth > 0);
