@@ -205,8 +205,18 @@ internal static class CrystalQuickAccessPortabilityChecks
                     Assert.Equal((CornerRadius)ribbon.FindResource("RibbonKit.Metrics.ContentCornerRadiusTop"), body.CornerRadius);
                     Assert.Equal(Assert.IsType<SolidColorBrush>(ribbon.FindResource("RibbonKit.Brushes.Ribbon.Border")).Color,
                         Assert.IsType<SolidColorBrush>(drawer.BorderBrush).Color);
-                    var bodyShadow = Assert.IsType<DropShadowEffect>(body.Effect);
                     var qatShadow = Assert.IsType<DropShadowEffect>(drawer.Effect);
+                    if (theme == RibbonTheme.Office2021)
+                    {
+                        // Office 2021 casts one shadow below the ribbon and lower QAT.
+                        Assert.Null(body.Effect);
+                        var edge = Part<Border>(ribbon, "RibbonEdgeShadowCaster");
+                        Assert.Same(ribbon.FindResource("RibbonKit.Effects.RibbonEdgeShadow"),
+                            Assert.IsType<DropShadowEffect>(edge.Effect));
+                        Assert.Same(ribbon.FindResource("RibbonKit.Effects.QatExtenderShadow"), qatShadow);
+                        continue;
+                    }
+                    var bodyShadow = Assert.IsType<DropShadowEffect>(body.Effect);
                     Assert.Equal(bodyShadow.Color, qatShadow.Color);
                     Assert.Equal(bodyShadow.Opacity, qatShadow.Opacity);
                     Assert.Equal(bodyShadow.BlurRadius, qatShadow.BlurRadius);

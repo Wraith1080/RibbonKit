@@ -439,6 +439,13 @@ public sealed class ApplicationButtonShapeThemeTests
         bool stopAfterOverflowMenus = scope == "OverflowMenusReleaseOrder";
         if (stopAfterThemePolish) scope = "AfterQuickAccessScope";
         if (stopAfterOverflowMenus) scope = "AfterSimplifiedDesignerDefaults";
+        if (scope == "KeyboardNavigation")
+        {
+            ThemeManager.Apply(application, RibbonTheme.Office2024);
+            VerifyScope("KeyboardFocusPortabilityChecks.Verify", () => KeyboardFocusPortabilityChecks.Verify(application));
+            VerifyScope("KeyboardNavigationPortabilityChecks.Verify", () => KeyboardNavigationPortabilityChecks.Verify(application));
+            return;
+        }
         if (scope == "QatOverflowKeyboard")
         {
             VerifyScope("KeyboardNavigationPortabilityChecks.VerifyQatOverflow", () => KeyboardNavigationPortabilityChecks.VerifyQatOverflow(application));

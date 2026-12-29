@@ -194,7 +194,7 @@ internal static class CrystalApplicationMenuPortabilityChecks
             Assert.Equal(300, pane.Width);
             Assert.Equal(new Thickness(4, 2, 4, 2), split.Margin);
 
-            // Each Office palette restores its own geometry and whole-frame shadow.
+            // Each non-Crystal palette restores its own geometry and whole-frame shadow.
             foreach (RibbonTheme theme in Enum.GetValues<RibbonTheme>().Where(t => t != RibbonTheme.CrystalLight))
             foreach (bool dark in new[] { false, true })
             {
@@ -213,7 +213,10 @@ internal static class CrystalApplicationMenuPortabilityChecks
                 else Assert.Null(inner.Clip);
                 Assert.Null(Part<Grid>(split, "Root").Clip);
                 Assert.Equal(new Thickness(), split.Margin);
-                Assert.Equal(new Thickness(), separator.Margin);
+                var separatorMargin = theme == RibbonTheme.WindowsXpLunaBlue
+                    ? new Thickness(12, 2, 12, 2)
+                    : new Thickness();
+                Assert.Equal(separatorMargin, separator.Margin);
                 Assert.Equal(menu.FindResource("RibbonKit.Metrics.ApplicationMenuPaneWidth"), pane.Width);
                 Assert.Equal(new Thickness(0), Part<Border>(menu, "ActivePage").BorderThickness);
             }

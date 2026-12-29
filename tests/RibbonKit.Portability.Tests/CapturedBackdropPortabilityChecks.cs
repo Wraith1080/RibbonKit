@@ -271,7 +271,9 @@ internal static class CapturedBackdropPortabilityChecks
                 var body = Assert.IsType<Border>(tabs.Template.FindName("ContentHost", tabs));
                 Assert.Same(first.FindResource("RibbonKit.Brushes.Ribbon.TabStripBackground"), tabBand.Background);
                 bool classicGlass = theme is RibbonTheme.Office2013 or RibbonTheme.Office2019 or RibbonTheme.Office2021;
-                double bandOpacity = classicGlass ? 0.48 : 0.88;
+                // Luna keeps both gradients opaque even when a host requests Glass.
+                bool luna = theme == RibbonTheme.WindowsXpLunaBlue;
+                double bandOpacity = luna ? 1 : classicGlass ? 0.48 : 0.88;
                 Assert.Equal(originalBand.Opacity * bandOpacity, tabBand.Background.Opacity, 5);
                 Assert.Equal(1, originalBand.Opacity);
                 if (classicGlass)
@@ -282,7 +284,7 @@ internal static class CapturedBackdropPortabilityChecks
                 }
                 Assert.Equal(0, ribbon.Background.Opacity);
                 Assert.Same(first.FindResource("RibbonKit.Brushes.Ribbon.BodyBackground"), body.Background);
-                double bodyOpacity = dark && theme is RibbonTheme.Office2019 or RibbonTheme.Office2021 ? 0.64 : 0.44;
+                double bodyOpacity = luna ? 1 : dark && theme is RibbonTheme.Office2019 or RibbonTheme.Office2021 ? 0.64 : 0.44;
                 Assert.Equal(original.Opacity * bodyOpacity, body.Background.Opacity, 5);
                 if (theme == RibbonTheme.Office2019 && dark)
                     VerifyDarkGlassSeparation(first, tabBand, body);
