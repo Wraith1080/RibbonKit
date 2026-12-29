@@ -222,7 +222,7 @@ shipped baseline is unchanged.
    registers dynamic controls and disposes registrations. Core Crystal remains
    usable without either opt-in. `CrystalMainWindowPresentation` retains palette
    scope and app control discovery; no library-wide coordinator was added.
-   See [WPF integration examples](WPF.md#theming--rendering) and §3.212 for API
+   See [WPF integration examples](WPF-ADVANCED.md#theming--rendering) and §3.212 for API
    rationale, automation evidence and test limitations.
 10. **Showcase consolidation — implemented 2026-10-01.** The main **Samples** tab
     now owns the Office 2024 comparison, temporary navigation/body scrolling and

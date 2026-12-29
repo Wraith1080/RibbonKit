@@ -955,7 +955,7 @@ with Mica active.
 applying Mica or Acrylic. It caches the result for the current form handle.
 If Windows rejects the child layer, the requested preference is retained,
 `EffectiveBackdrop` reports `None`, and Backstage opens and switches pages
-immediately. The [consumer setup](../README.md#optional-native-window-backdrops)
+immediately. The [consumer setup](ADVANCED.md#optional-native-window-backdrops)
 shows how to embed the compatibility manifest.
 
 The refreshed Debug package passed Backstage open, native page switch, close

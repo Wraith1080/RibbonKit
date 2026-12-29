@@ -29,7 +29,7 @@ dark palette. [Native theme sequence and review ledger](THEMES-PLAN.md)
 - Custom Backstage pages, dropdown bodies, gallery presenters, Options dialogs
   and custom pages in the shared Customize dialog can opt into appearance
   updates and use the effective background for their particular host.
-  [Hosted control contract](../README.md#theme-notifications-for-hosted-controls)
+  [Hosted control contract](ADVANCED.md#theme-notifications-for-hosted-controls)
 
 ### Planned theming helper for hosted WinForms controls
 

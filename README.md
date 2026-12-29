@@ -2,7 +2,7 @@
 
 Build Office-style ribbons for Windows with **WPF** or **WinForms**. Each library runs natively on its own framework and includes a Visual Studio Ribbon Editor.
 
-[Download packages](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0) · [WPF guide](docs/WPF.md) · [WinForms guide](winforms/README.md) · [Release notes](RELEASE_NOTES.md)
+[Download packages](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0) · [WPF quick start](docs/WPF.md) · [WinForms quick start](winforms/README.md) · [Release notes](RELEASE_NOTES.md)
 
 **WPF · Windows XP Luna Blue**
 
@@ -16,6 +16,7 @@ Build Office-style ribbons for Windows with **WPF** or **WinForms**. Each librar
 
 | | WPF | WinForms |
 | --- | --- | --- |
+| API reference | [WPF properties and methods](docs/WPF-API.md) | [WinForms properties and methods](winforms/docs/API.md) |
 | NuGet package | `RibbonKit` 1.2.0 | `RibbonKit.WinForms` 1.0.0 |
 | Windows targets | .NET 8 and 9 | .NET 10 |
 | Define commands | XAML, bindings and MVVM commands | Designer components, events and data binding |

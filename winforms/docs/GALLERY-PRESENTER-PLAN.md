@@ -1167,7 +1167,7 @@ custom item layout and visuals.
 Existing galleries already support renderer overrides for DrawGalleryTile and
 DrawGalleryHeading, and custom IRibbonIcon artwork. This proposal addresses an
 entire custom content control. It does not replace the existing renderer hooks.
-The current [gallery model and behavior](../README.md#galleries-in-dropdowns-the-ribbon-and-quick-access)
+The current [gallery model and behavior](ADVANCED.md#galleries-in-dropdowns-the-ribbon-and-quick-access)
 remain the compatibility baseline.
 
 ## Original communication goals and later presentations

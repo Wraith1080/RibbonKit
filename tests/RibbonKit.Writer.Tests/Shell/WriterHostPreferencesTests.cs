@@ -311,6 +311,8 @@ public sealed partial class MainWindowIntegrationTests
             // Supply the same colored-band token used by ThemeManager's application
             // caption policy, while retaining this fixture's isolated resource scope.
             fixture.Ribbon.Resources["RibbonKit.Metrics.QatTitleBarColored"] = true;
+            // A nonwhite foreground distinguishes ForegroundTint from WhiteOverlay.
+            fixture.Ribbon.Resources["RibbonKit.Brushes.TitleBar.Foreground"] = Brushes.Gold;
             fixture.Ribbon.QuickAccessPosition = RibbonQuickAccessPosition.TitleBar;
             foreach (var icons in Enum.GetValues<RibbonQuickAccessIconAppearance>())
             {
@@ -319,8 +321,16 @@ public sealed partial class MainWindowIntegrationTests
                 var proxy = Assert.IsType<RibbonButton>(fixture.Ribbon.QuickAccessItems[0]);
                 var image = (Image)proxy.Template.FindName("SmallImage", proxy);
                 var glow = (Image)proxy.Template.FindName("SmallImageGlow", proxy);
-                var tint = (FrameworkElement)proxy.Template.FindName("SmallImageTint", proxy);
-                Assert.Equal(icons == RibbonQuickAccessIconAppearance.WhiteOverlay ? Visibility.Visible : Visibility.Collapsed, tint.Visibility);
+                var tint = (System.Windows.Shapes.Rectangle)proxy.Template.FindName("SmallImageTint", proxy);
+                var expectedTint = icons switch
+                {
+                    RibbonQuickAccessIconAppearance.WhiteOverlay => Brushes.White,
+                    RibbonQuickAccessIconAppearance.ForegroundTint => Brushes.Gold,
+                    _ => null,
+                };
+                Assert.Equal(expectedTint is null ? Visibility.Collapsed : Visibility.Visible, tint.Visibility);
+                Assert.Equal(expectedTint is null ? Visibility.Visible : Visibility.Collapsed, image.Visibility);
+                if (expectedTint is not null) Assert.Same(expectedTint, tint.Fill);
                 Assert.Equal(icons == RibbonQuickAccessIconAppearance.ColorWithGlow ? Visibility.Visible : Visibility.Collapsed, glow.Visibility);
                 Assert.Null(image.Effect);
                 if (icons == RibbonQuickAccessIconAppearance.AdaptiveColor) Assert.NotSame(proxy.Icon, image.Source);

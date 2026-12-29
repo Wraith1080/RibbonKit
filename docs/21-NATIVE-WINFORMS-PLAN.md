@@ -307,7 +307,7 @@ foundation; `RibbonOffice2024Renderer` owns the current Office presentation and
 remains the default. Body/scroll painting and shared text/image/dropdown-arrow/
 chrome hooks are renderer-owned. The control retains measurement, geometry,
 clipping and input. See the [current renderer/arrow evidence](../winforms/docs/M2-STATUS.md#renderer-and-arrow-refinement)
-and [public renderer guidance](../winforms/README.md#renderer-customization).
+and [public renderer guidance](../winforms/docs/ADVANCED.md#renderer-customization).
 
 Use `TextRenderer.MeasureText/DrawText` with matching flags, font, padding,
 mnemonic policy, wrapping and ellipsis. Measure large labels consistently with
