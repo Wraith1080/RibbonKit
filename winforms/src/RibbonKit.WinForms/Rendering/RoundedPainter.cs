@@ -205,7 +205,7 @@ internal sealed class RoundedPainter : IDisposable
         }
         return region;
     }
-    private static double Coverage(int x, int y, int width, int height, int radius)
+    internal static double Coverage(int x, int y, int width, int height, int radius)
     {
         if (x < 0 || y < 0 || x >= width || y >= height)
             return 0;

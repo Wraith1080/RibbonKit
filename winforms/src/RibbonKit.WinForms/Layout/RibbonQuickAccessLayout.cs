@@ -28,10 +28,13 @@ internal static class RibbonQuickAccessLayout
         { used += (count > 0 ? gap : 0) + widths[count++]; }
         int width = fillWidth ? slotBounds.Width : Math.Min(slotBounds.Width, used + (overflow ? slot + (count > 0 ? gap : 0) : 0) + 2 * padding);
         var clip = slotBounds with { Width = width };
-        result.QuickAccessBounds = clip;
         int rowHeight = fillWidth ? clip.Height : Math.Min(clip.Height, S(metrics.QuickAccessRow));
         int top = clip.Top + (clip.Height - rowHeight) / 2 + (fillWidth ? 0 : Math.Min(S(metrics.HeaderQuickAccessOffset), (clip.Height - rowHeight) / 2));
         int targetHeight = Math.Min(S(metrics.QuickAccessButton), rowHeight), targetTop = top + (rowHeight - targetHeight) / 2;
+        // A restored top rail is outside the title-bar ribbon HWND. Center
+        // targets in the full caption, then keep their hit clip inside it.
+        if (clip.Top < 0) clip = Rectangle.FromLTRB(clip.Left, 0, clip.Right, clip.Bottom);
+        result.QuickAccessBounds = clip;
         int left = clip.Left + padding;
         for (int i = 0; i < count; i++)
         {

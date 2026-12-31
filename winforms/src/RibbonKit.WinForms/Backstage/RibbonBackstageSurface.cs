@@ -232,7 +232,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             int clip = 0;
             if (clipFrame && Parent is RibbonForm host)
             {
-                var frame = host.AeroContentBounds;
+                var frame = host.FrameContentBounds;
                 if (_ribbon.IsRtl && frame.Right < host.ClientSize.Width)
                     clip = Math.Clamp(location.X + Width - frame.Right, 0, Width);
                 else if (!_ribbon.IsRtl && frame.Left > 0)
@@ -277,7 +277,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private Rectangle VisibleMotionBounds(Control drawing)
     {
         if (Parent is not { IsDisposed: false } parent) return Rectangle.Empty;
-        var client = parent is RibbonForm host ? host.AeroContentBounds : parent.ClientRectangle;
+        var client = parent is RibbonForm host ? host.FrameContentBounds : parent.ClientRectangle;
         var clip = Rectangle.Intersect(parent.RectangleToScreen(client), SystemInformation.VirtualScreen);
         var visible = Rectangle.Intersect(drawing.RectangleToScreen(drawing.ClientRectangle), clip);
         return visible.Width > 0 && visible.Height > 0 ? drawing.RectangleToClient(visible) : Rectangle.Empty;

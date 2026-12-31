@@ -14,24 +14,28 @@ public partial class RibbonForm
     private int _priorAeroBorder;
     private RibbonTheme? _solidClientBorderTheme;
     private Color _solidClientBorderTitleColor, _solidClientBorder;
-    private RibbonBackdropBuffer? _aeroSideBuffer, _aeroBottomBuffer;
-    private RibbonAeroChildClipping? _aeroChildClipping;
+    private RibbonBackdropBuffer? _aeroSideBuffer, _aeroBottomBuffer, _lunaTopBuffer;
+    private RibbonAeroChildClipping? _frameChildClipping;
     private int AeroFrameInset => WindowState == FormWindowState.Normal && AeroFrameSettings is { } frame
         ? RibbonLayoutEngine.Scale(frame.RestoredFrameThickness, DeviceDpi) : 0;
-    internal Rectangle AeroContentBounds => InsetAeroFrame(ClientRectangle);
-    internal Rectangle CaptionHostBounds => new(AeroContentBounds.Left, 0, AeroContentBounds.Width, CaptionHeight);
+    // Existing Aero callers consume the same client opening as the other frame presentations.
+    internal Rectangle AeroContentBounds => FrameContentBounds;
+    internal Rectangle FrameContentBounds => InsetFrame(ClientRectangle);
+    internal Rectangle CaptionHostBounds => FrameContentBounds with { Height = CaptionHeight };
 
-    private Rectangle InsetAeroFrame(Rectangle bounds)
+    private Rectangle InsetFrame(Rectangle bounds)
     {
+        int rail = LunaInset;
+        if (rail > 0) return Rectangle.Inflate(bounds, -rail, -rail);
         int inset = AeroFrameInset;
         int side = Math.Clamp(inset, 0, Math.Max(0, (bounds.Width - 1) / 2));
         int bottom = Math.Clamp(inset, 0, Math.Max(0, bounds.Height - 1));
         return new(bounds.Left + side, bounds.Top, bounds.Width - 2 * side, bounds.Height - bottom);
     }
 
-    /// <summary>Gets or sets the requested frame appearance. Standard is the default and Reset value. Aero is applied only when the associated theme supplies an Aero palette. The native Backdrop preference is independent.</summary>
-    [Category("Appearance"), DisplayName("Aero Frame"), DefaultValue(RibbonWindowFrameAppearance.Standard)]
-    [Description("Choose Office2010Aero with Office 2007 Blue, Office 2010 Blue, or a custom theme with an Aero frame palette.")]
+    /// <summary>Gets or sets the requested frame appearance. Standard is the default and Reset value. A compatible theme and an integrated caption are required for Aero or Luna. The native Backdrop preference is independent.</summary>
+    [Category("Appearance"), DisplayName("Frame Appearance"), DefaultValue(RibbonWindowFrameAppearance.Standard)]
+    [Description("Use Luna with Windows XP Luna Blue, or Office2010Aero with an Aero-compatible theme.")]
     public RibbonWindowFrameAppearance FrameAppearance
     {
         get => _frameAppearance;
@@ -43,7 +47,7 @@ public partial class RibbonForm
             _ribbon?.SettleMotion();
             _frameAppearance = value;
             PerformLayout();
-            RefreshAeroChildClipping();
+            RefreshFrameChildClipping();
             Invalidate();
             InvalidateFrameAppearance();
             FrameAppearanceChanged?.Invoke(this, EventArgs.Empty);
@@ -55,7 +59,7 @@ public partial class RibbonForm
 
     /// <summary>Gets the current frame presentation. Windows may use a solid backdrop or system border independently of this value.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public RibbonWindowFrameAppearance EffectiveFrameAppearance => AeroFrameSettings is not null
+    public RibbonWindowFrameAppearance EffectiveFrameAppearance => AeroFrameSettings is not null || HasLunaFrame
         ? FrameAppearance : RibbonWindowFrameAppearance.Standard;
 
     /// <summary>Gets or sets the tint of the Aero frame when native material is active. Empty follows the explicit TitleBarColor or the palette tint.</summary>
@@ -92,10 +96,11 @@ public partial class RibbonForm
         }
     }
 
+    private bool SupportsCustomFrame => TopLevel && !DesignMode && LicenseManager.UsageMode != LicenseUsageMode.Designtime
+        && !SystemInformation.HighContrast && _ribbon is { HasWindowCaption: true };
+
     internal RibbonAeroFrameAppearanceSettings? AeroFrameSettings =>
-        FrameAppearance != RibbonWindowFrameAppearance.Standard && _ribbon is { HasWindowCaption: true } ribbon &&
-        TopLevel && !DesignMode && LicenseManager.UsageMode != LicenseUsageMode.Designtime && !SystemInformation.HighContrast
-        ? ribbon.Theme.AeroFrameAppearance : null;
+        FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero && SupportsCustomFrame ? _ribbon!.Theme.AeroFrameAppearance : null;
 
     private Color AeroTint(RibbonAeroFrameAppearanceSettings frame) => !AeroFrameTint.IsEmpty ? AeroFrameTint
         : !TitleBarColor.IsEmpty ? TitleBarColor
@@ -173,44 +178,45 @@ public partial class RibbonForm
             ribbon.Invalidate(new Rectangle(0, 0, ribbon.Width, ribbon.BackdropHeaderHeight));
     }
 
-    internal void RefreshAeroFrameLayout()
+    internal void RefreshFrameLayout()
     {
         if (FrameAppearance == RibbonWindowFrameAppearance.Standard) return;
         PerformLayout();
-        RefreshAeroChildClipping();
+        RefreshFrameChildClipping();
         Invalidate();
     }
 
-    private void RefreshAeroChildClipping()
+    private void RefreshFrameChildClipping()
     {
         if (!IsHandleCreated || Disposing || _disposingBackdrop || AeroContentBounds == ClientRectangle)
         {
-            ReleaseAeroChildClipping();
+            ReleaseFrameChildClipping();
             return;
         }
 
-        if (_aeroChildClipping is { } clipping) clipping.Refresh();
+        if (_frameChildClipping is { } clipping) clipping.Refresh();
         else
         {
-            var created = _aeroChildClipping = new(this);
+            var created = _frameChildClipping = new(this);
             foreach (Control child in Controls) created.Add(child);
         }
     }
 
-    private void ReleaseAeroChildClipping()
+    private void ReleaseFrameChildClipping()
     {
-        var clipping = _aeroChildClipping;
-        _aeroChildClipping = null;
+        var clipping = _frameChildClipping;
+        _frameChildClipping = null;
         clipping?.Dispose();
     }
 
-    private void InvalidateAeroEdges()
+    private void InvalidateFrameEdges()
     {
         var client = ClientRectangle;
         var content = AeroContentBounds;
         if (client == content) return;
         using var edges = new Region(client);
-        edges.Exclude(content);
+        using var opening = FrameOpening.CreateRegion();
+        edges.Exclude(opening);
         Invalidate(edges);
     }
 
@@ -218,11 +224,12 @@ public partial class RibbonForm
     {
         if (AeroFrameSettings is { SeparateTabBand: true } &&
             _ribbon?.TryGetBackstageHeaderJoin(false, out _, out _) == true)
-            InvalidateAeroEdges();
+            InvalidateFrameEdges();
     }
 
-    private void PaintAeroEdges(PaintEventArgs e, bool material)
+    private void PaintFrameEdges(PaintEventArgs e, bool material)
     {
+        if (LunaInset > 0) { PaintLunaEdges(e, material); return; }
         if (AeroFrameSettings is not { } frame || _ribbon is not { } ribbon) return;
         var client = ClientRectangle;
         var content = AeroContentBounds;
@@ -266,6 +273,7 @@ public partial class RibbonForm
     {
         _aeroSideBuffer?.Dispose(); _aeroSideBuffer = null;
         _aeroBottomBuffer?.Dispose(); _aeroBottomBuffer = null;
+        _lunaTopBuffer?.Dispose(); _lunaTopBuffer = null;
     }
 
     internal void RefreshAeroBorder(bool force = false)

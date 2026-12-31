@@ -107,6 +107,8 @@ public partial class RibbonControl
             bool joined = TryGetBackstageHeaderJoin(composited, out var joinedFill, out var joinedCanvas);
             BackstageCaptionFrame(composited).Paint(graphics, canvas, joined
                 ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi) { BackgroundBounds = joinedCanvas }, joinedFill)
+                : WindowHost is { } luna && luna.UseBlueCaption(composited)
+                ? () => luna.PaintBlueCaption(graphics, canvas)
                 : WindowHost?.AeroFrameSettings is { } frame
                 ? () => WindowHost.PaintAeroFrameBand(new(graphics, bounds, Theme, Font, DeviceDpi) { CompositedText = composited },
                     new(0, 0, canvas.Width, frame.SeparateTabBand ? canvas.Height : BackdropHeaderHeight), frame)

@@ -1,9 +1,11 @@
 using System.Runtime.InteropServices;
+using RibbonKit.WinForms.Layout;
 
 namespace RibbonKit.WinForms;
 
 // Native children (and their descendants) are otherwise clipped only to the
-// form's full client area, which includes the painted Aero frame.
+// form's full client area, which includes the painted frame. Intersect the original native region without replacing
+// the application's managed Control.Region.
 internal sealed class RibbonAeroChildClipping : IDisposable
 {
     private readonly RibbonForm _owner;
@@ -57,7 +59,7 @@ internal sealed class RibbonAeroChildClipping : IDisposable
         private readonly RibbonForm _owner;
         private readonly Control _control;
         private nint _window, _originalRegion;
-        private Rectangle? _clip;
+        private (Rectangle Clip, RibbonFrameOpening Opening)? _clip;
         private bool _applying, _disposed;
 
         internal ChildClip(RibbonForm owner, Control control)
@@ -90,21 +92,30 @@ internal sealed class RibbonAeroChildClipping : IDisposable
             if (_disposed || _applying || !_control.IsHandleCreated || !ReferenceEquals(_control.Parent, _owner) ||
                 !_owner.IsHandleCreated || !GetWindowRect(_control.Handle, out var rect)) return;
             var windowBounds = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
-            var frameInterior = _owner.RectangleToScreen(_owner.AeroContentBounds);
-            if (frameInterior.Contains(windowBounds)) { Restore(); return; }
+            var opening = _owner.FrameOpening;
+            var frameInterior = _owner.RectangleToScreen(opening.Bounds);
+            var local = _owner.RectangleToClient(windowBounds);
+            bool rounded = opening.TouchesCorner(local);
+            if (!rounded && frameInterior.Contains(windowBounds)) { Restore(); return; }
 
             // Window regions include nonclient pixels and follow the HWND's
             // direction, so use the native window rectangle as their origin.
             var clip = Rectangle.Intersect(frameInterior, windowBounds);
+            var shape = default(RibbonFrameOpening);
             if (clip.Width <= 0 || clip.Height <= 0) clip = Rectangle.Empty;
             else
             {
                 clip.Offset(-windowBounds.Left, -windowBounds.Top);
                 const int extendedStyle = -20, layoutRightToLeft = 0x00400000;
+                frameInterior.Offset(-windowBounds.Left, -windowBounds.Top);
                 if ((GetWindowLong(_control.Handle, extendedStyle) & layoutRightToLeft) != 0)
+                {
                     clip.X = windowBounds.Width - clip.Right;
+                    frameInterior.X = windowBounds.Width - frameInterior.Right;
+                }
+                if (rounded) shape = opening with { Bounds = frameInterior };
             }
-            if (_clip == clip) return;
+            if (_clip == (clip, shape)) return;
 
             nint window = _control.Handle;
             if (_window == 0)
@@ -120,8 +131,16 @@ internal sealed class RibbonAeroChildClipping : IDisposable
             try
             {
                 const int intersect = 1;
+                if (shape.Radius > 0)
+                {
+                    using var visible = shape.CreateRegion();
+                    using var graphics = Graphics.FromHwnd(window);
+                    nint corners = visible.GetHrgn(graphics);
+                    try { if (CombineRgn(region, region, corners, intersect) == 0) return; }
+                    finally { visible.ReleaseHrgn(corners); }
+                }
                 if (_originalRegion != 0 && CombineRgn(region, region, _originalRegion, intersect) == 0) return;
-                if (Apply(window, region)) { _clip = clip; region = 0; }
+                if (Apply(window, region)) { _clip = (clip, shape); region = 0; }
             }
             finally { if (region != 0) DeleteObject(region); }
         }

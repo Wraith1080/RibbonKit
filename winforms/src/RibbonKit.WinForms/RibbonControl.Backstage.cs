@@ -124,7 +124,7 @@ public partial class RibbonControl
     private Rectangle BackstageHostBounds(Form form)
     {
         var client = form is RibbonForm windowHost && ReferenceEquals(windowHost, WindowHost)
-            ? windowHost.AeroContentBounds : form.ClientRectangle;
+            ? windowHost.FrameContentBounds : form.ClientRectangle;
         if (BackstageKeepsHeaders)
         {
             EnsureLayout();
@@ -134,7 +134,7 @@ public partial class RibbonControl
             return Rectangle.FromLTRB(client.Left, top, client.Right, client.Bottom);
         }
         int caption = !HasFullHeightBackstage && form is RibbonForm { CustomCaption: true } window ? window.CaptionHeight : 0;
-        return Rectangle.FromLTRB(client.Left, Math.Min(caption, client.Bottom), client.Right, client.Bottom);
+        return Rectangle.FromLTRB(client.Left, Math.Min(client.Top + caption, client.Bottom), client.Right, client.Bottom);
     }
     private bool CanShowBackstage => !_disposing && !IsDisposed && !IsInDesignMode && !IsModal && Visible && Enabled
         && FileMenuMode == RibbonFileMenuMode.Backstage && HasFileMenu && FileMenu.EffectiveEnabled

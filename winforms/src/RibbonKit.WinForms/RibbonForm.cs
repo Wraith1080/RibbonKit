@@ -17,6 +17,7 @@ public partial class RibbonForm : Form
     private bool _materialCaptionStyle;
     private RibbonBackdropBuffer? _captionTextBuffer;
     private readonly RoundedPainter _captionButtonPainter = new();
+    private RibbonLunaCaptionRenderer? _lunaButtons;
     /// <summary>Creates a resizable native ribbon window with standard system-menu and caption semantics.</summary>
     public RibbonForm()
     {
@@ -93,13 +94,13 @@ public partial class RibbonForm : Form
         && ReferenceEquals(ribbon.Parent, this) && ribbon.Dock == DockStyle.Top && ribbon.Visible
         && Padding == Padding.Empty && !Controls.Cast<Control>().Any(c => !ReferenceEquals(c, ribbon) && c.Visible && c.Dock == DockStyle.Top)
         && FormBorderStyle is FormBorderStyle.Sizable or FormBorderStyle.FixedSingle or FormBorderStyle.Fixed3D;
-    internal int CaptionHeight => RibbonLayoutEngine.Scale(Math.Max(36, Ribbon is { Density: RibbonDensity.Touch } ? 48 : 36), DeviceDpi);
+    internal int CaptionHeight => LunaCaption?.Height ?? RibbonLayoutEngine.Scale(Ribbon is { Density: RibbonDensity.Touch } ? 48 : 36, DeviceDpi);
     internal bool CustomCaption => FormBorderStyle is FormBorderStyle.Sizable or FormBorderStyle.FixedSingle or FormBorderStyle.Fixed3D;
     internal int CaptionResizeInset => WindowState != FormWindowState.Maximized && FormBorderStyle == FormBorderStyle.Sizable
         ? Math.Max(1, GetSystemMetricsForDpi(33, (uint)DeviceDpi) + GetSystemMetricsForDpi(92, (uint)DeviceDpi)) : 0;
     internal bool CaptionIsRtl => _ribbon is { HasWindowCaption: true } ribbon ? ribbon.IsRtl : RightToLeft == RightToLeft.Yes;
     internal RibbonCaptionGeometry Caption => CaptionIsRtl ? LogicalCaption.Mirror(CaptionHostBounds.Width) : LogicalCaption;
-    internal RibbonCaptionGeometry LogicalCaption => RibbonCaptionGeometry.Measure(CaptionHostBounds.Width, CaptionHeight, DeviceDpi, ControlBox, MinimizeBox, MaximizeBox, ShowIcon, _ribbon is { HasWindowCaption: true } ribbon ? ribbon.Theme : null);
+    internal RibbonCaptionGeometry LogicalCaption => RibbonCaptionGeometry.Measure(CaptionHostBounds.Width, CaptionHeight, DeviceDpi, ControlBox, MinimizeBox, MaximizeBox, ShowIcon, _ribbon is { HasWindowCaption: true } ribbon ? ribbon.Theme : null, LunaCaption);
     internal Rectangle QuickAccessSlot(RibbonControl ribbon)
     {
         var geometry = LogicalCaption;
@@ -109,7 +110,7 @@ public partial class RibbonForm : Form
         int minimum = RibbonLayoutEngine.Scale(RibbonDensityMetrics.For(ribbon.Density).QuickAccessButton + 2 * new RibbonChromeMetrics(ribbon.Theme, ribbon.Density).QuickAccessPadding, DeviceDpi);
         // At narrow widths preserve the overflow target before sacrificing the title.
         int width = Math.Min(available, Math.Min(cap, Math.Max(minimum, available - RibbonLayoutEngine.Scale(new RibbonCaptionMetrics(ribbon.Theme).TitleReservation, DeviceDpi))));
-        return new(contentLeft, 0, Math.Max(0, width), CaptionHeight);
+        return new(contentLeft, -LunaInset, Math.Max(0, width), CaptionHeight + LunaInset);
     }
     internal Rectangle CaptionTextBounds(RibbonControl? ribbon)
     {
@@ -124,7 +125,7 @@ public partial class RibbonForm : Form
             left = (CaptionIsRtl ? CaptionHostBounds.Width - toolbar.Left : toolbar.Right)
                 + RibbonLayoutEngine.Scale(new RibbonCaptionMetrics(ribbon.Theme).QuickAccessGap, DeviceDpi);
         }
-        return PlaceCaption(Rectangle.FromLTRB(Math.Min(left, geometry.Buttons.Left), 0, geometry.Buttons.Left, CaptionHeight));
+        return PlaceCaption(Rectangle.FromLTRB(Math.Min(left, geometry.Buttons.Left), -LunaInset, geometry.Buttons.Left, CaptionHeight));
     }
     private Rectangle PlaceCaption(Rectangle bounds) => CaptionIsRtl
         ? RibbonDirection.Mirror(bounds, new(0, 0, CaptionHostBounds.Width, CaptionHeight)) : bounds;
@@ -133,7 +134,7 @@ public partial class RibbonForm : Form
         var geometry = LogicalCaption;
         int width = CaptionHostBounds.Width;
         int inset = Math.Min(width / 2, Math.Max(geometry.ContentLeft, width - geometry.Buttons.Left));
-        return Rectangle.FromLTRB(inset, 0, width - inset, CaptionHeight);
+        return Rectangle.FromLTRB(inset, -LunaInset, width - inset, CaptionHeight);
     }
     private void RibbonDisposed(object? sender, EventArgs e) => Ribbon = null;
     private void RibbonChanged(object? sender, EventArgs e)
@@ -156,7 +157,7 @@ public partial class RibbonForm : Form
             var rectangle = base.DisplayRectangle;
             if (CustomCaption && (_ribbon is null || !SupportsRibbon(_ribbon)))
             { int height = Math.Min(CaptionHeight, rectangle.Height); rectangle.Y += height; rectangle.Height -= height; }
-            return InsetAeroFrame(rectangle);
+            return InsetFrame(rectangle);
         }
     }
     /// <inheritdoc />
@@ -180,15 +181,19 @@ public partial class RibbonForm : Form
     {
         // Dock layout owns width changes and their group-motion handoff. A model
         // refresh here would settle the animation that layout just started.
-        RefreshAeroChildClipping();
+        RefreshFrameChildClipping();
         base.OnResize(e); Invalidate(); _ribbon?.Invalidate();
         SnapCaptionTitle();
     }
     /// <inheritdoc />
     protected override void OnLayout(LayoutEventArgs e)
     {
+        // A restored top rail consumes part of the caption height. Dock the
+        // document and native MDI client against the new ribbon height immediately.
+        if (_ribbon is { IsDisposed: false } bar && bar.WindowCaptionHeight != _lastCaptionHeight)
+            bar.PrepareCaptionLayout();
         base.OnLayout(e);
-        RefreshAeroChildClipping();
+        RefreshFrameChildClipping();
         RefreshBackdrop();
         RefreshMdiWorkspace();
         int height = _ribbon?.WindowCaptionHeight ?? 0;
@@ -205,7 +210,7 @@ public partial class RibbonForm : Form
     internal void InvalidateCaption()
     {
         RefreshAeroBorder();
-        InvalidateAeroEdges();
+        InvalidateFrameEdges();
         var bounds = Rectangle.Intersect(CaptionHostBounds, ClientRectangle);
         if (bounds.Width > 0 && bounds.Height > 0) Invalidate(bounds);
         if (_ribbon is { HasWindowCaption: true, IsDisposed: false } ribbon)
@@ -218,16 +223,17 @@ public partial class RibbonForm : Form
     /// <inheritdoc />
     protected override void OnPaint(PaintEventArgs e)
     {
-        var content = IsMdiContainer ? AeroContentBounds : ClientRectangle;
+        var content = IsMdiContainer || LunaInset > 0 ? FrameContentBounds : ClientRectangle;
         if (content == ClientRectangle) base.OnPaint(e);
         else
         {
             // Form.OnPaint fills the MDI parent's client area with AppWorkspace.
-            // Limit that fill to the interior so it leaves the painted Aero edges visible.
+            // Limit that fill and client paint handlers to the frame opening.
             var state = e.Graphics.Save();
             try
             {
-                e.Graphics.SetClip(content, System.Drawing.Drawing2D.CombineMode.Intersect);
+                using var interior = FrameOpening.CreateRegion();
+                e.Graphics.SetClip(interior, System.Drawing.Drawing2D.CombineMode.Intersect);
                 base.OnPaint(e);
             }
             finally { e.Graphics.Restore(state); }
@@ -285,7 +291,7 @@ public partial class RibbonForm : Form
         void PaintContents(RibbonTheme theme)
         {
             var title = ribbon is null ? text : CaptionTitleDrawingBounds(ribbon);
-            var textContext = new RibbonPaintContext(graphics, title, theme, Font, DeviceDpi);
+            var textContext = new RibbonPaintContext(graphics, title, theme, CaptionFont, DeviceDpi);
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping;
             if (CaptionIsRtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
             var ink = _captionActive ? theme.Foreground : theme.SecondaryText;
@@ -302,10 +308,26 @@ public partial class RibbonForm : Form
                 try { graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver; graphics.DrawImageUnscaled(buffer.Image, title.Location); }
                 finally { graphics.CompositingMode = mode; }
             }
+            var caption = LunaCaption;
             foreach (var (bounds, hit) in geometry.Targets)
             {
                 if (bounds.IsEmpty) continue;
                 bool hot = _hotCaption == hit, pressed = hot && _pressedCaption == hit;
+                if (caption is { } luna && sourceTheme.LunaWindow is { } settings)
+                {
+                    var face = luna.Face(bounds, hit == 20, CaptionIsRtl);
+                    (_lunaButtons ??= new()).Draw(graphics, face, settings, theme.CaptionButtonAppearance, DeviceDpi,
+                        hit, WindowState == FormWindowState.Maximized, hot, pressed);
+                    var chrome = hit == 20 ? theme.CaptionButtonAppearance?.CloseStateChrome : theme.CaptionButtonAppearance?.StateChrome;
+                    if (chrome?.HasOverrides == true)
+                    {
+                        var c = new RibbonPaintContext(graphics, face, theme, Font, DeviceDpi, hot, pressed);
+                        var border = chrome.Border(c, Color.Transparent);
+                        RibbonStateChromeRenderer.Paint(_captionButtonPainter, c, RibbonLayoutEngine.Scale(theme.CaptionButtonAppearance?.CornerRadius ?? 2, DeviceDpi),
+                            new(Color.Transparent), border, border.A == 0 ? 0 : RibbonLayoutEngine.Scale(1, DeviceDpi), chrome);
+                    }
+                    continue;
+                }
                 RibbonCaptionButtonRenderer.Draw(_captionButtonPainter,
                     new(graphics, bounds, theme, Font, DeviceDpi, hot, pressed) { CompositedText = composited },
                     hit, WindowState == FormWindowState.Maximized, foregroundOnly, restoreBounds =>
@@ -320,9 +342,18 @@ public partial class RibbonForm : Form
     internal int CaptionHitTest(Point point)
     {
         if (!CustomCaption) return 1;
+        var host = CaptionHostBounds;
+        var local = new Point(point.X - host.Left, point.Y - host.Top);
+        // The unframed terminal slot owns the outside gap. With a restored
+        // frame the same targets are clipped inside the native sizing rails.
+        var geometry = host.Contains(point) ? Caption : null;
+        bool luna = LunaCaption is not null;
+        if (luna && geometry is not null)
+            foreach (var (bounds, hit) in geometry.Targets)
+                if (bounds.Contains(local)) return hit;
         if (WindowState != FormWindowState.Maximized && FormBorderStyle == FormBorderStyle.Sizable)
         {
-            int edge = CaptionResizeInset;
+            int edge = luna && host.Top > 0 ? host.Top : CaptionResizeInset;
             bool left = point.X < edge, right = point.X >= ClientSize.Width - edge;
             bool top = point.Y < edge, bottom = point.Y >= ClientSize.Height - edge;
             if (top) return left ? 13 : right ? 14 : 12;
@@ -330,10 +361,10 @@ public partial class RibbonForm : Form
             if (left) return 10;
             if (right) return 11;
         }
-        if (point.Y < 0 || point.Y >= CaptionHeight) return 1;
-        point.X -= CaptionHostBounds.Left;
-        var geometry = Caption;
-        foreach (var (bounds, hit) in geometry.Targets) if (bounds.Contains(point)) return hit;
+        if (geometry is null) return 1;
+        point = local;
+        if (!luna)
+            foreach (var (bounds, hit) in geometry.Targets) if (bounds.Contains(point)) return hit;
         if (_ribbon is { HasWindowCaption: true } orbRibbon && orbRibbon.ApplicationButtonContains(point)) return 1;
         if (geometry.Icon.Contains(point) && ControlBox && (_ribbon is null || RibbonApplicationButtonMetrics.Reservation(_ribbon) == 0)) return 3;
         if (_ribbon is { HasWindowCaption: true } ribbon && ribbon.Snapshot.QuickAccessBounds.Contains(point)) return 1;
@@ -412,8 +443,8 @@ public partial class RibbonForm : Form
                 // DWM receives the message first; our measured client caption supplies custom targets.
                 bool handled = DwmDefWindowProc(Handle, m.Msg, m.WParam, m.LParam, out var dwmResult);
                 int hit = CaptionHitTest(point);
-                if (hit != 1 || point.Y is >= 0 && point.Y < CaptionHeight) { m.Result = hit; return; }
-                if (point.Y >= CaptionHeight && handled) { m.Result = dwmResult; return; }
+                if (hit != 1 || point.Y is >= 0 && point.Y < CaptionHostBounds.Bottom) { m.Result = hit; return; }
+                if (point.Y >= CaptionHostBounds.Bottom && handled) { m.Result = dwmResult; return; }
             }
             if (m.Msg == 0xA1 && (int)m.WParam is 8 or 9 or 20)
             {
@@ -459,7 +490,18 @@ public partial class RibbonForm : Form
         // native attribute cleanup; detach managed associations afterwards.
         if (disposing) { _disposingBackdrop = true; ReleaseMdiSources(); _captionTitleMotion?.Dispose(); _captionTitleMotion = null; }
         try { base.Dispose(disposing); }
-        finally { if (disposing) { _captionTextBuffer?.Dispose(); _captionTextBuffer = null; _captionButtonPainter.Dispose(); Ribbon = null; } }
+        finally
+        {
+            if (disposing)
+            {
+                _captionTextBuffer?.Dispose();
+                _captionTextBuffer = null;
+                _captionButtonPainter.Dispose();
+                _lunaButtons?.Dispose();
+                _boldCaptionFont?.Dispose();
+                Ribbon = null;
+            }
+        }
     }
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] private struct TrackMouse { public int Size, Flags; public nint Window; public uint HoverTime; }
@@ -488,21 +530,25 @@ internal sealed record RibbonCaptionGeometry(Rectangle Icon, int ContentLeft, Re
         };
     }
 
-    internal static RibbonCaptionGeometry Measure(int width, int height, int dpi, bool controlBox, bool minimize, bool maximize, bool icon, RibbonTheme? theme = null)
+    internal static RibbonCaptionGeometry Measure(int width, int height, int dpi, bool controlBox, bool minimize, bool maximize, bool icon, RibbonTheme? theme = null, RibbonLunaCaptionMetrics? luna = null)
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, dpi);
-        int button = Math.Min(S(46), Math.Max(0, width / 3));
+        int maxWidth = Math.Max(0, width / 3);
         int right = width;
         List<(Rectangle, int)> targets = [];
         if (controlBox)
             foreach (int hit in new[] { 20, 9, 8 })
             {
                 if (hit == 9 && !maximize || hit == 8 && !minimize) continue;
+                int button = Math.Min(luna?.TargetWidth(hit == 20) ?? S(46), maxWidth);
                 right -= button; targets.Add((new(right, 0, button, height), hit));
             }
         var metrics = new RibbonCaptionMetrics(theme);
         int size = Math.Min(S(16), height);
-        var iconBounds = icon && right >= S(32) ? new Rectangle(Math.Min(S(metrics.Leading(true)), Math.Max(0, right - size)), (height - size) / 2, size, size) : Rectangle.Empty;
-        return new(iconBounds, Math.Min(right, iconBounds.IsEmpty ? S(metrics.Leading(false)) : iconBounds.Right + S(metrics.IconGap)), new(right, 0, width - right, height), targets.ToArray());
+        int inset = luna?.Inset ?? 0;
+        int Leading(bool withIcon) => Math.Max(0, S(metrics.Leading(withIcon)) - inset);
+        var iconBounds = icon && right + inset >= S(32) ? new Rectangle(Math.Min(Leading(true), Math.Max(0, right - size)),
+            (height + inset - size) / 2 - inset, size, size) : Rectangle.Empty;
+        return new(iconBounds, Math.Min(right, iconBounds.IsEmpty ? Leading(false) : iconBounds.Right + S(metrics.IconGap)), new(right, 0, width - right, height), targets.ToArray());
     }
 }

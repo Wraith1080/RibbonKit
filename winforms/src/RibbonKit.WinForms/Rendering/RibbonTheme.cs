@@ -525,6 +525,7 @@ public sealed record RibbonTheme
     public Color DisabledForeground { get; init; } = Color.Empty;
     internal Color DisabledColor => DisabledForeground.IsEmpty ? SystemColors.GrayText : DisabledForeground;
     internal bool IsDarkPalette { get; init; }
+    internal RibbonLunaWindowSettings? LunaWindow { get; init; }
     internal bool SolidItemHighlight { get; init; }
     internal RibbonCommandAppearanceSettings? ColoredCaptionCommands { get; init; }
     /// <summary>Gets the group caption color.</summary>

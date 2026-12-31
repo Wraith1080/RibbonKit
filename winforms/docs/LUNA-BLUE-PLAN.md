@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**L2 implemented and verified locally, awaiting owner review.** [L2 evidence and scope](#l2-verification) · [L1 verification](#l1-verification). L3–L7 have not started. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
+**L3 implemented and verified locally, awaiting owner review.** [L3 evidence and scope](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). L4–L7 have not started. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -131,13 +131,13 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 
 ## Proposed delivery order
 
-L1 is in the current branch. L2 is ready for review. Later stages are pending. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
+L1 and L2 are in the current branch. L3 is ready for review. Later stages are pending. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
 
 | Stage | Work and dependency | Exit evidence |
 | --- | --- | --- |
 | L1 — Palette and switching | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
-| L2 — Ribbon and Explorer states (review pending) | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
-| L3 — Window | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
+| L2 — Ribbon and Explorer states | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
+| L3 — Window (review pending) | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
 | L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
 | L5 — Application Menu | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
 | L6 — Backstage | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
@@ -206,5 +206,34 @@ foreach ($configuration in 'Debug','Release') {
     if ($LASTEXITCODE) { throw 'Build failed' }
     dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-build --filter $filter -v:minimal --logger "trx;LogFileName=luna-l2-ribbon-$configuration.trx"
     if ($LASTEXITCODE) { throw 'Focused tests failed' }
+}
+```
+
+## L3 verification
+
+**2026-12-31 — window and caption.** Started from clean `4010871` on `codex/Windows-XP-Winform`. The only public API addition is [`RibbonWindowFrameAppearance.Luna = 2`](../src/RibbonKit.WinForms/RibbonWindowFrameAppearance.cs). A top-docked Luna ribbon associated with `RibbonForm.Ribbon` gets permanent caption faces with either frame setting. The default frame remains Standard. To review the restored rails and blue caption independently, use an associated ribbon and form.
+
+```csharp
+ribbon.BuiltInTheme = RibbonBuiltInTheme.WindowsXpLunaBlue;
+form.FrameAppearance = RibbonWindowFrameAppearance.Luna;
+ribbon.IsTitleBarAccented = true;
+```
+
+- [Caption metrics](../src/RibbonKit.WinForms/Layout/RibbonLunaCaptionMetrics.cs) round the two compact outside gaps separately. The [caption renderer](../src/RibbonKit.WinForms/Rendering/RibbonLunaCaptionRenderer.cs) uses 26-unit faces, including Touch, with larger Touch targets. The integrated title is bold. Without a frame the outer gap belongs to Close. Restored rails retain the native resize hits.
+- [Window paint](../src/RibbonKit.WinForms/RibbonForm.Luna.cs) shares a [client opening](../src/RibbonKit.WinForms/Layout/RibbonFrameOpening.cs) with native child clipping. Restored rails occupy four logical units on each side. The neutral interior rounds at the caption. The blue gradient extends to the outer edge, with a two-unit lip over the client and upper curves below the caption. Maximize removes the inset and curves. The frame and backdrop requests survive theme and state changes. An explicit form title color still wins.
+- **Review evidence.** The local, ignored `artifacts/luna-l3/REVIEW.html` groups 34 Debug images. The window images combine native client paint and child captures clipped to their HWND regions. Checked neutral/blue, frame off/on, activation, mirrored controls, both densities, maximize/restore and application overrides. Inspected all four corners and the active/inactive joins in controlled 96, 120, 144 and 192 DPI strips. The strips exercise calculated geometry and paint at those scales. Actual monitor changes remain a separate check.
+- **Regression findings.** The Touch Close slot now accounts for the rail so its neighbors stay fixed. The ribbon updates caption height before docking the native MDI client to prevent a four-pixel gap at 96 DPI. Tests also cover document placement, owned handles, borrowed regions, the existing Backstage bounds, Mica request retention, ordinary Form fallback and Office Aero compatibility.
+- **Manual gates.** Live drag and resize, Snap flyouts, DWM material appearance and outer corner preferences, real mixed-DPI moves, physical touch, system high-contrast switching and owner acceptance remain open. Window integration only. No editor, companion, Application Menu, Backstage presentation or Showcase picker work was started.
+
+**Focused checks.** Windows 10.0.26300, SDK 11.0.100, default `net10.0-windows`. Built the native test project and its references in the normal Debug and Release folders with zero warnings or errors. **65/65 passed in each configuration** with no skips. These include [17 new L3 cases](../tests/RibbonKit.WinForms.Tests/LunaBlueWindowTests.cs) and 48 related caption, frame, title color and native target checks. Run from `winforms/` with restored dependencies. To run only L3, shorten the filter to `FullyQualifiedName~LunaBlueWindowTests`.
+
+```powershell
+$filter = 'FullyQualifiedName~LunaBlueWindowTests|FullyQualifiedName~LunaBlueThemeTests.Two_windows|FullyQualifiedName~LunaBlueRibbonTests.Caption_quick_access|FullyQualifiedName~AeroFrameTests|FullyQualifiedName~CaptionButtonAppearanceTests|FullyQualifiedName~WindowCornerPreferenceTests.Creation_recreation_native_resize|FullyQualifiedName~TitleBarAppearanceTests.Color_theme_fallback'
+foreach ($configuration in 'Debug','Release') {
+    $env:RIBBONKIT_LUNA_WINDOW_CAPTURE = Join-Path (Get-Location) "artifacts/luna-l3/$configuration"
+    dotnet build tests/RibbonKit.WinForms.Tests -c $configuration --no-restore -v:q
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-build --filter $filter -v:minimal --logger "trx;LogFileName=luna-l3-$configuration.trx"
+    if ($LASTEXITCODE) { throw 'Window tests failed' }
 }
 ```

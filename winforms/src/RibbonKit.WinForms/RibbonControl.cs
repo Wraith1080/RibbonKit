@@ -255,7 +255,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         WindowHost?.RefreshWindowCornerPreference();
         WindowHost?.RefreshAeroBorder();
         ModelChanged();
-        WindowHost?.RefreshAeroFrameLayout();
+        WindowHost?.RefreshFrameLayout();
         WindowHost?.RefreshMdiWorkspace();
         WindowHost?.RefreshMdiDocumentCaptions();
         NotifyThemeChanged();
@@ -500,6 +500,11 @@ public partial class RibbonControl : Control, ISupportInitialize
         InitializePopupContent();
         RefreshHostedContentAppearance();
     }
+    internal void PrepareCaptionLayout()
+    {
+        if (_updateDepth == 0) UpdateHeight();
+    }
+
     private void UpdateHeight()
     {
         if (_theme is null || _disposing)

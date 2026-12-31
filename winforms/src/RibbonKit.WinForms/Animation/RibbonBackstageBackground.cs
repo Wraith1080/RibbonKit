@@ -31,10 +31,10 @@ internal sealed class RibbonBackstageBackground : IDisposable
     {
         if (!form.ContainsFocus || ribbon.AnimationLevel == RibbonAnimationLevel.None || ribbon.BackstageMotionPolicy.PaneDuration == 0 || !ribbon.CanAnimateBackstage || !ribbon.Motion.SystemEnabled ||
             form.Opacity != 1 || form.TransparencyKey != Color.Empty || form.WindowState == FormWindowState.Minimized) return null;
-        var content = form is RibbonForm host ? host.AeroContentBounds : form.ClientRectangle;
+        var content = form is RibbonForm host ? host.FrameContentBounds : form.ClientRectangle;
         var client = form.RectangleToScreen(content);
         int top = ribbon.UsesMaterialBackstage && form is RibbonForm material
-            ? form.PointToScreen(new(0, Math.Max(pane.Top, material.CaptionHeight))).Y
+            ? form.PointToScreen(new(0, Math.Max(pane.Top, material.CaptionHostBounds.Bottom))).Y
             : ribbon.PointToScreen(new(0, ribbon.Height)).Y;
         top = Math.Clamp(top, client.Top, client.Bottom);
         var bounds = Rectangle.FromLTRB(client.Left, top, client.Right, client.Bottom);

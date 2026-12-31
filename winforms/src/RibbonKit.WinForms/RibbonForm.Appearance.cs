@@ -21,8 +21,10 @@ public partial class RibbonForm
             _ribbon?.VerifyAccess();
             if (!value.IsEmpty && value.A != 255) throw new ArgumentException("Choose an opaque caption color or reset to Empty.", nameof(value));
             if (_titleBarColor == value) return;
-            if (AeroFrameSettings is not null || _ribbon?.Theme.ExtendTitleBarColorToHeader == true) _ribbon?.SettleMotion();
-            _titleBarColor = value; _captionThemeSource = null; InvalidateCaption(); TitleBarColorChanged?.Invoke(this, EventArgs.Empty);
+            if (EffectiveFrameAppearance != RibbonWindowFrameAppearance.Standard || _ribbon?.Theme.ExtendTitleBarColorToHeader == true) _ribbon?.SettleMotion();
+            _titleBarColor = value; _captionThemeSource = null;
+            if (HasLunaFrame) { RefreshFrameChildClipping(); Invalidate(); _ribbon?.Invalidate(); }
+            InvalidateCaption(); TitleBarColorChanged?.Invoke(this, EventArgs.Empty);
         }
     }
     /// <summary>Occurs after TitleBarColor changes.</summary>

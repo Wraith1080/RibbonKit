@@ -170,23 +170,23 @@ public partial class RibbonForm
     /// <inheritdoc />
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        if (!HasWindowBackdrop) { base.OnPaintBackground(e); PaintAeroEdges(e, material: false); return; }
+        if (!HasWindowBackdrop) { base.OnPaintBackground(e); PaintFrameEdges(e, material: false); return; }
         // A zero-alpha black client background exposes the system material.
         nint dc = e.Graphics.GetHdc();
         try { PatBlt(dc, e.ClipRectangle.X, e.ClipRectangle.Y, e.ClipRectangle.Width, e.ClipRectangle.Height, 0x00000042); }
         finally { e.Graphics.ReleaseHdc(dc); }
-        try { PaintAeroEdges(e, material: true); }
+        try { PaintFrameEdges(e, material: true); }
         catch (Exception error) when (error is Win32Exception or ExternalException)
         {
             BackdropPaintFailed(error);
             base.OnPaintBackground(e);
-            PaintAeroEdges(e, material: false);
+            PaintFrameEdges(e, material: false);
         }
     }
     /// <inheritdoc />
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        ReleaseAeroChildClipping();
+        ReleaseFrameChildClipping();
         // HWND-scoped DWM attributes die with the window. Do not disable them or
         // release/repaint child composition while DWM takes the closing frame.
         // Recreated handles reapply the retained preference in OnHandleCreated.

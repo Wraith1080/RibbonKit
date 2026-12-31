@@ -2,6 +2,22 @@ namespace RibbonKit.WinForms;
 
 public partial class RibbonForm
 {
+    private Font? _captionFontSource, _boldCaptionFont;
+    private Font CaptionFont
+    {
+        get
+        {
+            if (LunaWindow is null || Font.Bold) return Font;
+            if (!ReferenceEquals(_captionFontSource, Font))
+            {
+                _boldCaptionFont?.Dispose();
+                _boldCaptionFont = new Font(Font, Font.Style | FontStyle.Bold);
+                _captionFontSource = Font;
+            }
+            return _boldCaptionFont!;
+        }
+    }
+
     private RibbonCaptionTitleMotion? _captionTitleMotion;
     private Rectangle? _captionTitleOverride, _normalCaptionTitle;
     private bool _captionTitleClosing;
@@ -11,7 +27,7 @@ public partial class RibbonForm
     private Rectangle CaptionTitleTarget(RibbonControl ribbon)
     {
         var box = CaptionTextBounds(ribbon);
-        int width = Math.Min(box.Width, TextRenderer.MeasureText(Text, Font, Size.Empty,
+        int width = Math.Min(box.Width, TextRenderer.MeasureText(Text, CaptionFont, Size.Empty,
             TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width);
         int left = ribbon.IsBackstageOpen && ribbon.BackstageCaptionPolicy.CenterTitle ? box.Left + (box.Width - width) / 2 : CaptionIsRtl ? box.Right - width : box.Left;
         return new(left, box.Top, width, box.Height);
@@ -27,7 +43,7 @@ public partial class RibbonForm
         // Called before changing visibility, so measure the requested target
         // explicitly. The final normal layout is retargeted after QAT returns.
         var box = opening && captionPolicy.CenterTitle ? CenteredCaptionTextBounds() : CaptionTextBounds(ribbon);
-        int width = Math.Min(box.Width, TextRenderer.MeasureText(Text, Font, Size.Empty,
+        int width = Math.Min(box.Width, TextRenderer.MeasureText(Text, CaptionFont, Size.Empty,
             TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width);
         var target = opening
             ? new Rectangle(box.Left + (box.Width - width) / 2, 0, width, CaptionHeight)
