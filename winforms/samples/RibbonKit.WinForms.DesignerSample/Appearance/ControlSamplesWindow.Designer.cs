@@ -230,7 +230,7 @@ partial class ControlSamplesWindow
         _languageFrame.Location = new Point(354, 4);
         _languageFrame.Margin = new Padding(4, 4, 4, 4);
         _languageFrame.Name = "_languageFrame";
-        _languageFrame.Padding = new Padding(10, 4, 10, 4);
+        _languageFrame.Padding = new Padding(4);
         _languageFrame.Size = new Size(158, 38);
         _languageFrame.TabIndex = 3;
         // 
@@ -239,10 +239,10 @@ partial class ControlSamplesWindow
         _language.AccessibleName = "Ribbon language";
         _language.DropDownStyle = ComboBoxStyle.DropDownList;
         _language.Items.AddRange(new object[] { "English", "العربية" });
-        _language.Location = new Point(10, 4);
+        _language.Location = new Point(4, 5);
         _language.Margin = new Padding(4, 4, 4, 4);
         _language.Name = "_language";
-        _language.Size = new Size(136, 28);
+        _language.Size = new Size(150, 28);
         _language.TabIndex = 0;
         // 
         // _arrowsFrame
@@ -251,7 +251,7 @@ partial class ControlSamplesWindow
         _arrowsFrame.Location = new Point(520, 4);
         _arrowsFrame.Margin = new Padding(4, 4, 4, 4);
         _arrowsFrame.Name = "_arrowsFrame";
-        _arrowsFrame.Padding = new Padding(10, 4, 10, 4);
+        _arrowsFrame.Padding = new Padding(4);
         _arrowsFrame.Size = new Size(160, 38);
         _arrowsFrame.TabIndex = 4;
         // 
@@ -260,10 +260,10 @@ partial class ControlSamplesWindow
         _scrollArrows.AccessibleName = "Scrollbar arrows";
         _scrollArrows.DropDownStyle = ComboBoxStyle.DropDownList;
         _scrollArrows.Items.AddRange(new object[] { "Default arrows", "Show arrows", "Hide arrows" });
-        _scrollArrows.Location = new Point(10, 4);
+        _scrollArrows.Location = new Point(4, 5);
         _scrollArrows.Margin = new Padding(4, 4, 4, 4);
         _scrollArrows.Name = "_scrollArrows";
-        _scrollArrows.Size = new Size(139, 28);
+        _scrollArrows.Size = new Size(152, 28);
         _scrollArrows.TabIndex = 0;
         // 
         // _tabs
@@ -644,7 +644,7 @@ partial class ControlSamplesWindow
         _choiceFrame.Location = new Point(321, 4);
         _choiceFrame.Margin = new Padding(4, 4, 4, 4);
         _choiceFrame.Name = "_choiceFrame";
-        _choiceFrame.Padding = new Padding(10, 4, 10, 4);
+        _choiceFrame.Padding = new Padding(4);
         _choiceFrame.Size = new Size(145, 42);
         _choiceFrame.TabIndex = 3;
         // 
@@ -652,10 +652,10 @@ partial class ControlSamplesWindow
         // 
         _choice.DropDownStyle = ComboBoxStyle.DropDownList;
         _choice.Items.AddRange(new object[] { "Draft", "Final" });
-        _choice.Location = new Point(10, 6);
+        _choice.Location = new Point(4, 7);
         _choice.Margin = new Padding(4, 4, 4, 4);
         _choice.Name = "_choice";
-        _choice.Size = new Size(124, 28);
+        _choice.Size = new Size(137, 28);
         _choice.TabIndex = 0;
         // 
         // _copiesLabel

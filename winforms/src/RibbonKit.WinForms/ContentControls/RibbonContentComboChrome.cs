@@ -94,6 +94,9 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
     }
 
     private bool DrawFieldBorder => _combo.Parent is not RibbonContentFrame;
+    private Color FieldBackground => !_combo.Enabled && _theme.EditorBevel is not null
+        && _combo.BackColor == _theme.EditorColor && _combo.DataBindings[nameof(Control.BackColor)] is null
+        ? _theme.EditorBackgroundFor(false) : _combo.BackColor;
     private int ButtonWidth => Math.Min(_combo.ClientSize.Width, SystemInformation.GetVerticalScrollBarWidthForDpi(_combo.DeviceDpi));
 
     private void Invalidate(object? sender, EventArgs e) => _combo.Invalidate();
@@ -107,7 +110,8 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
 
     protected override void Draw(Graphics graphics, Rectangle bounds)
     {
-        graphics.Clear(_combo.BackColor);
+        var background = FieldBackground;
+        graphics.Clear(background);
         bool open = _combo.Enabled && _combo.DroppedDown;
         bool hot = _combo.Enabled && _hot;
         if (DrawFieldBorder)
@@ -115,7 +119,7 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
             var border = RibbonContentTheming.FieldBorder(_theme, _combo.ForeColor, _combo.Enabled && (_combo.ContainsFocus || open), hot);
             int radius = _shape.Radius;
             _renderer.PaintRounded(new(graphics, bounds, _theme, _combo.Font, _combo.DeviceDpi),
-                radius, new(_combo.BackColor), border, opaqueWindowEdge: radius > 0);
+                radius, new(background), border, opaqueWindowEdge: radius > 0);
         }
 
         bool rtl = _combo.RightToLeft == RightToLeft.Yes;
@@ -127,9 +131,10 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         int inset = DrawFieldBorder ? 1 : 0;
         var slot = Rectangle.FromLTRB(rtl ? inset : bounds.Width - width, inset,
             rtl ? width : bounds.Width - inset, bounds.Height - inset);
-        var arrowInk = RibbonContentTheming.PaintEditorButton(_renderer,
-            new(graphics, slot, _theme, _combo.Font, _combo.DeviceDpi, Hot: hot, Pressed: open),
-            _combo.BackColor, _combo.ForeColor, _combo.Enabled);
+        var context = new RibbonPaintContext(graphics, slot, _theme, _combo.Font, _combo.DeviceDpi, Hot: hot, Pressed: open);
+        var arrowInk = _theme.EditorBevel is { } bevel
+            ? bevel.DrawComboButton(_renderer, context, _combo.Enabled)
+            : RibbonContentTheming.PaintEditorButton(_renderer, context, background, _combo.ForeColor, _combo.Enabled);
         using var arrow = new Pen(arrowInk);
         graphics.DrawLines(arrow, new Point[] { new(x - halfChevron, y - 1), new(x, y + 2), new(x + halfChevron, y - 1) });
         if (!Editable) DrawChoice(graphics, _combo.GetItemText(_combo.SelectedItem), FieldTextBounds(), color, padded: DrawFieldBorder);
@@ -150,7 +155,7 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
             void DrawSelection(Graphics graphics)
             {
                 graphics.ResetTransform();
-                graphics.Clear(_combo.BackColor);
+                graphics.Clear(FieldBackground);
                 DrawChoice(graphics, _combo.GetItemText(item), text, ink, padded: DrawFieldBorder);
             }
 

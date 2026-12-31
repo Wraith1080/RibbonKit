@@ -949,7 +949,7 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                 var context = new RibbonPaintContext(e.Graphics, e.Bounds, ribbon.Theme, Font, ribbon.DeviceDpi) { Density = ribbon.Density, RightToLeft = ribbon.IsRtl, BackgroundBounds = ClientRectangle };
                 if (e.State.HasFlag(DrawItemState.ComboBoxEdit))
                 {
-                    using var fill = new SolidBrush(ribbon.Theme.EditorColor);
+                    using var fill = new SolidBrush(ribbon.Theme.EditorBackgroundFor(item.EffectiveEnabled));
                     e.Graphics.FillRectangle(fill, e.Bounds);
                     // DRAWITEM describes the new native selection before the
                     // managed SelectedIndexChanged callback updates the model.

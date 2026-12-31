@@ -14,8 +14,25 @@ public partial class RibbonRenderer
     }
     private void DrawApplicationMenuHeader(RibbonPaintContext context, string text)
         => RibbonApplicationMenuSurfaceRenderer.DrawHeader(this, context, text);
+    private RibbonTheme? _footerSource, _footerTheme;
+    private RibbonPaintContext ApplicationFooter(RibbonPaintContext c)
+    {
+        if (c.ApplicationMenuPart != RibbonApplicationMenuPart.Footer || c.Theme.LunaMenu is not { } band) return c;
+        if (!ReferenceEquals(_footerSource, c.Theme))
+        {
+            _footerSource = c.Theme;
+            _footerTheme = c.Theme with
+            {
+                Foreground = Color.White, SecondaryText = Color.White, DisabledForeground = band.DisabledInk,
+                Hover = band.Hover, Pressed = band.Pressed, Checked = band.Pressed, CheckedHover = band.Pressed,
+                ApplicationMenuAppearance = (c.Theme.ApplicationMenuAppearance ?? new()) with { Foreground = Color.Empty }
+            };
+        }
+        return c with { Theme = _footerTheme!, FocusInk = Color.White };
+    }
     private void DrawApplicationMenuItem(RibbonPaintContext context, RibbonItem item)
     {
+        context = ApplicationFooter(context);
         bool enabled = item.EffectiveEnabled; context = EnabledContext(context, enabled);
         var bounds = context.Bounds; bool footer = context.ApplicationMenuPart == RibbonApplicationMenuPart.Footer;
         if (item is RibbonMenuSeparatorItem separator) { DrawMenuSeparator(context, separator); return; }
@@ -33,6 +50,7 @@ public partial class RibbonRenderer
     internal void PaintApplicationMenuImage(RibbonPaintContext context, RibbonItem item, RibbonItemSize size) => DrawItemImage(context, item, size);
     private void DrawApplicationMenuSplit(RibbonPaintContext primary, RibbonPaintContext dropDown, RibbonSplitButtonItem item)
     {
+        primary = ApplicationFooter(primary); dropDown = ApplicationFooter(dropDown);
         primary = EnabledContext(primary, item.EffectiveEnabled); dropDown = EnabledContext(dropDown, item.EffectiveEnabled);
         if (item.EffectiveEnabled && primary.ApplicationMenuPart != RibbonApplicationMenuPart.Footer)
             HighlightSplitMenu(ref primary, ref dropDown, item.Checked || item.IsDropDownOpen);

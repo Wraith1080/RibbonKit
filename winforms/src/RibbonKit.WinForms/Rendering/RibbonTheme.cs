@@ -526,8 +526,10 @@ public sealed record RibbonTheme
     internal Color DisabledColor => DisabledForeground.IsEmpty ? SystemColors.GrayText : DisabledForeground;
     internal bool IsDarkPalette { get; init; }
     internal RibbonEditorBevel? EditorBevel { get; init; }
+    internal RibbonContentTabSettings? ContentTabs { get; init; }
     internal Color MdiWorkspaceColor { get; init; } = Color.Empty;
     internal RibbonLunaWindowSettings? LunaWindow { get; init; }
+    internal RibbonLunaMenuSettings? LunaMenu { get; init; }
     internal bool SolidItemHighlight { get; init; }
     internal RibbonCommandAppearanceSettings? ColoredCaptionCommands { get; init; }
     /// <summary>Gets the group caption color.</summary>

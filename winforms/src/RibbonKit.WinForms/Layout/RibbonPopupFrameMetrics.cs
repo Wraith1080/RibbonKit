@@ -13,6 +13,8 @@ internal readonly record struct RibbonPopupFrameMetrics(RibbonTheme Theme, int D
     internal int ShadowPadding => Theme.PopupShadowBlur is null && Theme.PopupShadowVerticalOffset is null && Theme.PopupAppearance?.ShadowHorizontalOffset is null
         ? Math.Max(1, RibbonLayoutEngine.Scale(Defaults.LegacyPadding, Dpi)) : Math.Max(1, Blur + Math.Max(Math.Abs(HorizontalOffset), Math.Abs(VerticalOffset)));
     internal static int PaintedBorder(RibbonRenderer renderer, RibbonTheme theme, int dpi) => Math.Clamp(renderer.GetPopupBorderWidth(theme, dpi), 0, RibbonLayoutEngine.Scale(128, dpi));
+    internal static int InnerRadius(int radius, int inset, int dpi, bool squareTop) =>
+        Math.Max(0, squareTop ? Math.Min(radius - inset, RibbonLayoutEngine.Scale(7, dpi)) : radius - inset);
     internal static int ContentInset(RibbonRenderer renderer, RibbonTheme theme, int dpi, Size? available = null)
     {
         int inset = Math.Max(1, PaintedBorder(renderer, theme, dpi));

@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**L4 and the early Showcase picker are ready for owner review.** [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). L5, L6 and the remaining L7 integration work are pending. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
+**L5 is ready for owner review.** [Application Menu verification](#l5-verification) · [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). L6 and the remaining L7 integration work are pending. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -131,16 +131,16 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 
 ## Proposed delivery order
 
-L1 through L3 are in the current branch. L4 and the early Showcase picker are ready for review. Each stage should leave the existing Showcase usable and include its focused tests.
+**Owner review, 2026-12-31.** The owner tested Luna and reported that the work through L4, the early Showcase picker and the tab-animation corner fix worked well. This confirmation covers the features tried, with the individual hardware and accessibility checks below still tracked separately.
 
 | Stage | Work and dependency | Exit evidence |
 | --- | --- | --- |
 | L1 — Palette and switching | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
 | L2 — Ribbon and Explorer states | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
 | L3 — Window | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
-| L4 — Editors and companions (review pending) | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
-| Showcase picker (review pending) | Move the Luna tile and frame toggle ahead of L5 for interactive review. | Check the gallery, light-only state, frame, caption and selection after restart. |
-| L5 — Application Menu | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
+| L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
+| Showcase picker | Move the Luna tile and frame toggle ahead of L5 for interactive review. | Check the gallery, light-only state, frame, caption and selection after restart. |
+| L5 — Application Menu (review pending) | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
 | L6 — Backstage | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
 | L7 — Integration | Remaining Showcase and persistence checks, designer verification, independent packaged consumer and public native docs. | Review composed scenes, compare Office regressions, record remaining differences and request scoped human acceptance. |
 
@@ -274,7 +274,15 @@ foreach ($configuration in 'Debug','Release') {
 }
 ```
 
-**Remaining manual review.** Real IME composition, physical touch, mixed-monitor DPI transitions, system high-contrast changes, live DWM captions, screen reader output and owner acceptance remain open. No Application Menu, Backstage or sample integration work was started in L4.
+**Remaining manual review.** Real IME composition, physical touch, mixed-monitor DPI transitions, system high-contrast changes, live DWM captions, and screen reader output remain open. No Application Menu, Backstage or sample integration work was started in L4.
+
+### Companion control review follow-up
+
+**2026-12-31.** Luna push buttons use a one-device-pixel outline by default. Explicit width overrides still scale. The combo arrow uses the light blue of its face for the raised edge so it stays distinct from the white separator. Disabled selections and arrows share the field background. The [companion tests](../tests/RibbonKit.WinForms.Tests/LunaBlueCompanionTests.cs) cover the edge colors, default and ordinary buttons, and disabling and re-enabling a selected combo.
+
+**2027-01-01.** The shared blue bevel separates the scrollbar arrows and thumb from their white margins. The [Control Samples form](../samples/RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.Designer.cs) gives its three combo frames the same padding on all sides across themes. Application frame padding stays under host control. The [Luna content tabs](../src/RibbonKit.WinForms/Rendering/RibbonContentTabSettings.cs) raise the active tab and cover the page rule with the page fill. The old join used the ribbon gradient's warm last color, which left a line on white pages. Native tab hit areas and keyboard handling are unchanged.
+
+**Focused verification.** All 25 checks passed in Debug and Release. Both Showcase builds succeeded with the existing CS8602 warning at `MdiShowcaseChecks.cs:271`. Inspected controlled editor and action renders at 96, 120, 144 and 192 DPI. The running Debug Showcase at 120 DPI showed a one-pixel outline on Reset, OK and disabled Add, equal one-pixel gaps above and below both combo buttons, and the same `#EDECE3` behind Disabled choice and Disabled input. Checked both sample tabs, the scrolled list, and the mirrored layout. Local comparison page and test logs are in `artifacts/luna-controls/`. No Visual Studio designer session or physical monitor transition was tested.
 
 ## Showcase picker verification
 
@@ -282,7 +290,7 @@ foreach ($configuration in 'Debug','Release') {
 
 The [frame toggle](../samples/RibbonKit.WinForms.Showcase/Assets/CommandIcons/luna-frame.svg) follows the selected family even with an accent override. Aero and Luna share the existing frame preference. Changing themes leaves the request checked but disabled when incompatible. Selecting another frame replaces the request. Clearing the enabled toggle restores Standard. The [document host](../samples/RibbonKit.WinForms.Showcase/MainForm.Backdrops.cs) uses the existing custom-frame padding rule for Luna as well as Aero. The settings format and runtime are unchanged.
 
-**Focused verification.** On Windows 10.0.26300 with SDK 11.0.100, built only the WinForms Showcase project and its references for `net10.0-windows` in Debug and Release. Both builds succeeded with the existing nullable warning CS8602 in `Diagnostics/MdiShowcaseChecks.cs` at line 271. Both phases of the [picker check](../samples/RibbonKit.WinForms.Showcase/Diagnostics/MainForm.ThemeProbe.cs) passed in each configuration. The first process selected Luna from dark Office 2010 with Aero, applied a purple accent, enabled the frame and then colored the caption. The second checked the restored selection before entering View, opened the gallery, switched back to dark Office, returned to Luna and cleared its frame. File mode and backdrop stayed unchanged. The probes used isolated settings and programmatic actions. Inspected the Debug ribbon and expanded gallery captures at 120 DPI. Physical input and owner review remain open.
+**Focused verification.** On Windows 10.0.26300 with SDK 11.0.100, built only the WinForms Showcase project and its references for `net10.0-windows` in Debug and Release. Both builds succeeded with the existing nullable warning CS8602 in `Diagnostics/MdiShowcaseChecks.cs` at line 271. Both phases of the [picker check](../samples/RibbonKit.WinForms.Showcase/Diagnostics/MainForm.ThemeProbe.cs) passed in each configuration. The first process selected Luna from dark Office 2010 with Aero, applied a purple accent, enabled the frame and then colored the caption. The second checked the restored selection before entering View, opened the gallery, switched back to dark Office, returned to Luna and cleared its frame. File mode and backdrop stayed unchanged. The probes used isolated settings and programmatic actions. Inspected the Debug ribbon and expanded gallery captures at 120 DPI.
 
 To repeat from `winforms/`, use a fresh settings directory per configuration.
 
@@ -298,5 +306,49 @@ foreach ($configuration in 'Debug','Release') {
         $process = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
         if ($process.ExitCode) { throw "Picker check failed in $phase" }
     }
+}
+```
+
+## L5 verification
+
+**2026-12-31 · Application Menu**
+Choose **View → Themes → Windows XP Luna Blue**, then open **File**. If the Showcase opens Backstage, choose **Application Menu** in its footer. Compare Recent Documents with the Save As arrow, then press Escape and reopen File. The frame and title color choices remain independent.
+
+- [Layout](../src/RibbonKit.WinForms/Layout/RibbonApplicationMenuLayout.cs) measures the panes before placing the identity. Compact uses 174 and 284 logical pixels, a 52-unit banner, 42-unit row and footer minima and a 28-unit split column. Font, density, available height and scrollbars can change those measurements. The menu keeps its height when switching panes.
+- [Banner and footer](../src/RibbonKit.WinForms/Rendering/RibbonLunaMenuSettings.cs) use the host title and visible icon, the localized File string for a blank title, a bounded ellipsis and 12-unit edge shading. The [popup surface](../src/RibbonKit.WinForms/Popups/RibbonPopupSurface.ApplicationMenu.cs) listens for title changes while open. It borrows the icon and leaves hosted controls under the existing validation and ownership rules.
+- [Native clipping](../src/RibbonKit.WinForms/Popups/RibbonPopupWindow.cs) and [frame paint](../src/RibbonKit.WinForms/Rendering/RibbonPopupFrameRenderer.cs) keep the top flat. The bottom radii are 8, 7 and 6 logical pixels for the outer frame, inner rim and footer. A [single shadow mask](../src/RibbonKit.WinForms/Rendering/ShadowPainter.cs) handles differing top and bottom shapes. This fixes a one-column alpha difference measured at 120 DPI on a 350-pixel-wide test canvas.
+- Rectangular File opens directly below the button when there is room. The native manager can open above it near the work-area bottom. An explicit Orb keeps the existing Orb and caption cutouts. The title fits in the larger unobstructed span. Moving the host or starting an interactive resize dismisses the menu. Reopening measures it again. Escape, outside clicks and validation use the existing native rules. Whole-File custom content and nested menus keep the ordinary popup path.
+
+**Evidence.** Windows 10.0.26300, SDK 11.0.100, `net10.0-windows`. All 60 selected tests passed in both Debug and Release, including 17 [Luna cases](../tests/RibbonKit.WinForms.Tests/LunaBlueApplicationMenuTests.cs). The tests cover both directions, compact and touch layouts, narrow scrollable panes and footer, keyboard switching, split actions, borrowed content, popup motion, host identity, hit regions, placement and Office neighbors. Both Showcase builds succeeded with the existing CS8602 warning in `Diagnostics/MdiShowcaseChecks.cs` at line 271.
+
+At 120 DPI, inspected the rebuilt Debug Showcase with persistence disabled and a plain Form using the public library. Programmatic checks covered the default pane, Save As, an explicit Orb, a title change with no icon, and a narrower reopen. The Showcase fits all nine navigation commands without an extra scrollbar. Local captures are grouped in `artifacts/luna-l5/REVIEW.html`. Controlled paint checks cover all four corners at odd and even sizes at 96, 120, 144 and 192 DPI. Physical mixed-monitor moves, hardware touch, external accessibility tools and owner review of L5 remain open. No Backstage, packaging, designer or full-suite work was included.
+
+Repeat the focused checks from `winforms/` with restored dependencies.
+
+```powershell
+$names = @(
+    'LunaBlueApplicationMenuTests',
+    'ApplicationMenuCaptionPlacementTests',
+    'ApplicationMenuTests.Measured_columns',
+    'ApplicationMenuTests.Borrowed_controls',
+    'ApplicationMenuTests.Pane_commands',
+    'ApplicationMenuTests.Keytips_switch',
+    'ApplicationMenuHoverTests',
+    'ApplicationMenuJoinTests',
+    'ApplicationButtonCompositionTests.Menu_native',
+    'ApplicationButtonCompositionTests.Above_caption',
+    'ApplicationMenuSurfaceTests.Mirrored',
+    'Office2007ApplicationMenuTests.Top_and_footer',
+    'Office2007ApplicationMenuTests.Outer_menu',
+    'Office2010ApplicationMenuTests.Black_file',
+    'FrameGeometryTests.Frame_radius_shadow',
+    'QuickAccessFrameTests.Joined_row_preserves'
+)
+$filter = ($names | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
+foreach ($configuration in 'Debug','Release') {
+    dotnet test tests/RibbonKit.WinForms.Tests/RibbonKit.WinForms.Tests.csproj -c $configuration -f net10.0-windows --no-restore --filter $filter
+    if ($LASTEXITCODE) { throw 'L5 checks failed' }
+    dotnet build samples/RibbonKit.WinForms.Showcase -c $configuration -f net10.0-windows --no-restore -v:minimal
+    if ($LASTEXITCODE) { throw 'Showcase build failed' }
 }
 ```

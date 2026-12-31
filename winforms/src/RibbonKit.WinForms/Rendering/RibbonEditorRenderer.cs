@@ -27,7 +27,7 @@ internal static class RibbonEditorRenderer
             var face = Rectangle.Intersect(button, Rectangle.Inflate(paint, -inset, -inset));
             if (face.Width <= 0 || face.Height <= 0) return;
             var state = c with { Bounds = face, Pressed = c.Pressed || open };
-            var ink = bevel.DrawButton(owner, state, enabled);
+            var ink = bevel.DrawComboButton(owner, state, enabled);
             owner.DrawDropDownArrow(state, ink);
             return;
         }

@@ -100,7 +100,8 @@ affects the thumb.
 ![The Fields and buttons tab with Office 2024 Flat in light mode](images/control-samples-fields.png)
 
 The sample's single-line editors sit in their own 34-logical-pixel-high
-`RibbonContentFrame`, with `Padding(8, 3, 8, 3)`. The smaller toolbar combo
+`RibbonContentFrame`. Combo boxes use `Padding(3)` on all sides. Text and
+numeric fields use `Padding(8, 3, 8, 3)`. The smaller toolbar combo
 frames are 30 logical pixels high. The child stretches to the frame's inner
 width and stays vertically centered at its native preferred height. The
 frame paints the outer border, hover, and focus states.
@@ -119,6 +120,8 @@ frame paints the outer border, hover, and focus states.
 
 For forms with a `TabControl`, `ApplyChrome` styles top-aligned tabs with
 normal appearance and draw mode, a single header row, and no image list.
+Luna Blue raises the active tab above adjacent headers and joins it to the
+page under a narrow orange top edge. Windows still handles tab selection.
 On Mica and Acrylic, the surrounding area exposes the backdrop while the tabs
 and page keep their themed fill. Labels over the material use compatible text
 rendering to keep the text and transparent background visible.
@@ -128,9 +131,10 @@ frame to your layout rather than adding the editor separately.
 
 ```vbnet
 Private Shared Function CreateFieldFrame(field As Control) As RibbonContentFrame
+    Dim side = If(TypeOf field Is ComboBox, 3, 8)
     Dim frame As New RibbonContentFrame With {
-        .Size = New Size(field.Width + 16, 34),
-        .Padding = New Padding(8, 3, 8, 3)
+        .Size = New Size(field.Width + 2 * side, 34),
+        .Padding = New Padding(side, 3, side, 3)
     }
     frame.Controls.Add(field)
     AddHandler frame.Layout, Sub(sender, e)

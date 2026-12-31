@@ -161,21 +161,40 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
 
         bool mirrored = context.RightToLeft && tabs.RightToLeftLayout;
         var page = PhysicalBounds(Rectangle.Inflate(tabs.DisplayRectangle, 3, 3));
-        var selected = tabs.SelectedIndex >= 0 ? HeaderBounds(tabs.SelectedIndex) : Rectangle.Empty;
-        var connection = new Rectangle(selected.Left + 1, page.Top, Math.Max(0, selected.Width - 2), page.Height);
+        var style = theme.ContentTabs;
         var background = new RibbonFill(_appearance.BackgroundColor);
         int hotIndex = tabs.Enabled ? HotTabIndex(tabs, _tabPointer) : -1;
-        RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = page, HeaderBodyConnectionBounds = connection }, background, theme.Border);
+        if (style is null)
+        {
+            var selected = tabs.SelectedIndex >= 0 ? HeaderBounds(tabs.SelectedIndex) : Rectangle.Empty;
+            var connection = new Rectangle(selected.Left + 1, page.Top, Math.Max(0, selected.Width - 2), page.Height);
+            RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = page, HeaderBodyConnectionBounds = connection }, background, theme.Border);
+        }
+        else
+        {
+            // The raised tab covers the page rule itself. The ribbon's selected
+            // gradient ends in a different color from this native TabPage.
+            _renderer.PaintRounded(context with { Bounds = page }, 0, background, style.Border);
+        }
         for (int index = 0; index < tabs.TabCount; index++)
+            if (index != tabs.SelectedIndex) DrawHeader(index);
+        if (tabs.SelectedIndex >= 0) DrawHeader(tabs.SelectedIndex);
+
+        void DrawHeader(int index)
         {
             var header = HeaderBounds(index);
-            if (header.Width <= 0 || header.Height <= 0) continue;
+            if (header.Width <= 0 || header.Height <= 0) return;
             bool active = index == tabs.SelectedIndex;
             bool hot = !active && index == hotIndex;
-            var fill = hot ? theme.HeaderHover ?? theme.Hover : background;
-            var border = hot && theme.HeaderAppearance is { FilledHoverBorderColor.IsEmpty: false } appearance ?
-                appearance.FilledHoverBorderColor : theme.Border;
-            RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = header, IsBottomEdgeConnected = active }, fill, border);
+            var fill = hot ? style?.Hover ?? theme.HeaderHover ?? theme.Hover : active ? background : style?.Idle ?? background;
+            if (style is not null)
+                style.Draw(_renderer, context with { Bounds = header }, fill, active);
+            else
+            {
+                var border = hot && theme.HeaderAppearance is { FilledHoverBorderColor.IsEmpty: false } appearance ?
+                    appearance.FilledHoverBorderColor : theme.Border;
+                RibbonContentTheming.DrawFrame(_renderer, context with { Bounds = header, IsBottomEdgeConnected = active }, fill, border);
+            }
             var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
             if (context.RightToLeft) flags |= TextFormatFlags.RightToLeft;
             var ink = !tabs.Enabled ? theme.DisabledForeground : hot ? RibbonContentTheming.StateInk(fill, _appearance.BackgroundColor)
@@ -188,7 +207,9 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
 
         Rectangle HeaderBounds(int index)
         {
-            var tab = PhysicalBounds(Rectangle.Inflate(tabs.GetTabRect(index), -1, -1));
+            var tab = PhysicalBounds(tabs.GetTabRect(index));
+            if (style is not null) return style.HeaderBounds(tab, page, index == tabs.SelectedIndex, context.DeviceDpi);
+            tab.Inflate(-1, -1);
             int bottom = index == tabs.SelectedIndex ? page.Top : Math.Min(tab.Bottom, page.Top - 2);
             return Rectangle.FromLTRB(tab.Left, tab.Top, tab.Right, bottom);
         }

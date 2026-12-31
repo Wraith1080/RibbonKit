@@ -107,6 +107,17 @@ public sealed class LunaBlueCompanionTests
             var arrow = RibbonEditorLayout.ComboButton(field.Bounds, dpi, theme: theme);
             var expected = row switch { 1 => 0x316AC5, 2 or 3 => 0x003C74, _ => 0x7F9DB9 };
             Assert.Equal(expected, image.GetPixel(field.Bounds.Left, field.Bounds.Top + S(10)).ToArgb() & 0xffffff);
+            int center = arrow.Left + arrow.Width / 2;
+            if (enabled)
+            {
+                // Both separators end in blue. Pressing reverses the lighting.
+                int topEdge = arrow.Top + 2 * S(1), bottomEdge = arrow.Bottom - 1 - 2 * S(1);
+                Assert.Equal(Color.White.ToArgb(), image.GetPixel(center, topEdge - 1).ToArgb());
+                Assert.Equal(Color.White.ToArgb(), image.GetPixel(center, bottomEdge + 1).ToArgb());
+                Assert.Equal(row == 2 ? 0x7C9ED8 : 0xD7E1FB, image.GetPixel(center, topEdge).ToArgb() & 0xffffff);
+                Assert.Equal(row == 2 ? 0xD7E1FB : 0x7C9ED8, image.GetPixel(center, bottomEdge).ToArgb() & 0xffffff);
+            }
+            else Assert.False(Contains(image, field.Bounds, color => color.ToArgb() == Color.White.ToArgb()));
             painter.DrawComboBoxItem(At(178, 78), combo, 0, row == 3);
             if (row == 3) Assert.Equal(theme.Accent.ToArgb(), image.GetPixel(S(179), field.Bounds.Top + S(10)).ToArgb());
             var thumb = At(268, 18, 36);
@@ -123,19 +134,58 @@ public sealed class LunaBlueCompanionTests
                 }
             }
             var apply = At(300, 80);
-            RibbonOptionsButtonRenderer.Draw(rounded, apply, button, false, c.Hot, c.Pressed, true, false, 0, theme.Background);
+            foreach (bool accent in new[] { true, false })
+            {
+                RibbonOptionsButtonRenderer.Draw(rounded, apply, button, accent, c.Hot, c.Pressed, true, false, 0, theme.Background);
+                var ink = enabled ? theme.OptionsAppearance!.ButtonBorderColor : theme.OptionsAppearance!.ButtonDisabledBorderColor;
+                int x = apply.Bounds.Left + apply.Bounds.Width / 2;
+                int y = apply.Bounds.Top + apply.Bounds.Height / 2;
+                Assert.Equal(ink.ToArgb(), image.GetPixel(x, apply.Bounds.Top).ToArgb());
+                Assert.NotEqual(ink.ToArgb(), image.GetPixel(x, apply.Bounds.Top + 1).ToArgb());
+                Assert.Equal(ink.ToArgb(), image.GetPixel(apply.Bounds.Left, y).ToArgb());
+                Assert.NotEqual(ink.ToArgb(), image.GetPixel(apply.Bounds.Left + 1, y).ToArgb());
+            }
             var review = At(392, 92);
             painter.DrawMessageAction(review, action);
             painter.DrawMessageClose(At(500, 30, 30), enabled);
             var face = review.Bounds;
             int mid = face.Left + face.Width / 2;
-            var rim = image.GetPixel(mid, face.Top + S(1));
+            var rim = image.GetPixel(mid, face.Top + 1);
             if (row == 1) Assert.True(rim.R > rim.B + 60);
-            if (row == 2) Assert.True(rim.R < image.GetPixel(mid, face.Bottom - 1 - S(1)).R);
+            if (row == 2) Assert.True(rim.R < image.GetPixel(mid, face.Bottom - 2).R);
             if (row == 3) Assert.True(rim.B > rim.R);
             Assert.Equal(enabled, Contains(image, At(500, 30, 30).Bounds, Red));
         }
         Save(image, $"states-{dpi}");
+    });
+
+    [Fact]
+    public void Disabled_choice_selection_matches_the_field_and_recovers_when_enabled() => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { ClientSize = new(640, 310) };
+        using var bar = Ribbon();
+        var tab = new RibbonTab { Text = "Home" };
+        var group = new RibbonGroup { Text = "Inputs" };
+        var choice = new RibbonComboBoxItem { Text = "Unavailable", InputWidth = 180, Enabled = false };
+        choice.Items.Add("Disabled choice");
+        choice.SelectedIndex = 0;
+        group.Items.Add(choice);
+        tab.Groups.Add(group);
+        bar.Tabs.Add(tab);
+        form.Controls.Add(bar);
+        Show(form);
+        var editor = Assert.IsAssignableFrom<ComboBox>(bar.Editors.EditorFor(choice));
+        foreach (bool enabled in new[] { false, true, false })
+        {
+            choice.Enabled = enabled;
+            Application.DoEvents();
+            using var scene = new RibbonMotionScene(bar);
+            Save(scene.Image, enabled ? "choice-enabled" : "choice-disabled");
+            var origin = bar.PointToClient(editor.PointToScreen(Point.Empty));
+            int x = origin.X + editor.Width * 2 / 3, y = origin.Y + editor.Height / 2;
+            Assert.Equal(bar.Theme.EditorBackgroundFor(enabled).ToArgb(), scene.Image.GetPixel(x, y).ToArgb());
+            Assert.Equal(0, editor.SelectedIndex);
+        }
     });
 
     [Theory]
@@ -248,6 +298,12 @@ public sealed class LunaBlueCompanionTests
         Mouse("OnMouseUp", rail.Height + 10);
         int last = list.TopIndex;
         Assert.True(last > 60);
+        using var atEnd = Capture(rail, $"scroll-at-end-{rtl}");
+        int gap = S(1), center = rail.Width / 2;
+        Assert.Equal(Color.White.ToArgb(), atEnd.GetPixel(center, gap).ToArgb());
+        Assert.Equal(0xD7E1FB, atEnd.GetPixel(center, 2 * gap).ToArgb() & 0xffffff);
+        Assert.Equal(0xD7E1FB, atEnd.GetPixel(2 * gap, center).ToArgb() & 0xffffff);
+        Assert.Equal(0x7C9ED8, atEnd.GetPixel(rail.Width - 1 - 2 * gap, center).ToArgb() & 0xffffff);
         Mouse("OnMouseDown", rail.Height - S(8));
         Assert.Equal(last, list.TopIndex);
         Assert.False(rail.Capture);
@@ -412,6 +468,47 @@ public sealed class LunaBlueCompanionTests
         Assert.Equal("save", draft.IconCommandId);
     });
 
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void Raised_content_tabs_join_the_page_across_selection_changes(bool rtl) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast) return;
+        using var form = new Form { ClientSize = new(405, 150) };
+        using var tabs = new TabControl { Dock = DockStyle.Fill, RightToLeftLayout = rtl,
+            RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No };
+        tabs.TabPages.AddRange([new("General"), new("View"), new("File Types")]);
+        form.Controls.Add(tabs);
+        var theme = Luna with { Accent = Color.Purple };
+        RibbonContentTheming.ApplyChrome(form, new(theme, RibbonContentSurface.OptionsDialog, new(theme.Surface)));
+        Show(form);
+        var handle = tabs.Handle;
+        foreach (int selected in new[] { 0, 1, 2 })
+        {
+            tabs.SelectedIndex = selected;
+            Application.DoEvents();
+            using var image = Capture(tabs, $"content-tabs-{rtl}-{selected}");
+            int join = tabs.DisplayRectangle.Top - 3;
+            for (int index = 0; index < tabs.TabCount; index++)
+            {
+                var rect = tabs.GetTabRect(index);
+                if (rtl) rect = RibbonDirection.Mirror(rect, tabs.ClientRectangle);
+                int x = rect.Left + rect.Width / 2;
+                if (index == selected)
+                {
+                    Assert.True(Contains(image, new(x, 0, 1, rect.Top + 2), Red));
+                    for (int y = join - 1; y <= join + 1; y++)
+                        Assert.Equal(theme.Surface.ToArgb(), image.GetPixel(x, y).ToArgb());
+                }
+                else
+                {
+                    Assert.Equal(0x919B9C, image.GetPixel(x, join).ToArgb() & 0xffffff);
+                    Assert.NotEqual(theme.Surface.ToArgb(), image.GetPixel(x, join - 1).ToArgb());
+                }
+            }
+            Assert.Equal(handle, tabs.Handle);
+        }
+    });
+
     [Fact]
     public void Opted_in_host_content_survives_switches_without_replacing_controls_or_editing_the_document() => FoundationTests.Sta(() =>
     {
@@ -448,6 +545,13 @@ public sealed class LunaBlueCompanionTests
         Assert.Equal(42, count.Value);
         Assert.Equal(Color.Salmon, excluded.BackColor);
         using var host = Capture(page, "host-content");
+        if (!SystemInformation.HighContrast)
+        {
+            values.Enabled = false;
+            using var disabled = Capture(values, "host-choice-disabled");
+            Assert.Equal(Luna.DisabledEditorBackground.ToArgb(), disabled.GetPixel(values.Width / 2, values.Height / 2).ToArgb());
+            Assert.Equal(1, values.SelectedIndex);
+        }
     });
 
     [Fact]

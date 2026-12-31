@@ -166,11 +166,12 @@ internal sealed class RibbonPopupManager : IDisposable
             // overlaps it; the clearance shrinks by the same amount, retaining
             // the content's screen position when the Orb determines that clearance.
             applicationOrigin = applicationComposition.BelowCaptionOrigin(applicationOrigin, applicationWork);
-            applicationTopBand = applicationComposition.TopClearance(applicationOrigin.Y, S(appearance.MenuTopBandHeight));
-            if (applicationComposition.OpensAbove(applicationOrigin, applicationWork, S(appearance.MenuTopBandHeight), Math.Max(S(96), _ribbon.Font.Height + S(48)), out int aboveBottom))
+            int minimumBand = Math.Max(S(appearance.MenuTopBandHeight), RibbonApplicationMenuMetrics.BannerHeight(_ribbon));
+            applicationTopBand = applicationComposition.TopClearance(applicationOrigin.Y, minimumBand);
+            if (applicationComposition.OpensAbove(applicationOrigin, applicationWork, minimumBand, Math.Max(S(96), _ribbon.Font.Height + S(48)), out int aboveBottom))
             {
                 applicationAbove = true; applicationOrigin.Y = aboveBottom;
-                applicationTopBand = S(appearance.MenuTopBandHeight);
+                applicationTopBand = minimumBand;
             }
         }
         bool quickAccess = _ribbon.QuickAccessItems.Contains(owner) || ReferenceEquals(owner, _ribbon.QuickAccessOverflow) || IsQuickAccessContext(opener);

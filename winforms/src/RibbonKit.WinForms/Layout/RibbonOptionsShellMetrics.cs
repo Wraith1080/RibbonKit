@@ -18,7 +18,11 @@ internal readonly record struct RibbonOptionsShellMetrics(RibbonTheme Theme, int
         return Rectangle.Inflate(bounds, -inset, -inset);
     }
     internal Color ButtonBorder(Color fallback) => A is { ButtonBorderColor.IsEmpty: false } ? A.ButtonBorderColor : fallback;
-    internal int ButtonStroke(Rectangle bounds, Color ink, bool accent) => A?.ButtonBorderWidth is { } n ? Math.Min(S(n), Math.Max(0, Math.Min(bounds.Width, bounds.Height) / 2)) : accent ? D.AccentBorder : ink.A == 0 ? 0 : D.ButtonBorder;
+    // Beveled default and ordinary buttons share a one-device-pixel outline.
+    // Only an explicitly authored width scales in logical pixels.
+    internal int ButtonStroke(Rectangle bounds, Color ink, bool accent) => A?.ButtonBorderWidth is { } n
+        ? Math.Min(S(n), Math.Max(0, Math.Min(bounds.Width, bounds.Height) / 2))
+        : accent && A?.ButtonBevel is null ? D.AccentBorder : ink.A == 0 ? 0 : D.ButtonBorder;
     internal RibbonFill ButtonFill(bool accent, bool enabled, bool hot, bool pressed)
     {
         if (!enabled && A?.ButtonDisabledBackground is { } disabled) return disabled;

@@ -7,6 +7,10 @@ internal sealed record RibbonEditorBevel(RibbonFill Button, RibbonFill Thumb, Ri
     RibbonFill Rim, Color Glyph, Color TrackBorder, RibbonFill Well, Color Mark, Color IndicatorBorder,
     Color HoverBorder, int TouchButtonWidth, int RailWidth)
 {
+    // A disabled combo keeps the field background already painted under the arrow.
+    internal Color DrawComboButton(RibbonRenderer owner, RibbonPaintContext c, bool enabled) =>
+        enabled ? DrawButton(owner, c, enabled) : c.Theme.DisabledColor;
+
     internal Color DrawButton(RibbonRenderer owner, RibbonPaintContext c, bool enabled, bool thumb = false)
     {
         int S(int n) => RibbonLayoutEngine.Scale(n, c.DeviceDpi);

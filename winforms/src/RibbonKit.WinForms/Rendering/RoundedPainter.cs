@@ -196,7 +196,7 @@ internal sealed class RoundedPainter : IDisposable
 
     // Opaque HWNDs occupy only fully covered pixels. The layered frame behind
     // them supplies partial edge coverage without blending it against fake white.
-    internal static Region CreateOpaqueRegion(Size size, int radius) => CreateRegion(size, radius, minimumCoverage: 1);
+    internal static Region CreateOpaqueRegion(Size size, int radius, bool squareTop = false) => CreateRegion(size, radius, minimumCoverage: 1, squareTop);
 
     // Standalone editors own both the native window shape and the painted border.
     internal static Region CreateWindowRegion(Size size, int radius) => CreateRegion(size, radius, WindowEdgeCoverage);
@@ -211,12 +211,13 @@ internal sealed class RoundedPainter : IDisposable
         return radius;
     }
 
-    private static Region CreateRegion(Size size, int radius, double minimumCoverage)
+    private static Region CreateRegion(Size size, int radius, double minimumCoverage, bool squareTop = false)
     {
         var region = new Region();
         region.MakeEmpty();
         if (size.Width <= 0 || size.Height <= 0) return region;
         radius = Math.Clamp(radius, 0, Math.Min(size.Width, size.Height) / 2);
+        if (squareTop && radius > 0) region.Union(new Rectangle(0, 0, size.Width, radius));
         if (size.Height > 2 * radius)
             region.Union(new Rectangle(0, radius, size.Width, size.Height - 2 * radius));
         for (int y = 0; y < radius; y++)
@@ -225,7 +226,7 @@ internal sealed class RoundedPainter : IDisposable
             while (inset < radius && Coverage(inset, y, size.Width, size.Height, radius) < minimumCoverage) inset++;
             if (size.Width > 2 * inset)
             {
-                region.Union(new Rectangle(inset, y, size.Width - 2 * inset, 1));
+                if (!squareTop) region.Union(new Rectangle(inset, y, size.Width - 2 * inset, 1));
                 region.Union(new Rectangle(inset, size.Height - 1 - y, size.Width - 2 * inset, 1));
             }
         }

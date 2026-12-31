@@ -5,32 +5,16 @@ namespace RibbonKit.WinForms;
 // Nine slices keep the cached blur independent of the ribbon's changing width.
 internal sealed class ShadowPainter : IDisposable
 {
-    private readonly Dictionary<(int Radius, int Blur, Color Color, double Falloff), Bitmap> _cache = [];
+    private readonly Dictionary<(int Radius, int Blur, Color Color, double Falloff, bool SquareTop, bool SquareBottom), Bitmap> _cache = [];
     internal void Draw(Graphics graphics, Rectangle bounds, int radius, int blur, Color color, bool squareTop = false, bool squareBottom = false, double falloff = 2.5)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0 || color.A == 0 || blur <= 0) return;
-        if (squareTop || squareBottom)
-        {
-            int middle = bounds.Top + bounds.Height / 2;
-            foreach (bool top in new[] { true, false })
-            {
-                var saved = graphics.Save();
-                try
-                {
-                    graphics.SetClip(Rectangle.FromLTRB(bounds.Left - blur, top ? bounds.Top - blur : middle,
-                        bounds.Right + blur, top ? middle : bounds.Bottom + blur), CombineMode.Intersect);
-                    Draw(graphics, bounds, top ? squareTop ? 0 : radius : squareBottom ? 0 : radius, blur, color, falloff: falloff);
-                }
-                finally { graphics.Restore(saved); }
-            }
-            return;
-        }
         radius = Math.Clamp(radius, 0, (Math.Min(bounds.Width, bounds.Height) - 1) / 2);
-        var key = (radius, blur, color, falloff);
+        var key = (radius, blur, color, falloff, squareTop, squareBottom);
         if (!_cache.TryGetValue(key, out var mask))
         {
             if (_cache.Count >= 16) Dispose();
-            _cache[key] = mask = Create(radius, blur, color, falloff);
+            _cache[key] = mask = Create(radius, blur, color, falloff, squareTop, squareBottom);
         }
         int edge = radius + blur;
         var outer = Rectangle.Inflate(bounds, blur, blur);
@@ -49,7 +33,7 @@ internal sealed class ShadowPainter : IDisposable
         }
         finally { graphics.Restore(state); }
     }
-    private static Bitmap Create(int radius, int blur, Color color, double falloff)
+    private static Bitmap Create(int radius, int blur, Color color, double falloff, bool squareTop, bool squareBottom)
     {
         int edge = radius + blur, size = 2 * edge + 1;
         var bitmap = new Bitmap(size, size);
@@ -57,8 +41,12 @@ internal sealed class ShadowPainter : IDisposable
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
-                double qx = Math.Abs(x - edge) - 0.5, qy = Math.Abs(y - edge) - 0.5;
-                double distance = Math.Max(0, Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2)) + Math.Min(Math.Max(qx, qy), 0) - radius);
+                // Keep both ends on one slice grid. A separately stretched
+                // zero-radius half can sample its falloff at the last column.
+                int corner = (y < edge ? squareTop : squareBottom) ? 0 : radius;
+                int inset = radius - corner;
+                double qx = Math.Abs(x - edge) - 0.5 - inset, qy = Math.Abs(y - edge) - 0.5 - inset;
+                double distance = Math.Max(0, Math.Sqrt(Math.Pow(Math.Max(qx, 0), 2) + Math.Pow(Math.Max(qy, 0), 2)) + Math.Min(Math.Max(qx, qy), 0) - corner);
                 double coverage = Math.Clamp((Math.Exp(-0.5 * distance * distance / (sigma * sigma)) - tail) / (1 - tail), 0, 1);
                 bitmap.SetPixel(x, y, Color.FromArgb((int)Math.Round(color.A * coverage), color));
             }

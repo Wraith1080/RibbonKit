@@ -97,11 +97,45 @@ public static partial class RibbonThemes
             },
             BackstageSelectionIndicatorVisible = false, BackstageAppearance = new() { NavigationCornerRadius = 0 },
             QuickAccessBackdropOpacity = 1, SolidItemHighlight = true, PopupCornerRadius = 0,
+            LunaMenu = new(bandHover, bandDown, C(0xC4D9F2), C(0x06316A),
+                new(Color.FromArgb(121, C(0x002A78)), Color.FromArgb(0, C(0x002A78)))
+                {
+                    IntermediateStops = new([new(.08, Color.FromArgb(121, C(0x002A78))), new(.33, Color.FromArgb(51, C(0x002A78)))])
+                },
+                Ramp(0xFFE3A2, 0xFFE7AD, (.28, 0xFF991D), (.67, 0xFFAF36)) with { Direction = RibbonGradientDirection.Horizontal }),
+            ApplicationMenuNavigationMinimumRowHeight = 42, ApplicationMenuPaneMinimumRowHeight = 42,
+            ApplicationMenuFooterMinimumRowHeight = 42, ApplicationMenuFooterCornerRadius = 3,
+            ApplicationMenuContent = new()
+            {
+                ArrowColumnWidth = 28, LargeIconSize = 32, LargeIconInset = 6, LargeTextInset = 44,
+                SmallIconSize = 20, IconTextGap = 6, IconVerticalPadding = 6,
+                SeparatorColor = C(0x96B5D7), SeparatorHorizontalPadding = 12, SeparatorHeight = 6
+            },
+            ApplicationMenuAppearance = new()
+            {
+                OuterBorderColor = C(0x19468F), SurroundRimColor = C(0x2761A5), SurroundRimInset = 0,
+                SurroundBackground = new(C(0x1663BA)),
+                TopBandBackground = Ramp(0x83B4F0, 0x1B62B5, (.035, 0x3983DA), (.105, 0x135BB9),
+                    (.30, 0x1362C7), (.64, 0x2475D4), (.91, 0x438FEA), (.96, 0x458DE4)),
+                FooterSurfaceBackground = Ramp(0x317AD0, 0x0C4C9F, (.055, 0x468FEC),
+                    (.28, 0x3C89E5), (.77, 0x1E70CF), (.91, 0x1867C5)),
+                NavigationBackground = new(Color.White), NavigationDividerColor = C(0x91B4DA), NavigationDividerInset = 0,
+                DefaultPaneBackground = new(C(0xD3E5FA)), ActivePaneBackground = new(C(0xD3E5FA)),
+                DefaultHeaderBackground = new(Color.Transparent), ActiveHeaderBackground = new(Color.Transparent),
+                HeaderRuleColor = C(0x96B5D7), HeaderCornerRadius = 0, HeadingForeground = C(0x092659),
+                Foreground = C(0x202020), SecondaryForeground = C(0x102C56), DisabledForeground = C(0x808080),
+                InnerFrameCornerRadius = 0, InnerFrameBorderWidth = 0, RowCornerRadius = 0, RowInset = 0,
+                SplitDividerColor = C(0x96B5D7), SplitDividerInset = 4,
+                FooterBackground = new(Color.Transparent), FooterIdleBorderColor = Color.Transparent, FooterInset = 3,
+                FooterStateChrome = new() { HoverBorderColor = C(0x9BCBFF), PressedBorderColor = C(0x073575), CheckedBorderColor = C(0x073575) }
+            },
             GalleryHeadingBackground = body, MenuHeadingBackground = body, MenuHeadingForeground = C(0x151515),
             GalleryAppearance = new() { TileCornerRadius = 0, StripCornerRadius = 0, StripBorderColor = C(0x7F9DB9) },
             EditorBackground = Color.White, DisabledEditorBackground = disabled.Start, EditorBorder = C(0x7F9DB9),
             CommandContent = new() { IndicatorBorderWidth = 1, CheckMarkStrokeWidth = 2 },
             CheckBoxCornerRadius = 1, ComboBoxButtonWidth = 22, ShowHostedScrollButtonsByDefault = true,
+            ContentTabs = new(tabHover, Ramp(0xFFFFFF, 0xFFF1D6), C(0x919B9C),
+                Ramp(0xFFB442, 0xFFE4A4), C(0xE68B10), CornerRadius: 3, Lift: 2, CapHeight: 3),
             EditorAppearance = new() { CornerRadius = 0, BorderWidth = 1, Inset = 0, ActiveBorderColor = actionBorder,
                 ChoiceCornerRadius = 0, ChoiceInset = 0 },
             EditorBevel = new(
@@ -109,7 +143,7 @@ public static partial class RibbonThemes
                 Ramp(0xCBD9FB, 0xBAD0F7, (.68, 0xC5D6FA), (.78, 0xC0D3FA)) with { Direction = RibbonGradientDirection.Horizontal },
                 Ramp(0xE3F2FF, 0xC6E3FD, (.28, 0xD9EBFF), (.72, 0xD5E9FF)) with { Direction = RibbonGradientDirection.Horizontal },
                 Ramp(0x96ADE7, 0x99B6F4, (.22, 0xB1C6FB), (.70, 0xA8C1FA)) with { Direction = RibbonGradientDirection.Horizontal },
-                Ramp(0xEDF4FF, 0x7C9ED8), C(0x455A88), C(0xACA899),
+                Ramp(0xD7E1FB, 0x7C9ED8), C(0x455A88), C(0xACA899),
                 Ramp(0xD8D5C8, 0xFFFFFF, (.32, 0xF3F2EE), (.70, 0xFFFFFF)), C(0x218523), C(0x1C5180), C(0x316AC5), 44, 18),
             TipAppearance = new() { ScreenTipBackground = paper, ScreenTipBorderColor = C(0x535353) },
             KeyTipBackground = paper, KeyTipBorder = C(0x535353), KeyTipForeground = C(0x1E1E1E), KeyTipCornerRadius = 0,
@@ -119,7 +153,7 @@ public static partial class RibbonThemes
             {
                 CornerRadius = 0, CaptionCloseTarget = 30,
                 ActionBackground = action, ActionHoverBackground = action, ActionPressedBackground = down,
-                ActionBevel = actionBevel, ActionCornerRadius = 3, ActionBorderWidth = 1,
+                ActionBevel = actionBevel, ActionCornerRadius = 3,
                 DisabledActionBackground = disabled, DisabledActionStateChrome = new() { IdleBorderColor = C(0xACA899) },
                 DefaultActionStateChrome = new() { IdleBorderColor = actionBorder, HoverBorderColor = actionBorder, PressedBorderColor = actionBorder }
             },
@@ -132,7 +166,7 @@ public static partial class RibbonThemes
                 FrameCornerRadius = 0, FrameBorderColor = C(0x7F9DB9),
                 ButtonBackground = action, ButtonHoverBackground = action, ButtonPressedBackground = down,
                 ButtonDisabledBackground = disabled, ButtonDisabledBorderColor = C(0xACA899),
-                ButtonBorderColor = actionBorder, ButtonBorderWidth = 1, ButtonBevel = actionBevel,
+                ButtonBorderColor = actionBorder, ButtonBevel = actionBevel,
                 AccentButtonBackground = action, AccentButtonHoverBackground = action, AccentButtonPressedBackground = down,
                 AccentButtonForeground = C(0x151515)
             },
