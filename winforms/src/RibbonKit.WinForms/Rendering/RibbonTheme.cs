@@ -16,7 +16,9 @@ public enum RibbonBuiltInTheme
     /// <summary>The Office 2024 Flat theme family with stronger outlines and lighter body shadows.</summary>
     Office2024Flat = 5,
     /// <summary>The Office 2021 inspired light palette with square chrome and underlined tabs.</summary>
-    Office2021Light = 6
+    Office2021Light = 6,
+    /// <summary>The light-only Windows XP Luna Blue palette.</summary>
+    WindowsXpLunaBlue = 7
 }
 
 /// <summary>Identifies the default Office renderer's tab and File presentation.</summary>
@@ -74,7 +76,15 @@ public sealed record RibbonTheme
     /// <summary>Gets an optional opaque lower Quick Access fill. Null retains its existing recipe; assigning Background clears it.</summary>
     public RibbonFill? QuickAccessBackgroundFill { get; init; }
     /// <summary>Gets an optional opaque caption fill. Form.TitleBarColor wins. Null follows existing caption colors; assigning TitleBarBackground clears it.</summary>
-    public RibbonFill? TitleBarBackgroundFill { get; init; }
+    public RibbonFill? TitleBarBackgroundFill
+    {
+        get;
+        init { field = value; InactiveTitleBarBackgroundFill = null; }
+    }
+    // A fixed colored caption is independent of the selection accent. Only the
+    // resolved palette carries an inactive fill, reset with any new active fill.
+    internal (RibbonFill Active, RibbonFill Inactive)? FixedColoredCaption { get; init; }
+    internal RibbonFill? InactiveTitleBarBackgroundFill { get; init; }
     internal bool OpaqueColoredCaptionByDefault { get; init; }
     internal bool MdiFrameUsesAccent { get; init; }
     internal Color MdiInactiveFrame { get; init; } = Color.FromArgb(230, 230, 230);

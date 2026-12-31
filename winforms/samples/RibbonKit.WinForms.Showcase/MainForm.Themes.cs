@@ -64,7 +64,7 @@ public partial class MainForm
         void Sync()
         {
             _sampleAppearance.Synchronize();
-            _themeGallery.SelectedItem = choices.Single(c => c.Theme == _sampleAppearance.SelectedTheme).Tile;
+            _themeGallery.SelectedItem = choices.SingleOrDefault(c => c.Theme == _sampleAppearance.SelectedTheme).Tile;
             var accent = _sampleAppearance.AccentOverride;
             var key = AccentChoices.FirstOrDefault(c => c.Color?.ToArgb() == accent?.ToArgb()).Key;
             _accentGallery.SelectedItem = _accentGallery.Items.OfType<RibbonGalleryTile>().FirstOrDefault(t => t.Id == "demo.accent." + key);

@@ -6,6 +6,42 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class ThemeAccentAdaptationTests
 {
     [Fact]
+    public void Luna_direct_palette_and_clones_retain_the_caption_recipe_and_reset_authored_roles() => FoundationTests.Sta(() =>
+    {
+        var luna = RibbonThemes.WindowsXpLunaBlue;
+        using var ribbon = new RibbonControl { Theme = luna, DarkMode = true };
+        Assert.Null(ribbon.BuiltInTheme);
+        Assert.Same(luna, ribbon.Theme);
+        Assert.Equal(Color.FromArgb(49, 106, 197), luna.Accent);
+        Assert.Equal(RibbonGradientDirection.Horizontal, luna.BackgroundFill!.Value.Direction);
+        Assert.Equal(RibbonGradientDirection.Horizontal, luna.BodyBackground!.Value.Direction);
+        Assert.False(luna.ExtendTitleBarColorToHeader);
+        Assert.Equal(Color.White, luna.PopupBackground);
+        var custom = luna with { TitleBarBackground = Color.Ivory, Accent = Color.Maroon, BodyHeight = 135 };
+        ribbon.Theme = custom;
+        ribbon.IsTitleBarAccented = true;
+        var colored = ribbon.Theme;
+        Assert.Equal(Color.FromArgb(0, 84, 227), colored.TitleBarBackgroundFill!.Value.End);
+        Assert.Equal(Color.FromArgb(124, 159, 219), colored.InactiveTitleBarBackgroundFill!.Value.End);
+        Assert.Null((colored with { TitleBarBackground = Color.Pink }).InactiveTitleBarBackgroundFill);
+        Assert.Null((colored with { TitleBarBackgroundFill = new(Color.Beige) }).InactiveTitleBarBackgroundFill);
+        foreach (var accent in new[] { Color.LemonChiffon, Color.Navy, Color.Crimson })
+        {
+            ribbon.AccentColor = accent;
+            Assert.Equal(accent, ribbon.Theme.Accent);
+            Assert.Equal(colored.TitleBarBackgroundFill, ribbon.Theme.TitleBarBackgroundFill);
+            Assert.Equal(colored.InactiveTitleBarBackgroundFill, ribbon.Theme.InactiveTitleBarBackgroundFill);
+            Assert.Equal(luna.BackgroundFill, ribbon.Theme.BackgroundFill);
+            Assert.Equal(135, ribbon.Theme.BodyHeight);
+        }
+        ribbon.IsTitleBarAccented = false;
+        Assert.Equal(Color.Ivory, ribbon.Theme.TitleBarBackground);
+        Assert.Null(ribbon.Theme.TitleBarBackgroundFill);
+        ribbon.AccentColor = Color.Empty;
+        Assert.Same(custom, ribbon.Theme);
+    });
+
+    [Fact]
     public void Primary_options_button_feedback_darkens_the_idle_accent()
     {
         foreach (var basis in new[] { RibbonThemes.Office2013Light, RibbonThemes.Office2019Light, RibbonThemes.Office2024Light })

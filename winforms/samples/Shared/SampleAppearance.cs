@@ -54,7 +54,7 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
 
     internal void Synchronize()
     {
-        if (!ColorTitleBar) _uncoloredTitle = form.TitleBarColor;
+        if (!ColorTitleBar || SelectedTheme == RibbonBuiltInTheme.WindowsXpLunaBlue) _uncoloredTitle = form.TitleBarColor;
         if (ReferenceEquals(ribbon.Theme, _appliedTheme) && ribbon.BuiltInTheme == _appliedBuiltIn) return;
         var incoming = ReadBasePalette(ribbon);
         if (ColorTitleBar && incoming.TitleBarForeground == Color.White) incoming = incoming with { TitleBarForeground = BaseTheme.TitleBarForeground };
@@ -118,7 +118,12 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
                 _appliedBuiltIn = ribbon.BuiltInTheme;
                 return;
             }
-            if (AccentOverride is null && !ColorTitleBar)
+            // Let the runtime resolve Luna's active/inactive blues. Restore any
+            // host color hidden by the sample's previous Office accent override.
+            bool fixedCaption = SelectedTheme == RibbonBuiltInTheme.WindowsXpLunaBlue;
+            ribbon.IsTitleBarAccented = fixedCaption && ColorTitleBar;
+            bool useSampleCaption = ColorTitleBar && !fixedCaption;
+            if (AccentOverride is null && !useSampleCaption)
             {
                 ribbon.Theme = _applicationTheme;
                 ribbon.BuiltInTheme = SelectedTheme;
@@ -127,14 +132,14 @@ internal sealed class SampleAppearance(RibbonControl ribbon, RibbonForm form)
             {
                 var next = PaletteTheme is { } theme ? RibbonThemes.GetPalette(theme, DarkMode, AccentOverride)
                     : AccentOverride is { } accent ? BaseTheme with { Accent = accent } : BaseTheme;
-                if (ColorTitleBar)
+                if (useSampleCaption)
                 {
                     next = next with { TitleBarForeground = Color.White };
                     if (next.IdentityAccent is { } recipe) next = next with { TitleBarBackgroundFill = recipe.CreateCaptionFill(next.Accent) };
                 }
                 ribbon.Theme = next;
             }
-            form.TitleBarColor = ColorTitleBar ? BaseTheme.IdentityAccent is null ? EffectiveAccent : Color.Empty : _uncoloredTitle;
+            form.TitleBarColor = useSampleCaption ? BaseTheme.IdentityAccent is null ? EffectiveAccent : Color.Empty : _uncoloredTitle;
             UpdateAeroTint();
         }
         finally { ribbon.EndUpdate(); }

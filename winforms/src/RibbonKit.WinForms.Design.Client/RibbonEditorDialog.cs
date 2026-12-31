@@ -129,7 +129,12 @@ internal sealed partial class RibbonEditorDialog : Form
         themes.Controls.Add(new Label { Text = "Uses Mica or Acrylic; page content stays opaque.", AutoSize = true, Dock = DockStyle.Fill }, 0, 9);
         var preview = new Button { Name = "PreviewTheme", Text = "Preview ribbon and Backstage…", AutoSize = true, Enabled = render != null };
         themes.Controls.Add(preview, 0, 10); _themeBox.Controls.Add(themes); details.Controls.Add(_themeBox, 0, 3);
-        _themeChoice.SelectedIndexChanged += (_, _) => { if (!_showing) _draft.BuiltInTheme = _themeChoice.SelectedIndex <= 0 ? "" : _themeChoice.SelectedItem?.ToString() ?? ""; };
+        _themeChoice.SelectedIndexChanged += (_, _) =>
+        {
+            var selected = _themeChoice.SelectedIndex <= 0 ? "" : _themeChoice.SelectedItem?.ToString() ?? "";
+            if (!_showing) _draft.BuiltInTheme = selected;
+            _darkMode.Text = selected == "WindowsXpLunaBlue" ? "&Dark mode (saved)" : "&Dark mode";
+        };
         _darkMode.CheckedChanged += (_, _) => { if (!_showing) _draft.DarkMode = _darkMode.Checked; };
         _animationChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _animationChoice.SelectedItem is string animation) _draft.AnimationLevel = animation; };
         _contentAnimationChoice.SelectedIndexChanged += (_, _) => { if (!_showing && _contentAnimationChoice.SelectedItem is string animation) _draft.TabContentAnimation = animation; };
@@ -653,7 +658,7 @@ internal sealed partial class RibbonEditorDialog : Form
             }
         }
         [Category("Appearance"), DisplayName("Color title bar"), DefaultValue(false),
-            Description("Use the ribbon accent for the associated RibbonForm caption. Explicit form colors take precedence.")]
+            Description("Use the theme's colored caption or ribbon accent. Explicit form colors take precedence.")]
         public bool IsTitleBarAccented { get => draft.IsTitleBarAccented ?? false; set => draft.IsTitleBarAccented = value; }
         [Category("Feature availability"), DisplayName("Enable Simplified Ribbon"), Description("Turn off to show Classic while retaining the requested layout and Simplified settings.")]
         public bool IsSimplifiedRibbonEnabled { get => draft.IsSimplifiedRibbonEnabled ?? true; set => draft.IsSimplifiedRibbonEnabled = value; }

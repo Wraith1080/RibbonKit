@@ -1,1 +1,3 @@
 #nullable enable
+RibbonKit.WinForms.RibbonBuiltInTheme.WindowsXpLunaBlue = 7 -> RibbonKit.WinForms.RibbonBuiltInTheme
+static RibbonKit.WinForms.RibbonThemes.WindowsXpLunaBlue.get -> RibbonKit.WinForms.RibbonTheme!

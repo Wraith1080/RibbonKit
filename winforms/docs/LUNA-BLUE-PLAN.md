@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**Status — source audit and proposed plan only.** No implementation, API reservation, build, capture or acceptance. The starting tree was clean on `codex/Windows-XP-Winform` at `2e1c0e42e0d2fd2584f9cf28480e4c104326f6fc`. Recheck the checkout before starting work.
+**L1 implemented and verified locally, awaiting owner review.** [Evidence and scope](#l1-verification). L2–L7 have not started. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -131,11 +131,11 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 
 ## Proposed delivery order
 
-All stages are pending. Start only after plan review. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
+L1 is ready for review. Later stages are pending. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
 
 | Stage | Work and dependency | Exit evidence |
 | --- | --- | --- |
-| L1 — Palette and switching | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
+| L1 — Palette and switching (review pending) | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
 | L2 — Ribbon and Explorer states | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
 | L3 — Window | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
 | L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
@@ -154,11 +154,26 @@ Use the [native solution](../RibbonKit.WinForms.sln) only, from `winforms/`. Nor
 - **Package and designer.** Use [designer protocol checks](../eng/Test-DesignerProtocol.ps1), [Showcase persistence checks](../eng/Test-ShowcasePersistence.ps1) and a Luna-specific package-only check modeled on [the Office shell runner](../eng/Test-Office2007Shell.ps1). Verify package identity and version before testing. Existing scripts alone provide no Luna coverage guarantee. Reserve [Test-Native.ps1](../eng/Test-Native.ps1) for broad integration when warranted.
 - **Manual gates.** Record actual Visual Studio save/reopen, external UI Automation and screen reader observations, OS high contrast, real mixed-monitor moves, resize/drag/Snap, material fallback, touch, flicker and owner review independently. Capture environment, build, commands, selection, actual DPI, screenshots and unresolved differences per stage. An automated bitmap or in-process provider check cannot close those gates.
 
-Example first native checks after L1 adds tests named with `Luna`. Extend the filter for each later change. Record the actual test names and counts so an empty filter match cannot pass unnoticed.
+## L1 verification
+
+**2026-12-31 — palette and switching.** [The preset](../src/RibbonKit.WinForms/Rendering/RibbonThemes.WindowsXpLunaBlue.cs) and `RibbonBuiltInTheme.WindowsXpLunaBlue = 7` are the only new public entries. The built-in keeps the dark preference and opaque accent. The optional colored caption uses fixed active and inactive blues even on a cloned preset. An explicit form color wins. The designer accepts the new name, previews the palette, and shows dark mode as a saved preference. The sample handles a restored selection without requiring a matching picker tile.
+
+For review, set `BuiltInTheme` to `WindowsXpLunaBlue` on a ribbon hosted by `RibbonForm`. Toggle `IsTitleBarAccented`, set a pale `AccentColor`, and try setting and resetting `RibbonForm.TitleBarColor`. Switch back to a supported Office theme with `DarkMode` requested. Expect a neutral or blue Luna caption and a warm base palette. Existing tab shapes, File button, caption buttons, frame and Backstage remain in place. The Showcase gallery entry is still scheduled for L7.
+
+**Local environment and results.** Windows 10.0.26300, SDK 11.0.100, default `net10.0-windows` target. Both solution builds succeeded with one CS8602 warning at the unchanged `samples/RibbonKit.WinForms.Showcase/Diagnostics/MdiShowcaseChecks.cs:271`. The final focused selection passed **241/241 in Debug and 241/241 in Release**, zero skipped. Run from `winforms/` with restored dependencies.
 
 ```powershell
-dotnet build RibbonKit.WinForms.sln -c Debug
-dotnet test tests/RibbonKit.WinForms.Tests -c Debug --no-build --filter "FullyQualifiedName~Luna|FullyQualifiedName~Office2010ThemeTests|FullyQualifiedName~DarkModeTests|FullyQualifiedName~DesignerThemeTests|FullyQualifiedName~ThemeAccentAdaptationTests"
+$filter = 'FullyQualifiedName~Luna|FullyQualifiedName~Office2010ThemeTests|FullyQualifiedName~DarkModeTests|FullyQualifiedName~DesignerThemeTests|FullyQualifiedName~ThemeAccentAdaptationTests|FullyQualifiedName~SampleAppearanceTests|FullyQualifiedName~HiddenCaptionColorTests|FullyQualifiedName~Office2007ThemeTests|FullyQualifiedName~Office2021ThemeTests|FullyQualifiedName~GroupLauncherTests|FullyQualifiedName~GroupItemLayoutTests|FullyQualifiedName~LocalizationDirectionTests|DisplayName~WindowsXpLunaBlue'
+foreach ($configuration in 'Debug','Release') {
+    dotnet build RibbonKit.WinForms.sln -c $configuration --no-restore -v:q
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-build --filter $filter -v:q --logger "trx;LogFileName=luna-l1-$configuration.trx"
+    if ($LASTEXITCODE) { throw 'Focused tests failed' }
+}
+.\eng\Test-DesignerProtocol.ps1 -Configuration Debug
 ```
 
-**Current evidence.** Read-only source, test and documentation inspection plus review of the existing WPF screenshot and the contrast calculations above. No implementation or executable verification has started.
+- [Two-window and designer tests](../tests/RibbonKit.WinForms.Tests/LunaBlueThemeTests.cs) exercised simultaneous offscreen Forms, simulated native activation, painted pixels, form overrides, application Reset and designer cancel/commit/reopen. Related tests covered batched events, direct assignment and clones, both sample paths, enum serialization, undo/redo and Office regressions. The Debug protocol check passed with the installed VS 18.12.0.0 client assemblies.
+- Inspected the 96 DPI captions and detached ribbon/Backstage previews from the earlier 149-test Debug run with `RIBBONKIT_THEME_CAPTURE` set to `artifacts/luna-l1/Debug` under the native root. The active and restored PNGs were byte-identical. Captures are local evidence.
+- Ran the Debug Showcase executable with `--persistence-probe <isolated-directory> defaults <report.json>`. The isolated version 1 settings restored theme 7, accent ARGB −1331, colored title and requested dark mode with no persistence warning. The report recorded 120 DPI. No user settings were used.
+- Pending evidence includes interactive Visual Studio editing, external automation, physical mixed-DPI and owner acceptance. No package, full regression or .NET 11 target run was performed for this stage.

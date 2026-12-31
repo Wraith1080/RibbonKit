@@ -11,6 +11,7 @@ public static partial class RibbonThemes
     public static RibbonTheme GetPalette(RibbonBuiltInTheme theme, bool darkMode = false, Color? accent = null)
     {
         if (accent is { A: not 255 }) throw new ArgumentException("Choose an opaque accent.", nameof(accent));
+        darkMode = darkMode && SupportsDarkMode(theme);
         var palette = theme switch
         {
             RibbonBuiltInTheme.Office2024Light => darkMode ? Office2024DarkPalette : Office2024Light,
@@ -20,6 +21,7 @@ public static partial class RibbonThemes
             RibbonBuiltInTheme.Office2007Blue => darkMode ? Office2007BlackPalette : Office2007Blue,
             RibbonBuiltInTheme.Office2024Flat => darkMode ? Office2024FlatDarkPalette : Office2024Flat,
             RibbonBuiltInTheme.Office2021Light => darkMode ? Office2021DarkPalette : Office2021Light,
+            RibbonBuiltInTheme.WindowsXpLunaBlue => WindowsXpLunaBlue,
             _ => throw new ArgumentOutOfRangeException(nameof(theme))
         };
         if (accent is not { } color) return palette;

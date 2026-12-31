@@ -204,8 +204,8 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <summary>Occurs after the authored accent changes.</summary>
     public event EventHandler? AccentColorChanged;
 
-    /// <summary>Gets or sets whether the associated RibbonForm caption follows the ribbon accent. Explicit form colors take precedence.</summary>
-    [Category("Appearance"), DefaultValue(false), Description("Use the ribbon accent for the RibbonForm title bar.")]
+    /// <summary>Gets or sets whether the associated RibbonForm uses a colored caption. Luna Blue uses fixed blues, other themes follow the accent. Explicit form colors take precedence.</summary>
+    [Category("Appearance"), DefaultValue(false), Description("Color the RibbonForm title bar using the theme's caption palette or the ribbon accent.")]
     public bool IsTitleBarAccented
     {
         get => _isTitleBarAccented;
@@ -232,7 +232,15 @@ public partial class RibbonControl : Control, ISupportInitialize
         Color? accent = _accentColor.IsEmpty ? null : _accentColor;
         var next = palette is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode, accent)
             : accent is { } custom ? _applicationTheme with { Accent = custom } : _applicationTheme;
-        if (_isTitleBarAccented)
+        if (_isTitleBarAccented && next.FixedColoredCaption is { } colors)
+        {
+            next = next with
+            {
+                TitleBarBackground = colors.Active.End, TitleBarBackgroundFill = colors.Active,
+                InactiveTitleBarBackgroundFill = colors.Inactive
+            };
+        }
+        else if (_isTitleBarAccented)
         {
             // Keep the authored caption color even when a dark palette lightens the command accent.
             var caption = accent ?? (palette is { } family ? RibbonThemes.GetPalette(family).Accent : _applicationTheme.Accent);

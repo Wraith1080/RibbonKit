@@ -491,6 +491,7 @@ internal static partial class RibbonDesignCommitter
         nameof(RibbonBuiltInTheme.Office2007Blue) => RibbonBuiltInTheme.Office2007Blue,
         nameof(RibbonBuiltInTheme.Office2024Flat) => RibbonBuiltInTheme.Office2024Flat,
         nameof(RibbonBuiltInTheme.Office2021Light) => RibbonBuiltInTheme.Office2021Light,
+        nameof(RibbonBuiltInTheme.WindowsXpLunaBlue) => RibbonBuiltInTheme.WindowsXpLunaBlue,
         _ => throw new ArgumentException("Select a supported built-in theme or the application theme.")
     };
     internal static RibbonAnimationLevel ParseAnimation(string value) => value switch
