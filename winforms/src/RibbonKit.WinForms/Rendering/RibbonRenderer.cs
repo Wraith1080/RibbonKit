@@ -9,6 +9,7 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Gets whether a below-ribbon Quick Access row uses the body margins and shares its outer frame. The default keeps a separate full-width row. Renderer changes refresh the shared measurement.</summary>
     public virtual bool JoinBelowRibbonQuickAccess => false;
     private readonly RoundedPainter _rounded = new();
+    private RibbonLunaCaptionRenderer? _noticeFace, _mdiFaces;
     private readonly ShadowPainter _shadow = new();
     private readonly RibbonCaptionLayout _captions = new();
     /// <summary>Gets the floating popup corner radius in device pixels. The flat renderer returns zero; frame, clipping and shadow share this value.</summary>
@@ -739,9 +740,10 @@ public partial class RibbonRenderer : IDisposable
         if (TryPaintCommandState(context, fill, border, context.Theme.CornerRadius * context.DeviceDpi / 96)) return;
         _rounded.Draw(context.Graphics, Rectangle.Inflate(context.Bounds, -1, -1), context.Theme.CornerRadius * context.DeviceDpi / 96, fill, border, border.A == 0 ? 0 : 1);
     }
-    internal void PaintRounded(RibbonPaintContext context, int radius, RibbonFill fill, Color border, int stroke = 1, bool opaqueWindowEdge = false, Rectangle fillBounds = default) =>
+    internal void PaintRounded(RibbonPaintContext context, int radius, RibbonFill fill, Color border, int stroke = 1, bool opaqueWindowEdge = false, Rectangle fillBounds = default,
+        RibbonFaceLighting lighting = default, int rimWidth = 0) =>
         _rounded.Draw(context.Graphics, context.Bounds, radius, fill, border, stroke, context.IsTopEdgeConnected, context.IsBottomEdgeConnected,
-            fillBounds, opaqueWindowEdge: opaqueWindowEdge);
+            fillBounds, highlightWidth: rimWidth, opaqueWindowEdge: opaqueWindowEdge, lighting: lighting);
     internal void PaintFill(RibbonPaintContext context, RibbonFill fill)
     {
         if (RibbonFillColors.IsSolid(fill)) { using var brush = new SolidBrush(fill.Start); context.Graphics.FillRectangle(brush, context.Bounds); return; }
@@ -804,6 +806,8 @@ public partial class RibbonRenderer : IDisposable
     {
         if (disposing)
         {
+            _noticeFace?.Dispose();
+            _mdiFaces?.Dispose();
             _rounded.Dispose();
             _shadow.Dispose();
             _captions.Clear();

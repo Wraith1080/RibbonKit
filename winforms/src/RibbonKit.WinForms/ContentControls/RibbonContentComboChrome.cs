@@ -172,11 +172,13 @@ internal sealed class RibbonContentComboChrome : RibbonContentChromeWindow, IRib
         }
 
         bool selected = e.State.HasFlag(DrawItemState.Selected);
-        using var background = new SolidBrush(selected ? SystemColors.Highlight : highContrast ? SystemColors.Window : _combo.BackColor);
+        bool solid = !highContrast && _theme.SolidItemHighlight;
+        var highlight = solid ? _theme.Accent : SystemColors.Highlight;
+        using var background = new SolidBrush(selected ? highlight : highContrast ? SystemColors.Window : _combo.BackColor);
         e.Graphics.FillRectangle(background, e.Bounds);
         if (hasValue)
             DrawChoice(e.Graphics, _combo.GetItemText(_combo.Items[e.Index]), e.Bounds,
-                selected ? SystemColors.HighlightText : highContrast ? SystemColors.WindowText : _combo.ForeColor);
+                selected ? solid ? RibbonForm.Contrast(highlight) : SystemColors.HighlightText : highContrast ? SystemColors.WindowText : _combo.ForeColor);
         e.DrawFocusRectangle();
     }
 

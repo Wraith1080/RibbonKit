@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" color="#5b6573" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title>luna-frame</title>
+  <rect x="2" y="4" width="20" height="16" rx="2" data-accent="true" stroke="#316ac5"/>
+  <line x1="2" y1="10" x2="22" y2="10" data-accent="true" stroke="#316ac5"/>
+  <line x1="6" y1="7" x2="11" y2="7"/>
+  <line x1="17" y1="7" x2="18" y2="7"/>
+</svg>

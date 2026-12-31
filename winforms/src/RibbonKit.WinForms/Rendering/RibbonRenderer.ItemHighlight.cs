@@ -18,7 +18,7 @@ public partial class RibbonRenderer
             {
                 Foreground = ink, SecondaryText = ink, EditorForeground = ink, Surface = theme.Accent,
                 Hover = fill, Checked = fill, CheckedHover = fill, Pressed = fill,
-                CommandContent = (theme.CommandContent ?? new()) with
+                CommandContent = theme.EditorBevel is not null ? theme.CommandContent : (theme.CommandContent ?? new()) with
                 {
                     IndicatorBorderColor = ink, CheckMarkColor = ink, RadioDotColor = ink
                 },

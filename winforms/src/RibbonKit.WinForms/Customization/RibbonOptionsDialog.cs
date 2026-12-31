@@ -112,7 +112,8 @@ public class RibbonOptionsDialog : Form
         bool custom = !background.IsEmpty && !SystemInformation.HighContrast;
         if (!custom && !resetPrevious) return false;
         int caption = custom ? ColorTranslator.ToWin32(background) : -1; // DWMWA_COLOR_DEFAULT
-        int text = custom ? ColorTranslator.ToWin32(theme.Foreground) : -1;
+        int text = custom ? ColorTranslator.ToWin32(theme.OptionsAppearance is { CaptionForeground.IsEmpty: false } options
+            ? options.CaptionForeground : theme.Foreground) : -1;
         if (DwmSetWindowAttribute(dialog.Handle, 35, ref caption, sizeof(int)) < 0) return false; // DWMWA_CAPTION_COLOR
         DwmSetWindowAttribute(dialog.Handle, 36, ref text, sizeof(int)); // DWMWA_TEXT_COLOR
         return custom;

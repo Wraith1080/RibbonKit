@@ -43,6 +43,13 @@ internal sealed class RibbonLunaCaptionRenderer : IDisposable
     private readonly Bitmap?[] _faces = new Bitmap[6];
     private (int Side, int Dpi, RibbonLunaWindowSettings Palette, RibbonCaptionButtonAppearanceSettings? Overrides) _key;
 
+    internal void DrawInSlot(RibbonPaintContext c, RibbonLunaWindowSettings palette, int hit, bool restore)
+    {
+        var metrics = new RibbonLunaCaptionMetrics(c.DeviceDpi, Touch: false, Inset: 0);
+        var face = metrics.Face(c.Bounds, close: false, rtl: c.RightToLeft);
+        Draw(c.Graphics, face, palette, c.Theme.CaptionButtonAppearance, c.DeviceDpi, hit, restore, c.Hot, c.Pressed);
+    }
+
     internal void Draw(Graphics graphics, Rectangle face, RibbonLunaWindowSettings palette, RibbonCaptionButtonAppearanceSettings? a,
         int dpi, int hit, bool restore, bool hot, bool pressed)
     {

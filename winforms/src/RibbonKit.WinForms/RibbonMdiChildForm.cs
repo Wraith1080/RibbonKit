@@ -17,6 +17,7 @@ public class RibbonMdiChildForm : Form
     private RibbonBackdropBuffer? _captionBuffer;
     private RibbonBackdropBuffer?[]? _frameEdgeBuffers;
     private RoundedPainter? _buttonPainter;
+    private RibbonLunaCaptionRenderer? _documentFaces;
     private Region? _squareFrame;
     private Size _squareFrameSize;
     private bool _paintingCaption;
@@ -310,7 +311,9 @@ public class RibbonMdiChildForm : Form
             var background = RibbonFillColors.At(fill, .5);
             var contrast = RibbonForm.Contrast(background);
             var titleInk = !active ? theme.SecondaryText : theme.TitleBarForeground.IsEmpty ? theme.Foreground : theme.TitleBarForeground;
-            titleInk = RibbonForm.ReadableCaptionInk(titleInk, contrast, background);
+            titleInk = theme.LunaWindow is not null
+                ? theme.TitleBarForeground.IsEmpty ? Color.White : theme.TitleBarForeground
+                : RibbonForm.ReadableCaptionInk(titleInk, contrast, background);
             var captionTheme = theme;
             if (accentCaption)
             {
@@ -327,7 +330,7 @@ public class RibbonMdiChildForm : Form
                 };
             }
             if (!captionOnly) PaintFrameEdges(dc, layout.Bounds.Size, layout.Interior, band, layout.Minimized ? band : client,
-                ribbon, fill, host.HasWindowBackdrop);
+                ribbon, theme.LunaWindow is { } frame ? new(active ? frame.Active : frame.Inactive) : fill, host.HasWindowBackdrop);
             using var graphics = Graphics.FromHdc(dc);
             (_captionBuffer ??= new()).Paint(graphics, band.Size, band.Height, fill.Start, Paint, opaque: true, origin: band.Location);
 
@@ -360,6 +363,11 @@ public class RibbonMdiChildForm : Form
                         Bounds = target, Theme = palette, Hot = enabled && _hotCaptionButton == button.Hit,
                         Pressed = _pressedCaptionButton == button.Hit
                     };
+                    if (enabled && theme.LunaWindow is { } luna && button.Hit != Help)
+                    {
+                        (_documentFaces ??= new()).DrawInSlot(buttonContext, luna, restore ? Maximize : button.Hit, restore);
+                        return;
+                    }
                     double offset = fill.Direction == RibbonGradientDirection.Horizontal
                         ? (target.Left - band.Left + target.Width / 2d) / band.Width
                         : (target.Top - band.Top + target.Height / 2d) / band.Height;
@@ -381,6 +389,8 @@ public class RibbonMdiChildForm : Form
 
     private static RibbonFill DocumentCaptionFill(RibbonTheme theme, bool active)
     {
+        if (theme.LunaWindow is not null && theme.FixedColoredCaption is { } colors)
+            return active ? colors.Active : colors.Inactive;
         if (theme.MdiFrameUsesAccent)
         {
             if (active) return RibbonAccentStateSettings.Wash(theme.Accent, Color.FromArgb(255, theme.Surface), 1);
@@ -466,6 +476,7 @@ public class RibbonMdiChildForm : Form
             _captionBuffer?.Dispose();
             if (_frameEdgeBuffers is not null)
                 foreach (var buffer in _frameEdgeBuffers) buffer?.Dispose();
+            _documentFaces?.Dispose();
             _buttonPainter?.Dispose();
         }
         base.Dispose(disposing);

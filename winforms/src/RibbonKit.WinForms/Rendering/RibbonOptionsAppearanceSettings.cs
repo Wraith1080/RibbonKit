@@ -3,6 +3,8 @@ namespace RibbonKit.WinForms;
 /// <summary>Immutable library Options navigation, divider, button, heading, frame, list/tree and group icon-picker presentation. Native controls, application pages and draft lifetime remain independent.</summary>
 public sealed record RibbonOptionsAppearanceSettings
 {
+    internal Color CaptionForeground { get; init; } = Color.Empty;
+    internal RibbonActionBevel? ButtonBevel { get; init; }
     private Color _backgroundColor = Color.Empty, _listBackgroundColor = Color.Empty;
     /// <summary>Gets optional opaque library dialog/editor background. Empty follows Surface. Assigning it clears BackgroundFill. Application-owned pages retain their styling.</summary>
     public Color BackgroundColor { get => _backgroundColor; init { _backgroundColor = value; BackgroundFill = null; } }

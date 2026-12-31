@@ -46,7 +46,7 @@ public sealed class LunaBlueWindowTests
         internal Rectangle Face(int hit) =>
             Outer(LunaCaption!.Value.Face(Caption.Targets.Single(t => t.Hit == hit).Bounds, hit == 20, CaptionIsRtl));
 
-        internal Bitmap Render(string name)
+        internal Bitmap Render(string name, Bitmap? motion = null)
         {
             var result = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format24bppRgb);
             RibbonMotionScene.PrintClient(this, result);
@@ -59,6 +59,12 @@ public sealed class LunaBlueWindowTests
                 visible.Translate(child.Left, child.Top);
                 g.SetClip(visible, System.Drawing.Drawing2D.CombineMode.Replace);
                 g.DrawImageUnscaled(image, child.Location);
+            }
+            if (motion is not null)
+            {
+                // The motion window is a sibling, outside the live ribbon's clip.
+                g.ResetClip();
+                g.DrawImageUnscaled(motion, Bar.Location);
             }
             Save(result, name);
             return result;
@@ -260,6 +266,62 @@ public sealed class LunaBlueWindowTests
         ordinary.Controls.Add(plain);
         Assert.Equal(0, plain.WindowCaptionHeight);
         Assert.Equal(RibbonQuickAccessPosition.TabRow, plain.EffectiveQuickAccessPosition);
+    });
+
+    [Theory]
+    [InlineData(true, RibbonTabContentAnimation.SlideDown)]
+    [InlineData(true, RibbonTabContentAnimation.Fade)]
+    [InlineData(false, RibbonTabContentAnimation.SlideDown)]
+    [InlineData(false, RibbonTabContentAnimation.Fade)]
+    public void Tab_motion_matches_the_native_inner_corners(bool blue, RibbonTabContentAnimation style) => FoundationTests.Sta(() =>
+    {
+        if (SystemInformation.HighContrast) return;
+        using var form = new Window { FrameAppearance = RibbonWindowFrameAppearance.Luna };
+        var bar = form.Bar;
+        bar.IsTitleBarAccented = blue;
+        bar.TabContentAnimation = style;
+        bar.SelectedTab = bar.Tabs[1];
+        if (style == RibbonTabContentAnimation.SlideDown) form.Width++;
+        form.Show();
+        Application.DoEvents();
+        form.ActivateCaption(true);
+        bar.Motion.SystemPolicyOverride = true;
+        bar.AnimationLevel = RibbonAnimationLevel.Expressive;
+        using var visible = NativeRegion(bar);
+        int top = blue ? bar.WindowCaptionHeight : 0;
+        Assert.False(visible.IsVisible(0, top));
+        Assert.False(visible.IsVisible(bar.Width - 1, top));
+
+        using var from = new RibbonMotionScene(bar);
+        bar.SelectedTab = bar.Tabs[0];
+        Assert.True(bar.IsAnimating, bar.Motion.LastSkipReason);
+        using var first = bar.Motion.CaptureFrame();
+        Assert.NotNull(first);
+        CheckCorners(first);
+        using var to = new RibbonMotionScene(bar);
+        using var frame = new Bitmap(bar.Width, bar.Height, PixelFormat.Format32bppPArgb);
+        using var graphics = Graphics.FromImage(frame);
+        using var alpha = new ImageAttributes();
+        foreach (double progress in new[] { .25, .5, .75, 1d })
+        {
+            RibbonMotionScene.Render(graphics, to.Bounds, bar, from, to, progress, alpha);
+            CheckCorners(frame);
+            if (progress == .5)
+            {
+                using var composite = form.Render($"tab-{(blue ? "blue" : "neutral")}-{style}", frame);
+                CheckEdges(composite, form, blue, active: true);
+            }
+        }
+        bar.SettleMotion();
+
+        void CheckCorners(Bitmap image)
+        {
+            int radius = form.FrameOpening.Radius;
+            for (int y = Math.Max(0, top - 1); y <= top + radius; y++)
+            for (int x = 0; x <= radius; x++)
+            foreach (int column in new[] { x, bar.Width - 1 - x })
+                Assert.Equal(visible.IsVisible(column, y) ? 255 : 0, image.GetPixel(column, y).A);
+        }
     });
 
     [Fact]

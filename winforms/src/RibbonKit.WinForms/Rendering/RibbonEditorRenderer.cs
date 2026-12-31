@@ -14,10 +14,23 @@ internal static class RibbonEditorRenderer
         var metrics = new RibbonEditorAppearanceMetrics(c.Theme, c.DeviceDpi, RibbonPresentationResolver.EditorChrome);
         bool active = combo ? c.Hot || c.Focused || c.Pressed || open : c.Focused && enabled;
         var border = active ? metrics.ActiveBorder : c.Theme.EditorBorderColor;
+        if (c.Theme.EditorBevel is { } editor && enabled && c.Hot && !c.Focused && !open && !c.Pressed)
+            border = editor.HoverBorder;
         var field = c with { Bounds = bounds };
         owner.PaintEditorChrome(field, new(c.Theme.EditorBackgroundFor(enabled)), border);
         if (!combo) return;
         var button = field.Directional(RibbonEditorLayout.ComboButton(bounds, c.DeviceDpi, c.Density, c.Theme));
+        if (c.Theme.EditorBevel is { } bevel)
+        {
+            var paint = metrics.PaintBounds(bounds, choice: false);
+            int inset = metrics.BorderWidth(paint, border);
+            var face = Rectangle.Intersect(button, Rectangle.Inflate(paint, -inset, -inset));
+            if (face.Width <= 0 || face.Height <= 0) return;
+            var state = c with { Bounds = face, Pressed = c.Pressed || open };
+            var ink = bevel.DrawButton(owner, state, enabled);
+            owner.DrawDropDownArrow(state, ink);
+            return;
+        }
         if (c.Hot || c.Pressed || open)
         {
             var saved = c.Graphics.Save();

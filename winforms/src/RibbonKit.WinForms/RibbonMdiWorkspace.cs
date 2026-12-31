@@ -28,6 +28,7 @@ internal sealed class RibbonMdiWorkspace : NativeWindow, IDisposable
         if (_originalColor != SystemColors.AppWorkspace ||
             Client.BackColor != _originalColor && Client.BackColor != _workspaceColor) return;
         var color = SystemInformation.HighContrast ? SystemColors.AppWorkspace :
+            !theme.MdiWorkspaceColor.IsEmpty ? theme.MdiWorkspaceColor :
             RibbonAccentStateSettings.Wash(theme.Foreground, Color.FromArgb(255, theme.Background), .05).Start;
         _workspaceColor = color;
         Client.BackColor = color;

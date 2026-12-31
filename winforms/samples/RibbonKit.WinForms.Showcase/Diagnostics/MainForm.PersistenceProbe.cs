@@ -66,7 +66,9 @@ public partial class MainForm
     internal async Task RunPersistenceProbe(string phase, string resultPath)
     {
         void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
-        if (phase == "write")
+        if (phase is "luna-write" or "luna-read")
+            await CheckLunaPicker(phase == "luna-read", Path.GetDirectoryName(Path.GetFullPath(resultPath))!);
+        else if (phase == "write")
         {
             using (var edit = ribbon.CommandCatalog.BeginCustomization(CustomizationApplicationId))
             {

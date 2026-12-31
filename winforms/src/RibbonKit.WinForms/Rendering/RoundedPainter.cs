@@ -3,6 +3,9 @@ using System.Runtime.InteropServices;
 
 namespace RibbonKit.WinForms;
 
+// Optional lighting is evaluated inside the same coverage bands as the outline.
+internal readonly record struct RibbonFaceLighting(RibbonFill? Rim = null, bool Bevel = false, bool DiagonalFace = false);
+
 // Analytic coverage is mirrored horizontally and, for matching corner policies,
 // vertically. Connected edges may square either corner pair independently.
 // Pixels are cached at the actual device DPI; this is not a claim about GDI's helpers.
@@ -11,9 +14,9 @@ internal sealed class RoundedPainter : IDisposable
     private const double WindowEdgeCoverage = .5;
     private readonly Dictionary<Key, Bitmap> _cache = [];
     private readonly Queue<Key> _order = [];
-    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth, int OrbHighlightFeather, bool OpaqueWindowEdge);
+    private readonly record struct Key(int Width, int Height, int Radius, int Stroke, RibbonFill Fill, Color Border, bool SquareTop, bool SquareBottom, Rectangle FillBounds, Color Highlight, int HighlightWidth, int OrbHighlightFeather, bool OpaqueWindowEdge, RibbonFaceLighting Lighting);
     internal void Draw(Graphics graphics, Rectangle bounds, int radius, RibbonFill fill, Color border, int stroke = 1, bool squareTop = false, bool squareBottom = false, Rectangle fillBounds = default,
-        Color highlight = default, int highlightWidth = 0, int orbHighlightFeather = 0, bool opaqueWindowEdge = false)
+        Color highlight = default, int highlightWidth = 0, int orbHighlightFeather = 0, bool opaqueWindowEdge = false, RibbonFaceLighting lighting = default)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return;
@@ -24,7 +27,7 @@ internal sealed class RoundedPainter : IDisposable
         if (highlightWidth == 0) highlight = Color.Empty;
         if (fillBounds.IsEmpty) fillBounds = bounds;
         fillBounds.Offset(-bounds.X, -bounds.Y);
-        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth, orbHighlightFeather, opaqueWindowEdge);
+        var key = new Key(bounds.Width, bounds.Height, radius, stroke, fill, border, squareTop, squareBottom, fillBounds, highlight, highlightWidth, orbHighlightFeather, opaqueWindowEdge, lighting);
         if (!_cache.TryGetValue(key, out var bitmap))
         {
             bitmap = Create(key);
@@ -51,6 +54,22 @@ internal sealed class RoundedPainter : IDisposable
         for (int y = 0; y < key.Height; y++)
         {
             var row = pixels.AsSpan(y * key.Width, key.Width);
+            if (key.Lighting != default)
+            {
+                // The upper and left edges stay lit regardless of RTL or arrow direction.
+                // Sample the diagonal well only for indicators. Long faces retain a fixed rim.
+                double v = y / (double)Math.Max(1, key.Height - 1);
+                var bandFill = RibbonFillColors.At(key.Fill, v);
+                for (int x = 0; x < row.Length; x++)
+                {
+                    double u = x / (double)Math.Max(1, key.Width - 1);
+                    var fill = key.Lighting.DiagonalFace ? RibbonFillColors.At(key.Fill, (u + v) / 2) :
+                        horizontal ? RibbonFillColors.At(key.Fill, u) : bandFill;
+                    row[x] = x >= edge && x < key.Width - edge && Math.Min(y, key.Height - 1 - y) >= edge
+                        ? Premultiply(fill) : EdgePixel(key, x, y, fill);
+                }
+                continue;
+            }
             if (orbGloss is { } gloss)
             {
                 PaintOrbRow(key, row, y, gloss.Fill, gloss.Midpoint);
@@ -155,11 +174,18 @@ internal sealed class RoundedPainter : IDisposable
         double borderCoverage = (outer - inner) * key.Border.A / 255d;
         // Disjoint bands share the same samples. Compositing separate
         // antialiased bitmaps would let the highlight dilute the outer ink.
-        double highlightCoverage = (inner - interior) * key.Highlight.A / 255d;
+        var highlight = key.Highlight;
+        if (inner > interior && key.Lighting.Rim is { } rim)
+        {
+            int light = Math.Min(x, y), shade = Math.Min(key.Width - 1 - x, key.Height - 1 - y);
+            highlight = key.Lighting.Bevel ? light <= shade ? rim.Start : rim.End :
+                RibbonFillColors.At(rim, y / (double)Math.Max(1, key.Height - 1));
+        }
+        double highlightCoverage = (inner - interior) * highlight.A / 255d;
         return PackPixel(Math.Clamp((int)Math.Round(255 * (fillCoverage + borderCoverage + highlightCoverage)), 0, 255),
-            Math.Clamp((int)Math.Round(fill.R * fillCoverage + key.Border.R * borderCoverage + key.Highlight.R * highlightCoverage), 0, 255),
-            Math.Clamp((int)Math.Round(fill.G * fillCoverage + key.Border.G * borderCoverage + key.Highlight.G * highlightCoverage), 0, 255),
-            Math.Clamp((int)Math.Round(fill.B * fillCoverage + key.Border.B * borderCoverage + key.Highlight.B * highlightCoverage), 0, 255));
+            Math.Clamp((int)Math.Round(fill.R * fillCoverage + key.Border.R * borderCoverage + highlight.R * highlightCoverage), 0, 255),
+            Math.Clamp((int)Math.Round(fill.G * fillCoverage + key.Border.G * borderCoverage + highlight.G * highlightCoverage), 0, 255),
+            Math.Clamp((int)Math.Round(fill.B * fillCoverage + key.Border.B * borderCoverage + highlight.B * highlightCoverage), 0, 255));
     }
 
     private static double InsetCoverage(int x, int y, Key key, int radius, int inset) =>

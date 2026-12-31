@@ -18,18 +18,27 @@ internal static class RibbonCommandContentRenderer
         var border = !enabled ? c.Theme.DisabledColor : c.Hot || c.Pressed || c.Focused || selected ? c.Theme.Accent : c.Theme.SecondaryText;
         var fill = c.Pressed ? c.Theme.Pressed : enabled && c.Hot && hoverFill is { } hover ? hover :
             new(transparentAtRest ? Color.Transparent : c.Theme.Surface);
-        owner.PaintRounded(c, c.Bounds.Width / 2, fill, Ink(settings?.IndicatorBorderColor, border), Border(c));
+        var mark = enabled ? c.Theme.Accent : c.Theme.DisabledColor;
+        if (c.Theme.EditorBevel is { } bevel)
+            mark = bevel.DrawIndicator(owner, c, c.Bounds.Width / 2, Border(c), enabled, selected);
+        else owner.PaintRounded(c, c.Bounds.Width / 2, fill, Ink(settings?.IndicatorBorderColor, border), Border(c));
         if (!selected) return;
         int inset = RibbonLayoutEngine.Scale(settings?.RadioDotInset ?? 4, c.DeviceDpi);
         if (inset * 2 >= Math.Min(c.Bounds.Width, c.Bounds.Height)) return;
         var dot = Rectangle.Inflate(c.Bounds, -inset, -inset);
-        owner.PaintRounded(c with { Bounds = dot }, dot.Width / 2, new(Ink(settings?.RadioDotColor, enabled ? c.Theme.Accent : c.Theme.DisabledColor)), Color.Transparent, 0);
+        owner.PaintRounded(c with { Bounds = dot }, dot.Width / 2, new(Ink(settings?.RadioDotColor, mark)), Color.Transparent, 0);
     }
 
     internal static void DrawCheck(RibbonRenderer owner, RibbonPaintContext c, CheckState check, bool enabled, int radius)
     {
         var settings = c.Theme.CommandContent;
         bool marked = check != CheckState.Unchecked;
+        if (c.Theme.EditorBevel is { } bevel)
+        {
+            var ink = bevel.DrawIndicator(owner, c, radius, Border(c), enabled, marked);
+            DrawCheckMark(c, check, ink);
+            return;
+        }
         var border = !enabled ? c.Theme.DisabledColor : marked || c.Hot || c.Pressed || c.Focused ? c.Theme.Accent : c.Theme.SecondaryText;
         var fill = marked ? new RibbonFill(enabled ? c.Theme.Accent : c.Theme.DisabledColor) : c.Pressed ? c.Theme.Pressed : new(c.Theme.Surface);
         owner.PaintRounded(c, radius, fill, Ink(settings?.IndicatorBorderColor, border), Border(c));
@@ -39,6 +48,11 @@ internal static class RibbonCommandContentRenderer
     internal static void DrawHostedCheck(RibbonRenderer owner, RibbonPaintContext c, CheckState check, bool enabled)
     {
         var theme = c.Theme;
+        if (theme.EditorBevel is not null)
+        {
+            DrawCheck(owner, c, check, enabled, RibbonLayoutEngine.Scale(theme.CheckBoxCornerRadius ?? 2, c.DeviceDpi));
+            return;
+        }
         bool active = enabled && (c.Hot || c.Pressed);
         var fill = c.CompositedText && !active ? new RibbonFill(Color.Transparent) : !enabled ? new RibbonFill(theme.EditorBackgroundFor(false)) :
             c.Pressed ? theme.Pressed : c.Hot ? theme.Hover : RibbonAccentStateSettings.Wash(theme.EditorTextColor, theme.EditorColor, .05);

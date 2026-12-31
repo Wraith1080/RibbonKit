@@ -336,7 +336,7 @@ public sealed record RibbonTheme
     public int? EditorMinimumHeight { get; init; }
     /// <summary>Gets optional padding above and below native field text in 96-DPI logical pixels, from 0 to 1024. Null preserves scaled summed padding of 8. Explicit values scale each side separately. Font size stays unchanged; text and labels remain vertically centered.</summary>
     public int? EditorVerticalPadding { get; init; }
-    /// <summary>Gets the optional native ComboBox button width in 96-DPI logical pixels, from 1 to 1024. Null uses Compact 24 or Touch 32. Touch retains at least 32; the slot is capped to the field width. Excludes Small command projections and menu-reference arrows.</summary>
+    /// <summary>Gets the optional native ComboBox button width in 96-DPI logical pixels, from 1 to 1024. Null uses Compact 24 or Touch 32. Touch retains at least 32, or 44 for Luna Blue. The slot is capped to the field width. Excludes Small command projections and menu-reference arrows.</summary>
     public int? ComboBoxButtonWidth { get; init; }
     /// <summary>Gets the optional native ComboBox choice-row minimum height in 96-DPI logical pixels, from 1 to 1024. Null uses Compact 28 or Touch 44. Font/padding minima and the Touch floor of 44 apply, capped at the native list limit of 255 device pixels.</summary>
     public int? ComboBoxMinimumChoiceHeight { get; init; }
@@ -525,6 +525,8 @@ public sealed record RibbonTheme
     public Color DisabledForeground { get; init; } = Color.Empty;
     internal Color DisabledColor => DisabledForeground.IsEmpty ? SystemColors.GrayText : DisabledForeground;
     internal bool IsDarkPalette { get; init; }
+    internal RibbonEditorBevel? EditorBevel { get; init; }
+    internal Color MdiWorkspaceColor { get; init; } = Color.Empty;
     internal RibbonLunaWindowSettings? LunaWindow { get; init; }
     internal bool SolidItemHighlight { get; init; }
     internal RibbonCommandAppearanceSettings? ColoredCaptionCommands { get; init; }

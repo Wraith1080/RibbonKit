@@ -24,6 +24,12 @@ public static partial class RibbonThemes
         var latch = Ramp(0xE8E8E5, 0xFFFFFF, (.6, 0xFBFBFA));
         var bandHover = Ramp(0x579DF0, 0x0A4692, (.14, 0x2B78D5), (.82, 0x1059B2));
         var bandDown = Ramp(0x042E72, 0x286EC6, (.16, 0x094492), (.78, 0x1154AB));
+        var action = Ramp(0xF8F8F5, 0xEFEFEC, (.34, 0xF3F3EF));
+        var down = Ramp(0xE4E3DB, 0xE1E0DB);
+        var disabled = new RibbonFill(C(0xEDECE3));
+        var actionBorder = C(0x003C74);
+        var actionBevel = new RibbonActionBevel(Ramp(0xC1D2F5, 0x98B5EB), Ramp(0xFFDB92, 0xF5AE35), Ramp(0x99988E, 0xFFFFFF));
+        var paper = new RibbonFill(C(0xFFFFE1));
         var commands = new RibbonCommandAppearanceSettings
         {
             CornerRadius = 2, BorderWidth = 1, Inset = 1, SplitFillUsesPartBounds = true,
@@ -93,7 +99,44 @@ public static partial class RibbonThemes
             QuickAccessBackdropOpacity = 1, SolidItemHighlight = true, PopupCornerRadius = 0,
             GalleryHeadingBackground = body, MenuHeadingBackground = body, MenuHeadingForeground = C(0x151515),
             GalleryAppearance = new() { TileCornerRadius = 0, StripCornerRadius = 0, StripBorderColor = C(0x7F9DB9) },
-            EditorAppearance = new() { ChoiceCornerRadius = 0 }
+            EditorBackground = Color.White, DisabledEditorBackground = disabled.Start, EditorBorder = C(0x7F9DB9),
+            CommandContent = new() { IndicatorBorderWidth = 1, CheckMarkStrokeWidth = 2 },
+            CheckBoxCornerRadius = 1, ComboBoxButtonWidth = 22, ShowHostedScrollButtonsByDefault = true,
+            EditorAppearance = new() { CornerRadius = 0, BorderWidth = 1, Inset = 0, ActiveBorderColor = actionBorder,
+                ChoiceCornerRadius = 0, ChoiceInset = 0 },
+            EditorBevel = new(
+                Ramp(0xD7E1FB, 0xB5CCF6, (.26, 0xC9D8FB), (.72, 0xBED2F9)) with { Direction = RibbonGradientDirection.Horizontal },
+                Ramp(0xCBD9FB, 0xBAD0F7, (.68, 0xC5D6FA), (.78, 0xC0D3FA)) with { Direction = RibbonGradientDirection.Horizontal },
+                Ramp(0xE3F2FF, 0xC6E3FD, (.28, 0xD9EBFF), (.72, 0xD5E9FF)) with { Direction = RibbonGradientDirection.Horizontal },
+                Ramp(0x96ADE7, 0x99B6F4, (.22, 0xB1C6FB), (.70, 0xA8C1FA)) with { Direction = RibbonGradientDirection.Horizontal },
+                Ramp(0xEDF4FF, 0x7C9ED8), C(0x455A88), C(0xACA899),
+                Ramp(0xD8D5C8, 0xFFFFFF, (.32, 0xF3F2EE), (.70, 0xFFFFFF)), C(0x218523), C(0x1C5180), C(0x316AC5), 44, 18),
+            TipAppearance = new() { ScreenTipBackground = paper, ScreenTipBorderColor = C(0x535353) },
+            KeyTipBackground = paper, KeyTipBorder = C(0x535353), KeyTipForeground = C(0x1E1E1E), KeyTipCornerRadius = 0,
+            MessageBackground = paper, MessageBorder = C(0xACA899), MessageSideBordersVisible = false,
+            MessageForeground = C(0x1E1E1E), MessageIconForeground = C(0x1E5A9C),
+            MessageAppearance = new()
+            {
+                CornerRadius = 0, CaptionCloseTarget = 30,
+                ActionBackground = action, ActionHoverBackground = action, ActionPressedBackground = down,
+                ActionBevel = actionBevel, ActionCornerRadius = 3, ActionBorderWidth = 1,
+                DisabledActionBackground = disabled, DisabledActionStateChrome = new() { IdleBorderColor = C(0xACA899) },
+                DefaultActionStateChrome = new() { IdleBorderColor = actionBorder, HoverBorderColor = actionBorder, PressedBorderColor = actionBorder }
+            },
+            OptionsButtonCornerRadius = 3, OptionsAppearance = new()
+            {
+                BackgroundColor = C(0xD3E5FA), CaptionBackgroundColor = active.End, CaptionForeground = Color.White,
+                NavigationBackgroundColor = Color.White, NavigationSelectionInset = 0, NavigationCornerRadius = 0,
+                ListBackgroundColor = Color.White, FooterBackground = new(C(0xECE9D8)),
+                RowCornerRadius = 0, TreeCornerRadius = 0, IconPickerCornerRadius = 0,
+                FrameCornerRadius = 0, FrameBorderColor = C(0x7F9DB9),
+                ButtonBackground = action, ButtonHoverBackground = action, ButtonPressedBackground = down,
+                ButtonDisabledBackground = disabled, ButtonDisabledBorderColor = C(0xACA899),
+                ButtonBorderColor = actionBorder, ButtonBorderWidth = 1, ButtonBevel = actionBevel,
+                AccentButtonBackground = action, AccentButtonHoverBackground = action, AccentButtonPressedBackground = down,
+                AccentButtonForeground = C(0x151515)
+            },
+            MdiWorkspaceColor = C(0xAEC3DE)
         };
     }
 }

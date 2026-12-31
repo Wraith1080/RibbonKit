@@ -264,7 +264,13 @@ internal sealed class RibbonContentChrome : RibbonContentChromeWindow, IRibbonCo
         var fill = !button.Enabled ? options?.ButtonDisabledBackground : _pressed ? options?.ButtonPressedBackground ?? theme.Pressed
             : _hot ? options?.ButtonHoverBackground ?? theme.Hover : options?.ButtonBackground;
         var border = options is { ButtonBorderColor.IsEmpty: false } ? options.ButtonBorderColor : theme.EditorBorderColor;
-        RibbonContentTheming.DrawFrame(_renderer, context, fill ?? new(theme.EditorColor), border, theme.OptionsButtonCornerRadius);
+        if (options?.ButtonBevel is { } bevel)
+        {
+            if (!button.Enabled && !options.ButtonDisabledBorderColor.IsEmpty) border = options.ButtonDisabledBorderColor;
+            _renderer.PaintContentAction(context with { Hot = button.Enabled && _hot, Pressed = button.Enabled && _pressed,
+                Focused = button.Enabled && button.Focused }, bevel, fill ?? new(theme.EditorColor), border);
+        }
+        else RibbonContentTheming.DrawFrame(_renderer, context, fill ?? new(theme.EditorColor), border, theme.OptionsButtonCornerRadius);
         var ink = button.Enabled ? _appearance.Foreground : theme.DisabledForeground;
         var flags = TextFlags(button, context.RightToLeft) | TextFormatFlags.HorizontalCenter;
         if (context.CompositedText) _renderer.DrawText(context, button.Text, ink, flags);

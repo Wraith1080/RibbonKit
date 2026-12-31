@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**L3 implemented and verified locally, awaiting owner review.** [L3 evidence and scope](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). L4–L7 have not started. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
+**L4 and the early Showcase picker are ready for owner review.** [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). L5, L6 and the remaining L7 integration work are pending. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -126,22 +126,23 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 
 1. [RibbonDesignCommitter](../src/RibbonKit.WinForms.Design/RibbonDesignCommitter.cs) enumerates names for `ThemeChoices` but `ParseTheme` has a closed list. Update and round-trip both together. The [protocol snapshot](../src/RibbonKit.WinForms.Design.Protocol/RibbonDesignSnapshot.cs) transfers a theme string and optional dark preference. No schema change is expected. Verify preview, commit, cancel, undo, Reset, invalid names, generated code and reopen. Keep the designer client independent of the runtime. Label dark mode as a retained preference when unavailable.
 2. [SampleAppearance.Apply](../samples/Shared/SampleAppearance.cs) has two paths. Authored ribbon colors use built-in properties. Other samples can assign a palette copy and set `form.TitleBarColor` to the accent. Ensure both paths use the same blue caption behavior without replacing a real form override. `SelectTheme` currently clears the sample accent override. Preserve existing Office sample semantics and explicitly test theme selection versus restoring saved settings. Do not silently change application-owned accent state.
-3. [Showcase theme choices](../samples/RibbonKit.WinForms.Showcase/MainForm.Themes.cs) and thumbnails are explicit. Add a recognizable Luna swatch and independent Luna frame choice. Review Aero-only toggle logic, property-grid display name and description. Show effective light mode while retaining the user preference. Verify `MainForm.Persistence.cs`, `Persistence/ShowcasePreferences.cs` and `Diagnostics/MainForm.ThemeProbe.cs` using isolated settings across two processes. Keep older preferences readable, honor saved File mode and preserve unknown-value handling.
+3. [Showcase theme choices](../samples/RibbonKit.WinForms.Showcase/MainForm.Themes.cs) and thumbnails are explicit. The Luna swatch and independent frame choice moved ahead of L5. Keep property-grid and designer review in L7. Show effective light mode while retaining the user preference. Verify `MainForm.Persistence.cs`, `Persistence/ShowcasePreferences.cs` and `Diagnostics/MainForm.ThemeProbe.cs` using isolated settings across two processes. Keep older preferences readable, honor saved File mode and preserve unknown-value handling.
 4. [Designer Sample mapping](../samples/RibbonKit.WinForms.DesignerSample/DesignerForm.Themes.cs) manually maps tiles in both directions. Keep the existing project, authored Forms, UserControls and resources intact. Validate selection through the real editor/property grid. Treat a matching authored gallery tile as a separate sample edit subject to owner review. Use [Update-DesignerSample.ps1](../eng/Update-DesignerSample.ps1) for future in-place package refresh. Do not generate a replacement review solution.
 
 ## Proposed delivery order
 
-L1 and L2 are in the current branch. L3 is ready for review. Later stages are pending. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
+L1 through L3 are in the current branch. L4 and the early Showcase picker are ready for review. Each stage should leave the existing Showcase usable and include its focused tests.
 
 | Stage | Work and dependency | Exit evidence |
 | --- | --- | --- |
 | L1 — Palette and switching | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
 | L2 — Ribbon and Explorer states | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
-| L3 — Window (review pending) | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
-| L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
+| L3 — Window | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
+| L4 — Editors and companions (review pending) | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
+| Showcase picker (review pending) | Move the Luna tile and frame toggle ahead of L5 for interactive review. | Check the gallery, light-only state, frame, caption and selection after restart. |
 | L5 — Application Menu | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
 | L6 — Backstage | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
-| L7 — Integration | Showcase, persistence, designer verification, independent packaged consumer and public native docs. | Review composed scenes, compare Office regressions, record remaining differences and request scoped human acceptance. |
+| L7 — Integration | Remaining Showcase and persistence checks, designer verification, independent packaged consumer and public native docs. | Review composed scenes, compare Office regressions, record remaining differences and request scoped human acceptance. |
 
 ## Verification plan
 
@@ -158,7 +159,7 @@ Use the [native solution](../RibbonKit.WinForms.sln) only, from `winforms/`. Nor
 
 **2026-12-31 — palette and switching.** [The preset](../src/RibbonKit.WinForms/Rendering/RibbonThemes.WindowsXpLunaBlue.cs) and `RibbonBuiltInTheme.WindowsXpLunaBlue = 7` are the only new public entries. The built-in keeps the dark preference and opaque accent. The optional colored caption uses fixed active and inactive blues even on a cloned preset. An explicit form color wins. The designer accepts the new name, previews the palette, and shows dark mode as a saved preference. The sample handles a restored selection without requiring a matching picker tile.
 
-For review, set `BuiltInTheme` to `WindowsXpLunaBlue` on a ribbon hosted by `RibbonForm`. Toggle `IsTitleBarAccented`, set a pale `AccentColor`, and try setting and resetting `RibbonForm.TitleBarColor`. Switch back to a supported Office theme with `DarkMode` requested. Expect a neutral or blue Luna caption and a warm base palette. Existing tab shapes, File button, caption buttons, frame and Backstage remain in place. The Showcase gallery entry is still scheduled for L7.
+For review, set `BuiltInTheme` to `WindowsXpLunaBlue` on a ribbon hosted by `RibbonForm`. Toggle `IsTitleBarAccented`, set a pale `AccentColor`, and try setting and resetting `RibbonForm.TitleBarColor`. Switch back to a supported Office theme with `DarkMode` requested. Expect a neutral or blue Luna caption and a warm base palette. Existing tab shapes, File button, caption buttons, frame and Backstage remain in place. The [Showcase picker](#showcase-picker-verification) was subsequently moved ahead of L5.
 
 **Local environment and results.** Windows 10.0.26300, SDK 11.0.100, default `net10.0-windows` target. Both solution builds succeeded with one CS8602 warning at the unchanged `samples/RibbonKit.WinForms.Showcase/Diagnostics/MdiShowcaseChecks.cs:271`. The final focused selection passed **241/241 in Debug and 241/241 in Release**, zero skipped. Run from `winforms/` with restored dependencies.
 
@@ -235,5 +236,67 @@ foreach ($configuration in 'Debug','Release') {
     if ($LASTEXITCODE) { throw 'Build failed' }
     dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-build --filter $filter -v:minimal --logger "trx;LogFileName=luna-l3-$configuration.trx"
     if ($LASTEXITCODE) { throw 'Window tests failed' }
+}
+```
+
+## L4 verification
+
+**2026-12-31 — editors and companions.** Started from clean `f78abf3` on `codex/Windows-XP-Winform`. No new public API. The [Luna preset](../src/RibbonKit.WinForms/Rendering/RibbonThemes.WindowsXpLunaBlue.cs) supplies the settings for [editor and action paint](../src/RibbonKit.WinForms/Rendering/RibbonCompanionBevels.cs). The [rounded painter](../src/RibbonKit.WinForms/Rendering/RoundedPainter.cs) samples the face, rim and outline together. The raised light stays at the top and left in either reading direction. Press and drag reverse it.
+
+- **Editors.** White wells, separate hover and focus borders, diagonal inset check and radio faces, green marks including mixed state, and a blue combo arrow. Ribbon and Options combo slots measure 22 logical units in Compact and 44 in Touch. The short-value test clicks the mirrored slot, checks the native text region, previews, cancels and commits. The IME mode and handle survive. Read-only text stays in the native editor.
+- **Notices and tips.** The stack, ScreenTips and KeyTips use `#FFFFE1`. The message Close reuses the window face inside a 30-unit Compact or 44-unit Touch target. Invoking the action leaves the message open. Dismissing the first row preserves the second. F10 and Escape enter and leave KeyTip mode.
+- **Options and Customize.** White navigation, pale blue page and full-width neutral footer. Default, ordinary, opted-in content and notice buttons share a stationary neutral face, blue focus rim, orange hover and recessed gray press. Default-button status alone leaves the rim off. Checked first paint, page changes, search, Apply, validation veto, Cancel, group icon selection and Enter. A pale accent changes the selection while the green check and action palette remain independent.
+- **MDI and host content.** Active and inactive child bands use fixed blue gradients. L3 faces fit the native caption and merged tab-strip targets. The workspace uses `#AEC3DE` when the host has left its color at the system default. Checked activation, contribution merge and removal, maximize, restore from the merged command and application-owned document color. Opted-in content retains its control handles, focus, selection and values across a theme switch. Excluded content keeps its own color.
+
+### Native controls retained in L4
+
+| Owner | Appearance and limits |
+| --- | --- |
+| [RibbonThemedScrollHost](../src/RibbonKit.WinForms/Editors/RibbonThemedScrollHost.cs) | The visible vertical rail uses 18 logical units, a one-unit gray frame, white track, square arrow slots and blue thumb with horizontal grip. The viewport clips the actual Windows bar width independently. Line repeat, wheel, capture loss, dragging, both ends, disabled content and arrow overrides use the native range. Eligible controls are borderless single-column ListBox and CheckedListBox without horizontal scrolling, TreeView, ungrouped Details ListView and multiline TextBox with vertical scrolling only. |
+| Windows scrollbars | High contrast, a horizontal scrollbar style, unsupported modes or a missing usable native vertical bar keep system behavior. Horizontal bars, unwrapped lists and trees, [choice popup ListBox](../src/RibbonKit.WinForms/Editors/RibbonChoicePopup.cs), Options navigation and command lists, customization tree and group icon ListView retain native scrolling. The row background can be owner-drawn while the scrollbar remains native. Opted-in standard ComboBox controls keep native arrow geometry, edit and dropdown scrolling. |
+| Scrolling containers | The Options page viewport and ordinary popup surfaces with AutoScroll keep their system bars. Application Menu pane VScrollBar controls and its hosted AutoScroll panel remain unchanged. Application-owned controls keep their own scrolling unless explicitly hosted. |
+| [Options and customization captions](../src/RibbonKit.WinForms/Customization/RibbonOptionsDialog.cs) | Options, Customize, the group editor and the Classic and Simplified edit dialogs request blue and white caption colors on supported Windows builds outside high contrast. Windows still owns the nonclient frame, buttons and hit tests. Ordinary Form and MDI children outside RibbonMdiChildForm also keep system chrome. |
+
+### L4 evidence
+
+The local ignored `artifacts/luna-l4/REVIEW.html` groups **33 Debug captures**. Reviewed the four corners, edges and reversed lighting on the state strips at controlled 96, 120, 144 and 192 DPI, plus Compact and Touch, LTR and RTL, notices, dialogs, MDI, native scrollbar fallback and host controls. Combo images use the existing ribbon motion capture to respect the native text clip. Whole-control printing otherwise draws the hidden system arrow over the painted slot. MDI client and nonclient prints use their separate origins. Printed dialog captions do not establish live DWM color.
+
+**Focused checks.** Windows 10.0.26300, SDK 11.0.100, default `net10.0-windows`. The native test project and references built with zero warnings and errors. **60/60 passed in each of Debug and Release**, including [16 new L4 cases](../tests/RibbonKit.WinForms.Tests/LunaBlueCompanionTests.cs) and 44 related regressions. No skips. Reproduce from `winforms/` with restored dependencies.
+
+```powershell
+$filter = 'FullyQualifiedName~LunaBlueCompanionTests|FullyQualifiedName~LunaBlueRibbonTests.Menu_gallery_combo|FullyQualifiedName~LunaBlueRibbonTests.Options_navigation|FullyQualifiedName~ThemedScrollHostTests|FullyQualifiedName~EditorAppearanceTests.Field_decorations|FullyQualifiedName~EditorAppearanceTests.Actual_chrome|FullyQualifiedName~OptionsShellAppearanceTests.Button_shapes|FullyQualifiedName~OptionsShellAppearanceTests.Initial_options_show|FullyQualifiedName~OptionsIconPickerAppearanceTests.Actual_tiles|FullyQualifiedName~Office2010OptionsTests.Ordinary_buttons|FullyQualifiedName~MessageTests.Message_frames|FullyQualifiedName~MessageTests.Wrapped_message|FullyQualifiedName~TipAppearanceTests.Badge_outline'
+foreach ($configuration in 'Debug','Release') {
+    $env:RIBBONKIT_LUNA_COMPANION_CAPTURE = Join-Path (Get-Location) "artifacts/luna-l4/$configuration"
+    dotnet build tests/RibbonKit.WinForms.Tests -c $configuration --no-restore -v:q
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-build --filter $filter -v:minimal --logger "trx;LogFileName=luna-l4-$configuration.trx"
+    if ($LASTEXITCODE) { throw 'Companion tests failed' }
+}
+```
+
+**Remaining manual review.** Real IME composition, physical touch, mixed-monitor DPI transitions, system high-contrast changes, live DWM captions, screen reader output and owner acceptance remain open. No Application Menu, Backstage or sample integration work was started in L4.
+
+## Showcase picker verification
+
+**2026-12-31 — early interactive review.** Only the [Showcase theme gallery and frame choice](../samples/RibbonKit.WinForms.Showcase/MainForm.Themes.cs) moved forward from L7. The [View tab](../samples/RibbonKit.WinForms.Showcase/MainForm.Merging.cs) shows **Windows XP Luna Blue** beside Application theme. Expand **Themes** to see the three-by-three gallery. Select **Luna frame** in the same group to show the blue border on a restored window. Turn on **Colors → Color title bar** separately for the blue caption.
+
+The [frame toggle](../samples/RibbonKit.WinForms.Showcase/Assets/CommandIcons/luna-frame.svg) follows the selected family even with an accent override. Aero and Luna share the existing frame preference. Changing themes leaves the request checked but disabled when incompatible. Selecting another frame replaces the request. Clearing the enabled toggle restores Standard. The [document host](../samples/RibbonKit.WinForms.Showcase/MainForm.Backdrops.cs) uses the existing custom-frame padding rule for Luna as well as Aero. The settings format and runtime are unchanged.
+
+**Focused verification.** On Windows 10.0.26300 with SDK 11.0.100, built only the WinForms Showcase project and its references for `net10.0-windows` in Debug and Release. Both builds succeeded with the existing nullable warning CS8602 in `Diagnostics/MdiShowcaseChecks.cs` at line 271. Both phases of the [picker check](../samples/RibbonKit.WinForms.Showcase/Diagnostics/MainForm.ThemeProbe.cs) passed in each configuration. The first process selected Luna from dark Office 2010 with Aero, applied a purple accent, enabled the frame and then colored the caption. The second checked the restored selection before entering View, opened the gallery, switched back to dark Office, returned to Luna and cleared its frame. File mode and backdrop stayed unchanged. The probes used isolated settings and programmatic actions. Inspected the Debug ribbon and expanded gallery captures at 120 DPI. Physical input and owner review remain open.
+
+To repeat from `winforms/`, use a fresh settings directory per configuration.
+
+```powershell
+$project = 'samples/RibbonKit.WinForms.Showcase'
+foreach ($configuration in 'Debug','Release') {
+    dotnet build $project -c $configuration --no-restore -v:minimal
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    $exe = "$project/bin/$configuration/net10.0-windows/RibbonKit.WinForms.Showcase.exe"
+    $output = New-Item -ItemType Directory -Path "artifacts/luna-picker/$configuration-$([guid]::NewGuid())"
+    foreach ($phase in 'luna-write','luna-read') {
+        $arguments = @('--persistence-probe', ('"' + $output.FullName + '\settings"'), $phase, ('"' + $output.FullName + "\$phase.json" + '"'))
+        $process = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+        if ($process.ExitCode) { throw "Picker check failed in $phase" }
+    }
 }
 ```
