@@ -90,7 +90,10 @@ public partial class RibbonForm
             Foreground = foreground, SecondaryText = fixedCaption ? foreground : Blend(foreground, background, .65f),
             DisabledForeground = Blend(foreground, background, .45f), Accent = foreground,
             Border = Color.FromArgb(40, foreground),
-            Hover = new(Color.FromArgb(24, foreground)), Pressed = new(Color.FromArgb(40, foreground)), Checked = new(Color.FromArgb(50, foreground)),
+            CommandAppearance = fixedCaption ? theme.ColoredCaptionCommands ?? theme.CommandAppearance : theme.CommandAppearance,
+            Hover = theme.CommandAppearance?.Bevel is not null ? theme.Hover : new(Color.FromArgb(24, foreground)),
+            Pressed = theme.CommandAppearance?.Bevel is not null ? theme.Pressed : new(Color.FromArgb(40, foreground)),
+            Checked = theme.CommandAppearance?.Bevel is not null ? theme.Checked : new(Color.FromArgb(50, foreground)),
             BackdropHover = new(Color.FromArgb(24, foreground)), BackdropPressed = new(Color.FromArgb(40, foreground))
         };
     }

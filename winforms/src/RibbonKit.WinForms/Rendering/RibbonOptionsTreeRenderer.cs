@@ -8,7 +8,12 @@ internal static class RibbonOptionsTreeRenderer
     internal static void Draw(RibbonRenderer owner, RoundedPainter painter, RibbonPaintContext c, RibbonOptionsTreeSlots slots, string text, bool selected, bool expanded, bool children, int? state, bool enabled, bool showFocus, RibbonCheckBoxItem check, Action<Graphics, Rectangle>? icon)
     {
         var a = c.Theme.OptionsAppearance; var metrics = new RibbonOptionsTreeMetrics(c.Theme, c.DeviceDpi, c.Density);
-        if (a?.ListBackgroundFill is not null || a?.TreeHoverBackground is not null || a?.TreeStateChrome?.HasOverrides == true || a?.TreeBorderWidth is not null || a is { TreeBorderColor.IsEmpty: false } || a is { ListBackgroundColor.IsEmpty: false })
+        if (enabled && c.Theme.SolidItemHighlight && (selected || c.Hot || c.StateHot))
+        {
+            c = owner.HighlightItem(c, true);
+            painter.Draw(c.Graphics, c.Bounds, 0, c.Theme.Checked, Color.Transparent, 0);
+        }
+        else if (a?.ListBackgroundFill is not null || a?.TreeHoverBackground is not null || a?.TreeStateChrome?.HasOverrides == true || a?.TreeBorderWidth is not null || a is { TreeBorderColor.IsEmpty: false } || a is { ListBackgroundColor.IsEmpty: false })
         {
             RibbonOptionsBackground.PaintList(painter, c);
             if (selected || c.Hot || c.StateHot) RibbonOptionsRenderer.DrawState(painter, c, selected ? a?.TreeSelectedBackground ?? new(c.Theme.Checked.Start) : a?.TreeHoverBackground ?? new(Color.Transparent), metrics.Radius, selected, a?.TreeBorderWidth, a?.TreeBorderColor ?? Color.Empty, a?.TreeStateChrome);

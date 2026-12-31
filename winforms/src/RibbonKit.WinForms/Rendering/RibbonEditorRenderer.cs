@@ -33,6 +33,7 @@ internal static class RibbonEditorRenderer
     internal static void DrawChoice(RibbonRenderer owner, RibbonPaintContext c, string text, bool selected, bool enabled)
     {
         owner.PaintFill(c, c.Theme.PopupFill);
+        if (enabled) c = owner.HighlightItem(c, selected);
         if (selected || c.Hot || c.Pressed)
             owner.PaintEditorChrome(c with { StateChecked = selected }, c.Pressed ? c.Theme.Pressed : c.Hot ? c.Theme.Hover : c.Theme.Checked, Color.Transparent, choice: true);
         var metrics = new RibbonEditorAppearanceMetrics(c.Theme, c.DeviceDpi, RibbonPresentationResolver.EditorChrome);

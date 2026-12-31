@@ -9,7 +9,13 @@ internal static class RibbonOptionsRowRenderer
     internal static void Draw(RoundedPainter painter, RibbonPaintContext c, RibbonElement? source, string text, bool selected, bool simplified = false, bool heading = false)
     {
         var a = c.Theme.OptionsAppearance; var metrics = new RibbonOptionsRowMetrics(c.Theme, c.DeviceDpi);
-        if (a?.ListBackgroundFill is not null || a?.RowHoverBackground is not null || a?.RowStateChrome?.HasOverrides == true || a?.RowBorderWidth is not null || a is { RowBorderColor.IsEmpty: false } || a is { ListBackgroundColor.IsEmpty: false })
+        var ink = c.Theme.Foreground;
+        if (c.Theme.SolidItemHighlight && (selected || c.Hot))
+        {
+            painter.Draw(c.Graphics, c.Bounds, 0, new(c.Theme.Accent), Color.Transparent, 0);
+            ink = RibbonForm.Contrast(c.Theme.Accent);
+        }
+        else if (a?.ListBackgroundFill is not null || a?.RowHoverBackground is not null || a?.RowStateChrome?.HasOverrides == true || a?.RowBorderWidth is not null || a is { RowBorderColor.IsEmpty: false } || a is { ListBackgroundColor.IsEmpty: false })
         {
             RibbonOptionsBackground.PaintList(painter, c);
             if (selected || c.Hot) RibbonOptionsRenderer.DrawState(painter, c, selected ? a?.RowSelectedBackground ?? new(c.Theme.Checked.Start) : a?.RowHoverBackground ?? new(Color.Transparent), metrics.Radius, selected, a?.RowBorderWidth, a?.RowBorderColor ?? Color.Empty, a?.RowStateChrome);
@@ -24,11 +30,11 @@ internal static class RibbonOptionsRowRenderer
             painter.Draw(c.Graphics, c.Bounds, metrics.Radius, a.RowSelectedBackground ?? new(c.Theme.Checked.Start), Color.Transparent, 0);
         }
         var slots = metrics.Resolve(c.Bounds, simplified, heading);
-        if (!slots.Icon.IsEmpty) DrawIcon(c.Graphics, source, c.Directional(slots.Icon), c.DeviceDpi, c.Theme.Foreground);
+        if (!slots.Icon.IsEmpty) DrawIcon(c.Graphics, source, c.Directional(slots.Icon), c.DeviceDpi, ink);
         var flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
         if (c.RightToLeft) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
         if (slots.Text.Width > 0 && slots.Text.Height > 0)
-            TextRenderer.DrawText(c.Graphics, text, c.Font, c.Directional(slots.Text), c.Theme.Foreground, flags);
+            TextRenderer.DrawText(c.Graphics, text, c.Font, c.Directional(slots.Text), ink, flags);
     }
     internal static void DrawIcon(Graphics graphics, RibbonElement? source, Rectangle bounds, int dpi, Color color)
     {

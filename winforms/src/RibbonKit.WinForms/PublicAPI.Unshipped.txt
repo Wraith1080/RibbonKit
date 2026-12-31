@@ -1,3 +1,5 @@
 #nullable enable
+RibbonKit.WinForms.RibbonFileButtonAppearanceSettings.CornerRadius.get -> int?
+RibbonKit.WinForms.RibbonFileButtonAppearanceSettings.CornerRadius.init -> void
 RibbonKit.WinForms.RibbonBuiltInTheme.WindowsXpLunaBlue = 7 -> RibbonKit.WinForms.RibbonBuiltInTheme
 static RibbonKit.WinForms.RibbonThemes.WindowsXpLunaBlue.get -> RibbonKit.WinForms.RibbonTheme!

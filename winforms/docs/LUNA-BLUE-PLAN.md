@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**L1 implemented and verified locally, awaiting owner review.** [Evidence and scope](#l1-verification). L2–L7 have not started. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
+**L2 implemented and verified locally, awaiting owner review.** [L2 evidence and scope](#l2-verification) · [L1 verification](#l1-verification). L3–L7 have not started. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -131,12 +131,12 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 
 ## Proposed delivery order
 
-L1 is ready for review. Later stages are pending. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
+L1 is in the current branch. L2 is ready for review. Later stages are pending. Each stage should leave the existing Showcase usable and include its focused tests. Keep the Showcase picker change until the preset can be reviewed end to end.
 
 | Stage | Work and dependency | Exit evidence |
 | --- | --- | --- |
-| L1 — Palette and switching (review pending) | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
-| L2 — Ribbon and Explorer states | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
+| L1 — Palette and switching | Independent preset, catalog and designer round trip, effective dark handling, accent and caption policy. Establish plain-host fixtures and unchanged Office references. | Two simultaneous windows. Switch dark Office → Luna → Office and reset to a custom palette. Compare neutral, blue and explicit captions, both sample paths, opaque accents, clone overrides and batched events. |
+| L2 — Ribbon and Explorer states (review pending) | Filled tabs, body, groups, File face, command and selection paint, QAT and popup context. | Review a wide and narrow ribbon, both densities, split states, minimized rows and flyouts. Resolve pressed-label contrast before propagating action paint. |
 | L3 — Window | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
 | L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
 | L5 — Application Menu | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
@@ -177,3 +177,34 @@ foreach ($configuration in 'Debug','Release') {
 - Inspected the 96 DPI captions and detached ribbon/Backstage previews from the earlier 149-test Debug run with `RIBBONKIT_THEME_CAPTURE` set to `artifacts/luna-l1/Debug` under the native root. The active and restored PNGs were byte-identical. Captures are local evidence.
 - Ran the Debug Showcase executable with `--persistence-probe <isolated-directory> defaults <report.json>`. The isolated version 1 settings restored theme 7, accent ARGB −1331, colored title and requested dark mode with no persistence warning. The report recorded 120 DPI. No user settings were used.
 - Pending evidence includes interactive Visual Studio editing, external automation, physical mixed-DPI and owner acceptance. No package, full regression or .NET 11 target run was performed for this stage.
+
+## L2 verification
+
+**2026-12-31 — ribbon and Explorer states.** Started from clean `8b8f48d` on `codex/Windows-XP-Winform`. L2 adds [preset settings](../src/RibbonKit.WinForms/Rendering/RibbonThemes.WindowsXpLunaBlue.cs), [fixed-depth command shading](../src/RibbonKit.WinForms/Rendering/RibbonCommandBevel.cs) and [per-item selection paint](../src/RibbonKit.WinForms/Rendering/RibbonRenderer.ItemHighlight.cs). The renderer uses the existing measured hit bounds, split parts and popup sessions. The optional public [FileButtonAppearance.CornerRadius](../src/RibbonKit.WinForms/Rendering/RibbonFileButtonAppearanceSettings.cs) accepts 0–64 logical pixels. Null restores the shared header radius. Luna uses 4 for File and 3 for tabs. The Orb still uses its own geometry.
+
+**Decision for owner review.** The implementation uses dark `#151515` labels on pressed and open gray Explorer faces. On `#E5E4DD` the calculated contrast is **14.32∶1** with dark text and **1.27∶1** with WPF's white text. In `commands-144.png` compare the second and third buttons in the top row. Both are WinForms renders with the same face. The third uses the reference text color for comparison only.
+
+**File text and focus.** File retains WPF’s white label. Some green stops fall below 4.5∶1 for white text, including **2.55∶1** at the hover stop `#4CB83C`. The separate focus ring switches between black and white and meets 3∶1 against every tested opaque File stop. These ratios use sRGB palette values. They do not measure antialiasing or physical display contrast.
+
+**Review evidence.** The [15 L2 cases](../tests/RibbonKit.WinForms.Tests/LunaBlueRibbonTests.cs) use native WinForms controls on STA threads and direct renderer calls. The ignored local review page `artifacts/luna-l2/REVIEW.html` groups the Debug PNGs. Set `RIBBONKIT_LUNA_CAPTURE` to regenerate the images.
+
+- Inspected 1540 → 360 → 1540 px in Classic and Simplified at Compact and Touch density. The clipped selected tab and the last contextual tab keep the same warm foot as the notch. Verified a tall explicit Orb and reset. Inspected all four File corners, horizontal and vertical splits, hover, press, checked, checked hover, disabled and flyout states in controlled 96/120/144/192 DPI strips.
+- Compared neutral and blue title-bar Quick Access with tab-row and below-ribbon placement. Checked default, dark and pale selection colors for menus, combo rows, galleries, File navigation, Backstage and overflow. Checked Options row colors separately. These changes cover selection paint only on those surfaces.
+- Opened a real split menu and dismissed it with Escape. Opened the same group from its collapsed button and Quick Access. Verified that the temporary minimized body opens and repositions at the tab edge above the lower toolbar and notice, with stable document bounds. Popup images show client content.
+- Ran the Debug Showcase with `--persistence-probe <isolated-directory> defaults <report.json>` using isolated version 1 settings. It restored theme 7, a pale accent, colored title and the saved dark preference with no warning at 120 DPI. The test-host ribbon captures are at 96 DPI.
+- Pending checks include live system high contrast and recovery, physical mixed-monitor scaling, real touch, external UI Automation, Visual Studio and owner review. The package, optional .NET 11 target and full suite were outside this stage. Window chrome, editor and companion styling, Application Menu and Backstage composition, and the Showcase picker remain in L3–L7.
+
+**Local results.** Debug and Release builds succeeded on Windows 10.0.26300 with SDK 11.0.100 targeting `net10.0-windows`. **All 15 L2 cases passed in each configuration.** They were part of a broader run that had already completed with 1,093 passes and zero skips in each configuration. The existing Showcase warning CS8602 remains at `Diagnostics/MdiShowcaseChecks.cs` line 271.
+
+**Rerun only L2.** From `winforms/` with dependencies restored, use the following filter to run just the native ribbon cases and refresh the captures.
+
+```powershell
+$filter = 'FullyQualifiedName~LunaBlueRibbonTests'
+foreach ($configuration in 'Debug','Release') {
+    $env:RIBBONKIT_LUNA_CAPTURE = Join-Path (Get-Location) "artifacts/luna-l2/$configuration"
+    dotnet build RibbonKit.WinForms.sln -c $configuration --no-restore -v:q
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-build --filter $filter -v:minimal --logger "trx;LogFileName=luna-l2-ribbon-$configuration.trx"
+    if ($LASTEXITCODE) { throw 'Focused tests failed' }
+}
+```

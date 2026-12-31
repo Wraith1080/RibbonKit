@@ -44,7 +44,8 @@ public partial class RibbonControl
                 Surface = composited ? Color.Transparent : header.Background,
                 Foreground = header.HeaderTextColor, SecondaryText = caption?.SecondaryText ?? header.SecondaryText,
                 Accent = caption?.Accent ?? header.Accent, Border = caption?.Border ?? header.Border,
-                Hover = header.HeaderHover ?? header.Hover, Pressed = header.HeaderPressed ?? header.Pressed,
+                Hover = header.CommandAppearance?.Bevel is not null ? header.Hover : header.HeaderHover ?? header.Hover,
+                Pressed = header.CommandAppearance?.Bevel is not null ? header.Pressed : header.HeaderPressed ?? header.Pressed,
                 Checked = caption?.Checked ?? header.Checked
             };
         }

@@ -40,9 +40,10 @@ public sealed record RibbonStateChromeSettings
 
 internal static class RibbonStateChromeRenderer
 {
-    internal static void Paint(RoundedPainter painter, RibbonPaintContext c, int radius, RibbonFill fill, Color border, int stroke, RibbonStateChromeSettings? settings)
+    internal static void Paint(RoundedPainter painter, RibbonPaintContext c, int radius, RibbonFill fill, Color border, int stroke, RibbonStateChromeSettings? settings, Rectangle fillBounds = default)
     {
-        painter.Draw(c.Graphics, c.Bounds, radius, fill, border, stroke, c.IsTopEdgeConnected, c.IsBottomEdgeConnected, c.IsSplitCommandState ? c.BackgroundBounds : default);
+        if (fillBounds.IsEmpty && c.IsSplitCommandState) fillBounds = c.BackgroundBounds;
+        painter.Draw(c.Graphics, c.Bounds, radius, fill, border, stroke, c.IsTopEdgeConnected, c.IsBottomEdgeConnected, fillBounds);
         if (settings?.InnerBorderWidth is not > 0 || settings.InnerBorderColor.A == 0) return;
         int inset = settings.InnerBorderInset is { } logical ? RibbonLayoutEngine.Scale(logical, c.DeviceDpi) : stroke;
         inset = Math.Clamp(inset, 0, Math.Max(0, (Math.Min(c.Bounds.Width, c.Bounds.Height) - 1) / 2));
@@ -60,6 +61,6 @@ internal static class RibbonStateChromeRenderer
 
 public partial class RibbonRenderer
 {
-    internal void PaintStateChrome(RibbonPaintContext c, int radius, RibbonFill fill, Color border, int stroke, RibbonStateChromeSettings? settings) =>
-        RibbonStateChromeRenderer.Paint(_rounded, c, radius, fill, border, stroke, settings);
+    internal void PaintStateChrome(RibbonPaintContext c, int radius, RibbonFill fill, Color border, int stroke, RibbonStateChromeSettings? settings, Rectangle fillBounds = default) =>
+        RibbonStateChromeRenderer.Paint(_rounded, c, radius, fill, border, stroke, settings, fillBounds);
 }

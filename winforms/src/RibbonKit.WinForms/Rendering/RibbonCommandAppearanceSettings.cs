@@ -35,7 +35,8 @@ public sealed record RibbonCommandAppearanceSettings
     public RibbonFill? QuickAccessCheckedBackground { get; init; }
     /// <summary>Gets optional Quick Access toolbar checked-and-hovered fill, preceding caption/material recoloring. Null retains the existing recipe.</summary>
     public RibbonFill? QuickAccessCheckedHoverBackground { get; init; }
-    internal bool HasChromeOverrides => SplitFillUsesPartBounds || StateChrome?.HasOverrides == true || !DropDownHoverBorderColor.IsEmpty || CornerRadius is not null || BorderWidth is not null || !BorderColor.IsEmpty || Inset is not null;
+    internal RibbonCommandBevel? Bevel { get; init; }
+    internal bool HasChromeOverrides => Bevel is not null || SplitFillUsesPartBounds || StateChrome?.HasOverrides == true || !DropDownHoverBorderColor.IsEmpty || CornerRadius is not null || BorderWidth is not null || !BorderColor.IsEmpty || Inset is not null;
     internal static void Validate(RibbonCommandAppearanceSettings? settings)
     {
         if (settings is null) return;

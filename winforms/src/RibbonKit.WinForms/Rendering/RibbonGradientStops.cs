@@ -50,10 +50,22 @@ public sealed class RibbonGradientStops : IReadOnlyList<RibbonGradientStop>, IEq
 
 internal static class RibbonFillColors
 {
-    internal static double RelativeLuminance(Color color)
+    private static double Linear(byte value)
     {
-        static double Linear(byte value) { double channel = value / 255d; return channel <= .04045 ? channel / 12.92 : Math.Pow((channel + .055) / 1.055, 2.4); }
-        return .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
+        double channel = value / 255d;
+        return channel <= .04045 ? channel / 12.92 : Math.Pow((channel + .055) / 1.055, 2.4);
+    }
+    internal static double RelativeLuminance(Color color) => .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
+    internal static Color LimitLuminance(Color color, double limit)
+    {
+        double luminance = RelativeLuminance(color);
+        if (luminance <= limit) return color;
+        int Scale(byte value)
+        {
+            double channel = Linear(value) * limit / luminance;
+            return (int)Math.Round(255 * (channel <= .0031308 ? 12.92 * channel : 1.055 * Math.Pow(channel, 1 / 2.4) - .055));
+        }
+        return Color.FromArgb(color.A, Scale(color.R), Scale(color.G), Scale(color.B));
     }
     internal static bool IsOpaque(RibbonFill fill) => fill.Start.A == 255 && fill.End.A == 255 && (fill.IntermediateStops is null || fill.IntermediateStops.All(s => s.Color.A == 255));
     internal static bool IsSolid(RibbonFill fill) => fill.Start.ToArgb() == fill.End.ToArgb() && (fill.IntermediateStops is null || fill.IntermediateStops.All(s => s.Color.ToArgb() == fill.Start.ToArgb()));

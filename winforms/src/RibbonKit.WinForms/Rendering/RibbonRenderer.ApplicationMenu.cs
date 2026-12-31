@@ -21,6 +21,7 @@ public partial class RibbonRenderer
         if (item is RibbonMenuSeparatorItem separator) { DrawMenuSeparator(context, separator); return; }
         bool check = item is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true } or RibbonSplitButtonItem { Checked: true };
         bool open = enabled && item is RibbonDropDownItem { IsDropDownOpen: true };
+        if (enabled && !footer) context = HighlightItem(context, check || open);
         RibbonApplicationMenuChromeRenderer.DrawItemState(this, context, footer, check, open);
         var ink = ApplicationMenuContentTheme(context.Theme, context.Hot || context.Pressed || check || open);
         RibbonApplicationMenuContentRenderer.Draw(this, context with { Theme = ink }, item, arrow: true);
@@ -33,6 +34,8 @@ public partial class RibbonRenderer
     private void DrawApplicationMenuSplit(RibbonPaintContext primary, RibbonPaintContext dropDown, RibbonSplitButtonItem item)
     {
         primary = EnabledContext(primary, item.EffectiveEnabled); dropDown = EnabledContext(dropDown, item.EffectiveEnabled);
+        if (item.EffectiveEnabled && primary.ApplicationMenuPart != RibbonApplicationMenuPart.Footer)
+            HighlightSplitMenu(ref primary, ref dropDown, item.Checked || item.IsDropDownOpen);
         var whole = primary with { Bounds = Rectangle.Union(primary.Bounds, dropDown.Bounds), Hot = false, Pressed = false, Focused = false };
         bool footer = primary.ApplicationMenuPart == RibbonApplicationMenuPart.Footer;
         bool open = item.EffectiveEnabled && item.IsDropDownOpen;

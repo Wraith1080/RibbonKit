@@ -30,7 +30,10 @@ internal static class RibbonCommandRenderer
                     : RibbonRenderer.QuickAccessFill(whole with { Hot = part.Hot, StateChecked = marked }, fill, menu, pressed: part.Pressed || expanded, marked: marked && !part.Hot);
                 bool perPart = whole.Theme.CommandAppearance?.SplitFillUsesPartBounds == true;
                 var paint = new RibbonCommandAppearanceMetrics(whole.Theme, whole.DeviceDpi, 0, Color.Transparent, RibbonPresentationResolver.CommandChrome).StateBounds(whole.Bounds);
-                owner.PaintCommandState(whole with { StateChecked = check, StatePressed = primary.Pressed || dropDown.Pressed || open, StateHot = primary.Hot || dropDown.Hot,
+                bool independent = perPart && theme.CommandAppearance?.Bevel is not null;
+                owner.PaintCommandState(whole with { StateChecked = independent ? marked : check,
+                    StatePressed = independent ? part.Pressed || expanded : primary.Pressed || dropDown.Pressed || open,
+                    StateHot = independent ? part.Hot : primary.Hot || dropDown.Hot,
                     IsDropDownCommandState = true, IsSplitCommandState = perPart,
                     BackgroundBounds = perPart ? Rectangle.Intersect(paint, part.Bounds) : whole.BackgroundBounds }, fill, quickAccess ? Color.Transparent : whole.Theme.Border);
             }
@@ -52,6 +55,11 @@ public partial class RibbonRenderer
             !context.Pressed && !context.StatePressed && !context.StateChecked && !settings.DropDownHoverBorderColor.IsEmpty)
             border = settings.DropDownHoverBorderColor;
         var metrics = new RibbonCommandAppearanceMetrics(context.Theme, context.DeviceDpi, defaultRadius, border, RibbonPresentationResolver.CommandChrome);
+        if (settings.Bevel is { } bevel)
+        {
+            bevel.Paint(this, context, metrics, fill);
+            return true;
+        }
         PaintStateChrome(context with { Bounds = metrics.StateBounds(context.Bounds) }, metrics.Radius, fill, metrics.Border, metrics.BorderWidth, settings.StateChrome);
         return true;
     }

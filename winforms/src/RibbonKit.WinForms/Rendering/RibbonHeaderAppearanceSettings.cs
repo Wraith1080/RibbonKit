@@ -3,6 +3,8 @@ namespace RibbonKit.WinForms;
 /// <summary>Immutable header state, scroller, contextual ink and open CommandMenu File-highlight overrides. Null members retain existing presentation defaults.</summary>
 public sealed record RibbonHeaderAppearanceSettings
 {
+    internal double? DetailLuminanceLimit { get; init; }
+    internal bool MatchSelectedTabFoot { get; init; }
     /// <summary>Initializes overrides that retain existing appearance.</summary>
     public RibbonHeaderAppearanceSettings() { }
     /// <summary>Gets optional minimize/modal-close hover fill. Null retains the header utility's existing state recipe; tabs and QAT stay independent.</summary>

@@ -738,7 +738,10 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, BackgroundBounds = ClientRectangle, IsApplicationMenu = IsApplicationMenu };
+        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, Font, DeviceDpi) {
+            Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, BackgroundBounds = ClientRectangle,
+            IsApplicationMenu = IsApplicationMenu, IsGroupFlyout = GroupSource is not null, IsMinimizedBody = _bodyLayout is not null
+        };
         _ribbon.Painter.DrawSurface(context, true);
         PaintHostedContentFrame(context);
         PaintApplicationMenu(context);

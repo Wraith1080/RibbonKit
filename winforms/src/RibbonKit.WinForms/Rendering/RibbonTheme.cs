@@ -106,7 +106,7 @@ public sealed record RibbonTheme
     public Color HeaderSelectedForeground { get; init; } = Color.Empty;
     /// <summary>Gets whether selected filled tabs use Accent when HeaderSelectedForeground is Empty. Defaults to false; explicit ink and contextual colors retain precedence.</summary>
     public bool HeaderSelectedUsesAccent { get; init; }
-    /// <summary>Gets an optional filled tab/File state corner radius in 96-DPI logical pixels, 0..64. Null retains square states. Does not change header bounds, body joins or underline corners.</summary>
+    /// <summary>Gets an optional filled tab/File state corner radius in 96-DPI logical pixels, 0..64. FileButtonAppearance.CornerRadius takes precedence for File. Null retains square states. Does not change header bounds, body joins or underline corners.</summary>
     public int? HeaderFilledCornerRadius { get; init; }
     /// <summary>Gets an optional tab/File underline thickness in 96-DPI logical pixels, 0..64. Null retains 3; zero hides built-in underlines. Clamps within the header without changing targets or strip layout.</summary>
     public int? HeaderIndicatorThickness { get; init; }
@@ -525,6 +525,8 @@ public sealed record RibbonTheme
     public Color DisabledForeground { get; init; } = Color.Empty;
     internal Color DisabledColor => DisabledForeground.IsEmpty ? SystemColors.GrayText : DisabledForeground;
     internal bool IsDarkPalette { get; init; }
+    internal bool SolidItemHighlight { get; init; }
+    internal RibbonCommandAppearanceSettings? ColoredCaptionCommands { get; init; }
     /// <summary>Gets the group caption color.</summary>
     public Color SecondaryText { get; init; } = Color.FromArgb(97, 97, 97);
     /// <summary>Gets the selected-tab and focus color.</summary>
@@ -691,6 +693,9 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     internal bool BackstageCompactNavigation { get; init; }
     internal bool IsHeaderScrollButton { get; init; }
     internal bool IsCommandState { get; init; }
+    internal bool IsGroupFlyout { get; init; }
+    internal bool IsMinimizedBody { get; init; }
+    internal Color FocusInk { get; init; }
     internal bool IsApplicationButtonFocus { get; init; }
     internal bool SuppressApplicationButton { get; init; }
     internal bool StateChecked { get; init; }
