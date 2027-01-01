@@ -4,6 +4,7 @@ namespace RibbonKit.WinForms.Layout;
 // opening. The same silhouette clips native children and the form underpaint.
 internal readonly record struct RibbonFrameOpening(Rectangle Bounds, int SquareHeader, int Radius)
 {
+    internal bool SquareTop { get; init; }
     internal static RibbonFrameOpening Rounded(Rectangle content, int header, int dpi)
     {
         header = Math.Min(header, content.Height);
@@ -16,7 +17,7 @@ internal readonly record struct RibbonFrameOpening(Rectangle Bounds, int SquareH
         if (Radius <= 0) return new(Bounds);
         var region = RoundedPainter.CreateWindowRegion(new(Bounds.Width, Bounds.Height - SquareHeader), Radius);
         region.Translate(Bounds.Left, Bounds.Top + SquareHeader);
-        if (SquareHeader > 0) region.Union(Bounds with { Height = SquareHeader });
+        if (SquareTop || SquareHeader > 0) region.Union(Bounds with { Height = SquareHeader + (SquareTop ? Radius : 0) });
         return region;
     }
 
@@ -24,6 +25,6 @@ internal readonly record struct RibbonFrameOpening(Rectangle Bounds, int SquareH
     {
         if (Radius == 0 || child.Left >= Bounds.Left + Radius && child.Right <= Bounds.Right - Radius) return false;
         int top = Bounds.Top + SquareHeader;
-        return child.Bottom > top && (child.Top < top + Radius || child.Bottom > Bounds.Bottom - Radius);
+        return child.Bottom > top && (!SquareTop && child.Top < top + Radius || child.Bottom > Bounds.Bottom - Radius);
     }
 }

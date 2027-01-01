@@ -222,6 +222,7 @@ public partial class RibbonForm
 
     internal void InvalidateBackstageAeroEdges()
     {
+        if (HasRestoredLunaRails && _ribbon is { UsesLunaBackstage: true }) InvalidateFrameEdges();
         if (AeroFrameSettings is { SeparateTabBand: true } &&
             _ribbon?.TryGetBackstageHeaderJoin(false, out _, out _) == true)
             InvalidateFrameEdges();

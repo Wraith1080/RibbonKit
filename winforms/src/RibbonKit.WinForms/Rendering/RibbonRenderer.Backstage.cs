@@ -15,7 +15,7 @@ public partial class RibbonRenderer
     public virtual void DrawBackstageBackground(RibbonPaintContext context, int navigationWidth)
         => PaintBackstageFrame(context, navigationWidth, content =>
         {
-            if (context.Theme.BackstageStyle == RibbonBackstageStyle.Office2007) BackstageStyleRenderer(context.Theme).DrawBackground(this, content, navigationWidth);
+            if (context.Theme.BackstageStyle is RibbonBackstageStyle.Office2007 or RibbonBackstageStyle.Luna) BackstageStyleRenderer(context.Theme).DrawBackground(this, content, navigationWidth);
             else DrawNeutralBackstageBackground(content, navigationWidth);
         });
     internal void DrawNeutralBackstageBackground(RibbonPaintContext context, int navigationWidth)
@@ -49,6 +49,7 @@ public partial class RibbonRenderer
     public virtual void DrawBackstageEntry(RibbonPaintContext context, RibbonItem? item, bool selected)
     {
         if (item is null && context.Theme.BackstageStyle == RibbonBackstageStyle.Office2007) { DrawWorkspaceReturn(context); return; }
+        if (item is null && BackstageStyleRenderer(context.Theme) is RibbonBackstageLunaRenderer luna) { luna.DrawBack(this, context); return; }
         bool enabled = item?.EffectiveEnabled ?? true;
         if (!enabled) context = context with { Hot = false, Pressed = false, Focused = false };
         int S(int value) => RibbonLayoutEngine.Scale(value, context.DeviceDpi);
@@ -149,6 +150,10 @@ public partial class RibbonRenderer
                 int iconInset = Math.Min(S(metrics.IconInset), bounds.Width);
                 int iconSize = Math.Min(S(metrics.IconSize), Math.Min(Math.Max(0, bounds.Width - iconInset), bounds.Height));
                 int trailing = S(metrics.TrailingPadding), leading = S(metrics.TextOffset);
+                // Recover the empty icon lane for longer text-only commands in a narrow rail.
+                if (!hasArtwork && !centerLabel && context.Theme.BackstageStyle == RibbonBackstageStyle.Luna &&
+                    TextRenderer.MeasureText(item.Text, context.Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width > bounds.Width - leading - trailing)
+                    leading = iconInset;
                 if (centerLabel)
                 {
                     // Equal gutters center the label in the rail while the

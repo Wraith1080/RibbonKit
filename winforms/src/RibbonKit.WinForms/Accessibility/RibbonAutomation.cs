@@ -331,7 +331,7 @@ internal sealed class RibbonAutomationRoot : RibbonAutomationNode, IFragmentRoot
     internal RibbonAutomationNode SimplifiedNode { get; }
     internal RibbonAutomationNode MinimizeNode { get; }
     internal IReadOnlyList<RibbonTarget> Targets => Surface?.Targets ?? (Ribbon.IsBackstageOpen
-        ? Ribbon.Snapshot.Targets.Where(t => Ribbon.IsExposedBackstageTarget(t) || t.Kind == TargetKind.FileMenu).ToArray()
+        ? Ribbon.Snapshot.Targets.Where(t => Ribbon.IsExposedBackstageTarget(t) || t.Kind == TargetKind.FileMenu && !Ribbon.UsesLunaBackstage).ToArray()
         : Ribbon.Snapshot.Targets);
     internal bool Owns(RibbonElement element) => element == Ribbon.QuickAccessOverflow || Ribbon.AllElements.Contains(element)
         || Surface?.Targets.Any(t => t.Element == element) == true && element.Ribbon == Ribbon;

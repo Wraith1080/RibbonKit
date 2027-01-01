@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**L5 is ready for owner review.** [Application Menu verification](#l5-verification) · [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). L6 and the remaining L7 integration work are pending. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
+**L6 is ready for owner review.** [Backstage verification](#l6-verification) · [Application Menu verification](#l5-verification) · [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). The remaining L7 integration work is pending. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -140,8 +140,8 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 | L3 — Window | Caption targets, permanent button faces, active/inactive gradients and optional restored rails. | Compare frame on/off × caption neutral/blue, activation, maximize/restore, all corners, title/QAT alignment, ordinary Form fallback and Office Aero. |
 | L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
 | Showcase picker | Move the Luna tile and frame toggle ahead of L5 for interactive review. | Check the gallery, light-only state, frame, caption and selection after restart. |
-| L5 — Application Menu (review pending) | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
-| L6 — Backstage | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
+| L5 — Application Menu | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
+| L6 — Backstage (review pending) | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
 | L7 — Integration | Remaining Showcase and persistence checks, designer verification, independent packaged consumer and public native docs. | Review composed scenes, compare Office regressions, record remaining differences and request scoped human acceptance. |
 
 ## Verification plan
@@ -351,4 +351,46 @@ foreach ($configuration in 'Debug','Release') {
     dotnet build samples/RibbonKit.WinForms.Showcase -c $configuration -f net10.0-windows --no-restore -v:minimal
     if ($LASTEXITCODE) { throw 'Showcase build failed' }
 }
+```
+
+## L6 verification
+
+**2027-01-01 · Backstage**
+
+Choose **View → Themes → Windows XP Luna Blue** in Showcase and open **File**. If the Application Menu opens, choose **Backstage** in its footer. Type in Info, switch to Print, then return to Info. Shorten the window to reveal **More**. Use the green Back button or Escape to return to the ribbon.
+
+- [Luna layout](../src/RibbonKit.WinForms/Layout/RibbonBackstageLunaLayout.cs) and [renderer](../src/RibbonKit.WinForms/Rendering/RibbonBackstageLunaRenderer.cs) register as `RibbonBackstageStyle.Luna = 4`. The opaque pane covers File and the tabs below the integrated caption. The banner reuses the L5 shading and holds a real Back button with a mirrored arrow. A restored Luna frame supplies the lower edge. Standard, maximized and plain hosts get a seven-unit band.
+- [Caption handoff](../src/RibbonKit.WinForms/Animation/RibbonBackstageMotion.cs) follows the live pane opacity. The caption keeps one title, with white text from alpha 192 of 255. The title-bar Quick Access Toolbar fades in the opposite direction. Its space returns at accepted close start. Validation and Closing can veto the close. Reopening during close returns to the open state without a second Opened event.
+- Page changes retain the native `TabContentAnimation` setting. The default is Fade. SlideDown enters from above. WPF enters from below at full opacity. Both native choices were checked at Subtle and Expressive levels, including page visibility, control handles, parents and field values.
+- [Luna tests](../tests/RibbonKit.WinForms.Tests/LunaBlueBackstageTests.cs) cover the plain host and integrated form, both directions, covered automation and input targets, Back and More KeyTips, minimized state, explicit title color, neutral and blue captions, activation, a second window, maximize/restore, interruption in both directions, resize and immediate completion. The focused neighbors include Office caption, workspace, navigation and page behavior.
+- Windows 10.0.26300, .NET SDK 11.0.100, `net10.0-windows`, starting at `db66f06`. **66 passed, 0 failed, 0 skipped** in each of Debug and Release. Both Showcase builds succeeded. The existing CS8602 warning in `Diagnostics/MdiShowcaseChecks.cs` at line 271 remains.
+- Local [review captures](../artifacts/luna-l6/REVIEW.html) include the Debug Showcase form at 120 DPI with persistence disabled. The inactive sample uses WM_NCACTIVATE. Opening and closing were paused halfway through the live transition. The captured reopened view matched the original open view byte for byte. Review caught a clipped text-only footer command and a blue icon disappearing into its selection. Long labels now use the empty icon space and solid highlights use contrasting silhouettes.
+- The 96, 120, 144 and 192 DPI band samples are controlled renders. Physical monitor transitions, real touch, external UI Automation, screen readers, animation smoothness and owner acceptance remain open. L7 packaging, designer and integration checks remain separate.
+
+Run the focused checks from `winforms/` with restored dependencies.
+
+```powershell
+$names = @(
+    'LunaBlueBackstageTests',
+    'BackstageLayoutInputTests',
+    'BackstageAppearanceSettingsTests.Spacing_uses',
+    'BackstageSquareNavigationTests.Square_entries',
+    'BackstagePresentationPolicyTests',
+    'BackstageCaptionHandoffTests',
+    'LunaBlueWindowTests.Frame_bounds_hold',
+    'LunaBlueApplicationMenuTests.Only_the_root',
+    'Office2007BackstageTests.Opaque_workspace',
+    'Office2010BackstageTests.Header_actions',
+    'BackstageStyleIsolationTests.Modern_neutral',
+    'LunaBlueRibbonTests.Menu_gallery_combo'
+)
+$filter = ($names | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
+foreach ($configuration in 'Debug','Release') {
+    $env:RIBBONKIT_LUNA_BACKSTAGE_CAPTURE = Join-Path (Get-Location) "artifacts/luna-l6/$configuration"
+    dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-restore --filter $filter -v:minimal
+    if ($LASTEXITCODE) { throw 'L6 checks failed' }
+    dotnet build samples/RibbonKit.WinForms.Showcase -c $configuration --no-restore -v:q
+    if ($LASTEXITCODE) { throw 'Showcase build failed' }
+}
+Remove-Item Env:RIBBONKIT_LUNA_BACKSTAGE_CAPTURE
 ```

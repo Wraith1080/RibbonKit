@@ -6,6 +6,8 @@ public partial class RibbonForm
 {
     private RibbonLunaWindowSettings? LunaWindow => _ribbon?.Theme.LunaWindow is { } window && SupportsCustomFrame ? window : null;
     private bool HasLunaFrame => FrameAppearance == RibbonWindowFrameAppearance.Luna && LunaWindow is not null;
+    internal bool HasRestoredLunaRails => LunaInset > 0;
+    internal bool CaptionActive => _captionActive;
     private int LunaInset => WindowState == FormWindowState.Normal && HasLunaFrame
         ? Math.Min(RibbonLayoutEngine.Scale(4, DeviceDpi), Math.Max(0, (Math.Min(ClientSize.Width, ClientSize.Height) - 1) / 2)) : 0;
     internal RibbonLunaCaptionMetrics? LunaCaption => LunaWindow is null ? null : new(DeviceDpi, _ribbon!.Density == RibbonDensity.Touch, LunaInset);
@@ -28,6 +30,25 @@ public partial class RibbonForm
         var ribbon = _ribbon!;
         LunaWindow!.PaintBand(ribbon.Painter, new(g, canvas, ribbon.Theme, ribbon.Font, DeviceDpi),
             CurrentCaptionFill(ribbon.Theme)!.Value, LunaInset, lip: true);
+    }
+
+    // Sample one gradient in the form's top rail and the ribbon's caption. The
+    // temporary layer covers the ordinary lip and ends on the banner's first color.
+    internal void PaintLunaBackstageCaption(Graphics graphics, Rectangle canvas, int topInset)
+    {
+        if (_ribbon is not { LunaBackstageAlpha: > 0 } ribbon) return;
+        var palette = RibbonLunaBackstageSettings.For(ribbon.Theme);
+        var fill = _captionActive ? palette.Caption : palette.InactiveCaption;
+        byte alpha = ribbon.LunaBackstageAlpha;
+        if (alpha < 255) fill = RibbonFillColors.Map(fill, color => Color.FromArgb(alpha, color));
+        var mode = graphics.CompositingMode;
+        try
+        {
+            graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
+            ribbon.Painter.PaintFill(new(graphics, canvas, ribbon.Theme, ribbon.Font, DeviceDpi)
+                { BackgroundBounds = canvas with { Y = canvas.Top - topInset, Height = canvas.Height + topInset } }, fill);
+        }
+        finally { graphics.CompositingMode = mode; }
     }
 
     private void PaintLunaEdges(PaintEventArgs e, bool material)
@@ -56,11 +77,13 @@ public partial class RibbonForm
                 {
                     g.ExcludeClip(interior);
                     g.FillRectangle(ink, edge);
-                    if (edge.Top == 0 && opening.SquareHeader > 0)
+                    if (edge.Top == 0)
                     {
                         var band = new Rectangle(0, 0, ClientSize.Width, CaptionHostBounds.Bottom);
-                        window.PaintBand(ribbon.Painter, new(g, band, ribbon.Theme, ribbon.Font, DeviceDpi),
-                            CurrentCaptionFill(ribbon.Theme)!.Value, 0, lip: false);
+                        if (opening.SquareHeader > 0)
+                            window.PaintBand(ribbon.Painter, new(g, band, ribbon.Theme, ribbon.Font, DeviceDpi),
+                                CurrentCaptionFill(ribbon.Theme)!.Value, 0, lip: false);
+                        PaintLunaBackstageCaption(g, band, 0);
                     }
                 }
                 finally { g.Restore(state); }

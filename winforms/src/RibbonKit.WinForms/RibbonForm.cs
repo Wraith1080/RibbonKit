@@ -119,9 +119,10 @@ public partial class RibbonForm : Form
             return CenteredCaptionTextBounds();
 
         int left = Math.Max(geometry.ContentLeft, ribbon is null ? 0 : RibbonApplicationButtonMetrics.Reservation(ribbon));
-        if (ribbon?.EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar && ribbon.ShowQuickAccess)
+        if (ribbon?.EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar &&
+            (ribbon.ShowQuickAccess || ribbon is { UsesLunaBackstage: true, BackstageOpeningMotion: { IsRunning: true, TitleToolbarBounds.Width: > 0 } }))
         {
-            var toolbar = ribbon.Snapshot.QuickAccessBounds;
+            var toolbar = ribbon.ShowQuickAccess ? ribbon.Snapshot.QuickAccessBounds : ribbon.BackstageOpeningMotion!.TitleToolbarBounds;
             left = (CaptionIsRtl ? CaptionHostBounds.Width - toolbar.Left : toolbar.Right)
                 + RibbonLayoutEngine.Scale(new RibbonCaptionMetrics(ribbon.Theme).QuickAccessGap, DeviceDpi);
         }
@@ -294,7 +295,7 @@ public partial class RibbonForm : Form
             var textContext = new RibbonPaintContext(graphics, title, theme, CaptionFont, DeviceDpi);
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping;
             if (CaptionIsRtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-            var ink = _captionActive ? theme.Foreground : theme.SecondaryText;
+            var ink = ribbon is { LunaBackstageAlpha: >= 192 } ? Color.White : _captionActive ? theme.Foreground : theme.SecondaryText;
             if (composited) RibbonBackdropBuffer.DrawText(textContext, Text, ink, flags);
             else if (title.Width > 0 && title.Height > 0)
             {
@@ -403,7 +404,12 @@ public partial class RibbonForm : Form
             // Keyboard focus belongs to an owned popup while it is open. The
             // native activation message (including the popup-family guard)
             // remains the authoritative state for the owner's caption color.
-            if (m.Msg == 0x86) _captionActive = m.WParam != 0;
+            if (m.Msg == 0x86)
+            {
+                _captionActive = m.WParam != 0;
+                if (_ribbon is { IsBackstageOpen: true, BackstageSurface: { HasLunaBanner: true } pane })
+                    pane.Invalidate(pane.HeaderBounds, true);
+            }
             if (m.Msg == 0x86 && WindowState != FormWindowState.Minimized) // NCACTIVATE
             {
                 // Keep native activation semantics without letting the default

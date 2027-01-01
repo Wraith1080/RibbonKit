@@ -85,7 +85,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     private static Color MaterialHoverInk(Color color) => Color.FromArgb(Math.Min(144, (int)color.A), color);
     private Rectangle GradientBounds(Control child, Rectangle bounds)
     {
-        var canvas = _navigationCanvas.IsEmpty ? ClientRectangle : _navigationCanvas;
+        var canvas = _ribbon.UsesLunaBackstage && child == _back ? _headerBounds :
+            _navigationCanvas.IsEmpty ? ClientRectangle : _navigationCanvas;
         var origin = child.PointToClient(PointToScreen(canvas.Location)); origin.Offset(bounds.Location);
         return new(origin, canvas.Size);
     }
@@ -100,11 +101,12 @@ internal sealed class RibbonBackstageSurface : ContainerControl
     {
         if (_headerBounds.Width <= 0 || _headerBounds.Height <= 0) return;
         var origin = child.PointToClient(PointToScreen(_headerBounds.Location)); origin.Offset(bounds.Location);
-        var orb = WorkspaceHeaderOrbBounds(child, bounds);
+        var orb = _ribbon.UsesLunaBackstage ? Rectangle.Empty : WorkspaceHeaderOrbBounds(child, bounds);
         var canvas = new Rectangle(origin, _headerBounds.Size);
         _ribbon.Painter.DrawBackstageHeader(new(graphics, Rectangle.Intersect(bounds, canvas), PaintTheme, child.Font, DeviceDpi, hot, pressed, focused)
         {
             BackgroundBounds = canvas, BackstageHeaderBackgroundBounds = HeaderBackgroundBounds(child, bounds), Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl,
+            BackstageInactive = InactiveBanner,
             BackstageDocumentName = _ribbon.Backstage.DocumentName, BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
             ApplicationButtonShape = _ribbon.EffectiveApplicationButtonShape, ApplicationButtonIcon = _ribbon.ApplicationButtonIcon,
             SuppressApplicationButton = _ribbon.BackstageOpeningMotion?.OwnsApplicationButton == true,
@@ -315,6 +317,8 @@ internal sealed class RibbonBackstageSurface : ContainerControl
         : new(0, 0, _pageFrameBounds.Left, ClientSize.Height);
     internal Control PageArea => _pages;
     internal Rectangle HeaderBounds => _headerBounds;
+    internal bool HasLunaBanner => _ribbon.UsesLunaBackstage;
+    private bool InactiveBanner => _ribbon.WindowHost is { CaptionActive: false };
     internal bool ShowsKeyTips => _tips;
     internal int CaptionHeight => _ribbon.HasFullHeightBackstage ? _ribbon.WindowCaptionHeight : 0;
     internal RibbonBackstageSurface(RibbonControl ribbon)
@@ -745,6 +749,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var joinedCanvas = HeaderBackgroundBounds(this, ClientRectangle);
             _ribbon.Painter.DrawBackstageBackground(new(graphics, ClientRectangle, PaintTheme, Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl,
                 BackstageWorkspaceHeaderHeight = _headerBounds.Height, BackstageDocumentName = _ribbon.Backstage.DocumentName,
+                BackstageHasBottomRail = _ribbon.WindowHost?.HasRestoredLunaRails == true, BackstageInactive = InactiveBanner,
                 BackstageDocumentStatus = _ribbon.Backstage.DocumentStatus,
                 BackstageHeaderBackgroundBounds = joinedCanvas, CompositedText = MaterialPaint, WindowBackdrop = MaterialPaint }, NavigationBounds.Width);
             if (!_headerBounds.IsEmpty) PaintWorkspaceHeader(graphics, this, ClientRectangle);
@@ -1049,7 +1054,7 @@ internal sealed class RibbonBackstageSurface : ContainerControl
             var context = new RibbonPaintContext(graphics, bounds, _surface.PaintTheme, Font, DeviceDpi, _hot, pressed, Focused && ribbon.KeyboardFocusCues) { BackgroundBounds = _surface.GradientBounds(this, bounds), BackstageDividerShadowBounds = _surface.DividerShadowBounds(this, bounds), Density = ribbon.Density, RightToLeft = ribbon.IsRtl, CompositedText = _surface.MaterialPaint, WindowBackdrop = _surface.MaterialPaint, BackstageCompactNavigation = _surface._compactNavigation };
             if (Item is null && ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Office2007)
                 _surface.PaintWorkspaceHeader(graphics, this, bounds, _hot, _pressed, Focused && ribbon.KeyboardFocusCues);
-            else ribbon.Painter.DrawBackstageEntry(context, Item, ReferenceEquals(Item, ribbon.Backstage.SelectedPage) && Item is not null);
+            else ribbon.Painter.DrawBackstageEntry(context with { BackstageInactive = _surface.InactiveBanner }, Item, ReferenceEquals(Item, ribbon.Backstage.SelectedPage) && Item is not null);
             if (Tip.Length > 0)
             {
                 var text = TextRenderer.MeasureText(graphics, Tip, Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);

@@ -791,7 +791,11 @@ public partial class RibbonControl : Control, ISupportInitialize
             e.Graphics.DrawIcon(documentIcon, iconBounds);
         var qatTheme = QuickAccessPaintTheme(composited);
         bool hideToolbar = CapturingMotionWithoutQuickAccess || _motion?.HidesCaptionQuickAccess == true;
-        if (!_snapshot.QuickAccessBounds.IsEmpty) Painter.DrawQuickAccessToolbar(context with
+        bool fadingToolbar = UsesLunaBackstage && EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar &&
+            IsBackstageOpen && BackstageOpeningMotion is { IsRunning: true };
+        if (fadingToolbar && !hideToolbar) BackstageOpeningMotion!.PaintTitleToolbar(e.Graphics);
+        hideToolbar |= fadingToolbar;
+        if (!fadingToolbar && !_snapshot.QuickAccessBounds.IsEmpty) Painter.DrawQuickAccessToolbar(context with
             { Bounds = _snapshot.QuickAccessBounds,
             BackgroundBounds = EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TabRow ? headerBackgroundBounds : context.BackgroundBounds,
             Theme = qatTheme,

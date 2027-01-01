@@ -116,6 +116,11 @@ public partial class RibbonControl
                 ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi), authored) : null);
             if (WindowHost is { } host)
             {
+                if (LunaBackstageAlpha > 0)
+                {
+                    host.PaintLunaBackstageCaption(graphics, canvas, host.CaptionHostBounds.Top);
+                    return;
+                }
                 int separatorY = host.AeroClientSeparatorY(joinedCanvas.Bottom);
                 if (separatorY < canvas.Bottom)
                     host.PaintAeroClientSeparator(graphics, new(canvas.Left, separatorY, canvas.Width, 1), composited);

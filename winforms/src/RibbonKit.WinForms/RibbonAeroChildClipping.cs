@@ -93,6 +93,10 @@ internal sealed class RibbonAeroChildClipping : IDisposable
                 !_owner.IsHandleCreated || !GetWindowRect(_control.Handle, out var rect)) return;
             var windowBounds = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
             var opening = _owner.FrameOpening;
+            // The temporary blue banner fills the upper opening, including the
+            // corners below a colored caption. Retain the lower native clip.
+            if (_control is RibbonBackstageSurface { HasLunaBanner: true } && opening.Radius > 0)
+                opening = opening with { SquareTop = true };
             var frameInterior = _owner.RectangleToScreen(opening.Bounds);
             var local = _owner.RectangleToClient(windowBounds);
             bool rounded = opening.TouchesCorner(local);

@@ -91,9 +91,10 @@ public partial class RibbonRenderer
         RibbonStateChromeRenderer.Paint(_rounded, c, RibbonLayoutEngine.Scale(appearance?.NavigationCornerRadius ?? 3, c.DeviceDpi), fill, border, width, chrome);
     }
 
-    /// <summary>Paints the Office 2007 Backstage header, including document name and status from the context. Bounds clips the paint and BackgroundBounds anchors the full header. The File visual includes any caption overlap. The existing File and Back targets own input.</summary>
+    /// <summary>Paints the Backstage header. Office 2007 includes document identity and the File visual. Luna leaves the banner clear for the native Back target. Bounds clips the paint and BackgroundBounds anchors the full header.</summary>
     public virtual void DrawBackstageHeader(RibbonPaintContext context, RibbonDropDownItem fileMenu, Rectangle applicationButtonBounds)
     {
+        if (BackstageStyleRenderer(context.Theme) is RibbonBackstageLunaRenderer luna) { luna.DrawBanner(this, context); return; }
         var canvas = context.BackgroundBounds.IsEmpty ? context.Bounds : context.BackgroundBounds;
         PaintWorkspaceHeaderBackground(context with { BackgroundBounds = canvas });
         var saved = context.Graphics.Save();

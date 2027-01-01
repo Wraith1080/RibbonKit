@@ -40,7 +40,9 @@ public enum RibbonBackstageStyle
     /// <summary>Office 2010's below-tabs panes, leaving the real caption and tab row exposed.</summary>
     Office2010 = 2,
     /// <summary>Office 2007 inspired creased return header and one framed navigation/page workspace below the native caption.</summary>
-    Office2007 = 3
+    Office2007 = 3,
+    /// <summary>Blue banner below the caption, covering the tabs, with a leading Back button and opaque panes.</summary>
+    Luna = 4
 }
 
 /// <summary>A solid or linear gradient fill; contains no disposable resources. Start/End remain the endpoints when intermediate stops are supplied.</summary>
@@ -530,6 +532,7 @@ public sealed record RibbonTheme
     internal Color MdiWorkspaceColor { get; init; } = Color.Empty;
     internal RibbonLunaWindowSettings? LunaWindow { get; init; }
     internal RibbonLunaMenuSettings? LunaMenu { get; init; }
+    internal RibbonLunaBackstageSettings? LunaBackstage { get; init; }
     internal bool SolidItemHighlight { get; init; }
     internal RibbonCommandAppearanceSettings? ColoredCaptionCommands { get; init; }
     /// <summary>Gets the group caption color.</summary>
@@ -677,6 +680,8 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     /// <summary>Gets the application document status for Office 2007 Backstage paint. Null or empty hides the status.</summary>
     public string? BackstageDocumentStatus { get; init; }
     internal int BackstageWorkspaceHeaderHeight { get; init; }
+    internal bool BackstageInactive { get; init; }
+    internal bool BackstageHasBottomRail { get; init; }
     /// <summary>Gets the measured device-pixel opening under the visible selected Filled tab. Its top aligns with the body frame; height reports available body depth. Empty means no connection. RibbonControl supplies this value to body and selected-tab hooks; standalone painters may supply it explicitly. It does not alter target bounds.</summary>
     public Rectangle HeaderBodyConnectionBounds { get; init; }
     /// <summary>Gets whether this frame's top edge adjoins the preceding ribbon/QAT surface and uses square top corners.</summary>

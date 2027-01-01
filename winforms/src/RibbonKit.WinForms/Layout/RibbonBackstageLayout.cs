@@ -23,6 +23,7 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
     internal int SeparatorHeight { get; init; }
     internal int NavigationContentHeight { get; init; }
     internal int PagePadding { get; init; }
+    internal int? PageHorizontalPadding { get; init; }
     internal int? TileModeEntryWidth { get; init; }
     internal bool CompactNavigation { get; init; } = true;
     internal bool HasNavigationOverflow { get; init; }
@@ -95,7 +96,7 @@ internal sealed record RibbonBackstageLayout(Rectangle Back, Rectangle Navigatio
     {
         var bounds = new Rectangle(Page.Left + (IsRtl ? 0 : border), Page.Top + border, Math.Max(0, Page.Width - border), Math.Max(0, Page.Height - border));
         int padding = PagePadding;
-        int x = Math.Min(padding, bounds.Width / 2), y = Math.Min(padding, bounds.Height / 2);
+        int x = Math.Min(PageHorizontalPadding ?? padding, bounds.Width / 2), y = Math.Min(padding, bounds.Height / 2);
         return Rectangle.FromLTRB(bounds.Left + x, bounds.Top + y, bounds.Right - x, bounds.Bottom - y);
     }
     internal static int PageShadowInset(RibbonRenderer renderer, RibbonTheme theme, int dpi, Size size) =>

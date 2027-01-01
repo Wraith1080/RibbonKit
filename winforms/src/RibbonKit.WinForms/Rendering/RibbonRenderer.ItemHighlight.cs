@@ -31,7 +31,7 @@ public partial class RibbonRenderer
                 {
                     RowCornerRadius = 0, RowBorderColor = theme.Accent
                 },
-                BackstageNavigationHover = fill, BackstageNavigationSelected = fill,
+                BackstageNavigationHover = fill, BackstageNavigationSelected = fill, BackstageMonochromeIcons = true,
                 BackstageNavigationForeground = ink, BackstageSelectedForeground = ink, BackstagePressedForeground = ink
             };
             _highlightSource = theme;

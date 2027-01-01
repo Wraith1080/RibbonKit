@@ -71,7 +71,7 @@ public partial class RibbonControl
         AnimationLevel != RibbonAnimationLevel.None && _motion?.Changing != true && _updateDepth == 0;
     private bool MovesCaptionQuickAccess(RibbonQuickAccessPosition position) => HasWindowCaption &&
         (EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar || position == RibbonQuickAccessPosition.TitleBar);
-    internal bool ShowQuickAccess => HasQuickAccess && (!IsBackstageOpen || BackstageKeepsHeaders || EffectiveQuickAccessPosition != RibbonQuickAccessPosition.TitleBar);
+    internal bool ShowQuickAccess => HasQuickAccess && (!IsBackstageOpen || BackstageKeepsHeaders || RestoringLunaCaption || EffectiveQuickAccessPosition != RibbonQuickAccessPosition.TitleBar);
     internal bool JoinBelowRibbonQuickAccess => HasQuickAccess && QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon && RibbonBodyFrameMetrics.JoinQuickAccess(Theme, Painter);
     internal int QuickAccessHeight => HasQuickAccess && QuickAccessPosition == RibbonQuickAccessPosition.BelowRibbon ? RibbonLayoutEngine.Scale(RibbonDensityMetrics.For(Density).QuickAccessRow, DeviceDpi) : 0;
     private RibbonTheme QuickAccessPaintTheme(bool composited)

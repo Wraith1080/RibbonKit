@@ -2,7 +2,7 @@ using RibbonKit.WinForms.Layout;
 
 namespace RibbonKit.WinForms;
 
-// Only the two-pane File popup owns these bands. The form retains its icon.
+// File surfaces share band lighting. Only the two-pane menu draws the host identity.
 internal sealed record RibbonLunaMenuSettings(RibbonFill Hover, RibbonFill Pressed, Color DisabledInk, Color TitleShadow, RibbonFill Edge, RibbonFill Rule)
 {
     internal void DrawBands(RibbonRenderer owner, RibbonPaintContext c, Rectangle frame, int radius)
@@ -14,10 +14,7 @@ internal sealed record RibbonLunaMenuSettings(RibbonFill Hover, RibbonFill Press
         var bottom = Rectangle.FromLTRB(bounds.Left, Math.Max(frame.Bottom, bounds.Top), bounds.Right, bounds.Bottom);
         if (settings?.TopBandBackground is { } banner && top.Height > 0)
         {
-            owner.PaintRounded(c with { Bounds = top }, 0, banner, Color.Transparent, 0);
-            int line = Math.Min(top.Height, RibbonLayoutEngine.Scale(1, c.DeviceDpi));
-            owner.PaintRounded(c with { Bounds = top with { Y = top.Bottom - line, Height = line } }, 0, Rule, Color.Transparent, 0);
-            Shade(c, top, 0);
+            DrawBanner(owner, c, top, banner);
         }
         if (settings?.FooterSurfaceBackground is { } footer && bottom.Height > 0)
         {
@@ -25,6 +22,14 @@ internal sealed record RibbonLunaMenuSettings(RibbonFill Hover, RibbonFill Press
             owner.PaintRounded(c with { Bounds = bottom, IsTopEdgeConnected = true }, curve, footer, Color.Transparent, 0);
             Shade(c, bottom, curve);
         }
+    }
+
+    internal void DrawBanner(RibbonRenderer owner, RibbonPaintContext c, Rectangle top, RibbonFill banner)
+    {
+        owner.PaintRounded(c with { Bounds = top }, 0, banner, Color.Transparent, 0);
+        int line = Math.Min(top.Height, RibbonLayoutEngine.Scale(1, c.DeviceDpi));
+        owner.PaintRounded(c with { Bounds = top with { Y = top.Bottom - line, Height = line } }, 0, Rule, Color.Transparent, 0);
+        Shade(c, top, 0);
     }
 
     private void Shade(RibbonPaintContext c, Rectangle band, int radius)
