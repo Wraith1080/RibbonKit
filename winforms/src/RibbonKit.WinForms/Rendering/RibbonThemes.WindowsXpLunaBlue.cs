@@ -112,6 +112,7 @@ public static partial class RibbonThemes
             LunaMenu = new(bandHover, bandDown, C(0xC4D9F2), C(0x06316A),
                 BandEdge(Color.FromArgb(121, C(0x002A78))),
                 Ramp(0xFFE3A2, 0xFFE7AD, (.28, 0xFF991D), (.67, 0xFFAF36)) with { Direction = RibbonGradientDirection.Horizontal }),
+            ApplicationMenuWorkAreaInset = 0,
             ApplicationMenuNavigationMinimumRowHeight = 42, ApplicationMenuPaneMinimumRowHeight = 42,
             ApplicationMenuFooterMinimumRowHeight = 42, ApplicationMenuFooterCornerRadius = 3,
             ApplicationMenuContent = new()

@@ -351,6 +351,47 @@ public sealed class LunaBlueRibbonTests
         }
     });
 
+    [Theory]
+    [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
+    public void Gallery_buttons_use_Explorer_edges_only_while_active_and_respect_overrides(int dpi) => FoundationTests.Sta(() =>
+    {
+        int S(int n) => RibbonLayoutEngine.Scale(n, dpi);
+        using var image = new Bitmap(S(120), S(90), PixelFormat.Format24bppRgb);
+        using var g = Graphics.FromImage(image);
+        using var painter = new RibbonOffice2024Renderer();
+        g.Clear(Luna.Surface);
+        var custom = Luna with { GalleryAppearance = Luna.GalleryAppearance! with { UtilityBorderColor = Color.Magenta, UtilityInset = 0 } };
+        foreach (var button in Enum.GetValues<RibbonGalleryStripButton>())
+        {
+            Rectangle Draw(int column, bool hot, bool pressed, bool enabled = true, RibbonTheme? theme = null)
+            {
+                var b = new Rectangle(S(2 + column * 24), S(2 + (int)button * 30), S(20), S(26));
+                painter.DrawGalleryStripButton(new(g, b, theme ?? Luna, Control.DefaultFont, dpi, Hot: hot, Pressed: pressed), button, enabled);
+                return b;
+            }
+            Color Edge(Rectangle b) => image.GetPixel(b.Left + b.Width / 2, b.Top + S(1));
+            Assert.Equal(Luna.Surface.ToArgb(), Edge(Draw(0, false, false)).ToArgb());
+            var hover = Draw(1, true, false);
+            Assert.Equal(Luna.CommandAppearance!.StateChrome!.HoverBorderColor, Edge(hover));
+            Assert.Equal(Luna.Hover.Start, image.GetPixel(hover.Left + S(5), hover.Bottom - S(7)));
+            Assert.True(image.GetPixel(hover.Right - 2 * S(1) - 1, hover.Top + S(6)).R < Luna.Hover.Start.R);
+            Assert.True(image.GetPixel(hover.Left + S(5), hover.Bottom - 2 * S(1) - 1).R < Luna.Hover.Start.R);
+            var press = Draw(2, true, true);
+            Assert.Equal(Luna.CommandAppearance.StateChrome.PressedBorderColor, Edge(press));
+            var inner = Rectangle.Inflate(press, -2 * S(1), -2 * S(1));
+            int x = inner.Left + inner.Width / 2, y = inner.Top + inner.Height / 2;
+            Assert.Equal(Luna.Pressed.Start, image.GetPixel(x, inner.Top));
+            Assert.Equal(Luna.Pressed.Start, image.GetPixel(inner.Left, y));
+            Assert.InRange(image.GetPixel(inner.Left + 1, y).R, Luna.Pressed.Start.R + 1, Luna.Pressed.End.R - 1);
+            Assert.Equal(Luna.Pressed.End, image.GetPixel(inner.Right - 1, y));
+            Assert.Equal(Luna.Pressed.End, image.GetPixel(x, inner.Bottom - 1));
+            Assert.Equal(Luna.Surface.ToArgb(), Edge(Draw(3, true, true, enabled: false)).ToArgb());
+            var authored = Draw(4, true, false, theme: custom);
+            Assert.Equal(Color.Magenta.ToArgb(), image.GetPixel(authored.Left + authored.Width / 2, authored.Top).ToArgb());
+        }
+        Save(image, $"gallery-buttons-{dpi}");
+    });
+
     [Fact]
     public void Menu_gallery_combo_and_navigation_selection_use_exact_accent_and_contrasting_ink() => FoundationTests.Sta(() =>
     {

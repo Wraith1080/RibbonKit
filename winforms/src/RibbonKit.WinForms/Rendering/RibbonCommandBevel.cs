@@ -22,16 +22,20 @@ internal sealed record RibbonCommandBevel(int SideWidth, int Depth, RibbonFill S
         int depth = Math.Min(area.Height, RibbonLayoutEngine.Scale(Depth, c.DeviceDpi));
         var ramp = new Rectangle(area.Left, raised ? area.Bottom - depth : area.Top, area.Width, depth);
         owner.PaintStateChrome(c with { Bounds = face }, metrics.Radius, fill, metrics.Border, stroke, c.Theme.CommandAppearance?.StateChrome, ramp);
-        if (!raised || area.Width <= 0 || area.Height <= 0) return;
+        bool recessedGalleryButton = down && c.GalleryChrome == RibbonGalleryChromeKind.Utility;
+        if ((!raised && !recessedGalleryButton) || area.Width <= 0 || area.Height <= 0) return;
 
-        int width = Math.Min(area.Width, RibbonLayoutEngine.Scale(SideWidth, c.DeviceDpi));
-        var side = new Rectangle(area.Right - width, area.Top, width, area.Height);
+        // Fade the press color over the top ramp so the two shadows meet without a dark seam.
+        var shade = raised ? SideShade : new RibbonFill(fill.Start, Color.FromArgb(0, fill.Start))
+            { Direction = RibbonGradientDirection.Horizontal };
+        int width = Math.Min(area.Width, RibbonLayoutEngine.Scale(raised ? SideWidth : Depth, c.DeviceDpi));
+        var side = new Rectangle(raised ? area.Right - width : area.Left, area.Top, width, area.Height);
         var saved = c.Graphics.Save();
         try
         {
             c.Graphics.SetClip(side, CombineMode.Intersect);
             c.Graphics.CompositingMode = CompositingMode.SourceOver;
-            owner.PaintRounded(c with { Bounds = inner }, Math.Max(0, metrics.Radius - stroke), SideShade,
+            owner.PaintRounded(c with { Bounds = inner }, Math.Max(0, metrics.Radius - stroke), shade,
                 Color.Transparent, 0, fillBounds: side);
         }
         finally { c.Graphics.Restore(saved); }

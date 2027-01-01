@@ -230,6 +230,29 @@ public sealed class LunaBlueApplicationMenuTests
     });
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Maximized_menu_meets_the_leading_edge_of_File(bool rtl) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { ShowInTaskbar = false, WindowState = FormWindowState.Maximized,
+            FrameAppearance = RibbonWindowFrameAppearance.Luna, Opacity = 0 };
+        using var bar = CreateRibbon();
+        bar.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        bar.FileMenu.Items.Add(new RibbonButtonItem { Text = "Open" });
+        form.Controls.Add(bar);
+        form.Ribbon = bar;
+        form.Show();
+        Application.DoEvents();
+        bar.FileMenu.ShowDropDown();
+        var popup = Assert.IsType<RibbonPopupWindow>(bar.Popups.Top!.Parent);
+        var file = bar.RectangleToScreen(bar.Snapshot.Targets.Single(t => t.Kind == TargetKind.FileMenu).Bounds);
+        Assert.Equal(file.Bottom, popup.Top);
+        Assert.Equal(rtl ? file.Right : file.Left, rtl ? popup.Right : popup.Left);
+        Assert.True(Screen.FromRectangle(file).WorkingArea.Contains(popup.Bounds));
+        bar.FileMenu.CloseDropDown();
+    });
+
+    [Theory]
     [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
     public void Only_the_root_rounds_its_lower_corners_and_shades_both_bands(int dpi) => FoundationTests.Sta(() =>
     {

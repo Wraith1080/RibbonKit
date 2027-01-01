@@ -159,6 +159,45 @@ public sealed class LunaBlueCompanionTests
         Save(image, $"states-{dpi}");
     });
 
+    [Theory]
+    [InlineData(RibbonLayoutMode.Simplified, false)]
+    [InlineData(RibbonLayoutMode.Simplified, true)]
+    [InlineData(RibbonLayoutMode.Classic, false)]
+    public void Minimized_tab_preserves_the_body_gradient_behind_editor_labels(RibbonLayoutMode mode, bool rtl) => FoundationTests.Sta(() =>
+    {
+        using var form = new Form { ClientSize = new(720, 350) };
+        using var bar = Ribbon();
+        bar.LayoutMode = mode;
+        bar.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        var tab = new RibbonTab { Text = "Inputs" };
+        var group = new RibbonGroup { Text = "Fields" };
+        var zoom = new RibbonComboBoxItem { Text = "Zoom", InputWidth = 160, SimplifiedPlacement = RibbonSimplifiedPlacement.Inline };
+        zoom.Items.Add("100%");
+        zoom.SelectedIndex = 0;
+        group.Items.Add(zoom);
+        tab.Groups.Add(group);
+        bar.Tabs.Add(tab);
+        form.Controls.Add(bar);
+        Show(form);
+
+        bar.IsMinimized = true;
+        bar.Activate(bar.Snapshot.Targets.Single(t => t.Element == tab));
+        var popup = bar.Popups.Top!;
+        var editor = bar.Editors.EditorFor(zoom)!;
+        var presenter = editor.Parent!;
+        Assert.Same(popup, presenter.Parent);
+        using var image = new Bitmap(popup.Width, popup.Height, PixelFormat.Format24bppRgb);
+        RibbonMotionScene.Capture(bar, popup, image);
+        Save(image, $"minimized-{mode}-{rtl}");
+
+        // Luna's horizontal gradient should continue from the top margin through the label.
+        int x = rtl ? presenter.Right - 3 : presenter.Left + 2;
+        var background = image.GetPixel(x, 0).ToArgb();
+        Assert.NotEqual(Color.White.ToArgb(), background);
+        Assert.Equal(background, image.GetPixel(x, presenter.Top + 2).ToArgb());
+        Assert.Equal(bar.Theme.EditorBackgroundFor(true).ToArgb(), editor.BackColor.ToArgb());
+    });
+
     [Fact]
     public void Disabled_choice_selection_matches_the_field_and_recovers_when_enabled() => FoundationTests.Sta(() =>
     {

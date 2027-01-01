@@ -24,8 +24,15 @@ internal static class RibbonGalleryContentRenderer
     {
         if (c.Hot || c.Pressed)
         {
-            var ink = new RibbonGalleryAppearanceMetrics(c.Theme, c.DeviceDpi).Border(Color.Transparent, RibbonGalleryChromeKind.Utility);
-            owner.PaintGalleryChrome(c, c.Pressed ? c.Theme.Pressed : c.Theme.Hover, ink, RibbonGalleryChromeKind.Utility);
+            var fill = c.Pressed ? c.Theme.Pressed : c.Theme.Hover;
+            // Luna shares the toolbar's raised and recessed edges unless the gallery supplies its own.
+            if (c.Theme.CommandAppearance?.Bevel is not null && c.Theme.GalleryAppearance?.HasUtilityChrome != true)
+                owner.PaintCommandState(c with { GalleryChrome = RibbonGalleryChromeKind.Utility }, fill, Color.Transparent);
+            else
+            {
+                var ink = new RibbonGalleryAppearanceMetrics(c.Theme, c.DeviceDpi).Border(Color.Transparent, RibbonGalleryChromeKind.Utility);
+                owner.PaintGalleryChrome(c, fill, ink, RibbonGalleryChromeKind.Utility);
+            }
         }
         var m = new RibbonGalleryContentMetrics(c.Theme, c.DeviceDpi, c.Density); var color = m.GlyphInk(enabled ? c.Theme.Foreground : c.Theme.DisabledColor);
         var glyph = button == RibbonGalleryStripButton.Expand ? m.ExpandSlot(c.Bounds) : c.Bounds;
