@@ -7,13 +7,6 @@ public partial class RibbonRenderer
 {
     internal void DrawMdiCaptionButton(RibbonPaintContext context, RibbonMdiAction action)
     {
-        if (context.Theme.LunaWindow is { } window && !SystemInformation.HighContrast)
-        {
-            int hit = action switch { RibbonMdiAction.Minimize => 8, RibbonMdiAction.Restore => 9, _ => 20 };
-            (_mdiFaces ??= new()).DrawInSlot(context, window, hit, action == RibbonMdiAction.Restore);
-            if (context.Focused) DrawFocus(context);
-            return;
-        }
         context = context with { Bounds = RibbonHeaderButtonLayout.PaintBounds(context.Bounds, context.Theme, context.DeviceDpi, square: true) };
         int size = Math.Min(RibbonLayoutEngine.Scale(9, context.DeviceDpi), Math.Min(context.Bounds.Width, context.Bounds.Height) - 2);
         if (size <= 1) return;

@@ -639,7 +639,12 @@ public sealed class LunaBlueCompanionTests
         var buttons = bar.Snapshot.Targets.Where(t => t.Kind == TargetKind.MdiCaption).ToArray();
         Assert.Equal(3, buttons.Length);
         using var merged = Capture(bar, "mdi-merged");
-        Assert.True(Contains(merged, buttons.Single(t => t.Element is RibbonMdiButton { Action: RibbonMdiAction.Close }).Bounds, Red));
+        var ink = bar.HeaderPaintTheme(composited: false, chrome: true).Foreground;
+        foreach (var button in buttons)
+        {
+            Assert.True(Contains(merged, button.Bounds, color => color.ToArgb() == ink.ToArgb()));
+            Assert.False(Contains(merged, button.Bounds, color => Red(color) || color.B > color.R + 70));
+        }
         bar.MdiCaptionItems.Single(item => item.Action == RibbonMdiAction.Restore).PerformClick();
         Application.DoEvents();
         Assert.Equal(FormWindowState.Normal, first.WindowState);

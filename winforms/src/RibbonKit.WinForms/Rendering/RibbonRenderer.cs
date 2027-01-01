@@ -9,7 +9,7 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Gets whether a below-ribbon Quick Access row uses the body margins and shares its outer frame. The default keeps a separate full-width row. Renderer changes refresh the shared measurement.</summary>
     public virtual bool JoinBelowRibbonQuickAccess => false;
     private readonly RoundedPainter _rounded = new();
-    private RibbonLunaCaptionRenderer? _noticeFace, _mdiFaces;
+    private RibbonLunaCaptionRenderer? _noticeFace;
     private readonly ShadowPainter _shadow = new();
     private readonly RibbonCaptionLayout _captions = new();
     /// <summary>Gets the floating popup corner radius in device pixels. The flat renderer returns zero; frame, clipping and shadow share this value.</summary>
@@ -807,7 +807,6 @@ public partial class RibbonRenderer : IDisposable
         if (disposing)
         {
             _noticeFace?.Dispose();
-            _mdiFaces?.Dispose();
             _rounded.Dispose();
             _shadow.Dispose();
             _captions.Clear();
