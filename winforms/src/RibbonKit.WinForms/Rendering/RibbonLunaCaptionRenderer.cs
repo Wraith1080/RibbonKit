@@ -38,7 +38,7 @@ internal sealed record RibbonLunaWindowSettings(Color Active, Color Inactive, Ri
 
 // Six small, form-owned face rasters. Glyphs remain independent of the paint
 // cache so maximizing and restoring cannot leave a stale window command.
-internal sealed class RibbonLunaCaptionRenderer : IDisposable
+internal sealed class RibbonLunaCaptionRenderer(bool compact = false) : IDisposable
 {
     private readonly Bitmap?[] _faces = new Bitmap[6];
     private (int Side, int Dpi, RibbonLunaWindowSettings Palette, RibbonCaptionButtonAppearanceSettings? Overrides) _key;
@@ -114,18 +114,18 @@ internal sealed class RibbonLunaCaptionRenderer : IDisposable
         static Color Over(Color front, Color back) => RibbonAccentStateSettings.Wash(front, back, 1).Start;
     }
 
-    private static void DrawGlyph(Graphics g, Rectangle face, int dpi, int hit, bool restore, Color color, RibbonCaptionButtonAppearanceSettings? a)
+    private void DrawGlyph(Graphics g, Rectangle face, int dpi, int hit, bool restore, Color color, RibbonCaptionButtonAppearanceSettings? a)
     {
         int S(double n) => RibbonLayoutEngine.Scale(n, dpi);
-        int size = Math.Min(face.Width - 2 * S(2), S(a?.GlyphSize ?? 16));
+        int size = Math.Min(face.Width - 2 * S(2), S(a?.GlyphSize ?? (compact ? 12 : 16)));
         if (size < 2 || a?.GlyphStrokeWidth == 0) return;
         int x = face.Left + (face.Width - size) / 2, y = face.Top + (face.Height - size) / 2;
-        int stroke = Math.Clamp(S(a?.GlyphStrokeWidth ?? 1.8), 1, size / 2);
+        int stroke = Math.Clamp(S(a?.GlyphStrokeWidth ?? (compact ? 1.5 : 1.8)), 1, size / 2);
         using var brush = new SolidBrush(color);
         if (hit == 20)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using var pen = new Pen(color, Math.Min(size / 2f, (float)((a?.GlyphStrokeWidth ?? 3.2) * dpi / 96)));
+            using var pen = new Pen(color, Math.Min(size / 2f, (float)((a?.GlyphStrokeWidth ?? (compact ? 2.4 : 3.2)) * dpi / 96)));
             float pad = pen.Width / 2;
             float l = x + pad, t = y + pad, r = x + size - 1 - pad, b = y + size - 1 - pad;
             g.DrawLine(pen, l, t, r, b);
@@ -133,9 +133,9 @@ internal sealed class RibbonLunaCaptionRenderer : IDisposable
             return;
         }
         g.SmoothingMode = SmoothingMode.None;
-        int bar = Math.Min(size, S(4));
-        if (hit == 8) { g.FillRectangle(brush, x, y + size - bar, Math.Max(1, size - S(4)), bar); return; }
-        int offset = restore ? Math.Min(S(a?.RestoreOffset ?? 5), size - 1) : 0;
+        int bar = Math.Min(size, S(compact ? 3 : 4));
+        if (hit == 8) { g.FillRectangle(brush, x, y + size - bar, Math.Max(1, size - bar), bar); return; }
+        int offset = restore ? Math.Min(S(a?.RestoreOffset ?? (compact ? 4 : 5)), size - 1) : 0;
         int side = size - offset;
         if (offset > 0)
         {

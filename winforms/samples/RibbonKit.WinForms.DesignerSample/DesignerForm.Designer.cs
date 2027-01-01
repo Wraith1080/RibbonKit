@@ -101,6 +101,7 @@ partial class DesignerForm
         themesGroup = new RibbonKit.WinForms.RibbonGroup();
         themeGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         applicationThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        windowsXpLunaBlueThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2007ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2010ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2013ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
@@ -802,15 +803,15 @@ partial class DesignerForm
         // 
         // themeGallery
         // 
-        themeGallery.ColumnCount = 2;
+        themeGallery.ColumnCount = 3;
         themeGallery.Content = null;
         themeGallery.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         themeGallery.Id = "view.themeGallery";
         themeGallery.InRibbonColumnCount = 2;
         themeGallery.IsInRibbon = true;
-        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
+        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, windowsXpLunaBlueThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
         themeGallery.KeyTip = "T";
-        themeGallery.MaxVisibleRows = 1;
+        themeGallery.MaxVisibleRows = 3;
         themeGallery.ScreenTipDescription = "Choose the ribbon theme. Application theme restores the application's settings.";
         themeGallery.SelectedItem = office2024ThemeTile;
         themeGallery.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
@@ -826,6 +827,13 @@ partial class DesignerForm
         applicationThemeTile.Id = "view.theme.application";
         applicationThemeTile.ScreenTipDescription = "Reset to the application's theme, retaining its authored settings.";
         applicationThemeTile.Text = "Application theme";
+        //
+        // windowsXpLunaBlueThemeTile
+        //
+        windowsXpLunaBlueThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("windowsXpLunaBlueThemeTile.Icon"), false);
+        windowsXpLunaBlueThemeTile.Id = "view.theme.windowsxplunablue";
+        windowsXpLunaBlueThemeTile.ScreenTipDescription = "Use the light Windows XP Luna Blue theme. Dark Mode is remembered for other themes.";
+        windowsXpLunaBlueThemeTile.Text = "Windows XP Luna Blue";
         // 
         // office2007ThemeTile
         // 
@@ -1246,6 +1254,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonGalleryTile redAccentTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile orangeAccentTile = null!;
     private RibbonKit.WinForms.RibbonGalleryItem themeGallery = null!;
+    private RibbonKit.WinForms.RibbonGalleryTile windowsXpLunaBlueThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2007ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2010ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile applicationThemeTile = null!;

@@ -87,6 +87,62 @@ public sealed class LunaBlueRibbonTests
         Assert.Equal(bar.Snapshot.TabViewport.Bottom, bar.Snapshot.Targets.Single(t => t.Kind == TargetKind.FileMenu).Bounds.Bottom);
     });
 
+    private sealed class CommandStates : RibbonOffice2024Renderer
+    {
+        internal bool Hot, Pressed;
+        public override void DrawItem(RibbonPaintContext context, RibbonItem item, RibbonItemSize size, bool menu) =>
+            base.DrawItem(context with { Hot = Hot, Pressed = Pressed }, item, size, menu);
+        public override void DrawSplitItem(RibbonPaintContext primary, RibbonPaintContext dropDown, RibbonSplitButtonItem item, RibbonItemSize size, bool menu) =>
+            base.DrawSplitItem(primary, dropDown with { Hot = Hot, Pressed = Pressed }, item, size, menu);
+    }
+
+    [Theory]
+    [InlineData(false, RibbonDensity.Compact, false)]
+    [InlineData(true, RibbonDensity.Touch, false)]
+    [InlineData(false, RibbonDensity.Compact, true)]
+    public void Simplified_command_states_stay_inside_both_group_rims(bool rtl, RibbonDensity density, bool minimized) => FoundationTests.Sta(() =>
+    {
+        using var painter = new CommandStates();
+        using var bar = new RibbonControl { Width = 1050, Renderer = painter, BuiltInTheme = RibbonBuiltInTheme.WindowsXpLunaBlue,
+            AnimationLevel = RibbonAnimationLevel.None, LayoutMode = RibbonLayoutMode.Simplified, Density = density,
+            RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No };
+        var tab = new RibbonTab { Text = "View" };
+        var group = new RibbonGroup { Text = "Themes" };
+        var toggle = new RibbonToggleItem { Text = "Luna frame", SimplifiedPlacement = RibbonSimplifiedPlacement.Inline };
+        var split = new RibbonSplitButtonItem { Text = "Paste", SimplifiedPlacement = RibbonSimplifiedPlacement.Inline };
+        split.Items.Add(new RibbonButtonItem { Text = "Paste special" });
+        group.Items.AddRange(toggle, split);
+        tab.Groups.Add(group);
+        bar.Tabs.Add(tab);
+        bar.IsMinimized = minimized;
+        using var popup = minimized ? new RibbonPopupSurface(bar, tab, new(1100, 500)) : null;
+        Control surface = minimized ? popup! : bar;
+        var targets = (popup?.Targets ?? bar.Snapshot.Targets).Where(t => t.Element == toggle || t.Element == split).ToArray();
+        Assert.Equal(3, targets.Length);
+        var run = targets.Select(t => t.Bounds).Aggregate(Rectangle.Union);
+        int rim = 2 * RibbonLayoutEngine.Scale(1, surface.DeviceDpi);
+        var inside = Rectangle.Inflate(run, -rim, -rim);
+        var command = targets.Single(t => t.Element == toggle).Bounds;
+        int center = command.Left + command.Width / 2;
+        string prefix = minimized ? "group-minimized" : $"group-{density}";
+        using var idle = Render(surface, $"{prefix}-idle");
+        var border = Luna.BodyAppearance!.GroupPanel!.BorderColor;
+        Assert.Equal(border, idle.GetPixel(rtl ? run.Left : run.Right - 1, run.Top + run.Height / 2));
+        foreach (var (state, hot, pressed, check) in new[] { ("hover", true, false, false), ("pressed", true, true, false),
+            ("checked", false, false, true), ("checked-hover", true, false, true) })
+        {
+            painter.Hot = hot;
+            painter.Pressed = pressed;
+            toggle.Checked = check;
+            using var image = Render(surface, $"{prefix}-{state}");
+            Assert.NotEqual(idle.GetPixel(center, run.Top + run.Height / 4), image.GetPixel(center, run.Top + run.Height / 4));
+            Assert.Equal(border, image.GetPixel(center, run.Top));
+            for (int y = run.Top; y < run.Bottom; y++)
+            for (int x = run.Left; x < run.Right; x++)
+                if (!inside.Contains(x, y)) Assert.Equal(idle.GetPixel(x, y), image.GetPixel(x, y));
+        }
+    });
+
     [Fact]
     public void Minimized_tabs_overlay_rows_and_collapsed_groups_borrow_white_popup_content() => FoundationTests.Sta(() =>
     {
@@ -270,6 +326,29 @@ public sealed class LunaBlueRibbonTests
         Draw(Cell(2, 146, 36));
         Assert.Equal(Luna.Foreground, painter.Text["Review"]);
         Save(image, $"commands-{dpi}");
+    });
+
+    [Theory]
+    [InlineData(96)] [InlineData(120)] [InlineData(144)] [InlineData(192)]
+    public void Popup_headings_fill_all_four_corners_inside_the_existing_inset(int dpi) => FoundationTests.Sta(() =>
+    {
+        using var painter = new RibbonOffice2024Renderer();
+        using var image = new Bitmap(RibbonLayoutEngine.Scale(272, dpi), RibbonLayoutEngine.Scale(28, dpi));
+        using var g = Graphics.FromImage(image);
+        var context = new RibbonPaintContext(g, new(Point.Empty, image.Size), Luna, Control.DefaultFont, dpi);
+        foreach (var draw in new Action<RibbonPaintContext, string>[] { painter.DrawMenuHeader, painter.DrawGalleryHeading })
+        {
+            g.Clear(Luna.PopupBackground);
+            draw(context, "Paste options");
+            foreach (int x in new[] { 1, image.Width - 2 })
+            {
+                var edge = image.GetPixel(x, image.Height / 2);
+                Assert.NotEqual(Luna.PopupBackground.ToArgb(), edge.ToArgb());
+                Assert.Equal(edge, image.GetPixel(x, 1));
+                Assert.Equal(edge, image.GetPixel(x, image.Height - 2));
+                Assert.Equal(Luna.PopupBackground.ToArgb(), image.GetPixel(x, 0).ToArgb());
+            }
+        }
     });
 
     [Fact]

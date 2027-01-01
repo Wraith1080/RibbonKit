@@ -11,13 +11,18 @@ repository root:
 dotnet run --project winforms/samples/RibbonKit.WinForms.DesignerSample -c Debug
 ```
 
-View offers Office 2013/2019/2024 Light and Application theme, six accents plus
+View offers Windows XP Luna Blue, Office themes and Application theme, six accents plus
 Default, and Color title bar with white title text. Classic has inline tiles;
 Simplified offers gallery launchers. Hover previews do not apply preferences.
 Default resets only the accent; title-color off restores its previous roles.
 Office 2019 has a neutral grey header and white body. Office 2013 uses the
 connected grey outline and immediate selected-header feedback while content
 continues animating. Office 2024 retains its independent sliding pill.
+
+Choose **View → Themes → Windows XP Luna Blue** beside **Application theme**.
+In the form designer, setting **BuiltInTheme** to **WindowsXpLunaBlue** in
+Properties or **Edit Ribbon…** selects the same tile. Set the form's
+**Frame Appearance** to **Luna** separately for the optional frame.
 
 The galleries and title toggle are authored fields/collections in
 DesignerForm.Designer.cs. SVG constructors supply both source and color-mode

@@ -78,7 +78,7 @@ public static partial class RibbonThemes
                 ShowStandaloneQuickAccessSeparator = true, QuickAccessSeparatorWidth = 1, QuickAccessSeparatorColor = C(0xACA899),
                 GroupPanel = new()
                 {
-                    Inset = 2, BorderWidth = 1, BorderColor = C(0xC8C6BA), CornerRadius = 3,
+                    WrapSimplifiedCommands = true, Inset = 2, BorderWidth = 1, BorderColor = C(0xC8C6BA), CornerRadius = 3,
                     InnerBorderColor = Color.FromArgb(128, Color.White), InnerBorderWidth = 1
                 }
             },
@@ -139,7 +139,8 @@ public static partial class RibbonThemes
                 FooterStateChrome = new() { HoverBorderColor = C(0x9BCBFF), PressedBorderColor = C(0x073575), CheckedBorderColor = C(0x073575) }
             },
             GalleryHeadingBackground = body, MenuHeadingBackground = body, MenuHeadingForeground = C(0x151515),
-            GalleryAppearance = new() { TileCornerRadius = 0, StripCornerRadius = 0, StripBorderColor = C(0x7F9DB9) },
+            MenuAppearance = new() { HeaderCornerRadius = 0 },
+            GalleryAppearance = new() { HeaderCornerRadius = 0, TileCornerRadius = 0, StripCornerRadius = 0, StripBorderColor = C(0x7F9DB9) },
             EditorBackground = Color.White, DisabledEditorBackground = disabled.Start, EditorBorder = C(0x7F9DB9),
             CommandContent = new() { IndicatorBorderWidth = 1, CheckMarkStrokeWidth = 2 },
             CheckBoxCornerRadius = 1, ComboBoxButtonWidth = 22, ShowHostedScrollButtonsByDefault = true,

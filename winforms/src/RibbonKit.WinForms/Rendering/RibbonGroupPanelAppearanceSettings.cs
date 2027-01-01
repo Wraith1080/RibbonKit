@@ -7,6 +7,9 @@ public sealed record RibbonGroupPanelAppearanceSettings
     public RibbonGroupPanelAppearanceSettings() { }
     /// <summary>Gets whether the default renderer paints compact panels in Simplified mode. True retains existing behavior. False leaves measured Simplified runs unframed and restores their separators; Classic panels, label bands, layout and targets remain unchanged.</summary>
     public bool ShowInSimplified { get; init; } = true;
+    // Compact runs have no group padding. Use the full run for the panel and
+    // reserve its two rims inside the command paint area, leaving hits intact.
+    internal bool WrapSimplifiedCommands { get; init; }
     /// <summary>Gets the panel fill, including alpha and gradients. Null leaves the body visible.</summary>
     public RibbonFill? Background { get; init; }
     /// <summary>Gets the outer rim ink. Empty/Transparent paints no rim.</summary>

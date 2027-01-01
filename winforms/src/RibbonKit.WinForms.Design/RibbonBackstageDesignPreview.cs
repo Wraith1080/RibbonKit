@@ -178,13 +178,17 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
             var context = new RibbonPaintContext(graphics, bounds, ribbon.Theme, ribbon.Font, ribbon.DeviceDpi)
             {
                 Density = ribbon.Density,
+                RightToLeft = layout.IsRtl,
                 BackstageCompactNavigation = layout.CompactNavigation,
                 BackstageWorkspaceHeaderHeight = layout.Header.Height,
                 BackstageDocumentName = ribbon.Backstage.DocumentName,
                 BackstageDocumentStatus = ribbon.Backstage.DocumentStatus
             };
-            ribbon.Painter.DrawBackstageBackground(context, layout.Page.Left);
-            if (UsesWorkspaceHeader && !layout.Header.IsEmpty)
+            int navigationWidth = layout.IsRtl ? bounds.Width - layout.Page.Right : layout.Page.Left;
+            ribbon.Painter.DrawBackstageBackground(context, navigationWidth);
+            if (ribbon.UsesLunaBackstage)
+                RibbonBackstagePreviewRenderer.DrawLunaBanner(ribbon.Painter, context, layout, ribbon.FileMenu);
+            else if (UsesWorkspaceHeader && !layout.Header.IsEmpty)
             {
                 var header = layout.Header;
                 header.Offset(bounds.Location);
@@ -213,9 +217,9 @@ internal sealed class RibbonBackstageDesignPreview(RibbonControl ribbon, ISelect
                 try
                 {
                     graphics.SetClip(clip, CombineMode.Intersect);
-                    int shadow = RibbonRenderer.BackstageDividerShadowWidth(ribbon.Theme, ribbon.DeviceDpi, layout.Page.Left);
+                    int shadow = RibbonRenderer.BackstageDividerShadowWidth(ribbon.Theme, ribbon.DeviceDpi, navigationWidth);
                     ribbon.Painter.DrawBackstageEntry(context with { Bounds = target, BackgroundBounds = bounds,
-                        BackstageDividerShadowBounds = new(bounds.Left + layout.Page.Left - shadow, bounds.Top + layout.Page.Top, shadow, layout.Page.Height),
+                        BackstageDividerShadowBounds = context.Directional(new(bounds.Left + navigationWidth - shadow, bounds.Top + layout.Page.Top, shadow, layout.Page.Height)),
                         Hot = ReferenceEquals(selection?.PrimarySelection, row.Item) && row.Item is not RibbonBackstagePageItem }, row.Item, ReferenceEquals(row.Item, Page));
                 }
                 finally { graphics.Restore(rowState); }

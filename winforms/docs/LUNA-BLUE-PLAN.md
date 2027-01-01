@@ -1,6 +1,6 @@
 # Windows XP Luna Blue for native WinForms
 
-**L6 is ready for owner review.** [Backstage verification](#l6-verification) · [Application Menu verification](#l5-verification) · [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). The remaining L7 integration work is pending. The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
+**L7 is ready for owner review.** [Integration verification](#l7-verification) · [Backstage verification](#l6-verification) · [Application Menu verification](#l5-verification) · [Showcase picker verification](#showcase-picker-verification) · [L4 evidence and scope](#l4-verification) · [L3 verification](#l3-verification) · [L2 verification](#l2-verification) · [L1 verification](#l1-verification). The original audit used `2e1c0e42` on `codex/Windows-XP-Winform`. L1 started from a clean `80d3fb5` on that branch.
 
 ## Recommendation
 
@@ -141,8 +141,8 @@ Keep `RibbonFileMenuMode.CommandMenu` and `Backstage` host-selected. Both share 
 | L4 — Editors and companions | Bevels, choices, hosted rails, tips, notices, Options, customization and MDI. Reuse L2 and L3 decoration. | Review state strips and live interactions. List the exact native scrollbar and dialog-caption exceptions. |
 | Showcase picker | Move the Luna tile and frame toggle ahead of L5 for interactive review. | Check the gallery, light-only state, frame, caption and selection after restart. |
 | L5 — Application Menu | Full-width banner, shape and clipping, pane and footer paint, rectangular and explicit Orb variants. | Verify long and absent title/icon, narrow work area, open/reopen, scrolling, split, keyboard and hosted controls. |
-| L6 — Backstage (review pending) | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
-| L7 — Integration | Remaining Showcase and persistence checks, designer verification, independent packaged consumer and public native docs. | Review composed scenes, compare Office regressions, record remaining differences and request scoped human acceptance. |
+| L6 — Backstage | Sibling presentation, caption handoff, frame join, Back and More. Reuse L3 geometry and L5 band paint. | Sample opening, mid-fade, cancellation, close and immediate reversal in both directions. Verify one active page, intact handles and restored preferences. |
+| L7 — Integration (review pending) | Remaining Showcase and persistence checks, designer verification, independent packaged consumer and public native docs. | Review composed scenes, compare Office regressions, record remaining differences and request scoped human acceptance. |
 
 ## Verification plan
 
@@ -393,4 +393,53 @@ foreach ($configuration in 'Debug','Release') {
     if ($LASTEXITCODE) { throw 'Showcase build failed' }
 }
 Remove-Item Env:RIBBONKIT_LUNA_BACKSTAGE_CAPTURE
+```
+
+## L7 verification
+
+**2027-01-01 · Integration ready for owner review**
+
+Started at `85f8cf8` on `codex/Windows-XP-Winform`. The [local review page](../artifacts/luna-l7/REVIEW.html) collects Showcase, designer and package captures and the focused logs. For interactive review, choose **View → Themes → Windows XP Luna Blue**, set **Luna frame** and **Color title bar** independently, then switch between the two File surfaces. In the refreshed Designer Sample, try **BuiltInTheme** on the ribbon and **Frame Appearance** on the form. The [native API guide](API.md#windows-xp-luna-blue) covers selection and Reset.
+
+- **Showcase.** The [Luna persistence checks](../eng/Test-ShowcasePersistence.ps1) start with older version 1 settings. Separate processes write and restore each File destination, open it, and check the saved accent, caption, frame and dark preference. Selecting Office restores dark mode and clears the sample accent. Returning to Luna reactivates the requested frame. Unknown theme and frame names produce warnings and leave their files untouched. Both configurations passed all six process checks using isolated settings.
+- **Designer.** The [editor bitmap](../src/RibbonKit.WinForms.Design/RibbonBackstagePreviewRenderer.cs) and [design surface](../src/RibbonKit.WinForms.Design/RibbonBackstageDesignPreview.cs) share the full Luna banner and Back button in both directions. The [committer](../src/RibbonKit.WinForms.Design/RibbonDesignCommitter.cs) only applies Aero when its checkbox changes, preserving a Luna frame chosen in Properties. Tests checked the real editor dialog, preview, cancel, commit, reopen, undo/redo, Reset, rejected drafts and CodeDOM assignments. The packaged protocol resolved all four endpoints with Visual Studio 18.12.0.0 client assemblies.
+- **Designer Sample.** Refreshed the existing project in place with `1.0.0-designer.local20270101T010628391Z` from the Debug build. A WinForms PropertyGrid test used the exposed choices and descriptors for the ribbon and form, checked Reset and returned to Office with the same page handle. The [authored gallery](../samples/RibbonKit.WinForms.DesignerSample/DesignerForm.Themes.cs) now includes **Windows XP Luna Blue** beside **Application theme**. The follow-up `--verify-luna-theme` check passed in Debug and Release at 120 DPI for Classic and Simplified layouts. Office 2024 remains the startup theme.
+- **Independent consumer.** [Test-LunaBlue.ps1](../eng/Test-LunaBlue.ps1) checks package ID, exact version, runtime and designer binaries, then builds [public API checks](../tests/RibbonKit.WinForms.Consumer/LunaBlueChecks.cs) without project references or sample resources. Debug and Release consumers used that same local package. A plain Form and an integrated RibbonForm exercised both File routes, native page retention, independent caption and accent colors, frame fallback, Office 2007, 2010 and 2024 switches, and Reset. No package was published.
+- **Evidence.** Windows 10.0.26300, .NET SDK 11.0.100, `net10.0-windows`. **30 focused tests passed in Debug and 30 in Release**, with no failures or skips. Inspected the Debug Showcase at 120 DPI, including active and inactive Backstage joins using controlled activation messages. Also inspected direct renders of the two designer previews, Designer Sample and packaged controls, including Simplified RTL and comparison captures. Existing sample MDI warnings were CS8602 in Showcase and CS8618/CS8622 in Designer Sample.
+- **Remaining review.** The tests used in-process editor and grid controls. Interactive Visual Studio save/reopen, physical mixed-monitor movement, real touch, external assistive technology, system high contrast and owner acceptance remain open. Windows still owns standard dialog captions and native control details. Page switches keep WinForms Fade or SlideDown. The full suite and optional .NET 11 target were outside this check.
+
+### Reproduce L7 checks
+
+Run from `winforms/` with restored dependencies. Refreshing the sample creates a new local version. The consumer verifies that version and the corresponding binaries.
+
+```powershell
+./eng/Update-DesignerSample.ps1 -Configuration Debug
+$state = Get-Content samples/RibbonKit.WinForms.DesignerSample/.local/last-refresh.json -Raw | ConvertFrom-Json
+$protocol = Join-Path $state.PackageCache "ribbonkit.winforms/$($state.PackageVersion)/lib/net10.0-windows7.0/Design/WinForms/RibbonKit.WinForms.Design.Protocol.dll"
+./eng/Test-DesignerProtocol.ps1 -ProtocolAssembly $protocol
+./eng/Test-DesignerSample.ps1 -Check '--verify-luna-theme'
+$filter = @(
+    'FullyQualifiedName~DesignerBackdropTests.Luna_frame',
+    'FullyQualifiedName~DesignerBackdropTests.Aero_frame',
+    'FullyQualifiedName~DesignerBackdropTests.Form_backdrop',
+    'FullyQualifiedName~DesignerThemeTests&DisplayName~WindowsXpLunaBlue',
+    'FullyQualifiedName~DesignerThemeTests.Invalid_or_stale',
+    'FullyQualifiedName~LunaBlueThemeTests.Designer_choice',
+    'FullyQualifiedName~DesignerFileSettingsTests.File_destination',
+    'FullyQualifiedName~BackstageDesignerTests.Office2007_header',
+    'FullyQualifiedName~BackstageDesignerTests.Candidate_theme_pairs',
+    'FullyQualifiedName~BackstageDesignerTests.Dialog_preview_pins',
+    'FullyQualifiedName~BackstageDesignerTests.Square_navigation_setting',
+    'FullyQualifiedName~DesignerThemeTests.Both_previews'
+) -join '|'
+foreach ($configuration in 'Debug','Release') {
+    $env:RIBBONKIT_THEME_CAPTURE = Join-Path (Get-Location) "artifacts/luna-l7/$configuration"
+    dotnet test tests/RibbonKit.WinForms.Tests -c $configuration --no-restore --filter $filter
+    if ($LASTEXITCODE) { throw 'Designer checks failed' }
+    dotnet build samples/RibbonKit.WinForms.Showcase -c $configuration --no-restore
+    if ($LASTEXITCODE) { throw 'Showcase build failed' }
+    ./eng/Test-ShowcasePersistence.ps1 -Configuration $configuration -LunaOnly
+    ./eng/Test-LunaBlue.ps1 -Configuration $configuration
+}
+Remove-Item Env:RIBBONKIT_THEME_CAPTURE
 ```

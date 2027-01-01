@@ -82,7 +82,7 @@ public class RibbonMdiChildForm : Form
         {
             case NcHitTest:
                 base.WndProc(ref m);
-                if (m.Result != 1 && TryGetCaptionLayout(m.HWnd, out var layout))
+                if (m.Result != 1 && TryGetCaptionLayout(m.HWnd, ribbon.Theme, out var layout))
                 {
                     var pointInFrame = UnpackPoint(m.LParam) - (Size)layout.Origin;
                     foreach (var target in layout.Buttons)
@@ -204,7 +204,7 @@ public class RibbonMdiChildForm : Form
     private int FrameEdge(Size size) =>
         Math.Min(RibbonLayoutEngine.Scale(3, DeviceDpi), Math.Max(0, (Math.Min(size.Width, size.Height) - 1) / 2));
 
-    private bool TryGetCaptionLayout(nint window, out DocumentCaptionLayout layout)
+    private bool TryGetCaptionLayout(nint window, RibbonTheme theme, out DocumentCaptionLayout layout)
     {
         layout = default;
         if (!GetWindowRect(window, out var frame)) return false;
@@ -238,10 +238,16 @@ public class RibbonMdiChildForm : Form
             bool pair = minimized || !toolWindow && (MinimizeBox || MaximizeBox);
             int count = pair ? 3 : HelpButton && !toolWindow ? 2 : 1;
             int padding = Math.Min(S(2), (content.Height - 1) / 2);
-            int width = Math.Min(S(minimized ? 22 : toolWindow ? 24 : 34), content.Width / (count + 1));
+            int height = content.Height - 2 * padding;
+            bool luna = theme.LunaWindow is not null;
+            int preferred = luna ? Math.Min(S(20), height) : S(minimized ? 22 : toolWindow ? 24 : 34);
+            int width = Math.Min(preferred, content.Width / (count + 1));
             if (width > 0)
             {
-                var slot = new Rectangle(content.Right - width, content.Top + padding, width, content.Height - 2 * padding);
+                // Luna's square faces meet at the hit boundaries. Keep the extra
+                // space at the outer edge and retain the taller vertical targets.
+                int margin = luna ? Math.Clamp((content.Height - width) / 2 - edge, 0, width) : 0;
+                var slot = new Rectangle(content.Right - margin - width, content.Top + padding, width, height);
                 buttons = new CaptionButton[count];
                 buttons[0] = Button(CloseButton, 0);
                 if (pair)
@@ -250,7 +256,7 @@ public class RibbonMdiChildForm : Form
                     buttons[2] = Button(Minimize, 2);
                 }
                 else if (count == 2) buttons[1] = Button(Help, 1);
-                text.Width -= width * count;
+                text.Width -= width * count + margin;
 
                 CaptionButton Button(int hit, int index)
                 {
@@ -295,7 +301,8 @@ public class RibbonMdiChildForm : Form
         int saved = 0;
         try
         {
-            if (!TryGetCaptionLayout(window, out var layout) || !RibbonBackdropBuffer.SupportsSize(layout.Band.Size)) return;
+            var theme = ribbon.Theme;
+            if (!TryGetCaptionLayout(window, theme, out var layout) || !RibbonBackdropBuffer.SupportsSize(layout.Band.Size)) return;
             var band = layout.Band;
             var client = layout.Client;
             dc = destination != 0 ? destination : GetDCEx(window, 0, 0x13); // WINDOW | CACHE | CLIPSIBLINGS
@@ -304,7 +311,6 @@ public class RibbonMdiChildForm : Form
             if (layout.Rtl && destination == 0) SetLayout(dc, 0);
             if (!layout.Minimized) ExcludeClipRect(dc, client.Left, client.Top, client.Right, client.Bottom);
 
-            var theme = ribbon.Theme;
             bool active = host.ActiveMdiChild == this && (theme.MdiFrameUsesAccent || host.ContainsFocus);
             bool accentCaption = active && theme.MdiFrameUsesAccent;
             var fill = DocumentCaptionFill(theme, active);
@@ -365,7 +371,7 @@ public class RibbonMdiChildForm : Form
                     };
                     if (enabled && theme.LunaWindow is { } luna && button.Hit != Help)
                     {
-                        (_documentFaces ??= new()).DrawInSlot(buttonContext, luna, restore ? Maximize : button.Hit, restore);
+                        (_documentFaces ??= new(compact: true)).DrawInSlot(buttonContext, luna, restore ? Maximize : button.Hit, restore);
                         return;
                     }
                     double offset = fill.Direction == RibbonGradientDirection.Horizontal

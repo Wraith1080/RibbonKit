@@ -70,7 +70,8 @@ public partial class MainForm
         void CheckSelection()
         {
             Require(_themeGallery.SelectedItem == tile && luna.Enabled && !aero.Enabled &&
-                !_darkModeToggle.Enabled && !_darkModeToggle.Checked, "Luna selection or frame and dark mode availability disagreed.");
+                !_darkModeToggle.Enabled && !_darkModeToggle.Checked && _sampleAppearance.DarkMode &&
+                ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Luna, "Luna selection or saved dark preference disagreed.");
             Require(luna.Checked && !aero.Checked && FrameAppearance == RibbonWindowFrameAppearance.Luna &&
                 EffectiveFrameAppearance == effective && ribbon.IsTitleBarAccented && _titleColorToggle.Checked &&
                 ribbon.Theme.Accent.ToArgb() == Color.FromArgb(128, 57, 123).ToArgb(), "Luna frame, blue caption or accent was lost.");
@@ -80,6 +81,17 @@ public partial class MainForm
             using var image = new Bitmap(control.Width, control.Height);
             control.DrawToBitmap(image, new(Point.Empty, image.Size));
             image.Save(Path.Combine(output, name + ".png"));
+        }
+        void CapturePopup(string name)
+        {
+            // Capture only this thread's open popup, including when the probe runs in the background.
+            ToolStripDropDown? window = null;
+            EnumThreadWindows(GetWindowThreadProcessId(Handle, out _), (handle, _) =>
+            {
+                if (Control.FromHandle(handle) is ToolStripDropDown { Visible: true } popup) window = popup;
+                return window is null;
+            }, 0);
+            Capture(window ?? throw new InvalidOperationException("Missing popup for " + name), name);
         }
 
         if (restored) CheckSelection(); // Check startup before selecting View can resynchronize the gallery.
@@ -105,22 +117,30 @@ public partial class MainForm
         {
             ribbon.AnimationLevel = RibbonAnimationLevel.None;
             Capture(ribbon, "luna-showcase");
+            ribbon.FileMenu.ShowDropDown();
+            if (file == RibbonFileMenuMode.Backstage)
+            {
+                Require(ribbon.IsBackstageOpen, "Saved Backstage route did not open.");
+                ribbon.IsBackstageOpen = false;
+            }
+            else
+            {
+                try
+                {
+                    Require(!ribbon.IsBackstageOpen && ribbon.FileMenu.IsDropDownOpen, "Saved Application Menu route did not open.");
+                    CapturePopup("luna-application-menu");
+                }
+                finally { ribbon.FileMenu.CloseDropDown(); }
+            }
             _themeGallery.ShowDropDown();
             try
             {
                 Require(_themeGallery.IsDropDownOpen, "The View theme gallery did not open.");
-                // Capture only our own gallery, even when the diagnostic has no foreground window.
-                ToolStripDropDown? gallery = null;
-                EnumThreadWindows(GetWindowThreadProcessId(Handle, out _), (handle, _) =>
-                {
-                    if (Control.FromHandle(handle) is ToolStripDropDown { Visible: true } popup) gallery = popup;
-                    return gallery is null;
-                }, 0);
-                Capture(gallery ?? throw new InvalidOperationException("Missing gallery popup."), "luna-gallery");
+                CapturePopup("luna-gallery");
             }
             finally { _themeGallery.CloseDropDown(); }
             office.PerformClick();
-            Require(_darkModeToggle.Enabled && _darkModeToggle.Checked && aero.Enabled && !luna.Enabled && luna.Checked &&
+            Require(_sampleAppearance.AccentOverride is null && _darkModeToggle.Enabled && _darkModeToggle.Checked && aero.Enabled && !luna.Enabled && luna.Checked &&
                 EffectiveFrameAppearance == RibbonWindowFrameAppearance.Standard, "Office did not recover its dark preference or suspend Luna.");
             tile.PerformClick();
             Require(luna.Enabled && luna.Checked && EffectiveFrameAppearance == effective, "Returning to Luna did not restore its frame.");

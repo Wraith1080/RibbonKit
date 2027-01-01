@@ -822,6 +822,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
                     var primary = context with
                     {
                         Bounds = target.Bounds,
+                        IsSimplifiedGroup = _bodyLayout is not null && _ribbon.LayoutMode == RibbonLayoutMode.Simplified,
                         Hot = target.Enabled && !_hotDropDown && ReferenceEquals(_hot, item),
                         Pressed = target.Enabled && !_pressedDropDown && ReferenceEquals(_pressed, item),
                         Focused = target.Enabled && !_focusedDropDown && _ribbon.KeyboardFocusCues && Focused && ReferenceEquals(_focused, item),

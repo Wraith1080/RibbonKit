@@ -598,6 +598,12 @@ internal static class Program
             catch (Exception error) { Directory.CreateDirectory(args[1]); File.WriteAllText(Path.Combine(args[1], "result.log"), "FAIL: " + error); Environment.ExitCode = 1; }
             return;
         }
+        if (args.Length == 2 && args[0] == "--verify-luna-theme")
+        {
+            try { form.VerifyLunaTheme(args[1]); }
+            catch (Exception error) { Directory.CreateDirectory(args[1]); File.WriteAllText(Path.Combine(args[1], "failure.log"), error.ToString()); Environment.ExitCode = 1; }
+            return;
+        }
         if (args.Length == 2 && args[0] == "--verify-theme-gallery")
         {
             try { form.VerifyThemeGallery(args[1]); }

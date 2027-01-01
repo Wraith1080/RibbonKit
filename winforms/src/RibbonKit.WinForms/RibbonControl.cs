@@ -919,6 +919,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     private RibbonPaintContext TargetPaintContext(RibbonPaintContext context, RibbonTarget target, Rectangle bounds) => context with
     {
         Bounds = bounds,
+        IsSimplifiedGroup = target.Kind == TargetKind.Item && LayoutMode == RibbonLayoutMode.Simplified,
         Hot = target.Enabled && !_hotDropDown && ReferenceEquals(target.Element, _hot),
         Pressed = target.Enabled && !_pressedDropDown && ReferenceEquals(target.Element, _pressed),
         Focused = target.Enabled && !_focusedDropDown && _keyboardFocusCues && Focused && target.Element is not null && ReferenceEquals(target.Element, _focused),

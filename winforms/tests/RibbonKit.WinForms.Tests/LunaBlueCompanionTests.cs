@@ -554,6 +554,48 @@ public sealed class LunaBlueCompanionTests
         }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Document_caption_faces_meet_at_their_native_hit_boundaries(bool rtl) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm { IsMdiContainer = true, ClientSize = new(720, 500) };
+        using var bar = Ribbon();
+        form.Controls.Add(bar);
+        form.Ribbon = bar;
+        Show(form);
+        using var child = new RibbonMdiChildForm { MdiParent = form, Text = "Notes 1", Size = new(475, 210),
+            RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No, RightToLeftLayout = rtl };
+        child.Show();
+        Application.DoEvents();
+        var origin = child.Parent!.PointToScreen(child.Location);
+        int row = (child.PointToScreen(Point.Empty).Y - origin.Y) / 2;
+        int Hit(int x)
+        {
+            var point = (nint)(((origin.Y + row) << 16) | ((origin.X + x) & 0xffff));
+            var message = Message.Create(child.Handle, 0x84, 0, point); // WM_NCHITTEST
+            child.WindowTarget.OnMessage(ref message);
+            return (int)message.Result;
+        }
+
+        using var image = Capture(child, rtl ? "mdi-buttons-rtl" : "mdi-buttons");
+        int side = RibbonLayoutEngine.Scale(20, child.DeviceDpi);
+        int[] buttons = rtl ? [20, 9, 8] : [8, 9, 20];
+        int left = Enumerable.Range(0, child.Width).First(x => Hit(x) == buttons[0]);
+        foreach (int hit in buttons)
+        {
+            Assert.Equal(hit, Hit(left));
+            Assert.Equal(hit, Hit(left + side - 1));
+            Assert.Equal(Color.White.ToArgb(), image.GetPixel(left, row).ToArgb());
+            Assert.Equal(Color.White.ToArgb(), image.GetPixel(left + side - 1, row).ToArgb());
+            Assert.Equal(hit == 20, Red(image.GetPixel(left + side / 5, row)));
+            left += side;
+        }
+        Assert.DoesNotContain(Hit(left), buttons);
+        bar.BuiltInTheme = RibbonBuiltInTheme.Office2024Light;
+        Assert.Equal(RibbonLayoutEngine.Scale(34, child.DeviceDpi), Enumerable.Range(0, child.Width).Count(x => Hit(x) == 20));
+    });
+
     [Fact]
     public void Document_activation_and_merge_keep_blue_frames_and_application_content() => FoundationTests.Sta(() =>
     {

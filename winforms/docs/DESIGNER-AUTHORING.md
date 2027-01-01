@@ -283,10 +283,12 @@ acceptance and automated evidence below apply to the completed functional slice.
 User review, **2026-11-01**: "looks good" accepts the built-in theme selection and
 preview at the reviewed scope. Physical-DPI and mixed-monitor acceptance remain separate.
 
-The current native catalog contains **only `RibbonThemes.Office2024Light`**.
-This increment selects that existing palette; it adds no palette, renderer,
-arbitrary color/settings editor or mutable theme owner. The proposed public
-contract was stated before implementation in this session.
+The original selection editor shipped with Office 2024 Light. It now lists
+the native built-in catalog, including [Windows XP Luna Blue](API.md#windows-xp-luna-blue).
+Select **WindowsXpLunaBlue** for the ribbon and set **Frame Appearance** on
+the containing RibbonForm to **Luna** if you want the border. The **Aero frame**
+checkbox controls Office Aero. **Dark mode (saved)** keeps the preference
+for the next theme that supports it.
 
 | Member/action | Contract |
 | --- | --- |
@@ -304,13 +306,13 @@ ribbon.BuiltInTheme = RibbonKit.WinForms.RibbonBuiltInTheme.Office2024Light;
 ```
 
 In **Edit Ribbon**, select the protected **Ribbon** root. Its **Ribbon settings** section
-offers **(Application theme)** and **Office2024Light**, identifies the fallback
+offers **(Application theme)** and the built-in choices, identifies the fallback
 as Office 2024 Light or a custom application theme, and provides **Preview ribbon
 and Backstage…**. The preview window has separate scrollable Ribbon and Backstage
 images. Both use the draft choice and existing renderer. The ribbon image draws
 detached authored tabs/groups/commands and the File declaration. Backstage uses
 the existing main/footer navigation renderer and shared body placeholder.
-With the default application theme, both choices have the same appearance.
+With the default application theme, choosing Office 2024 Light looks the same as Reset.
 
 Draft preview does not mutate the live ribbon, execute commands, create/capture
 native pages, change authored visibility, startup selection or File routing.
