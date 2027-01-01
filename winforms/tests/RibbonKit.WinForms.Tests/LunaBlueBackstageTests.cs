@@ -89,6 +89,14 @@ public sealed class LunaBlueBackstageTests
             painter.DrawBackstageEntry(header with { Bounds = layout.Back }, null, false);
             int mid = image.Width / 2;
             Assert.Equal(rtl ? 0x7C9FDB : 0x0054E3, image.GetPixel(mid, 0).ToArgb() & 0xffffff);
+            // The Back child repaints one end of the banner. Both ends must
+            // meet the caption and stay flush with the rails down to the rule.
+            var join = image.GetPixel(mid, 0);
+            for (int y = 0; y < layout.Header.Bottom; y++)
+            {
+                Assert.Equal(join, image.GetPixel(0, y));
+                Assert.Equal(join, image.GetPixel(image.Width - 1, y));
+            }
             Assert.Equal(0xD3E5FA, image.GetPixel(mid, layout.Page.Top).ToArgb() & 0xffffff);
             Assert.Equal(Color.White.ToArgb(), image.GetPixel(layout.Navigation.Left + 2, layout.Navigation.Top).ToArgb());
             Assert.Equal(0x317AD0, image.GetPixel(mid, layout.Page.Bottom).ToArgb() & 0xffffff);
@@ -283,6 +291,8 @@ public sealed class LunaBlueBackstageTests
             int expected = active ? 0x0054E3 : 0x7C9FDB;
             Assert.Equal(expected, caption.GetPixel(mid, form.CaptionHeight - 1).ToArgb() & 0xffffff);
             Assert.Equal(expected, image.GetPixel(mid, 0).ToArgb() & 0xffffff);
+            Assert.Equal(image.GetPixel(mid, 0), image.GetPixel(0, 0));
+            Assert.Equal(image.GetPixel(mid, 0), image.GetPixel(pane.Width - 1, 0));
             Assert.Equal(0xD3E5FA, image.GetPixel(mid, pane.Height - 1).ToArgb() & 0xffffff);
             Assert.Equal(0, peer.LunaBackstageAlpha);
             Assert.True(peer.ShowQuickAccess);

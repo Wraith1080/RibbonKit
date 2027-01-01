@@ -3,7 +3,8 @@ using RibbonKit.WinForms.Layout;
 
 namespace RibbonKit.WinForms;
 
-internal sealed record RibbonLunaBackstageSettings(RibbonFill Caption, RibbonFill InactiveCaption, RibbonFill Banner, RibbonFill InactiveBanner)
+internal sealed record RibbonLunaBackstageSettings(RibbonFill Caption, RibbonFill InactiveCaption,
+    RibbonFill Banner, RibbonFill InactiveBanner, RibbonFill Edge, RibbonFill InactiveEdge)
 {
     internal static RibbonLunaBackstageSettings For(RibbonTheme theme) =>
         theme.LunaBackstage ?? RibbonThemes.WindowsXpLunaBlue.LunaBackstage!;
@@ -47,7 +48,9 @@ internal sealed class RibbonBackstageLunaRenderer : RibbonBackstageRenderer
         try
         {
             c.Graphics.SetClip(c.Bounds, CombineMode.Intersect);
-            menu.DrawBanner(owner, c, canvas, c.BackstageInactive ? palette.InactiveBanner : palette.Banner);
+            // The banner and its Back child share the frame color at both ends.
+            menu.DrawBanner(owner, c, canvas, c.BackstageInactive ? palette.InactiveBanner : palette.Banner,
+                c.BackstageInactive ? palette.InactiveEdge : palette.Edge);
         }
         finally { c.Graphics.Restore(state); }
     }

@@ -12,6 +12,10 @@ public static partial class RibbonThemes
         {
             IntermediateStops = new(stops.Select(s => new RibbonGradientStop(s.Offset, C(s.Rgb))))
         };
+        static RibbonFill BandEdge(Color ink) => new(ink, Color.FromArgb(0, ink))
+        {
+            IntermediateStops = new([new(.08, ink), new(.33, Color.FromArgb((int)Math.Round(ink.A * 108 / 255d), ink))])
+        };
 
         var active = Ramp(0x0058E6, 0x0054E3, (.035, 0x358DFF), (.10, 0x288CFF), (.22, 0x0967F2),
             (.43, 0x0054E3), (.76, 0x0059EB), (.89, 0x0766F3), (.98, 0x0054E3));
@@ -99,16 +103,14 @@ public static partial class RibbonThemes
             LunaBackstage = new(
                 Ramp(0x0058E6, 0x0054E3, (.035, 0x358DFF), (.10, 0x288CFF), (.22, 0x0967F2), (.53, 0x0054E3)), inactive,
                 Ramp(0x0054E3, 0x1259CA, (.06, 0x0054E3), (.50, 0x055CEA), (.94, 0x247BEF)),
-                Ramp(0x7C9FDB, 0x6F96D8, (.06, 0x7C9FDB), (.94, 0x8BAEE7))),
+                Ramp(0x7C9FDB, 0x6F96D8, (.06, 0x7C9FDB), (.94, 0x8BAEE7)),
+                BandEdge(active.End), BandEdge(inactive.End)),
             BackstageNavigationBackground = Color.White, BackstageNavigationForeground = C(0x151515),
             BackstageSelectionIndicatorVisible = false, BackstagePageCornerRadius = 0,
             BackstageAppearance = new() { NavigationCornerRadius = 0, PageBackgroundColor = C(0xD3E5FA), PageBorderColor = C(0x96B5D7) },
             QuickAccessBackdropOpacity = 1, SolidItemHighlight = true, PopupCornerRadius = 0,
             LunaMenu = new(bandHover, bandDown, C(0xC4D9F2), C(0x06316A),
-                new(Color.FromArgb(121, C(0x002A78)), Color.FromArgb(0, C(0x002A78)))
-                {
-                    IntermediateStops = new([new(.08, Color.FromArgb(121, C(0x002A78))), new(.33, Color.FromArgb(51, C(0x002A78)))])
-                },
+                BandEdge(Color.FromArgb(121, C(0x002A78))),
                 Ramp(0xFFE3A2, 0xFFE7AD, (.28, 0xFF991D), (.67, 0xFFAF36)) with { Direction = RibbonGradientDirection.Horizontal }),
             ApplicationMenuNavigationMinimumRowHeight = 42, ApplicationMenuPaneMinimumRowHeight = 42,
             ApplicationMenuFooterMinimumRowHeight = 42, ApplicationMenuFooterCornerRadius = 3,
