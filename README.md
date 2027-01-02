@@ -4,6 +4,8 @@ Build Office-style ribbons for Windows with **WPF** or **WinForms**. Each librar
 
 [Download packages](https://github.com/Wraith1080/RibbonKit/releases/tag/v1.2.0) · [WPF quick start](docs/WPF.md) · [WinForms quick start](winforms/README.md) · [Release notes](RELEASE_NOTES.md)
 
+[![Certified AI Slop Pro Max](https://narusenia.github.io/ai-slop-badge/badges/ai-slop-deluxe.svg)](https://narusenia.github.io/ai-slop-badge/)
+
 **WPF · Windows XP Luna Blue**
 
 ![WPF Showcase with the blue Luna title bar, green File button and theme gallery](docs/images/wpf-luna-blue.png)
