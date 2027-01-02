@@ -29,6 +29,8 @@ internal sealed class RibbonMotionScene : IDisposable
     private RibbonMotionScene? _headerDeparture;
     private HeaderTrack[] _headerTracks = [];
     private Bitmap? _materialHeaders;
+    private readonly Region? _frameClip;
+    private Point _clipOrigin;
     private readonly Rectangle[] _bodyScrollButtons;
     internal readonly record struct HeaderTrack(Rectangle Bounds, bool Arriving);
     internal RibbonMotionScene(RibbonControl ribbon, bool separateToolbar = false)
@@ -68,13 +70,32 @@ internal sealed class RibbonMotionScene : IDisposable
         ribbon.CapturingMotionWithoutQuickAccess = separateToolbar;
         try
         {
+            // The layered motion window is a sibling of the ribbon. It does
+            // not inherit the ribbon HWND's rounded client opening.
+            if (ribbon.WindowHost is { FrameOpening: { Radius: > 0 } opening } host)
+            {
+                _frameClip = opening.CreateRegion();
+                _clipOrigin = host.RectangleToScreen(host.ClientRectangle).Location;
+            }
             if (separateToolbar && !Strip.IsEmpty) Toolbar = ribbon.CaptureQuickAccessMotion(Strip);
             Capture(ribbon, ribbon, Image);
         }
         catch { Dispose(); throw; }
         finally { ribbon.CapturingMotionIndicators = previous; ribbon.CapturingBackdropScene = material; ribbon.CapturingMotionWithoutQuickAccess = omitToolbar; }
     }
-    public void Dispose() { _materialHeaders?.Dispose(); Toolbar?.Dispose(); Image.Dispose(); }
+    public void Dispose() { _frameClip?.Dispose(); _materialHeaders?.Dispose(); Toolbar?.Dispose(); Image.Dispose(); }
+    private void ClipToFrame(Graphics graphics, Point canvasOrigin)
+    {
+        if (_frameClip is null) return;
+        // The first cover uses the departure bounds, then the union of both
+        // endpoints. Keep the opening fixed in screen coordinates.
+        if (_clipOrigin != canvasOrigin)
+        {
+            _frameClip.Translate(_clipOrigin.X - canvasOrigin.X, _clipOrigin.Y - canvasOrigin.Y);
+            _clipOrigin = canvasOrigin;
+        }
+        graphics.SetClip(_frameClip, CombineMode.Intersect);
+    }
     internal void CaptureMaterialHeaderArrivals(RibbonControl ribbon, RibbonMotionScene from)
     {
         if (ribbon.HasWindowBackdrop && HasHeaderArrivalsFrom(from))
@@ -159,13 +180,15 @@ internal sealed class RibbonMotionScene : IDisposable
         var state = graphics.Save();
         try
         {
-            // Clear the previous frame before clipping out the live material
-            // header. The moving toolbar can paint into that band.
+            // Clear the entire reused bitmap before applying either clip.
             graphics.CompositingMode = CompositingMode.SourceCopy;
             graphics.Clear(Color.Transparent);
             graphics.CompositingMode = CompositingMode.SourceOver;
+            to.ClipToFrame(graphics, canvas.Location);
+            GraphicsState? material = null;
             if (ribbon.HasWindowBackdrop)
             {
+                material = graphics.Save();
                 var origin = to.Bounds.Location; origin.Offset(-canvas.X, -canvas.Y);
                 graphics.ExcludeClip(new Rectangle(origin, new Size(to.Bounds.Width, ribbon.BackdropHeaderHeight)));
                 if (ribbon.KeepsBackdropFrame)
@@ -179,8 +202,14 @@ internal sealed class RibbonMotionScene : IDisposable
                 }
             }
             RenderCore(graphics, canvas, ribbon, from, to, p, remaining, slideTab, alpha);
+            if (material is not null) graphics.Restore(material);
+            DrawOverlays(graphics, canvas, ribbon, from, to, p, slideDown, slideTab, alpha);
         }
         finally { graphics.Restore(state); }
+    }
+    private static void DrawOverlays(Graphics graphics, Rectangle canvas, RibbonControl ribbon, RibbonMotionScene from,
+        RibbonMotionScene to, double p, bool slideDown, bool slideTab, ImageAttributes alpha)
+    {
         // The material header stays live under the moving tab artwork.
         if (ribbon.HasWindowBackdrop) DrawHeaders(graphics, canvas, ribbon, from, to, p, alpha, arrivalsOnly: true);
         if (to._bodyScrollButtons.Length > 0 && (slideTab || (slideDown && ribbon.HasWindowBackdrop && ribbon.KeepsBackdropFrame && ReferenceEquals(from, to))))

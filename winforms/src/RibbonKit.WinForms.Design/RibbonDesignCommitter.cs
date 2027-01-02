@@ -270,7 +270,9 @@ internal static partial class RibbonDesignCommitter
                 var old = form.Backdrop;
                 changes.OnComponentChanging(form, property); property.SetValue(form, backdrop); changes.OnComponentChanged(form, property, old, backdrop);
             }
-            if (draft.AeroFrame is { } aero && EditableWindowHost(ribbon, host, nameof(RibbonForm.FrameAppearance)) is { } frameForm)
+            // An unchecked Aero box also represents a Luna frame chosen in Properties.
+            if (draft.AeroFrame is { } aero && aero != before.AeroFrame &&
+                EditableWindowHost(ribbon, host, nameof(RibbonForm.FrameAppearance)) is { } frameForm)
             {
                 var frame = aero ? RibbonWindowFrameAppearance.Office2010Aero : RibbonWindowFrameAppearance.Standard;
                 if (frameForm.FrameAppearance != frame)
@@ -491,6 +493,7 @@ internal static partial class RibbonDesignCommitter
         nameof(RibbonBuiltInTheme.Office2007Blue) => RibbonBuiltInTheme.Office2007Blue,
         nameof(RibbonBuiltInTheme.Office2024Flat) => RibbonBuiltInTheme.Office2024Flat,
         nameof(RibbonBuiltInTheme.Office2021Light) => RibbonBuiltInTheme.Office2021Light,
+        nameof(RibbonBuiltInTheme.WindowsXpLunaBlue) => RibbonBuiltInTheme.WindowsXpLunaBlue,
         _ => throw new ArgumentException("Select a supported built-in theme or the application theme.")
     };
     internal static RibbonAnimationLevel ParseAnimation(string value) => value switch

@@ -7,7 +7,7 @@ namespace RibbonKit.WinForms;
 /// <summary>Controls whether a themed vertical scrollbar includes line-scroll arrows.</summary>
 public enum RibbonScrollButtonVisibility
 {
-    /// <summary>Shows arrows in the Office 2007 and 2010 palettes and hides them in newer palettes.</summary>
+    /// <summary>Shows arrows in the Office 2007, Office 2010 and Luna Blue palettes.</summary>
     ThemeDefault,
     /// <summary>Shows arrows whenever the themed scrollbar has room for them.</summary>
     Visible,
@@ -92,8 +92,9 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
             ArgumentNullException.ThrowIfNull(value);
             if (ReferenceEquals(_theme, value)) return;
             bool showedButtons = ShowScrollButtons;
+            int? previousWidth = _theme.EditorBevel?.RailWidth;
             _theme = value;
-            if (showedButtons != ShowScrollButtons) _rail.ResetInteraction();
+            if (showedButtons != ShowScrollButtons || previousWidth != value.EditorBevel?.RailWidth) _rail.ResetInteraction();
             ApplyColors();
         }
     }
@@ -171,7 +172,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         {
             var bounds = DisplayRectangle;
             var range = default(ScrollRange);
-            int width = 0;
+            int width = 0, nativeWidth = 0;
             bool left = false;
             if (!SystemInformation.HighContrast && _content.IsHandleCreated && SupportsVerticalRail(_content))
             {
@@ -185,7 +186,9 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
                     int barWidth = bar.Bounds.Right - bar.Bounds.Left;
                     if ((bar.State & InvisibleBar) == 0 && barWidth > 0 && barWidth < bounds.Width)
                     {
-                        width = barWidth;
+                        nativeWidth = barWidth;
+                        width = _theme.EditorBevel is { } bevel
+                            ? Math.Min(bounds.Width - 1, RibbonLayoutEngine.Scale(bevel.RailWidth, DeviceDpi)) : nativeWidth;
                         left = bar.Bounds.Left - window.Left < window.Right - bar.Bounds.Right;
                     }
                 }
@@ -193,8 +196,8 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
 
             var view = new Rectangle(bounds.Left + (left ? width : 0), bounds.Top, Math.Max(0, bounds.Width - width), bounds.Height);
             _viewport.Bounds = view;
-            // Keep the native window width and scroll range while clipping its bar.
-            _content.Bounds = new(left ? -width : 0, 0, bounds.Width, bounds.Height);
+            // Only clip the OS bar. The themed rail may have a different thickness.
+            _content.Bounds = new(left ? -nativeWidth : 0, 0, view.Width + nativeWidth, bounds.Height);
             _rail.Bounds = new(left ? bounds.Left : view.Right, bounds.Top, width, bounds.Height);
             _rail.SetRange(range);
             _rail.Visible = width > 0;
@@ -300,7 +303,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
     {
         private enum ScrollArrow { None, Up, Down }
 
-        private readonly record struct RailLayout(Rectangle Track, Rectangle Up, Rectangle Down)
+        private readonly record struct RailLayout(Rectangle Track, Rectangle Up, Rectangle Down, Rectangle Bounds)
         {
             internal ScrollArrow HitArrow(Point point) => Up.Contains(point) ? ScrollArrow.Up :
                 Down.Contains(point) ? ScrollArrow.Down : ScrollArrow.None;
@@ -334,19 +337,30 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         {
             _hotThumb = false;
             _hotArrow = ScrollArrow.None;
+            _wheelDelta = 0;
             EndGesture();
         }
 
         private RailLayout MeasureRail()
         {
+            if (_owner.Theme.EditorBevel is not null)
+            {
+                int edge = Math.Min(RibbonLayoutEngine.Scale(1, DeviceDpi), Math.Min(Width, Height) / 2);
+                var inner = Rectangle.Inflate(ClientRectangle, -edge, -edge);
+                int side = inner.Width;
+                if (!_owner.ShowScrollButtons || side <= 0 || inner.Height < side * 2 + RibbonLayoutEngine.Scale(18, DeviceDpi))
+                    return new(inner, Rectangle.Empty, Rectangle.Empty, inner);
+                return new(Rectangle.Inflate(inner, 0, -side), inner with { Height = side },
+                    inner with { Y = inner.Bottom - side, Height = side }, inner);
+            }
             int inset = RibbonLayoutEngine.Scale(3, DeviceDpi);
             var track = Rectangle.Inflate(ClientRectangle, -Math.Min(inset, Width / 3), -Math.Min(inset, Height / 3));
             int buttonHeight = Math.Min(Width, RibbonLayoutEngine.Scale(16, DeviceDpi));
             if (!_owner.ShowScrollButtons || buttonHeight == 0 || track.Height < 2 * buttonHeight + RibbonLayoutEngine.Scale(18, DeviceDpi))
-                return new(track, Rectangle.Empty, Rectangle.Empty);
+                return new(track, Rectangle.Empty, Rectangle.Empty, ClientRectangle);
             var up = new Rectangle(0, 0, Width, buttonHeight);
             var down = new Rectangle(0, Height - buttonHeight, Width, buttonHeight);
-            return new(Rectangle.Inflate(track, 0, -buttonHeight), up, down);
+            return new(Rectangle.Inflate(track, 0, -buttonHeight), up, down, ClientRectangle);
         }
 
         private Rectangle MeasureThumb(Rectangle track)
@@ -366,13 +380,22 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
             var layout = MeasureRail();
             var theme = _owner.Theme;
             var context = new RibbonPaintContext(e.Graphics, ClientRectangle, theme, Font, DeviceDpi);
+            if (theme.EditorBevel is { } bevel)
+                _renderer.PaintRounded(context, 0, new(Color.White), bevel.TrackBorder, RibbonLayoutEngine.Scale(1, DeviceDpi));
             if (!layout.Up.IsEmpty)
             {
                 PaintArrow(context with { Bounds = layout.Up }, ScrollArrow.Up);
                 PaintArrow(context with { Bounds = layout.Down }, ScrollArrow.Down);
             }
             var thumb = MeasureThumb(layout.Track);
-            if (thumb.IsEmpty || !Enabled) return;
+            if (thumb.IsEmpty) return;
+            if (theme.EditorBevel is { } editor)
+            {
+                editor.DrawButton(_renderer, context with { Bounds = thumb, Hot = _hotThumb, Pressed = _dragOffset is not null },
+                    Enabled && _owner._content.Enabled, thumb: true);
+                return;
+            }
+            if (!Enabled) return;
             var color = _dragOffset is not null || _hotThumb ? theme.Accent
                 : RibbonAccentStateSettings.Wash(_owner._content.ForeColor, _owner._content.BackColor, .48).Start;
             int radius = RibbonLayoutEngine.Scale(theme.CornerRadius, DeviceDpi);
@@ -406,7 +429,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (e.Button != MouseButtons.Left) return;
+            if (e.Button != MouseButtons.Left || !_owner._content.Enabled) return;
             var layout = MeasureRail();
             var arrow = layout.HitArrow(e.Location);
             if (arrow != ScrollArrow.None)
@@ -414,6 +437,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
                 if (CanScrollLine(arrow)) BeginArrowGesture(arrow);
                 return;
             }
+            if (!layout.Bounds.Contains(e.Location)) return;
             var thumb = MeasureThumb(layout.Track);
             if (thumb.IsEmpty) return;
             _owner._content.Focus();
@@ -473,6 +497,7 @@ public sealed class RibbonThemedScrollHost : UserControl, IRibbonAppearanceAware
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
+            if (!_owner._content.Enabled) return;
             _wheelDelta += e.Delta;
             int steps = _wheelDelta / 120;
             if (steps == 0) return;

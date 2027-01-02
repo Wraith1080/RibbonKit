@@ -12,7 +12,7 @@ internal readonly record struct RibbonEditorMetrics(RibbonDensity Density, Ribbo
     internal int FieldPaddingHeight(int dpi) => Theme?.EditorVerticalPadding is { } padding
         ? 2 * RibbonLayoutEngine.Scale(padding, dpi) : RibbonLayoutEngine.Scale(8, dpi);
     internal int ComboButton => Math.Max(Theme?.ComboBoxButtonWidth ?? RibbonDensityMetrics.For(Density).ComboButton,
-        Density == RibbonDensity.Touch ? 32 : 1);
+        Density == RibbonDensity.Touch ? Theme?.EditorBevel?.TouchButtonWidth ?? 32 : 1);
     internal int ChoiceMinimum => Math.Max(Theme?.ComboBoxMinimumChoiceHeight ?? RibbonDensityMetrics.For(Density).ComboChoiceRow,
         Density == RibbonDensity.Touch ? 44 : 1);
     internal int ChoicePaddingHeight(int dpi) => Theme?.ComboBoxChoiceVerticalPadding is { } padding

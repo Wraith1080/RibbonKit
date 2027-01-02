@@ -53,25 +53,35 @@ internal sealed class RibbonPopupWindow : ToolStripDropDown
     private Size _shapeSize;
     private int _shapeRadius = -1;
     private int _shapeInset = -1;
+    private bool _squareTop;
     private Rectangle _compositionCanvas;
     private RibbonApplicationMenuComposition _shapeComposition;
     private int UpdateShape()
     {
-        int radius = Math.Clamp(ribbon.Painter.GetPopupCornerRadius(ribbon.Theme, ribbon.DeviceDpi), 0, Math.Min(Width, Height) / 2);
-        if (_shapeSize == Size && _shapeRadius == radius && _shapeInset == Padding.Left && _shapeComposition == ApplicationComposition && (ApplicationComposition.IsEmpty || _compositionCanvas == Bounds)) return radius;
+        int radius = Math.Clamp(ribbon.Painter.PopupRadius(ribbon.Theme, ribbon.DeviceDpi, IsApplicationMenu), 0, Math.Min(Width, Height) / 2);
+        bool squareTop = IsApplicationMenu && ribbon.Theme.LunaMenu is not null;
+        if (_shapeSize == Size && _shapeRadius == radius && _squareTop == squareTop && _shapeInset == Padding.Left && _shapeComposition == ApplicationComposition && (ApplicationComposition.IsEmpty || _compositionCanvas == Bounds)) return radius;
+        _squareTop = squareTop;
         _shapeSize = Size; _shapeRadius = radius; _shapeInset = Padding.Left;
         _compositionCanvas = Bounds; _shapeComposition = ApplicationComposition;
         // Control owns its assigned Region, including replacement/disposal.
-        var region = radius > 0 ? RoundedPainter.CreateOpaqueRegion(Size, radius) : ApplicationComposition.IsEmpty ? null : new Region(ClientRectangle);
-        if (!ApplicationComposition.IsEmpty) { using var exclusion = ApplicationComposition.Exclusion(Bounds); region!.Exclude(exclusion); }
-        Region = region;
+        Region = Shape(this, radius);
+        int inner = RibbonPopupFrameMetrics.InnerRadius(radius, _shapeInset, ribbon.DeviceDpi, squareTop);
         foreach (var host in Items.OfType<ToolStripControlHost>())
-        {
-            var childRegion = radius > 0 ? RoundedPainter.CreateOpaqueRegion(host.Control.Size, Math.Max(0, radius - _shapeInset)) : ApplicationComposition.IsEmpty ? null : new Region(host.Control.ClientRectangle);
-            if (!ApplicationComposition.IsEmpty) { using var exclusion = ApplicationComposition.Exclusion(host.Control.RectangleToScreen(host.Control.ClientRectangle)); childRegion!.Exclude(exclusion); }
-            host.Control.Region = childRegion;
-        }
+            host.Control.Region = Shape(host.Control, inner);
         return radius;
+
+        Region? Shape(Control control, int corner)
+        {
+            if (radius == 0 && ApplicationComposition.IsEmpty) return null;
+            var region = RoundedPainter.CreateOpaqueRegion(control.Size, corner, squareTop);
+            if (!ApplicationComposition.IsEmpty)
+            {
+                using var exclusion = ApplicationComposition.Exclusion(control.RectangleToScreen(control.ClientRectangle));
+                region.Exclude(exclusion);
+            }
+            return region;
+        }
     }
     protected override void OnVisibleChanged(EventArgs e)
     {

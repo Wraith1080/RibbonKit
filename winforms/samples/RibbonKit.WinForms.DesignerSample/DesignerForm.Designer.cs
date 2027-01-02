@@ -44,6 +44,7 @@ partial class DesignerForm
         applicationSaveCopy = new RibbonKit.WinForms.RibbonButtonItem();
         applicationRecent = new RibbonKit.WinForms.RibbonButtonItem();
         applicationOptions = new RibbonKit.WinForms.RibbonButtonItem();
+        applicationBackstage = new RibbonKit.WinForms.RibbonButtonItem();
         homeTab = new RibbonKit.WinForms.RibbonTab();
         commandsGroup = new RibbonKit.WinForms.RibbonGroup();
         applyButton = new RibbonKit.WinForms.RibbonButtonItem();
@@ -101,6 +102,7 @@ partial class DesignerForm
         themesGroup = new RibbonKit.WinForms.RibbonGroup();
         themeGallery = new RibbonKit.WinForms.RibbonGalleryItem();
         applicationThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
+        windowsXpLunaBlueThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2007ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2010ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2013ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
@@ -109,6 +111,7 @@ partial class DesignerForm
         office2024ThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         office2024FlatThemeTile = new RibbonKit.WinForms.RibbonGalleryTile();
         aeroFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
+        lunaFrameToggle = new RibbonKit.WinForms.RibbonToggleItem();
         acrylicBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
         micaBackdropToggle = new RibbonKit.WinForms.RibbonToggleItem();
         accentGroup = new RibbonKit.WinForms.RibbonGroup();
@@ -133,6 +136,7 @@ partial class DesignerForm
         backstageMainSeparator = new RibbonKit.WinForms.RibbonMenuSeparatorItem();
         backstageFooterSeparator = new RibbonKit.WinForms.RibbonMenuSeparatorItem();
         backstageOptionsCommand = new RibbonKit.WinForms.RibbonButtonItem();
+        backstageApplicationMenu = new RibbonKit.WinForms.RibbonButtonItem();
         ribbon = new RibbonKit.WinForms.RibbonControl();
         backstageCommand1 = new RibbonKit.WinForms.RibbonButtonItem();
         saveButton = new RibbonKit.WinForms.RibbonButtonItem();
@@ -397,6 +401,14 @@ partial class DesignerForm
         applicationOptions.KeyTip = "P";
         applicationOptions.Text = "Options";
         applicationOptions.Click += ApplicationCommand_Click;
+        //
+        // applicationBackstage
+        //
+        applicationBackstage.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:document", true);
+        applicationBackstage.Id = "application.backstage";
+        applicationBackstage.KeyTip = "B";
+        applicationBackstage.Text = "Backstage";
+        applicationBackstage.Click += ApplicationBackstage_Click;
         // 
         // homeTab
         // 
@@ -797,20 +809,20 @@ partial class DesignerForm
         // 
         themesGroup.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         themesGroup.Id = "view.themes";
-        themesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle, micaBackdropToggle });
+        themesGroup.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { themeGallery, aeroFrameToggle, lunaFrameToggle, acrylicBackdropToggle, micaBackdropToggle });
         themesGroup.Text = "Themes";
         // 
         // themeGallery
         // 
-        themeGallery.ColumnCount = 2;
+        themeGallery.ColumnCount = 3;
         themeGallery.Content = null;
         themeGallery.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         themeGallery.Id = "view.themeGallery";
         themeGallery.InRibbonColumnCount = 2;
         themeGallery.IsInRibbon = true;
-        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
+        themeGallery.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationThemeTile, windowsXpLunaBlueThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile });
         themeGallery.KeyTip = "T";
-        themeGallery.MaxVisibleRows = 1;
+        themeGallery.MaxVisibleRows = 3;
         themeGallery.ScreenTipDescription = "Choose the ribbon theme. Application theme restores the application's settings.";
         themeGallery.SelectedItem = office2024ThemeTile;
         themeGallery.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
@@ -826,6 +838,13 @@ partial class DesignerForm
         applicationThemeTile.Id = "view.theme.application";
         applicationThemeTile.ScreenTipDescription = "Reset to the application's theme, retaining its authored settings.";
         applicationThemeTile.Text = "Application theme";
+        //
+        // windowsXpLunaBlueThemeTile
+        //
+        windowsXpLunaBlueThemeTile.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("windowsXpLunaBlueThemeTile.Icon"), false);
+        windowsXpLunaBlueThemeTile.Id = "view.theme.windowsxplunablue";
+        windowsXpLunaBlueThemeTile.ScreenTipDescription = "Use the light Windows XP Luna Blue theme. Dark Mode is remembered for other themes.";
+        windowsXpLunaBlueThemeTile.Text = "Windows XP Luna Blue";
         // 
         // office2007ThemeTile
         // 
@@ -885,6 +904,16 @@ partial class DesignerForm
         aeroFrameToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         aeroFrameToggle.Text = "Aero frame";
         aeroFrameToggle.Click += AeroFrameToggle_Click;
+        //
+        // lunaFrameToggle
+        //
+        lunaFrameToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon(resources.GetString("lunaFrameToggle.Icon"), false);
+        lunaFrameToggle.Id = "view.frame.luna";
+        lunaFrameToggle.KeyTip = "L";
+        lunaFrameToggle.ScreenTipDescription = "Show the blue border around a restored Windows XP Luna Blue window. Use Color title bar separately.";
+        lunaFrameToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
+        lunaFrameToggle.Text = "Luna frame";
+        lunaFrameToggle.Click += LunaFrameToggle_Click;
         // 
         // acrylicBackdropToggle
         // 
@@ -979,7 +1008,7 @@ partial class DesignerForm
         colorTitleBarToggle.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:desktop-edit", true);
         colorTitleBarToggle.Id = "view.colorTitleBar";
         colorTitleBarToggle.KeyTip = "C";
-        colorTitleBarToggle.ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame.";
+        colorTitleBarToggle.ScreenTipDescription = "Use the accent color for the title bar or tint the Aero frame. Windows XP Luna Blue uses its own blue title bar.";
         colorTitleBarToggle.SimplifiedPlacement = RibbonKit.WinForms.RibbonSimplifiedPlacement.Inline;
         colorTitleBarToggle.Text = "Color title bar";
         colorTitleBarToggle.Click += ColorTitleBarToggle_Click;
@@ -1071,6 +1100,15 @@ partial class DesignerForm
         backstageOptionsCommand.KeyTip = "O";
         backstageOptionsCommand.Text = "Options";
         backstageOptionsCommand.Click += BackstageOptionsCommand_Click;
+        //
+        // backstageApplicationMenu
+        //
+        backstageApplicationMenu.BackstageNavigationLayout = RibbonKit.WinForms.RibbonBackstageEntryLayout.Row;
+        backstageApplicationMenu.Icon = new RibbonKit.WinForms.RibbonSvgIcon("stock:document", true);
+        backstageApplicationMenu.Id = "backstage.applicationMenu";
+        backstageApplicationMenu.KeyTip = "A";
+        backstageApplicationMenu.Text = "Application Menu";
+        backstageApplicationMenu.Click += BackstageApplicationMenu_Click;
         // 
         // ribbon
         // 
@@ -1085,12 +1123,12 @@ partial class DesignerForm
         ribbon.ApplicationMenu.DefaultPane.DropDownHeader = "Recent documents";
         ribbon.ApplicationMenu.DefaultPane.Id = "rk:696d8d78948c4a78a25c9561a3bfb98c";
         ribbon.ApplicationMenu.DefaultPane.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationRecent, applicationRecentNotes, applicationRecentRoadmap, applicationRecentTheme, applicationManageRecent });
-        ribbon.ApplicationMenu.FooterItems.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationOptions, applicationExit });
+        ribbon.ApplicationMenu.FooterItems.AddRange(new RibbonKit.WinForms.RibbonItem[] { applicationOptions, applicationBackstage, applicationExit });
         ribbon.ApplicationMenu.Id = "rk:aeef0a38b56a403bbbf9e23f0801ab05";
         // 
         // ribbon.Backstage
         // 
-        ribbon.Backstage.FooterItems.AddRange(new RibbonKit.WinForms.RibbonItem[] { backstageFooterSeparator, backstageOptionsCommand, backstageCommand1 });
+        ribbon.Backstage.FooterItems.AddRange(new RibbonKit.WinForms.RibbonItem[] { backstageFooterSeparator, backstageOptionsCommand, backstageApplicationMenu, backstageCommand1 });
         ribbon.Backstage.Id = "rk:03b381db26f845b490311e09277bd042";
         ribbon.Backstage.Items.AddRange(new RibbonKit.WinForms.RibbonItem[] { infoPage, backstageSaveCommand, backstageMainSeparator, printPage });
         ribbon.Backstage.NavigationBackgroundOpacity = 0F;
@@ -1213,6 +1251,7 @@ partial class DesignerForm
         Ribbon = ribbon;
         StartPosition = FormStartPosition.CenterScreen;
         Text = "RibbonKit independent designer consumer";
+        FrameAppearanceChanged += DesignerForm_FrameAppearanceChanged;
         ((System.ComponentModel.ISupportInitialize)ribbon).EndInit();
         statusStrip.ResumeLayout(false);
         statusStrip.PerformLayout();
@@ -1237,6 +1276,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonToggleItem darkModeToggle = null!;
     private RibbonKit.WinForms.RibbonDropDownItem qatIconSelector = null!;
     private RibbonKit.WinForms.RibbonToggleItem aeroFrameToggle = null!;
+    private RibbonKit.WinForms.RibbonToggleItem lunaFrameToggle = null!;
     private RibbonKit.WinForms.RibbonToggleItem acrylicBackdropToggle = null!;
     private RibbonKit.WinForms.RibbonGalleryTile defaultAccentTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile blueAccentTile = null!;
@@ -1246,6 +1286,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonGalleryTile redAccentTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile orangeAccentTile = null!;
     private RibbonKit.WinForms.RibbonGalleryItem themeGallery = null!;
+    private RibbonKit.WinForms.RibbonGalleryTile windowsXpLunaBlueThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2007ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile office2010ThemeTile = null!;
     private RibbonKit.WinForms.RibbonGalleryTile applicationThemeTile = null!;
@@ -1292,6 +1333,7 @@ partial class DesignerForm
     private ToolStripStatusLabel bindingCaptionLabel = null!;
     private ToolStripStatusLabel bindingValueLabel = null!;
     private RibbonKit.WinForms.RibbonButtonItem backstageCommand1;
+    private RibbonKit.WinForms.RibbonButtonItem backstageApplicationMenu = null!;
     private RibbonKit.WinForms.RibbonButtonItem saveButton;
     private RibbonKit.WinForms.RibbonQuickAccessReference ribbonQatReference1;
     private RibbonKit.WinForms.RibbonQuickAccessReference ribbonQatReference2;
@@ -1325,6 +1367,7 @@ partial class DesignerForm
     private RibbonKit.WinForms.RibbonButtonItem applicationSaveCopy;
     private RibbonKit.WinForms.RibbonButtonItem applicationRecent;
     private RibbonKit.WinForms.RibbonButtonItem applicationOptions;
+    private RibbonKit.WinForms.RibbonButtonItem applicationBackstage = null!;
 
     private RibbonKit.WinForms.RibbonButtonItem applicationNew;
     private RibbonKit.WinForms.RibbonButtonItem applicationSaveDocument;

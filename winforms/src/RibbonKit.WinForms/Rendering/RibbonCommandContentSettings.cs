@@ -9,7 +9,7 @@ public sealed record RibbonCommandContentSettings
     public int? IndicatorBorderWidth { get; init; }
     /// <summary>Gets optional checkbox/radio outline ink, including alpha. Empty retains enabled, active and disabled palette ink; Transparent hides it.</summary>
     public Color IndicatorBorderColor { get; init; } = Color.Empty;
-    /// <summary>Gets optional tick/mixed-mark ink, including alpha. Empty retains Surface for checkboxes and Foreground/DisabledColor for the Quick Access mixed bar. Existing Accent, DisabledColor and Pressed roles still supply indicator fills.</summary>
+    /// <summary>Gets optional tick/mixed-mark ink, including alpha. Empty retains the palette mark (green on the light Luna Blue well) and Foreground/DisabledColor for the Quick Access mixed bar. Indicator fills remain independent.</summary>
     public Color CheckMarkColor { get; init; } = Color.Empty;
     /// <summary>Gets optional tick/mixed-mark stroke width in logical pixels, finite 0..32. Null retains the DPI-scaled 1.5-pixel checkbox stroke with its one-device-pixel minimum and the two-logical-pixel Quick Access mixed bar. Zero hides the mark.</summary>
     public double? CheckMarkStrokeWidth { get; init; }
@@ -17,7 +17,7 @@ public sealed record RibbonCommandContentSettings
     public double? CheckMarkScale { get; init; }
     /// <summary>Gets optional radio-dot inset in logical pixels, 0..1024. Null retains four logical pixels. Zero fills the circle; values that consume the slot hide the dot.</summary>
     public int? RadioDotInset { get; init; }
-    /// <summary>Gets optional radio-dot ink, including alpha. Empty retains Accent or DisabledColor; Transparent hides its paint.</summary>
+    /// <summary>Gets optional radio-dot ink, including alpha. Empty retains the palette dot (green in Luna Blue) or DisabledColor. Transparent hides its paint.</summary>
     public Color RadioDotColor { get; init; } = Color.Empty;
     /// <summary>Gets optional filled dropdown-triangle width in logical pixels, 0..64. Null retains eight. Clamps to the existing glyph slot; zero hides it. Stroked chevrons use Chevrons instead.</summary>
     public int? DropDownGlyphWidth { get; init; }

@@ -41,6 +41,8 @@ public static class RibbonContentTheming
     internal static Color PaintEditorButton(RibbonRenderer renderer, RibbonPaintContext context, Color background, Color foreground, bool enabled)
     {
         var theme = context.Theme;
+        if (theme.EditorBevel is { } bevel && !SystemInformation.HighContrast)
+            return bevel.DrawButton(renderer, context, enabled);
         bool hot = enabled && context.Hot;
         bool pressed = enabled && context.Pressed;
         var ink = enabled ? foreground : theme.DisabledForeground;
@@ -80,6 +82,7 @@ public static class RibbonContentTheming
     {
         if (focused)
             return theme.EditorAppearance is { ActiveBorderColor.IsEmpty: false } editor ? editor.ActiveBorderColor : foreground;
+        if (hot && theme.EditorBevel is { } bevel) return bevel.HoverBorder;
         return hot ? RibbonAccentStateSettings.Wash(theme.Accent, theme.EditorBorderColor, .65).Start : theme.EditorBorderColor;
     }
 

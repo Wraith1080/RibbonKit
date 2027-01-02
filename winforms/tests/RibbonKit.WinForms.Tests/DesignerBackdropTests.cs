@@ -122,6 +122,52 @@ public sealed class DesignerBackdropTests
         Assert.Equal(RibbonAnimationLevel.Expressive, f.Ribbon.AnimationLevel); Assert.Equal(RibbonTabContentAnimation.SlideDown, f.Ribbon.TabContentAnimation); Assert.Equal("Edited Home", f.Ribbon.Tabs[0].Text);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Luna_frame_survives_editor_commit_and_both_previews_share_the_banner(bool rtl) => FoundationTests.Sta(() =>
+    {
+        using var f = new Fixture();
+        var form = (RibbonForm)f.Form;
+        form.ClientSize = new(805, 462);
+        f.Ribbon.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+        f.Ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
+        form.FrameAppearance = RibbonWindowFrameAppearance.Luna;
+        var draft = f.Read();
+        draft.BuiltInTheme = nameof(RibbonBuiltInTheme.WindowsXpLunaBlue);
+        draft.DarkMode = true;
+        var preview = RibbonThemePreviewRenderer.Render(f.Ribbon, f.Host, draft);
+        using (var stream = new MemoryStream(Convert.FromBase64String(preview.BackstagePng)))
+        using (var image = new Bitmap(stream)) CheckBanner(image);
+        Assert.Null(f.Ribbon.BuiltInTheme);
+        Assert.True(RibbonDesignCommitter.Apply(f.Ribbon, f.Host, draft));
+        Assert.Equal(RibbonWindowFrameAppearance.Luna, form.FrameAppearance);
+        AssertFrameAssignment(form, RibbonWindowFrameAppearance.Luna);
+        Assert.Equal(draft.BuiltInTheme, f.Read().BuiltInTheme);
+        var surface = new RibbonBackstageDesignPreview(f.Ribbon, null, form);
+        surface.Open();
+        try
+        {
+            using var frame = surface.CreateFrame(form.DeviceDpi, form.DeviceDpi);
+            CheckBanner(frame);
+            Assert.False(f.Ribbon.IsBackstageOpen);
+            Assert.True(surface.Click(new(surface.BackBounds.Left + 1, surface.BackBounds.Top + 1)));
+            Assert.False(surface.IsOpen);
+        }
+        finally { surface.Close(); }
+
+        void CheckBanner(Bitmap image)
+        {
+            int half = Layout.RibbonLayoutEngine.Scale(52, f.Ribbon.DeviceDpi) / 2;
+            Assert.Equal(0x0054E3, image.GetPixel(image.Width / 2, 0).ToArgb() & 0xffffff);
+            Assert.Equal(image.GetPixel(0, 0), image.GetPixel(image.Width - 1, 0));
+            int x = rtl ? image.Width - half : half;
+            Assert.Equal(Color.White.ToArgb(), image.GetPixel(x, half).ToArgb());
+            var green = image.GetPixel(x, half / 2);
+            Assert.True(green.G > green.B);
+        }
+    });
+
     [Fact]
     public void Aero_frame_checkbox_saves_the_existing_form_property() => FoundationTests.Sta(() =>
     {
@@ -130,7 +176,7 @@ public sealed class DesignerBackdropTests
         var draft = f.Read();
         var property = TypeDescriptor.GetProperties(form)[nameof(form.FrameAppearance)]!;
         Assert.True(property.IsBrowsable);
-        Assert.Equal("Aero Frame", property.DisplayName);
+        Assert.Equal("Frame Appearance", property.DisplayName);
         Assert.Equal("Appearance", property.Category);
         using var dialog = new RibbonEditorDialog(draft, value => { RibbonDesignCommitter.Apply(f.Ribbon, f.Host, value); return null; });
         var checkbox = (CheckBox)dialog.Controls.Find("AeroFrame", true).Single();
@@ -144,15 +190,20 @@ public sealed class DesignerBackdropTests
         dialog.AcceptDraft();
         Assert.Equal(DialogResult.OK, dialog.DialogResult);
         Assert.Equal(RibbonWindowFrameAppearance.Office2010Aero, form.FrameAppearance);
+        AssertFrameAssignment(form, RibbonWindowFrameAppearance.Office2010Aero);
+    });
 
+    private static void AssertFrameAssignment(RibbonForm form, RibbonWindowFrameAppearance expected)
+    {
+        var property = TypeDescriptor.GetProperties(form)[nameof(form.FrameAppearance)]!;
         var serialization = new DesignerSerializationManager(); using var session = serialization.CreateSession();
         var manager = (IDesignerSerializationManager)serialization; manager.SetName(form, "form");
         var serializer = (CodeDomSerializer)manager.GetSerializer(typeof(RibbonForm), typeof(CodeDomSerializer))!;
         var assignment = Assert.Single(serializer.SerializeMember(manager, form, property).OfType<CodeAssignStatement>());
         Assert.Equal(nameof(form.FrameAppearance), Assert.IsType<CodePropertyReferenceExpression>(assignment.Left).PropertyName);
-        Assert.Equal(nameof(RibbonWindowFrameAppearance.Office2010Aero), Assert.IsType<CodeFieldReferenceExpression>(assignment.Right).FieldName);
+        Assert.Equal(expected.ToString(), Assert.IsType<CodeFieldReferenceExpression>(assignment.Right).FieldName);
         Assert.Empty(serialization.Errors.Cast<object>());
-    });
+    }
 
     [Theory]
     [InlineData(1f, true, 0f)] [InlineData(0f, false, 1f)] [InlineData(.42f, true, .42f)]

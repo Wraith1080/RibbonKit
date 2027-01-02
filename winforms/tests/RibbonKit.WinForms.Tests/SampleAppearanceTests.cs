@@ -46,6 +46,56 @@ public sealed class SampleAppearanceTests
         Assert.False(form.IsHandleCreated);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Luna_selection_and_restored_preferences_use_the_same_caption_in_both_sample_paths(bool authored) => FoundationTests.Sta(() =>
+    {
+        using var form = new RibbonForm();
+        using var ribbon = new RibbonControl { AccentColor = authored ? Color.Teal : Color.Empty };
+        form.Controls.Add(ribbon);
+        form.Ribbon = ribbon;
+        var selection = new SampleAppearance(ribbon, form);
+        selection.SelectAccent(Color.Purple);
+        selection.SetColorTitleBar(true);
+        var saved = ShowcasePreferences.FromJson(new ShowcasePreferences
+        {
+            BuiltInTheme = RibbonBuiltInTheme.WindowsXpLunaBlue, DarkMode = true,
+            AccentArgb = Color.LemonChiffon.ToArgb(), ColorTitleBar = true
+        }.ToJson());
+        selection.SelectTheme(saved.BuiltInTheme);
+        Assert.Null(selection.AccentOverride);
+        Assert.True(form.TitleBarColor.IsEmpty);
+        Assert.Equal(RibbonThemes.WindowsXpLunaBlue.Accent, ribbon.Theme.Accent);
+        selection.SelectAccent(Color.FromArgb(saved.AccentArgb!.Value));
+        selection.SetColorTitleBar(saved.ColorTitleBar);
+        selection.SetDarkMode(saved.DarkMode);
+        Assert.Equal(saved.BuiltInTheme, selection.SelectedTheme);
+        Assert.True(selection.DarkMode);
+        Assert.False(selection.CanSetDarkMode);
+        Assert.False(selection.IsDarkPalette);
+        Assert.Equal(saved.AccentArgb, ribbon.Theme.Accent.ToArgb());
+        Assert.Equal(Color.FromArgb(0, 84, 227), ribbon.Theme.TitleBarBackgroundFill!.Value.End);
+        selection.SelectTheme(RibbonBuiltInTheme.Office2024Light);
+        Assert.True(selection.IsDarkPalette);
+        Assert.True(ribbon.Theme.IsDarkPalette);
+        Assert.Equal(RibbonThemes.Office2024Light.Accent, form.CaptionColor(ribbon.Theme, false));
+        Assert.Null(ribbon.Theme.InactiveTitleBarBackgroundFill);
+        selection.SetColorTitleBar(false);
+        form.TitleBarColor = Color.Beige;
+        selection.SelectTheme(RibbonBuiltInTheme.WindowsXpLunaBlue);
+        selection.SetColorTitleBar(true);
+        selection.SelectAccent(Color.Crimson);
+        Assert.Equal(Color.Beige, form.CaptionColor(ribbon.Theme, false));
+        form.TitleBarColor = Color.Navy;
+        selection.SelectAccent(Color.Gold);
+        Assert.Equal(Color.Navy, form.CaptionColor(ribbon.Theme, false));
+        form.TitleBarColor = Color.Empty;
+        selection.SelectAccent(null);
+        Assert.Equal(Color.FromArgb(0, 84, 227), ribbon.Theme.TitleBarBackgroundFill!.Value.End);
+        Assert.True(form.TitleBarColor.IsEmpty);
+    });
+
     [Fact]
     public void Appearance_preferences_roundtrip_and_old_preferences_keep_default_choices()
     {

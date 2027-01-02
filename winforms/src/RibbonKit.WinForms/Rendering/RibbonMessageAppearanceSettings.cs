@@ -36,6 +36,8 @@ public sealed record RibbonMessageAppearanceSettings
     /// <summary>Gets independent close hover/pressed outer/inner rims. Null follows MessageBorder. Idle remains unpainted.</summary>
     public RibbonStateChromeSettings? CloseStateChrome { get; init; }
 
+    internal RibbonActionBevel? ActionBevel { get; init; }
+    internal int? CaptionCloseTarget { get; init; }
     internal RibbonStateChromeSettings? DefaultActionStateChrome { get; init; }
     internal RibbonFill? DisabledActionBackground { get; init; }
     internal RibbonStateChromeSettings? DisabledActionStateChrome { get; init; }

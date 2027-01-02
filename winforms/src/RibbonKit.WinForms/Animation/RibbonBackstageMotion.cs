@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.ComponentModel;
+using System.Drawing.Imaging;
 
 namespace RibbonKit.WinForms;
 
@@ -25,6 +26,8 @@ internal sealed class RibbonBackstageMotion : IDisposable
     private RibbonBackstageBackground? _background;
     private RibbonMotionWindow? _materialBlend;
     private RibbonMotionWindow? _applicationButton;
+    private Bitmap? _titleToolbar;
+    internal Rectangle TitleToolbarBounds { get; private set; }
     internal bool OwnsApplicationButton => !_disposed && _applicationButton is not null;
     internal bool BlendsFromOwner => !_disposed && _materialBlend is not null;
     internal Bitmap? CaptureApplicationButton() => _applicationButton?.CaptureFrame();
@@ -64,6 +67,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
             byte alpha = closing ? policy.PaneOpacity(0, closing: true) : (byte)1;
             surface.AcquireMotionOpacity(alpha);
             surface.SetMotionAlpha(alpha);
+            if (!closing) motion.CaptureTitleToolbar();
             // Material Backstage uses a separate page layer. The opaque
             // Office 2007 workspace still needs a full-origin paint on Acrylic.
             if (!closing && ribbon.UsesMaterialBackstage)
@@ -82,6 +86,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
         _subscribed = true;
         try
         {
+            if (IsClosing) CaptureTitleToolbar();
             if (_ribbon.BackstageKeepsHeaders && _ribbon.UsesMaterialBackstage && _ribbon.WindowHost?.AeroFrameSettings is not null)
                 _surface.MotionRailSource = new object();
             if (_workspace && _ribbon.EffectiveApplicationButtonShape == RibbonApplicationButtonShape.Orb)
@@ -119,6 +124,25 @@ internal sealed class RibbonBackstageMotion : IDisposable
         catch (Win32Exception error) { Trace.WriteLine("Backstage presentation skipped: " + error.Message); Dispose(); }
         catch { Dispose(); throw; }
     }
+    // Capture only the caption commands, never the title or native caption
+    // controls. They remain live throughout both directions of the pane fade.
+    private void CaptureTitleToolbar()
+    {
+        if (!_ribbon.UsesLunaBackstage || !_ribbon.HasWindowCaption ||
+            _ribbon.EffectiveQuickAccessPosition != RibbonQuickAccessPosition.TitleBar) return;
+        TitleToolbarBounds = _ribbon.Snapshot.QuickAccessBounds;
+        if (TitleToolbarBounds is { Width: > 0, Height: > 0 })
+            _titleToolbar = _ribbon.CaptureQuickAccessMotion(TitleToolbarBounds);
+    }
+
+    internal void PaintTitleToolbar(Graphics graphics)
+    {
+        if (_titleToolbar is null || Opacity == 255) return;
+        using var alpha = new ImageAttributes();
+        alpha.SetColorMatrix(new ColorMatrix { Matrix33 = (255 - Opacity) / 255f });
+        graphics.DrawImage(_titleToolbar, TitleToolbarBounds, 0, 0, _titleToolbar.Width, _titleToolbar.Height, GraphicsUnit.Pixel, alpha);
+    }
+
     internal void HoldBackground(RibbonBackstageBackground? background)
     {
         _background = background;
@@ -215,6 +239,7 @@ internal sealed class RibbonBackstageMotion : IDisposable
     public void Dispose()
     {
         if (_disposed) return; _disposed = true; _timer.Stop();
+        _titleToolbar?.Dispose(); _titleToolbar = null;
         _surface.MotionRailSource = null;
         if (_subscribed)
         {

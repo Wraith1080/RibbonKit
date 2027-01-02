@@ -13,6 +13,7 @@ internal readonly record struct RibbonApplicationMenuSurfaceMetrics(RibbonTheme 
     internal Region ItemClip(Rectangle frame, int actualPopupRadius)
     {
         int inset = Math.Max(Defaults.Stroke, BorderWidth(frame)); var inner = Rectangle.Inflate(frame, -inset, -inset);
+        if (Theme.LunaMenu is not null && BorderWidth(frame) == 0) inner = inner with { Y = frame.Top, Height = frame.Height };
         var clip = RoundedPainter.CreateOpaqueRegion(inner.Size, Math.Max(0, Radius(actualPopupRadius) - inset)); clip.Translate(inner.Left, inner.Top); return clip;
     }
     internal Color DefaultTint

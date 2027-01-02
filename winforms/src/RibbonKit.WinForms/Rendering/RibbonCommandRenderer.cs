@@ -11,8 +11,8 @@ internal static class RibbonCommandRenderer
         RibbonPaintContext whole, bool check, bool open, bool vertical, bool quickAccess, bool menu)
     {
         if (!check && !open && !primary.Hot && !dropDown.Hot && !primary.Pressed && !dropDown.Pressed) return;
+        var metrics = new RibbonCommandAppearanceMetrics(whole, 0, Color.Transparent, RibbonPresentationResolver.CommandChrome);
         Half(primary, check, false); Half(dropDown, false, open);
-        var metrics = new RibbonCommandAppearanceMetrics(whole.Theme, whole.DeviceDpi, 0, Color.Transparent, RibbonPresentationResolver.CommandChrome);
         var seam = metrics.SeparatorBounds(whole.Bounds, dropDown.Bounds, vertical);
         if (whole.RightToLeft && !vertical) seam.X = dropDown.Bounds.Right - seam.Width;
         if (seam.Width > 0 && seam.Height > 0) { using var brush = new SolidBrush(metrics.SplitColor); whole.Graphics.FillRectangle(brush, seam); }
@@ -29,8 +29,11 @@ internal static class RibbonCommandRenderer
                 else if (quickAccess) fill = !active && whole.CompositedText && !menu ? new(Color.Transparent)
                     : RibbonRenderer.QuickAccessFill(whole with { Hot = part.Hot, StateChecked = marked }, fill, menu, pressed: part.Pressed || expanded, marked: marked && !part.Hot);
                 bool perPart = whole.Theme.CommandAppearance?.SplitFillUsesPartBounds == true;
-                var paint = new RibbonCommandAppearanceMetrics(whole.Theme, whole.DeviceDpi, 0, Color.Transparent, RibbonPresentationResolver.CommandChrome).StateBounds(whole.Bounds);
-                owner.PaintCommandState(whole with { StateChecked = check, StatePressed = primary.Pressed || dropDown.Pressed || open, StateHot = primary.Hot || dropDown.Hot,
+                var paint = metrics.StateBounds(whole.Bounds);
+                bool independent = perPart && theme.CommandAppearance?.Bevel is not null;
+                owner.PaintCommandState(whole with { StateChecked = independent ? marked : check,
+                    StatePressed = independent ? part.Pressed || expanded : primary.Pressed || dropDown.Pressed || open,
+                    StateHot = independent ? part.Hot : primary.Hot || dropDown.Hot,
                     IsDropDownCommandState = true, IsSplitCommandState = perPart,
                     BackgroundBounds = perPart ? Rectangle.Intersect(paint, part.Bounds) : whole.BackgroundBounds }, fill, quickAccess ? Color.Transparent : whole.Theme.Border);
             }
@@ -51,7 +54,12 @@ public partial class RibbonRenderer
         if (context.IsDropDownCommandState && (context.Hot || context.StateHot) &&
             !context.Pressed && !context.StatePressed && !context.StateChecked && !settings.DropDownHoverBorderColor.IsEmpty)
             border = settings.DropDownHoverBorderColor;
-        var metrics = new RibbonCommandAppearanceMetrics(context.Theme, context.DeviceDpi, defaultRadius, border, RibbonPresentationResolver.CommandChrome);
+        var metrics = new RibbonCommandAppearanceMetrics(context, defaultRadius, border, RibbonPresentationResolver.CommandChrome);
+        if (settings.Bevel is { } bevel)
+        {
+            bevel.Paint(this, context, metrics, fill);
+            return true;
+        }
         PaintStateChrome(context with { Bounds = metrics.StateBounds(context.Bounds) }, metrics.Radius, fill, metrics.Border, metrics.BorderWidth, settings.StateChrome);
         return true;
     }

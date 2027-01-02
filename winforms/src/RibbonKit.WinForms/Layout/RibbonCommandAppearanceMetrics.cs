@@ -5,17 +5,22 @@ internal sealed record RibbonCommandChromeDefaults(int Inset, int BorderWidth, i
 // Device values only. The active drawing primitive supplies its own default radius.
 internal readonly record struct RibbonCommandAppearanceMetrics
 {
-    internal RibbonCommandAppearanceMetrics(RibbonTheme theme, int dpi, int defaultRadius, Color border, RibbonCommandChromeDefaults defaults)
+    internal RibbonCommandAppearanceMetrics(in RibbonPaintContext context, int defaultRadius, Color border, RibbonCommandChromeDefaults defaults)
     {
+        var theme = context.Theme;
+        int dpi = context.DeviceDpi;
         var settings = theme.CommandAppearance;
         Radius = settings?.CornerRadius is { } radius ? RibbonLayoutEngine.Scale(radius, dpi) : defaultRadius;
         Inset = settings?.Inset is { } inset ? RibbonLayoutEngine.Scale(inset, dpi) : defaults.Inset;
-        HasInsetOverride = settings?.Inset is not null;
         Border = settings is null || settings.BorderColor.IsEmpty ? border : settings.BorderColor;
         BorderWidth = Border.A == 0 ? 0 : settings?.BorderWidth is { } width ? RibbonLayoutEngine.Scale(width, dpi) : defaults.BorderWidth;
         SplitWidth = settings?.SplitSeparatorWidth is { } separator ? RibbonLayoutEngine.Scale(separator, dpi) : defaults.SplitWidth;
         SplitInset = settings?.SplitSeparatorInset is { } clearance ? RibbonLayoutEngine.Scale(clearance, dpi) : settings?.Inset is not null ? Inset : defaults.SplitInset;
         SplitColor = settings is null || settings.SplitSeparatorColor.IsEmpty ? theme.Border : settings.SplitSeparatorColor;
+        int rim = context.IsSimplifiedGroup ? RibbonGroupPanelMetrics.SimplifiedRimWidth(theme.BodyAppearance?.GroupPanel, dpi) : 0;
+        Inset += rim;
+        SplitInset += rim;
+        HasInsetOverride = settings?.Inset is not null || rim > 0;
     }
     internal int Radius { get; }
     internal int Inset { get; }

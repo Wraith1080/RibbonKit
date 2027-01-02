@@ -4,6 +4,119 @@ namespace RibbonKitDesignerConsumer;
 
 public partial class DesignerForm
 {
+    private void VerifyAuthoredThemeGallery()
+    {
+        Require(themeGallery.Items.SequenceEqual(new[] {
+            applicationThemeTile, windowsXpLunaBlueThemeTile, office2007ThemeTile,
+            office2010ThemeTile, office2013ThemeTile, office2019ThemeTile,
+            office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile
+        }), "Available themes plus Application Reset");
+        Require(themeGallery.SelectedItem == office2024ThemeTile && ribbon.BuiltInTheme == RibbonBuiltInTheme.Office2024Light,
+            "Startup theme selection");
+        Require(!lunaFrameToggle.Enabled && !lunaFrameToggle.Checked && lunaFrameToggle.Icon is RibbonSvgIcon &&
+            lunaFrameToggle.SimplifiedPlacement == RibbonSimplifiedPlacement.Inline, "Luna frame starts unavailable on Office");
+    }
+
+    internal void VerifyLunaTheme(string directory)
+    {
+        VerifyAuthoredThemeGallery();
+        Directory.CreateDirectory(directory);
+        StartPosition = FormStartPosition.Manual;
+        Location = new(-16000, -16000);
+        ShowInTaskbar = false;
+        ribbon.AnimationLevel = RibbonAnimationLevel.None;
+        Show();
+        // Keep the Themes group expanded in the capture and give its popup a visible anchor.
+        ClientSize = new((int)Math.Ceiling(1440 * DeviceDpi / 96d), 620);
+        ribbon.IsMinimized = false;
+        using var grid = new PropertyGrid { PropertySort = PropertySort.Alphabetical, Size = new(460, 580) };
+        using var host = new Form { StartPosition = FormStartPosition.Manual, Location = Location, ShowInTaskbar = false };
+        host.Controls.Add(grid);
+        host.Show();
+        System.ComponentModel.PropertyDescriptor SelectProperty(object target, string name, object value)
+        {
+            grid.SelectedObject = target;
+            var root = grid.SelectedGridItem!;
+            while (root.Parent is { } parent) root = parent;
+            var row = root.GridItems.Cast<GridItem>().Single(item => item.PropertyDescriptor?.Name == name);
+            grid.SelectedGridItem = row;
+            var property = row.PropertyDescriptor!;
+            var choice = property.Converter.GetStandardValues()!.Cast<object?>().Single(item => Equals(item, value));
+            property.SetValue(target, choice);
+            grid.Refresh();
+            Require(Equals(grid.SelectedGridItem?.Value, value) && property.ShouldSerializeValue(target), name);
+            return property;
+        }
+
+        var file = ribbon.FileMenuMode;
+        var notes = ((BackstageInfoControl)infoPage.Content!).NotesEditor;
+        var handle = notes.Handle;
+        darkModeToggle.PerformClick();
+        var frame = SelectProperty(this, nameof(FrameAppearance), RibbonWindowFrameAppearance.Luna);
+        var theme = SelectProperty(ribbon, nameof(ribbon.BuiltInTheme), RibbonBuiltInTheme.WindowsXpLunaBlue);
+        ribbon.SelectedTab = viewTab;
+        Application.DoEvents();
+        Require(themeGallery.SelectedItem == windowsXpLunaBlueThemeTile && ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Luna,
+            "Properties selects the authored Luna tile.");
+        Require(windowsXpLunaBlueThemeTile.Icon is RibbonSvgIcon && windowsXpLunaBlueThemeTile.Text == "Windows XP Luna Blue",
+            "Luna tile has the full label and preview artwork.");
+        Require(ribbon.DarkMode && !darkModeToggle.Checked && !darkModeToggle.Enabled, "Retained dark preference");
+        var effectiveLuna = SystemInformation.HighContrast ? RibbonWindowFrameAppearance.Standard : RibbonWindowFrameAppearance.Luna;
+        Require(lunaFrameToggle.Enabled && lunaFrameToggle.Checked && EffectiveFrameAppearance == effectiveLuna, "Integrated frame");
+        using (var image = new Bitmap(ribbon.Width, ribbon.Height))
+        {
+            ribbon.DrawToBitmap(image, ribbon.ClientRectangle);
+            image.Save(Path.Combine(directory, "designer-sample.png"));
+        }
+        theme.ResetValue(ribbon);
+        frame.ResetValue(this);
+        SynchronizeThemeGallery();
+        Require(themeGallery.SelectedItem == applicationThemeTile && !theme.ShouldSerializeValue(ribbon) &&
+            FrameAppearance == RibbonWindowFrameAppearance.Standard && !frame.ShouldSerializeValue(this), "Properties Reset");
+        office2010ThemeTile.PerformClick();
+        Require(darkModeToggle.Enabled && darkModeToggle.Checked && themeGallery.SelectedItem == office2010ThemeTile &&
+            ribbon.BuiltInTheme == RibbonBuiltInTheme.Office2010Blue, "Office gallery selection and dark preference");
+        host.Close();
+        foreach (var mode in new[] { RibbonLayoutMode.Classic, RibbonLayoutMode.Simplified })
+        {
+            ribbon.LayoutMode = mode;
+            Application.DoEvents();
+            themeGallery.PerformClick();
+            try
+            {
+                Require(themeGallery.IsDropDownOpen, $"Open the {mode} theme gallery");
+                windowsXpLunaBlueThemeTile.PerformClick();
+            }
+            finally { themeGallery.CloseDropDown(); }
+            Require(ribbon.BuiltInTheme == RibbonBuiltInTheme.WindowsXpLunaBlue && themeGallery.SelectedItem == windowsXpLunaBlueThemeTile &&
+                statusLabel.Text == "Theme: Windows XP Luna Blue", $"Commit Luna from the {mode} gallery");
+            Require(ribbon.DarkMode && !darkModeToggle.Enabled && !darkModeToggle.Checked &&
+                FrameAppearance == RibbonWindowFrameAppearance.Standard, "Luna keeps dark and frame preferences independent");
+            purpleAccentTile.PerformClick();
+            Require(themeGallery.SelectedItem == windowsXpLunaBlueThemeTile && lunaFrameToggle.Enabled &&
+                !lunaFrameToggle.Checked && !aeroFrameToggle.Enabled, "Accent change retains Luna and its frame option");
+            var backdrop = Backdrop;
+            bool colored = colorTitleBarToggle.Checked;
+            lunaFrameToggle.PerformClick();
+            Require(lunaFrameToggle.Checked && FrameAppearance == RibbonWindowFrameAppearance.Luna &&
+                EffectiveFrameAppearance == effectiveLuna, $"Enable the {mode} Luna frame");
+            office2010ThemeTile.PerformClick();
+            Require(!lunaFrameToggle.Enabled && lunaFrameToggle.Checked && aeroFrameToggle.Enabled &&
+                EffectiveFrameAppearance == RibbonWindowFrameAppearance.Standard, "Office suspends the Luna frame");
+            windowsXpLunaBlueThemeTile.PerformClick();
+            Require(lunaFrameToggle.Enabled && lunaFrameToggle.Checked && EffectiveFrameAppearance == effectiveLuna,
+                "Returning to Luna restores the frame");
+            lunaFrameToggle.PerformClick();
+            Require(!lunaFrameToggle.Checked && FrameAppearance == RibbonWindowFrameAppearance.Standard &&
+                Backdrop == backdrop && colorTitleBarToggle.Checked == colored, "Frame, backdrop and title color are independent");
+            applicationThemeTile.PerformClick();
+            Require(ribbon.BuiltInTheme is null && themeGallery.SelectedItem == applicationThemeTile && darkModeToggle.Checked,
+                "Application theme restores the dark preference after Luna");
+        }
+        Require(notes.Handle == handle && ribbon.FileMenuMode == file, "Native page handle and File mode");
+        File.WriteAllText(Path.Combine(directory, "result.log"), $"PASS: Classic and Simplified Luna tile, PropertyGrid selection, accent, frame, Reset, Office return and page retention at {DeviceDpi} DPI.");
+    }
+
     internal void VerifyThemeGallery(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -11,9 +124,8 @@ public partial class DesignerForm
         var commands = groups.SelectMany(g => g.Items).ToArray(); var qat = ribbon.QuickAccessItems.ToArray();
         var pages = ribbon.Backstage.Items.ToArray(); var fileMode = ribbon.FileMenuMode;
         Require(tabs.Select(t => t.Text).SequenceEqual(new[] { "Home", "Edit", "Gallery", "View", "Control Samples" }), "Authored startup tabs");
-        Require(viewTab.Groups.SequenceEqual(new[] { themesGroup, accentGroup }) && themesGroup.Items.SequenceEqual(new RibbonItem[] { themeGallery, aeroFrameToggle, acrylicBackdropToggle }), "Authored View theme and accent groups");
-        Require(themeGallery.Items.SequenceEqual(new[] { applicationThemeTile, office2007ThemeTile, office2010ThemeTile, office2013ThemeTile, office2019ThemeTile, office2021ThemeTile, office2024ThemeTile, office2024FlatThemeTile }), "Available themes plus Application Reset");
-        Require(ReferenceEquals(themeGallery.SelectedItem, office2024ThemeTile) && ribbon.BuiltInTheme == RibbonBuiltInTheme.Office2024Light, "Startup theme selection");
+        Require(viewTab.Groups.SequenceEqual(new[] { themesGroup, accentGroup }) && themesGroup.Items.SequenceEqual(new RibbonItem[] { themeGallery, aeroFrameToggle, lunaFrameToggle, acrylicBackdropToggle, micaBackdropToggle }), "Authored View theme and accent groups");
+        VerifyAuthoredThemeGallery();
         Require(TitleBarColor.IsEmpty, "Authored sample follows the theme's caption/header colors");
         var nodes = Descendants(ribbon.Tabs).ToArray();
         Require(nodes.All(n => !string.IsNullOrWhiteSpace(n.Id)) && nodes.Select(n => n.Id).Distinct().Count() == nodes.Length, "Unique authored IDs");
@@ -30,6 +142,8 @@ public partial class DesignerForm
         // different theme. Hover/preview likewise leaves application policy alone.
         ribbon.SelectedTab = viewTab;
         Require(ReferenceEquals(themeGallery.SelectedItem, applicationThemeTile) && ReferenceEquals(application, ribbon.Theme), "View entry synchronizes without applying a theme");
+        // Keep both galleries inline and sample the empty tab band beyond the View header.
+        ClientSize = new Size((int)Math.Ceiling(1440 * DeviceDpi / 96d), ClientSize.Height);
         var log = new List<string>();
         foreach (var mode in Enum.GetValues<RibbonLayoutMode>())
         {
@@ -77,7 +191,6 @@ public partial class DesignerForm
         ribbon.LayoutMode = RibbonLayoutMode.Classic;
         ribbon.IsMinimized = false;
         ribbon.SelectedTab = viewTab;
-        ClientSize = new Size((int)Math.Ceiling(1440 * DeviceDpi / 96d), ClientSize.Height);
         Application.DoEvents();
         bool opening = false, closed = false;
         themeGallery.DropDownOpening += (_, _) => opening = true;
@@ -284,8 +397,17 @@ public partial class DesignerForm
             Require(SameColor(capture.GetPixel(4, 4), paste.BackColor), "The popup body paints its themed background.");
             VerifyValueBorder(paste, capture, fieldBorder);
             var mode = paste.ModeEditor.Bounds;
-            Require(SameColor(capture.GetPixel(mode.Right - 4, mode.Top + mode.Height / 2), fieldBackground),
-                "The Mode dropdown arrow area paints the editor background.");
+            // Flat and legacy themes give the arrow its own idle button fill. Compare the
+            // button area with the public editor-button renderer and its gutter with the field.
+            int width = SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi);
+            using var button = new Bitmap(width - 1, mode.Height - 2);
+            using (var graphics = Graphics.FromImage(button))
+            using (var renderer = new RibbonRenderer())
+                RibbonContentTheming.DrawSpinButton(renderer, new(graphics, new(Point.Empty, button.Size),
+                    theme, paste.ModeEditor.Font, DeviceDpi), up: false);
+            Require(SameColor(capture.GetPixel(mode.Right - 2, mode.Top + mode.Height / 2), fieldBackground) &&
+                SameColor(capture.GetPixel(mode.Right - 4, mode.Top + mode.Height / 2), button.GetPixel(button.Width - 3, button.Height / 2)),
+                "The Mode dropdown arrow and field gutter follow the selected editor palette.");
             capture.Save(Path.Combine(directory, $"designer-paste-options-{state}.png"));
             pasteSplitButton.CloseDropDown();
         }

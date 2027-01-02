@@ -44,7 +44,8 @@ public partial class RibbonControl
                 Surface = composited ? Color.Transparent : header.Background,
                 Foreground = header.HeaderTextColor, SecondaryText = caption?.SecondaryText ?? header.SecondaryText,
                 Accent = caption?.Accent ?? header.Accent, Border = caption?.Border ?? header.Border,
-                Hover = header.HeaderHover ?? header.Hover, Pressed = header.HeaderPressed ?? header.Pressed,
+                Hover = header.CommandAppearance?.Bevel is not null ? header.Hover : header.HeaderHover ?? header.Hover,
+                Pressed = header.CommandAppearance?.Bevel is not null ? header.Pressed : header.HeaderPressed ?? header.Pressed,
                 Checked = caption?.Checked ?? header.Checked
             };
         }
@@ -106,6 +107,8 @@ public partial class RibbonControl
             bool joined = TryGetBackstageHeaderJoin(composited, out var joinedFill, out var joinedCanvas);
             BackstageCaptionFrame(composited).Paint(graphics, canvas, joined
                 ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi) { BackgroundBounds = joinedCanvas }, joinedFill)
+                : WindowHost is { } luna && luna.UseBlueCaption(composited)
+                ? () => luna.PaintBlueCaption(graphics, canvas)
                 : WindowHost?.AeroFrameSettings is { } frame
                 ? () => WindowHost.PaintAeroFrameBand(new(graphics, bounds, Theme, Font, DeviceDpi) { CompositedText = composited },
                     new(0, 0, canvas.Width, frame.SeparateTabBand ? canvas.Height : BackdropHeaderHeight), frame)
@@ -113,6 +116,11 @@ public partial class RibbonControl
                 ? () => Painter.PaintFill(new(graphics, canvas, Theme, Font, DeviceDpi), authored) : null);
             if (WindowHost is { } host)
             {
+                if (LunaBackstageAlpha > 0)
+                {
+                    host.PaintLunaBackstageCaption(graphics, canvas, host.CaptionHostBounds.Top);
+                    return;
+                }
                 int separatorY = host.AeroClientSeparatorY(joinedCanvas.Bottom);
                 if (separatorY < canvas.Bottom)
                     host.PaintAeroClientSeparator(graphics, new(canvas.Left, separatorY, canvas.Width, 1), composited);

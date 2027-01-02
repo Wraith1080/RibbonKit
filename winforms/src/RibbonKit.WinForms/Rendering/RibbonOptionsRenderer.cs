@@ -23,9 +23,12 @@ internal static class RibbonOptionsRenderer
         using var background = new SolidBrush(NavigationBackground(theme)); c.Graphics.FillRectangle(background, c.Bounds);
         var logical = m.SelectionBounds(c.Bounds);
         var bounds = c.Directional(logical);
-        if (!selected && c.Hot && (a?.NavigationHoverBackground is not null || a?.NavigationStateChrome is not null))
+        bool highlight = theme.SolidItemHighlight && (selected || c.Hot);
+        if (highlight)
+            painter.Draw(c.Graphics, bounds, 0, new(theme.Accent), Color.Transparent, 0);
+        else if (!selected && c.Hot && (a?.NavigationHoverBackground is not null || a?.NavigationStateChrome is not null))
             DrawState(painter, c with { Bounds = bounds }, a?.NavigationHoverBackground ?? new(Color.Transparent), m.Radius(owner.GetPopupCornerRadius(theme, c.DeviceDpi)), false, a?.NavigationBorderWidth, a?.NavigationBorderColor ?? Color.Empty, a?.NavigationStateChrome);
-        if (selected)
+        if (selected && !highlight)
         {
             DrawState(painter, c with { Bounds = bounds }, a?.NavigationSelectedBackground ?? theme.Checked, m.Radius(owner.GetPopupCornerRadius(theme, c.DeviceDpi)), true, a?.NavigationBorderWidth, a?.NavigationBorderColor ?? Color.Empty, a?.NavigationStateChrome);
             var marker = c.Directional(m.MarkerBounds(logical));
@@ -33,8 +36,9 @@ internal static class RibbonOptionsRenderer
         }
         var flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
         if (c.RightToLeft) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-        TextRenderer.DrawText(c.Graphics, text, c.Font, c.Directional(m.TextBounds(logical)), selected ? theme.Accent : theme.Foreground, flags);
-        if (selected && focused) ControlPaint.DrawFocusRectangle(c.Graphics, m.FocusBounds(c.Bounds), theme.Accent, NavigationBackground(theme));
+        var ink = highlight ? RibbonForm.Contrast(theme.Accent) : selected ? theme.Accent : theme.Foreground;
+        TextRenderer.DrawText(c.Graphics, text, c.Font, c.Directional(m.TextBounds(logical)), ink, flags);
+        if (selected && focused) ControlPaint.DrawFocusRectangle(c.Graphics, m.FocusBounds(c.Bounds), ink, highlight ? theme.Accent : NavigationBackground(theme));
     }
     internal static void DrawDivider(Graphics g, Rectangle bounds, RibbonTheme theme, int dpi, bool vertical)
     {

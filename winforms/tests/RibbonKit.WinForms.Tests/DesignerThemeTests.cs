@@ -36,6 +36,7 @@ public sealed class DesignerThemeTests
     [InlineData(false, RibbonBuiltInTheme.Office2007Blue)] [InlineData(true, RibbonBuiltInTheme.Office2007Blue)]
     [InlineData(false, RibbonBuiltInTheme.Office2024Flat)] [InlineData(true, RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(false, RibbonBuiltInTheme.Office2021Light)] [InlineData(true, RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(false, RibbonBuiltInTheme.WindowsXpLunaBlue)] [InlineData(true, RibbonBuiltInTheme.WindowsXpLunaBlue)]
     public void Explicit_selection_serializes_as_an_enum_and_default_or_reset_omits_assignment(bool customApplicationTheme, RibbonBuiltInTheme selectedTheme) => FoundationTests.Sta(() =>
     {
         using var ribbon = new RibbonControl();
@@ -97,6 +98,7 @@ public sealed class DesignerThemeTests
     [Theory] [InlineData(RibbonBuiltInTheme.Office2024Light)] [InlineData(RibbonBuiltInTheme.Office2019Light)] [InlineData(RibbonBuiltInTheme.Office2010Blue)] [InlineData(RibbonBuiltInTheme.Office2007Blue)]
     [InlineData(RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.WindowsXpLunaBlue)]
     public void Framework_undo_redo_restores_the_custom_theme_and_noop_accept_creates_no_unit(RibbonBuiltInTheme selectedTheme) => FoundationTests.Sta(() =>
     {
         using var surface = new DesignSurface(typeof(Form)); var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
@@ -115,6 +117,7 @@ public sealed class DesignerThemeTests
             RibbonBuiltInTheme.Office2019Light => RibbonThemes.Office2019Light,
             RibbonBuiltInTheme.Office2024Flat => RibbonThemes.Office2024Flat,
             RibbonBuiltInTheme.Office2021Light => RibbonThemes.Office2021Light,
+            RibbonBuiltInTheme.WindowsXpLunaBlue => RibbonThemes.WindowsXpLunaBlue,
             _ => RibbonThemes.Office2024Light
         }, ribbon.Theme);
         Assert.False(RibbonDesignCommitter.Apply(ribbon, host, RibbonDesignCommitter.Read(ribbon, host))); Assert.Equal(1, undo.Count);
@@ -128,6 +131,7 @@ public sealed class DesignerThemeTests
     [InlineData(RibbonBuiltInTheme.Office2024Flat, true)]
     [InlineData(RibbonBuiltInTheme.Office2019Light, true)]
     [InlineData(RibbonBuiltInTheme.Office2021Light, true)]
+    [InlineData(RibbonBuiltInTheme.WindowsXpLunaBlue, true)]
     [InlineData(RibbonBuiltInTheme.Office2013Light, true)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue, true)]
     [InlineData(RibbonBuiltInTheme.Office2007Blue, true)]
@@ -154,6 +158,7 @@ public sealed class DesignerThemeTests
             {
                 RibbonBuiltInTheme.Office2019Light => "2019-dark",
                 RibbonBuiltInTheme.Office2021Light => "2021-dark",
+                RibbonBuiltInTheme.WindowsXpLunaBlue => "luna",
                 RibbonBuiltInTheme.Office2024Flat => "flat-dark",
                 null => "application",
                 _ => "built-in"
@@ -257,6 +262,7 @@ public sealed class DesignerThemeTests
     [InlineData(RibbonBuiltInTheme.Office2024Flat)]
     [InlineData(RibbonBuiltInTheme.Office2019Light)]
     [InlineData(RibbonBuiltInTheme.Office2021Light)]
+    [InlineData(RibbonBuiltInTheme.WindowsXpLunaBlue)]
     [InlineData(RibbonBuiltInTheme.Office2013Light)]
     [InlineData(RibbonBuiltInTheme.Office2010Blue)]
     [InlineData(RibbonBuiltInTheme.Office2007Blue)]

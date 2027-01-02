@@ -37,7 +37,9 @@ public partial class DesignerForm
         ribbon.Backstage.MinimumNavigationWidth = 80;
         ribbon.Backstage.NavigationWidth = 112;
         ribbon.Backstage.NavigationItemLayout = RibbonBackstageNavigationItemLayout.IconAboveText;
-        ClientSize = new(900, 850);
+        // Leave room for the Application Menu row even when Exit becomes a full square.
+        int tallHeight = (int)Math.Ceiling(850 * DeviceDpi / 96d);
+        ClientSize = new(900, tallHeight);
         Application.DoEvents();
         var textButton = ChildControls(this).Single(control => control is IButtonControl && control.Text == textOnly.Text);
         var exit = ChildControls(this).Single(control => control is IButtonControl && control.Text == backstageCommand1.Text);
@@ -67,7 +69,7 @@ public partial class DesignerForm
         ribbon.Backstage.SelectedPage = printPage; Application.DoEvents();
         Require(print.Visible && print.Bottom == more.Top, "The selected overflow page appears above More");
         ribbon.Backstage.SelectedPage = infoPage;
-        ClientSize = new(900, 850); Application.DoEvents();
+        ClientSize = new(900, tallHeight); Application.DoEvents();
         Require(!more.Visible && options.Visible && info.Width == info.Height, "Tall host restores square entries and the footer");
         ((IButtonControl)options).PerformClick(); Require(!ribbon.IsBackstageOpen && statusLabel.Text == "Backstage Options", "Footer command closes Backstage before application event");
     }

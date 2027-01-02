@@ -54,6 +54,7 @@ public partial class MainForm
     {
         if (item.Id.StartsWith("demo.theme", StringComparison.Ordinal)) return "page-color";
         if (item.Id is "demo.frame.aero" or "demo.mdi.workspace") return "group-view";
+        if (item.Id == "demo.frame.luna") return "luna-frame";
         if (item.Id.StartsWith("demo.accent", StringComparison.Ordinal) || item.Id is "demo.colorTitleBar" or "demo.darkMode") return "page-color";
         if (item.Id.StartsWith("options.qatIcons", StringComparison.Ordinal)) return "qat-move";
         if (item is RibbonTextBoxItem) return item.Text switch { "Name" => "name", "Read-only" => "read-only", "Unavailable" => "disabled-input", "Popup value" => "popup-value", "Copies" => "copies", "Series" => "series", _ => throw new InvalidOperationException("Missing field icon: " + item.Text) };

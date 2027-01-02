@@ -20,7 +20,7 @@ public partial class MainForm
             Controls.Remove(preview); opaque.Controls.Add(preview); opaque.Controls.SetChildIndex(preview, 0);
         }
         content.Controls.Add(opaque); Controls.Add(content); Controls.SetChildIndex(content, 0);
-        void SyncPadding() => content.Padding = Backdrop == RibbonWindowBackdrop.None || EffectiveFrameAppearance == RibbonWindowFrameAppearance.Office2010Aero
+        void SyncPadding() => content.Padding = Backdrop == RibbonWindowBackdrop.None || EffectiveFrameAppearance != RibbonWindowFrameAppearance.Standard
             ? Padding.Empty : new Padding(12);
         _syncBackdropFramePadding = SyncPadding;
         _syncBackdropPalette = () =>

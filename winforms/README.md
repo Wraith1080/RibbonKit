@@ -66,6 +66,18 @@ A regular `Form` works for a docked ribbon. To integrate the title bar and Quick
 
 4. Select the **ribbon**, set **QuickAccessPosition** to **TitleBar** and add a shortcut in **Edit Ribbon → Quick Access Toolbar**. Press **F5** to see it beside the window title.
 
+## Use Windows XP Luna Blue
+
+In a build that includes Luna, select the ribbon in **Properties** and set
+**BuiltInTheme** to **WindowsXpLunaBlue**. You can also select the Ribbon
+root in **Edit Ribbon…** to preview it. The theme works on a regular Form.
+For a blue frame on a `RibbonForm`, set **Frame Appearance** to **Luna**.
+Enable **IsTitleBarAccented** on the ribbon for a blue caption.
+
+Luna stays light and retains the dark mode preference for other themes.
+See [Luna options and reset](docs/API.md#windows-xp-luna-blue) for code and File settings.
+The original 1.0.0 release linked above predates Luna.
+
 ## What else can I add?
 
 | I want to… | Where to start |

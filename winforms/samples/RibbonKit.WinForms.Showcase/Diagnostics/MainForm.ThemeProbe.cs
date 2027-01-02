@@ -47,6 +47,110 @@ public partial class MainForm
         File.AppendAllText(Path.Combine(output, "result.log"), "PASS: actual Showcase startup persistence for Office2010Blue, purple accent, gradient/white title, independent caption/accent Reset.\n");
     }
 
+    private delegate bool VisitPickerWindow(nint handle, nint data);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EnumThreadWindows(uint thread, VisitPickerWindow visit, nint data);
+
+    private async Task CheckLunaPicker(bool restored, string output)
+    {
+        var view = ribbon.Tabs.Single(tab => tab.Id == "tab.merging");
+        var items = view.Groups.Single(group => group.Id == "group.theme").Items;
+        var luna = items.OfType<RibbonToggleItem>().Single(item => item.Id == "demo.frame.luna");
+        var aero = items.OfType<RibbonToggleItem>().Single(item => item.Id == "demo.frame.aero");
+        var tile = _themeGallery.Items.Single(item => item.Id == "demo.theme.WindowsXpLunaBlue");
+        var office = _themeGallery.Items.Single(item => item.Id == "demo.theme.Office2010Blue");
+        var backdrop = Backdrop;
+        var file = ribbon.FileMenuMode;
+        var effective = SystemInformation.HighContrast ? RibbonWindowFrameAppearance.Standard : RibbonWindowFrameAppearance.Luna;
+        void Require(bool condition, string message)
+        {
+            if (!condition || _persistenceWarning is not null) throw new InvalidOperationException(_persistenceWarning ?? message);
+        }
+        void CheckSelection()
+        {
+            Require(_themeGallery.SelectedItem == tile && luna.Enabled && !aero.Enabled &&
+                !_darkModeToggle.Enabled && !_darkModeToggle.Checked && _sampleAppearance.DarkMode &&
+                ribbon.Theme.BackstageStyle == RibbonBackstageStyle.Luna, "Luna selection or saved dark preference disagreed.");
+            Require(luna.Checked && !aero.Checked && FrameAppearance == RibbonWindowFrameAppearance.Luna &&
+                EffectiveFrameAppearance == effective && ribbon.IsTitleBarAccented && _titleColorToggle.Checked &&
+                ribbon.Theme.Accent.ToArgb() == Color.FromArgb(128, 57, 123).ToArgb(), "Luna frame, blue caption or accent was lost.");
+        }
+        void Capture(Control control, string name)
+        {
+            using var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new(Point.Empty, image.Size));
+            image.Save(Path.Combine(output, name + ".png"));
+        }
+        void CapturePopup(string name)
+        {
+            // Capture only this thread's open popup, including when the probe runs in the background.
+            ToolStripDropDown? window = null;
+            EnumThreadWindows(GetWindowThreadProcessId(Handle, out _), (handle, _) =>
+            {
+                if (Control.FromHandle(handle) is ToolStripDropDown { Visible: true } popup) window = popup;
+                return window is null;
+            }, 0);
+            Capture(window ?? throw new InvalidOperationException("Missing popup for " + name), name);
+        }
+
+        if (restored) CheckSelection(); // Check startup before selecting View can resynchronize the gallery.
+        ribbon.SelectedTab = view;
+        await Task.Yield();
+        if (!restored)
+        {
+            office.PerformClick();
+            _darkModeToggle.PerformClick();
+            aero.PerformClick();
+            Require(aero.Checked && !luna.Enabled && _darkModeToggle.Checked, "Office setup failed.");
+            tile.PerformClick();
+            Require(ribbon.BuiltInTheme == RibbonBuiltInTheme.WindowsXpLunaBlue && !luna.Checked && luna.Enabled &&
+                aero.Checked && !aero.Enabled && EffectiveFrameAppearance == RibbonWindowFrameAppearance.Standard,
+                "Selecting Luna should retain an incompatible Aero request without applying it.");
+            _accentGallery.Items.Single(item => item.Id == "demo.accent.purple").PerformClick();
+            luna.PerformClick();
+            Require(!_titleColorToggle.Checked && !ribbon.IsTitleBarAccented && luna.Checked, "The frame changed the caption preference.");
+            _titleColorToggle.PerformClick();
+            CheckSelection();
+        }
+        else
+        {
+            ribbon.AnimationLevel = RibbonAnimationLevel.None;
+            Capture(ribbon, "luna-showcase");
+            ribbon.FileMenu.ShowDropDown();
+            if (file == RibbonFileMenuMode.Backstage)
+            {
+                Require(ribbon.IsBackstageOpen, "Saved Backstage route did not open.");
+                ribbon.IsBackstageOpen = false;
+            }
+            else
+            {
+                try
+                {
+                    Require(!ribbon.IsBackstageOpen && ribbon.FileMenu.IsDropDownOpen, "Saved Application Menu route did not open.");
+                    CapturePopup("luna-application-menu");
+                }
+                finally { ribbon.FileMenu.CloseDropDown(); }
+            }
+            _themeGallery.ShowDropDown();
+            try
+            {
+                Require(_themeGallery.IsDropDownOpen, "The View theme gallery did not open.");
+                CapturePopup("luna-gallery");
+            }
+            finally { _themeGallery.CloseDropDown(); }
+            office.PerformClick();
+            Require(_sampleAppearance.AccentOverride is null && _darkModeToggle.Enabled && _darkModeToggle.Checked && aero.Enabled && !luna.Enabled && luna.Checked &&
+                EffectiveFrameAppearance == RibbonWindowFrameAppearance.Standard, "Office did not recover its dark preference or suspend Luna.");
+            tile.PerformClick();
+            Require(luna.Enabled && luna.Checked && EffectiveFrameAppearance == effective, "Returning to Luna did not restore its frame.");
+            luna.PerformClick();
+            Require(!luna.Checked && FrameAppearance == RibbonWindowFrameAppearance.Standard && ribbon.IsTitleBarAccented,
+                "Turning the frame off changed the caption or failed to restore Standard.");
+        }
+        Require(Backdrop == backdrop && ribbon.FileMenuMode == file, "A theme or frame toggle changed the backdrop or File route.");
+    }
+
     internal static void CheckThemeSelectorHidden(string output)
     {
         Directory.CreateDirectory(output);

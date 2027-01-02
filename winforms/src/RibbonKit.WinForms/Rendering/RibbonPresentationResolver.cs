@@ -75,6 +75,9 @@ internal static class RibbonPresentationResolver
     private static readonly RibbonBackstagePresentation Office2007 = new(new RibbonBackstage2007Layout(), new RibbonBackstage2007Renderer(),
         new(TintNeutralSeparateCaption: false, AllowFullHeight: false), Modern.Motion);
 
+    private static readonly RibbonBackstagePresentation Luna = new(new RibbonBackstageLunaLayout(), new RibbonBackstageLunaRenderer(),
+        new(TintNeutralSeparateCaption: false, AllowFullHeight: false), Modern.Motion);
+
     // Standalone measurement without an attached ribbon retains Modern defaults.
     internal static RibbonBackstagePresentation Backstage(RibbonTheme? theme) => (theme?.BackstageStyle ?? RibbonBackstageStyle.Modern) switch
     {
@@ -82,6 +85,7 @@ internal static class RibbonPresentationResolver
         RibbonBackstageStyle.Classic => Classic,
         RibbonBackstageStyle.Office2010 => Office2010,
         RibbonBackstageStyle.Office2007 => Office2007,
+        RibbonBackstageStyle.Luna => Luna,
         _ => throw new ArgumentOutOfRangeException(nameof(theme))
     };
 }

@@ -16,6 +16,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         using var form = new DesignerForm();
         SampleStartup.Apply(form, args);
+        if (args.Length == 0) form.EnableLocalSettings(AppContext.BaseDirectory);
         Application.Run(form);
     }
 }

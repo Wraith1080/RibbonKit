@@ -1,1 +1,7 @@
 #nullable enable
+RibbonKit.WinForms.RibbonBackstageStyle.Luna = 4 -> RibbonKit.WinForms.RibbonBackstageStyle
+RibbonKit.WinForms.RibbonWindowFrameAppearance.Luna = 2 -> RibbonKit.WinForms.RibbonWindowFrameAppearance
+RibbonKit.WinForms.RibbonFileButtonAppearanceSettings.CornerRadius.get -> int?
+RibbonKit.WinForms.RibbonFileButtonAppearanceSettings.CornerRadius.init -> void
+RibbonKit.WinForms.RibbonBuiltInTheme.WindowsXpLunaBlue = 7 -> RibbonKit.WinForms.RibbonBuiltInTheme
+static RibbonKit.WinForms.RibbonThemes.WindowsXpLunaBlue.get -> RibbonKit.WinForms.RibbonTheme!

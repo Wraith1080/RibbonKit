@@ -17,7 +17,11 @@ public partial class RibbonControl
     private bool _backstageOpen, _backstageChanging, _backstageRefreshing;
     private bool _backstageClosing;
     private bool _backstagePositioning;
-    internal bool UsesMaterialBackstage => HasWindowBackdrop && Theme.BackstageStyle != RibbonBackstageStyle.Office2007;
+    internal bool UsesMaterialBackstage => HasWindowBackdrop && Theme.BackstageStyle is not (RibbonBackstageStyle.Office2007 or RibbonBackstageStyle.Luna);
+    internal bool UsesLunaBackstage => Theme.BackstageStyle == RibbonBackstageStyle.Luna;
+    internal bool RestoringLunaCaption => UsesLunaBackstage && _backstageClosing;
+    internal byte LunaBackstageAlpha => !IsBackstageOpen || !UsesLunaBackstage ? (byte)0 :
+        _backstageMotion is { IsRunning: true } motion ? motion.Opacity : (byte)255;
     internal bool CanAnimateBackstage => CanAnimatePopupOpening && WindowHost?.LayeredChildrenUnavailable != true;
     internal bool BackstageKeepsHeaders => RibbonPresentationResolver.Backstage(Theme).Placement == RibbonBackstagePlacement.BelowTabs;
     private bool BackstageHeadersUnselected => BackstageKeepsHeaders && (IsBackstageOpen || DesignPreviewBackstage);
@@ -124,7 +128,7 @@ public partial class RibbonControl
     private Rectangle BackstageHostBounds(Form form)
     {
         var client = form is RibbonForm windowHost && ReferenceEquals(windowHost, WindowHost)
-            ? windowHost.AeroContentBounds : form.ClientRectangle;
+            ? windowHost.FrameContentBounds : form.ClientRectangle;
         if (BackstageKeepsHeaders)
         {
             EnsureLayout();
@@ -134,7 +138,7 @@ public partial class RibbonControl
             return Rectangle.FromLTRB(client.Left, top, client.Right, client.Bottom);
         }
         int caption = !HasFullHeightBackstage && form is RibbonForm { CustomCaption: true } window ? window.CaptionHeight : 0;
-        return Rectangle.FromLTRB(client.Left, Math.Min(caption, client.Bottom), client.Right, client.Bottom);
+        return Rectangle.FromLTRB(client.Left, Math.Min(client.Top + caption, client.Bottom), client.Right, client.Bottom);
     }
     private bool CanShowBackstage => !_disposing && !IsDisposed && !IsInDesignMode && !IsModal && Visible && Enabled
         && FileMenuMode == RibbonFileMenuMode.Backstage && HasFileMenu && FileMenu.EffectiveEnabled
@@ -144,6 +148,7 @@ public partial class RibbonControl
         if (_backstageClosing)
         {
             _backstageClosing = false; var closing = _backstageMotion; _backstageMotion = null;
+            if (UsesLunaBackstage) _layoutDirty = true;
             try { InvalidateBackstageFileHeader(); }
             finally { closing?.Cancel(); }
             Update();
@@ -202,7 +207,7 @@ public partial class RibbonControl
                 Update();
                 if (_backstageSurface is not { IsDisposed: false } || !_backstageOpen) return;
             }
-            if (Theme.BackstageStyle == RibbonBackstageStyle.Office2007) _backstageSurface.Invalidate(true);
+            if (Theme.BackstageStyle is RibbonBackstageStyle.Office2007 or RibbonBackstageStyle.Luna) _backstageSurface.Invalidate(true);
             if (_backstageMotion is { } materialMotion && openingBackground is { IsMaterial: true } &&
                 materialMotion.UseMaterialBackground(openingBackground))
             {
@@ -287,6 +292,7 @@ public partial class RibbonControl
                 if (_backstageMotion is { } closing)
                 {
                     _backstageClosing = true;
+                    if (UsesLunaBackstage) _layoutDirty = true;
                     if (_backstageMaterialBackground is { } background && background.Matches(this, form, closingSurface.Bounds))
                         closing.UseMaterialBackground(background);
                     closing.Start();

@@ -8,6 +8,39 @@ namespace RibbonKit.WinForms.Tests;
 public sealed class DarkModeTests
 {
     [Fact]
+    public void Luna_suspends_dark_paint_without_changing_the_request_or_washing_the_accent() => FoundationTests.Sta(() =>
+    {
+        const RibbonBuiltInTheme luna = RibbonBuiltInTheme.WindowsXpLunaBlue;
+        Assert.Equal(7, (int)luna);
+        Assert.False(RibbonThemes.SupportsDarkMode(luna));
+        Assert.Same(RibbonThemes.WindowsXpLunaBlue, RibbonThemes.GetPalette(luna, true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RibbonThemes.GetPalette((RibbonBuiltInTheme)8, true));
+        Assert.Throws<ArgumentException>(() => RibbonThemes.GetPalette(luna, true, Color.Transparent));
+
+        using var ribbon = new RibbonControl { DarkMode = true, AccentColor = Color.LemonChiffon };
+        var office = ribbon.Theme;
+        var changes = new List<RibbonTheme>();
+        ribbon.ThemeChanged += (_, _) => changes.Add(ribbon.Theme);
+        ribbon.BeginUpdate();
+        ribbon.BuiltInTheme = RibbonBuiltInTheme.Office2010Blue;
+        ribbon.BuiltInTheme = luna;
+        Assert.Empty(changes);
+        ribbon.EndUpdate();
+        Assert.Same(ribbon.Theme, Assert.Single(changes));
+        Assert.True(ribbon.DarkMode);
+        Assert.False(ribbon.Theme.IsDarkPalette);
+        Assert.Equal(Color.LemonChiffon, ribbon.Theme.Accent);
+        Assert.Equal(RibbonThemes.GetPalette(luna, false, Color.LemonChiffon), ribbon.Theme);
+        ribbon.DarkMode = false;
+        ribbon.DarkMode = true;
+        Assert.Single(changes);
+        ribbon.BuiltInTheme = null;
+        Assert.Equal(office, ribbon.Theme);
+        Assert.True(ribbon.Theme.IsDarkPalette);
+        Assert.Equal(2, changes.Count);
+    });
+
+    [Fact]
     public void Theme_changed_reports_only_the_final_effective_palette_of_an_update() => FoundationTests.Sta(() =>
     {
         using var ribbon = new RibbonControl();

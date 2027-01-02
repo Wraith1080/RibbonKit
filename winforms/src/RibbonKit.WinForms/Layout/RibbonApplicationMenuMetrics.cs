@@ -5,6 +5,9 @@ internal enum RibbonApplicationMenuPart { None, Navigation, Pane, Footer }
 // Component-scoped metrics: ordinary dropdown, gallery and ribbon geometry stays independent.
 internal static class RibbonApplicationMenuMetrics
 {
+    internal static int BannerHeight(RibbonControl ribbon) => ribbon.Theme.LunaMenu is null ? 0
+        : Math.Max(RibbonLayoutEngine.Scale(ribbon.Density == RibbonDensity.Touch ? 60 : 52, ribbon.DeviceDpi),
+            ribbon.Font.Height + RibbonLayoutEngine.Scale(12, ribbon.DeviceDpi));
     internal static int NavigationMinimum(RibbonDensity density, RibbonTheme? theme) => Math.Max(theme?.ApplicationMenuNavigationMinimumRowHeight ?? (density == RibbonDensity.Touch ? 44 : 40), density == RibbonDensity.Touch ? 44 : 1);
     internal static int PaneMinimum(RibbonDensity density, RibbonTheme? theme) => Math.Max(theme?.ApplicationMenuPaneMinimumRowHeight ?? (density == RibbonDensity.Touch ? 44 : 28), density == RibbonDensity.Touch ? 44 : 1);
     internal static int PanePadding(RibbonTheme? theme) => theme?.ApplicationMenuPaneHorizontalPadding ?? 10;

@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/SampleAppearance.cs" Link="Appearance/SampleAppearance.cs" />
+    <Compile Include="../RibbonKit.WinForms.Showcase/Persistence/ShowcaseSettingsFile.cs" Link="Persistence/ShowcaseSettingsFile.cs" />
     <Compile Update="Appearance/ControlSamplesWindow.cs"><SubType>Form</SubType></Compile>
     <Compile Update="Appearance/ControlSamplesWindow.Designer.cs"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></Compile>
     <EmbeddedResource Update="Appearance/ControlSamplesWindow.resx"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></EmbeddedResource>

@@ -84,6 +84,25 @@ fontList.SelectedIndex = 1; // Select Segoe UI.
 | `AnimationLevel` / `TabContentAnimation` | Choose the amount of motion and select `Fade` or `SlideDown` for transitions. |
 | `CanUserMinimizeRibbon` / `CanUserChangeLayoutMode` / `CanUserChangeDensity` | Control each user action independently. Your code can still set the properties. |
 
+### Windows XP Luna Blue
+
+Use a build containing `RibbonBuiltInTheme.WindowsXpLunaBlue`. The built-in
+selector works with the standard renderer on a regular Form or a RibbonForm.
+On a RibbonForm with an integrated ribbon, you can set these options after `InitializeComponent()`.
+
+```csharp
+ribbon.BuiltInTheme = RibbonBuiltInTheme.WindowsXpLunaBlue;
+ribbon.IsTitleBarAccented = true;
+FrameAppearance = RibbonWindowFrameAppearance.Luna;
+ribbon.FileMenu.Visible = true;
+ribbon.FileMenuMode = RibbonFileMenuMode.Backstage;
+```
+
+- **File** keeps the host's choice. Use `CommandMenu` for the two-pane Application Menu or `Backstage` for the full workspace. Configure their [commands and pages](#file-and-backstage) separately. Backstage temporarily joins the blue caption to the banner and restores the previous title and Quick Access Toolbar on close.
+- **Colors** use the selection accent for highlights. The colored Luna caption and frame keep their own blue. An explicit `RibbonForm.TitleBarColor` takes precedence outside Backstage. Clear it with `Color.Empty` to follow the theme.
+- **DarkMode** remains a preference. Luna stays light. Check `RibbonThemes.SupportsDarkMode(RibbonBuiltInTheme.WindowsXpLunaBlue)` before offering a dark variant.
+- **Reset** the selector in Properties or assign `ribbon.BuiltInTheme = null` to return to the application palette. Set `FrameAppearance` to `Standard` and `IsTitleBarAccented` to `false` to clear the separate window choices. Assigning `ribbon.Theme = RibbonThemes.WindowsXpLunaBlue with { Accent = Color.Purple }` makes that copy the application palette and clears the selector.
+
 ## Quick Access and customization
 
 | Member on `RibbonControl` | What it does |
@@ -120,6 +139,7 @@ ribbonControl1.QuickAccessItems.Add(
 | Member | What it does |
 | --- | --- |
 | `RibbonForm.Ribbon` | Assign your `RibbonControl` to integrate the title bar. A regular `Form` works for a docked ribbon. |
+| `RibbonForm.FrameAppearance` / `EffectiveFrameAppearance` | Request Standard, Office2010Aero or Luna and read the active choice. Luna needs a compatible integrated caption. Its side and bottom rails appear on a restored window. |
 | `RibbonForm.Backdrop` / `EffectiveBackdrop` | Request a background material and check what Windows actually applied. |
 | `RibbonForm.SetMdiMergeSource(child, source)` | Associate a child form with its `RibbonMergeSource` so its tools can follow the active document. |
 | `RibbonControl.Merge(source)` / `Unmerge(source)` | Explicitly add or remove a source's tabs and groups. |

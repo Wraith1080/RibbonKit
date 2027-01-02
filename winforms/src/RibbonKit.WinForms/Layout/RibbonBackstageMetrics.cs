@@ -27,6 +27,7 @@ internal readonly record struct RibbonBackstageMetrics
         FooterBottomPadding = theme?.BackstageFooterBottomPadding ?? defaults.FooterBottomPadding ?? NavigationPadding;
         FooterUsesNavigationInset = theme?.BackstageFooterBottomPadding is null && defaults.FooterBottomPadding is null;
         PagePadding = theme?.BackstagePagePadding ?? defaults.PagePadding;
+        PageHorizontalPadding = theme?.BackstagePagePadding;
         RowTextVerticalPadding = theme?.BackstageRowTextVerticalPadding ?? defaults.RowTextVerticalPadding;
         SeparatorHeight = theme?.BackstageSeparatorHeight ?? defaults.SeparatorHeight;
         MinimumPageWidth = theme?.BackstagePreferredMinimumPageWidth ?? defaults.MinimumPageWidth;
@@ -56,6 +57,7 @@ internal readonly record struct RibbonBackstageMetrics
     internal bool FooterUsesNavigationInset { get; }
     internal int AutoWidthPadding { get; }
     internal int PagePadding { get; }
+    internal int? PageHorizontalPadding { get; }
     internal int RowTextVerticalPadding { get; }
     internal int SeparatorHeight { get; }
     internal int MinimumPageWidth { get; }

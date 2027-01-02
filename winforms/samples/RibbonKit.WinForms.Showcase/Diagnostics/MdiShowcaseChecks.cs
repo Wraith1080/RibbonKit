@@ -268,7 +268,7 @@ internal static class MdiShowcaseChecks
                         foreach (var (editor, reverse) in new[] { (reportEditor, false), (notesEditor, true), (reportEditor, true), (notesEditor, false) })
                         {
                             SendMessage(client.Handle, 0x224, 0, reverse ? 1 : 0); // WM_MDINEXT, the native MDI cycle command.
-                            Require(ReferenceEquals(form.ActiveMdiChild, editor.FindForm()) && form.ActiveMdiChild.WindowState == FormWindowState.Maximized,
+                            Require(form.ActiveMdiChild is { WindowState: FormWindowState.Maximized } active && ReferenceEquals(active, editor.FindForm()),
                                 "The next or previous document takes over the maximized view");
                             DwmFlush();
                             Require(GetForegroundWindow() == form.Handle, "The document cycle check samples its visible workspace");

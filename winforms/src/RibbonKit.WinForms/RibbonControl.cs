@@ -204,8 +204,8 @@ public partial class RibbonControl : Control, ISupportInitialize
     /// <summary>Occurs after the authored accent changes.</summary>
     public event EventHandler? AccentColorChanged;
 
-    /// <summary>Gets or sets whether the associated RibbonForm caption follows the ribbon accent. Explicit form colors take precedence.</summary>
-    [Category("Appearance"), DefaultValue(false), Description("Use the ribbon accent for the RibbonForm title bar.")]
+    /// <summary>Gets or sets whether the associated RibbonForm uses a colored caption. Luna Blue uses fixed blues, other themes follow the accent. Explicit form colors take precedence.</summary>
+    [Category("Appearance"), DefaultValue(false), Description("Color the RibbonForm title bar using the theme's caption palette or the ribbon accent.")]
     public bool IsTitleBarAccented
     {
         get => _isTitleBarAccented;
@@ -232,7 +232,15 @@ public partial class RibbonControl : Control, ISupportInitialize
         Color? accent = _accentColor.IsEmpty ? null : _accentColor;
         var next = palette is { } builtIn ? RibbonThemes.GetPalette(builtIn, _darkMode, accent)
             : accent is { } custom ? _applicationTheme with { Accent = custom } : _applicationTheme;
-        if (_isTitleBarAccented)
+        if (_isTitleBarAccented && next.FixedColoredCaption is { } colors)
+        {
+            next = next with
+            {
+                TitleBarBackground = colors.Active.End, TitleBarBackgroundFill = colors.Active,
+                InactiveTitleBarBackgroundFill = colors.Inactive
+            };
+        }
+        else if (_isTitleBarAccented)
         {
             // Keep the authored caption color even when a dark palette lightens the command accent.
             var caption = accent ?? (palette is { } family ? RibbonThemes.GetPalette(family).Accent : _applicationTheme.Accent);
@@ -247,7 +255,7 @@ public partial class RibbonControl : Control, ISupportInitialize
         WindowHost?.RefreshWindowCornerPreference();
         WindowHost?.RefreshAeroBorder();
         ModelChanged();
-        WindowHost?.RefreshAeroFrameLayout();
+        WindowHost?.RefreshFrameLayout();
         WindowHost?.RefreshMdiWorkspace();
         WindowHost?.RefreshMdiDocumentCaptions();
         NotifyThemeChanged();
@@ -492,6 +500,11 @@ public partial class RibbonControl : Control, ISupportInitialize
         InitializePopupContent();
         RefreshHostedContentAppearance();
     }
+    internal void PrepareCaptionLayout()
+    {
+        if (_updateDepth == 0) UpdateHeight();
+    }
+
     private void UpdateHeight()
     {
         if (_theme is null || _disposing)
@@ -778,7 +791,11 @@ public partial class RibbonControl : Control, ISupportInitialize
             e.Graphics.DrawIcon(documentIcon, iconBounds);
         var qatTheme = QuickAccessPaintTheme(composited);
         bool hideToolbar = CapturingMotionWithoutQuickAccess || _motion?.HidesCaptionQuickAccess == true;
-        if (!_snapshot.QuickAccessBounds.IsEmpty) Painter.DrawQuickAccessToolbar(context with
+        bool fadingToolbar = UsesLunaBackstage && EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TitleBar &&
+            IsBackstageOpen && BackstageOpeningMotion is { IsRunning: true };
+        if (fadingToolbar && !hideToolbar) BackstageOpeningMotion!.PaintTitleToolbar(e.Graphics);
+        hideToolbar |= fadingToolbar;
+        if (!fadingToolbar && !_snapshot.QuickAccessBounds.IsEmpty) Painter.DrawQuickAccessToolbar(context with
             { Bounds = _snapshot.QuickAccessBounds,
             BackgroundBounds = EffectiveQuickAccessPosition == RibbonQuickAccessPosition.TabRow ? headerBackgroundBounds : context.BackgroundBounds,
             Theme = qatTheme,
@@ -902,6 +919,7 @@ public partial class RibbonControl : Control, ISupportInitialize
     private RibbonPaintContext TargetPaintContext(RibbonPaintContext context, RibbonTarget target, Rectangle bounds) => context with
     {
         Bounds = bounds,
+        IsSimplifiedGroup = target.Kind == TargetKind.Item && LayoutMode == RibbonLayoutMode.Simplified,
         Hot = target.Enabled && !_hotDropDown && ReferenceEquals(target.Element, _hot),
         Pressed = target.Enabled && !_pressedDropDown && ReferenceEquals(target.Element, _pressed),
         Focused = target.Enabled && !_focusedDropDown && _keyboardFocusCues && Focused && target.Element is not null && ReferenceEquals(target.Element, _focused),

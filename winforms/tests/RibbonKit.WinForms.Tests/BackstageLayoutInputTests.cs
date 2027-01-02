@@ -25,8 +25,13 @@ public sealed class BackstageLayoutInputTests
             var input = RibbonBackstageLayoutMeasurement.Measure(font, dpi, ribbon.Backstage, hidden, 37, metrics, shadow: 6);
             var measured = family.Layout.Build(size, input);
             Assert.True(measured.Page.Left > withoutReveal.Page.Left);
-            Assert.Equal(style == RibbonBackstageStyle.Office2007 ? measured.Header.Bottom + RibbonLayoutEngine.Scale(8, dpi) + 2 : 6, measured.Page.Top);
-            Assert.Equal(style == RibbonBackstageStyle.Office2007 ? 0 : 37 + RibbonLayoutEngine.Scale(20, dpi), measured.Back.Top);
+            Assert.Equal(style switch
+            {
+                RibbonBackstageStyle.Office2007 => measured.Header.Bottom + RibbonLayoutEngine.Scale(8, dpi) + 2,
+                RibbonBackstageStyle.Luna => RibbonLayoutEngine.Scale(52, dpi),
+                _ => 6
+            }, measured.Page.Top);
+            Assert.Equal(style is RibbonBackstageStyle.Office2007 or RibbonBackstageStyle.Luna ? 0 : 37 + RibbonLayoutEngine.Scale(20, dpi), measured.Back.Top);
             Assert.False(measured.FooterInline);
             Assert.Equal(measured.Page.Left + 1 + RibbonLayoutEngine.Scale(17, dpi), measured.PageContentBounds(1).Left);
             Assert.Equal(measured.RowHeight + measured.SeparatorHeight +

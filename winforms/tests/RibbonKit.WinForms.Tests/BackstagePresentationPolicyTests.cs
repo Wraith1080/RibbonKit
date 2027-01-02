@@ -65,6 +65,8 @@ public sealed class BackstagePresentationPolicyTests
     [InlineData(RibbonBackstageStyle.Modern, RibbonAnimationLevel.Expressive)]
     [InlineData(RibbonBackstageStyle.Classic, RibbonAnimationLevel.Subtle)]
     [InlineData(RibbonBackstageStyle.Classic, RibbonAnimationLevel.Expressive)]
+    [InlineData(RibbonBackstageStyle.Luna, RibbonAnimationLevel.Subtle)]
+    [InlineData(RibbonBackstageStyle.Luna, RibbonAnimationLevel.Expressive)]
     public void Native_page_switches_keep_existing_duration_travel_and_fade_for_each_family(RibbonBackstageStyle family, RibbonAnimationLevel level) => FoundationTests.Sta(() =>
     {
         using var form = new RibbonForm { ClientSize = new(1000, 600) };
@@ -81,6 +83,8 @@ public sealed class BackstagePresentationPolicyTests
             var motion = Assert.IsType<RibbonBackstagePageMotion>(ribbon.BackstageSurface!.PageMotion);
             Assert.Equal(level == RibbonAnimationLevel.Expressive ? 182 : 130, motion.Duration);
             motion.SetProgress(.25);
+            Assert.Equal(style == RibbonTabContentAnimation.Fade, second.Visible);
+            Assert.NotEqual(first.Visible, second.Visible);
             if (style == RibbonTabContentAnimation.Fade) { Assert.Equal(147, motion.Opacity); Assert.Equal(Point.Empty, motion.Target.Location); }
             else
             {

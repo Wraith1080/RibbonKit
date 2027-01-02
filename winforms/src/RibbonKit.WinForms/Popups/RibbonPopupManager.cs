@@ -166,11 +166,12 @@ internal sealed class RibbonPopupManager : IDisposable
             // overlaps it; the clearance shrinks by the same amount, retaining
             // the content's screen position when the Orb determines that clearance.
             applicationOrigin = applicationComposition.BelowCaptionOrigin(applicationOrigin, applicationWork);
-            applicationTopBand = applicationComposition.TopClearance(applicationOrigin.Y, S(appearance.MenuTopBandHeight));
-            if (applicationComposition.OpensAbove(applicationOrigin, applicationWork, S(appearance.MenuTopBandHeight), Math.Max(S(96), _ribbon.Font.Height + S(48)), out int aboveBottom))
+            int minimumBand = Math.Max(S(appearance.MenuTopBandHeight), RibbonApplicationMenuMetrics.BannerHeight(_ribbon));
+            applicationTopBand = applicationComposition.TopClearance(applicationOrigin.Y, minimumBand);
+            if (applicationComposition.OpensAbove(applicationOrigin, applicationWork, minimumBand, Math.Max(S(96), _ribbon.Font.Height + S(48)), out int aboveBottom))
             {
                 applicationAbove = true; applicationOrigin.Y = aboveBottom;
-                applicationTopBand = S(appearance.MenuTopBandHeight);
+                applicationTopBand = minimumBand;
             }
         }
         bool quickAccess = _ribbon.QuickAccessItems.Contains(owner) || ReferenceEquals(owner, _ribbon.QuickAccessOverflow) || IsQuickAccessContext(opener);
@@ -738,7 +739,10 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, Font, DeviceDpi) { Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, BackgroundBounds = ClientRectangle, IsApplicationMenu = IsApplicationMenu };
+        var context = new RibbonPaintContext(e.Graphics, ClientRectangle, _ribbon.Theme, Font, DeviceDpi) {
+            Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl, BackgroundBounds = ClientRectangle,
+            IsApplicationMenu = IsApplicationMenu, IsGroupFlyout = GroupSource is not null, IsMinimizedBody = _bodyLayout is not null
+        };
         _ribbon.Painter.DrawSurface(context, true);
         PaintHostedContentFrame(context);
         PaintApplicationMenu(context);
@@ -818,6 +822,7 @@ internal sealed partial class RibbonPopupSurface : ScrollableControl
                     var primary = context with
                     {
                         Bounds = target.Bounds,
+                        IsSimplifiedGroup = _bodyLayout is not null && _ribbon.LayoutMode == RibbonLayoutMode.Simplified,
                         Hot = target.Enabled && !_hotDropDown && ReferenceEquals(_hot, item),
                         Pressed = target.Enabled && !_pressedDropDown && ReferenceEquals(_pressed, item),
                         Focused = target.Enabled && !_focusedDropDown && _ribbon.KeyboardFocusCues && Focused && ReferenceEquals(_focused, item),

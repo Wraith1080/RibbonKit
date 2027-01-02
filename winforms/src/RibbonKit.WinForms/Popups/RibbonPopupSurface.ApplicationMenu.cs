@@ -12,6 +12,7 @@ internal sealed partial class RibbonPopupSurface
     private int? _applicationFixedHeight;
     private readonly Dictionary<Rectangle, VScrollBar> _applicationScrollers = [];
     private Panel? _applicationContentHost;
+    private Form? _bannerHost;
     private Region? _applicationItemClip;
     internal bool IsApplicationMenu => _applicationLayout is not null;
     internal RibbonDropDownItem? ApplicationPane => _applicationPane;
@@ -31,8 +32,22 @@ internal sealed partial class RibbonPopupSurface
         int S(int value) => RibbonLayoutEngine.Scale(value, _ribbon.DeviceDpi);
         _applicationMaximum = new(Math.Max(1, maximum.Width - S(24)), Math.Max(1, maximum.Height - S(32)));
         _applicationPane = _ribbon.ApplicationMenu.DefaultPane;
-        try { LayoutApplicationMenu(); if (_pinApplicationHeight) _applicationFixedHeight = Height; }
+        try
+        {
+            LayoutApplicationMenu();
+            // Keep File, the banner and the footer stationary as pages switch.
+            if (_pinApplicationHeight || _ribbon.Theme.LunaMenu is not null) _applicationFixedHeight = Height;
+            if (_ribbon.Theme.LunaMenu is not null && _ribbon.FindForm() is { } host)
+            {
+                _bannerHost = host;
+                host.TextChanged += BannerTitleChanged;
+            }
+        }
         catch { DetachContent(); DisposeApplicationMenu(); throw; }
+    }
+    private void BannerTitleChanged(object? sender, EventArgs e)
+    {
+        if (_applicationLayout is { Banner.IsEmpty: false } layout) Invalidate(layout.Banner);
     }
     private void LayoutApplicationMenu()
     {
@@ -135,7 +150,11 @@ internal sealed partial class RibbonPopupSurface
         _savedContentVisible = body.Visible;
         _customContent = body;
         _applicationContentHost ??= new Panel { AutoScroll = true, TabStop = false, AccessibleName = RibbonLocalization.GetString("ApplicationMenuContent") };
-        _applicationContentHost.BackColor = _ribbon.Theme.PopupColor;
+        var theme = _ribbon.Theme;
+        var paneColor = theme.LunaMenu is null ? theme.PopupColor
+            : new RibbonApplicationMenuSurfaceMetrics(theme, _ribbon.DeviceDpi, RibbonPresentationResolver.ApplicationMenuSurface)
+                .Pane(ReferenceEquals(_applicationPane, _ribbon.ApplicationMenu.DefaultPane)).Start;
+        _applicationContentHost.BackColor = paneColor.A == 255 ? paneColor : theme.PopupColor;
         _applicationContentHost.Bounds = _applicationLayout!.Pane;
         Controls.Add(_applicationContentHost);
         body.Dock = DockStyle.None; body.Anchor = AnchorStyles.Top | AnchorStyles.Left;
@@ -204,6 +223,14 @@ internal sealed partial class RibbonPopupSurface
         context = context with { ApplicationMenuDefaultPane = ReferenceEquals(_applicationPane, _ribbon.ApplicationMenu.DefaultPane),
             ApplicationMenuDividerX = layout.NavigationDividerX };
         _ribbon.Painter.DrawApplicationMenuBackground(context, layout.Navigation, layout.Pane, layout.Footer);
+        if (!layout.Banner.IsEmpty && context.Theme.LunaMenu is { } luna)
+        {
+            var orb = Parent is RibbonPopupWindow { ApplicationComposition.Orb: { IsEmpty: false } exclusion }
+                ? RectangleToClient(exclusion) : Rectangle.Empty;
+            var host = _bannerHost;
+            string title = string.IsNullOrWhiteSpace(host?.Text) ? RibbonLocalization.GetString("File") : host.Text;
+            luna.DrawIdentity(_ribbon.Painter, context with { Bounds = layout.Banner }, title, host is { ShowIcon: true } ? host.Icon : null, orb);
+        }
         if (!layout.Header.IsEmpty)
         {
             var saved = context.Graphics.Save();
@@ -231,6 +258,8 @@ internal sealed partial class RibbonPopupSurface
     }
     private void DisposeApplicationMenu()
     {
+        if (_bannerHost is not null) _bannerHost.TextChanged -= BannerTitleChanged;
+        _bannerHost = null;
         foreach (var bar in _applicationScrollers.Values) bar.Dispose();
         _applicationScrollers.Clear();
         _applicationItemClip?.Dispose(); _applicationItemClip = null;

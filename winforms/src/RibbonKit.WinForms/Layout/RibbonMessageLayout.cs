@@ -18,7 +18,7 @@ internal static class RibbonMessageLayout
             new Size(Math.Max(1, maxWidth), int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | (wrap ? TextFormatFlags.WordBreak : TextFormatFlags.SingleLine)).Height;
         foreach (var message in ribbon.MessageBar.Items.Where(m => !m.IsDisposed && m.Visible && m.IsOpen))
         {
-            int close = message.IsDismissible && !message.Close.IsDisposed ? S(touch ? 44 : 22) : 0;
+            int close = message.IsDismissible && !message.Close.IsDisposed ? S(touch ? 44 : ribbon.Theme.MessageAppearance?.CaptionCloseTarget ?? 22) : 0;
             int left = Math.Min(width, S(padding.Left) + S(28)), right = Math.Max(left, width - S(padding.Right) - (close > 0 ? close + S(8) : 0));
             int actionWidth = message.HasAction ? Math.Min(Math.Max(1, width - S(padding.Horizontal)),
                 Math.Max(S(touch ? 44 : 0), RibbonCaptionLayout.TextWidth(message.Action.Text, ribbon.Font) + S(message.Action.Icon is not null || message.Action.Image is not null ? 48 : 20))) : 0;

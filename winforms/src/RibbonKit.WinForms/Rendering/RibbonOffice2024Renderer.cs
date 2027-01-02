@@ -91,7 +91,14 @@ public class RibbonOffice2024Renderer : RibbonRenderer
     public override void DrawFocus(RibbonPaintContext context)
     {
         if (context.IsApplicationButtonFocus) { PaintApplicationButtonFocus(context); return; }
-        PaintRounded(context with { Bounds = Layout.RibbonSharedEffectMetrics.FocusBounds(context) }, Layout.RibbonFrameMetrics.Radius(context.Theme.FocusCornerRadius, Math.Max(1, context.Theme.CornerRadius * context.DeviceDpi / 96), context.DeviceDpi), new(Color.Transparent), context.Theme.Accent, Layout.RibbonSharedEffectMetrics.FocusStroke(context));
+        var ink = context.FocusInk;
+        if (ink.IsEmpty)
+        {
+            ink = context.Theme.Accent;
+            if (context.Theme.CommandAppearance?.Bevel is not null && context.Theme.HeaderAppearance?.DetailLuminanceLimit is { } limit)
+                ink = RibbonFillColors.LimitLuminance(ink, limit);
+        }
+        PaintRounded(context with { Bounds = Layout.RibbonSharedEffectMetrics.FocusBounds(context) }, Layout.RibbonFrameMetrics.Radius(context.Theme.FocusCornerRadius, Math.Max(1, context.Theme.CornerRadius * context.DeviceDpi / 96), context.DeviceDpi), new(Color.Transparent), ink, Layout.RibbonSharedEffectMetrics.FocusStroke(context));
     }
     /// <inheritdoc />
     public override void DrawKeyTip(RibbonPaintContext context, string keys)

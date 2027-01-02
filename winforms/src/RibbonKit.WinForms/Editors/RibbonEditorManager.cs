@@ -841,6 +841,18 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                 _ribbon.Painter.DrawBody(new(e.Graphics, bounds, _ribbon.Theme, Font, _ribbon.DeviceDpi)
                     { Density = _ribbon.Density, SuppressShadow = true });
             }
+            else if (Parent is RibbonPopupSurface { BodyLayout: not null } popup &&
+                     _ribbon.Theme.BodyAppearance?.UseBodyFillWhenMinimized == true)
+            {
+                // The temporary tab paints its body across the entire popup client area.
+                var bounds = popup.ClientRectangle;
+                bounds.Offset(-Left, -Top);
+                _ribbon.Painter.DrawSurface(new(e.Graphics, ClientRectangle, _ribbon.Theme, Font, popup.DeviceDpi)
+                {
+                    Density = _ribbon.Density, RightToLeft = _ribbon.IsRtl,
+                    IsMinimizedBody = true, BackgroundBounds = bounds
+                }, popup: true);
+            }
         }
         private bool IsMenuEditor => Parent is RibbonPopupSurface { UsesMenuEditorGutter: true };
         private Rectangle Place(Rectangle bounds) => _ribbon.IsRtl ? RibbonDirection.Mirror(bounds, ClientRectangle) : bounds;
@@ -949,7 +961,7 @@ internal sealed partial class RibbonEditorManager(RibbonControl ribbon) : IDispo
                 var context = new RibbonPaintContext(e.Graphics, e.Bounds, ribbon.Theme, Font, ribbon.DeviceDpi) { Density = ribbon.Density, RightToLeft = ribbon.IsRtl, BackgroundBounds = ClientRectangle };
                 if (e.State.HasFlag(DrawItemState.ComboBoxEdit))
                 {
-                    using var fill = new SolidBrush(ribbon.Theme.EditorColor);
+                    using var fill = new SolidBrush(ribbon.Theme.EditorBackgroundFor(item.EffectiveEnabled));
                     e.Graphics.FillRectangle(fill, e.Bounds);
                     // DRAWITEM describes the new native selection before the
                     // managed SelectedIndexChanged callback updates the model.

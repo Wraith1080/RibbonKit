@@ -158,5 +158,5 @@ partial class MdiDocumentForm
     private RibbonGroupContribution reviewContribution = null!;
     private RibbonButtonItem windowAppendNote = null!;
     private RibbonButtonItem reviewNote = null!;
-    private RibbonButtonItem windowCloseNote;
+    private RibbonButtonItem windowCloseNote = null!;
 }

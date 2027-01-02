@@ -16,7 +16,9 @@ public enum RibbonBuiltInTheme
     /// <summary>The Office 2024 Flat theme family with stronger outlines and lighter body shadows.</summary>
     Office2024Flat = 5,
     /// <summary>The Office 2021 inspired light palette with square chrome and underlined tabs.</summary>
-    Office2021Light = 6
+    Office2021Light = 6,
+    /// <summary>The light-only Windows XP Luna Blue palette.</summary>
+    WindowsXpLunaBlue = 7
 }
 
 /// <summary>Identifies the default Office renderer's tab and File presentation.</summary>
@@ -38,7 +40,9 @@ public enum RibbonBackstageStyle
     /// <summary>Office 2010's below-tabs panes, leaving the real caption and tab row exposed.</summary>
     Office2010 = 2,
     /// <summary>Office 2007 inspired creased return header and one framed navigation/page workspace below the native caption.</summary>
-    Office2007 = 3
+    Office2007 = 3,
+    /// <summary>Blue banner below the caption, covering the tabs, with a leading Back button and opaque panes.</summary>
+    Luna = 4
 }
 
 /// <summary>A solid or linear gradient fill; contains no disposable resources. Start/End remain the endpoints when intermediate stops are supplied.</summary>
@@ -74,7 +78,15 @@ public sealed record RibbonTheme
     /// <summary>Gets an optional opaque lower Quick Access fill. Null retains its existing recipe; assigning Background clears it.</summary>
     public RibbonFill? QuickAccessBackgroundFill { get; init; }
     /// <summary>Gets an optional opaque caption fill. Form.TitleBarColor wins. Null follows existing caption colors; assigning TitleBarBackground clears it.</summary>
-    public RibbonFill? TitleBarBackgroundFill { get; init; }
+    public RibbonFill? TitleBarBackgroundFill
+    {
+        get;
+        init { field = value; InactiveTitleBarBackgroundFill = null; }
+    }
+    // A fixed colored caption is independent of the selection accent. Only the
+    // resolved palette carries an inactive fill, reset with any new active fill.
+    internal (RibbonFill Active, RibbonFill Inactive)? FixedColoredCaption { get; init; }
+    internal RibbonFill? InactiveTitleBarBackgroundFill { get; init; }
     internal bool OpaqueColoredCaptionByDefault { get; init; }
     internal bool MdiFrameUsesAccent { get; init; }
     internal Color MdiInactiveFrame { get; init; } = Color.FromArgb(230, 230, 230);
@@ -96,7 +108,7 @@ public sealed record RibbonTheme
     public Color HeaderSelectedForeground { get; init; } = Color.Empty;
     /// <summary>Gets whether selected filled tabs use Accent when HeaderSelectedForeground is Empty. Defaults to false; explicit ink and contextual colors retain precedence.</summary>
     public bool HeaderSelectedUsesAccent { get; init; }
-    /// <summary>Gets an optional filled tab/File state corner radius in 96-DPI logical pixels, 0..64. Null retains square states. Does not change header bounds, body joins or underline corners.</summary>
+    /// <summary>Gets an optional filled tab/File state corner radius in 96-DPI logical pixels, 0..64. FileButtonAppearance.CornerRadius takes precedence for File. Null retains square states. Does not change header bounds, body joins or underline corners.</summary>
     public int? HeaderFilledCornerRadius { get; init; }
     /// <summary>Gets an optional tab/File underline thickness in 96-DPI logical pixels, 0..64. Null retains 3; zero hides built-in underlines. Clamps within the header without changing targets or strip layout.</summary>
     public int? HeaderIndicatorThickness { get; init; }
@@ -326,7 +338,7 @@ public sealed record RibbonTheme
     public int? EditorMinimumHeight { get; init; }
     /// <summary>Gets optional padding above and below native field text in 96-DPI logical pixels, from 0 to 1024. Null preserves scaled summed padding of 8. Explicit values scale each side separately. Font size stays unchanged; text and labels remain vertically centered.</summary>
     public int? EditorVerticalPadding { get; init; }
-    /// <summary>Gets the optional native ComboBox button width in 96-DPI logical pixels, from 1 to 1024. Null uses Compact 24 or Touch 32. Touch retains at least 32; the slot is capped to the field width. Excludes Small command projections and menu-reference arrows.</summary>
+    /// <summary>Gets the optional native ComboBox button width in 96-DPI logical pixels, from 1 to 1024. Null uses Compact 24 or Touch 32. Touch retains at least 32, or 44 for Luna Blue. The slot is capped to the field width. Excludes Small command projections and menu-reference arrows.</summary>
     public int? ComboBoxButtonWidth { get; init; }
     /// <summary>Gets the optional native ComboBox choice-row minimum height in 96-DPI logical pixels, from 1 to 1024. Null uses Compact 28 or Touch 44. Font/padding minima and the Touch floor of 44 apply, capped at the native list limit of 255 device pixels.</summary>
     public int? ComboBoxMinimumChoiceHeight { get; init; }
@@ -515,6 +527,14 @@ public sealed record RibbonTheme
     public Color DisabledForeground { get; init; } = Color.Empty;
     internal Color DisabledColor => DisabledForeground.IsEmpty ? SystemColors.GrayText : DisabledForeground;
     internal bool IsDarkPalette { get; init; }
+    internal RibbonEditorBevel? EditorBevel { get; init; }
+    internal RibbonContentTabSettings? ContentTabs { get; init; }
+    internal Color MdiWorkspaceColor { get; init; } = Color.Empty;
+    internal RibbonLunaWindowSettings? LunaWindow { get; init; }
+    internal RibbonLunaMenuSettings? LunaMenu { get; init; }
+    internal RibbonLunaBackstageSettings? LunaBackstage { get; init; }
+    internal bool SolidItemHighlight { get; init; }
+    internal RibbonCommandAppearanceSettings? ColoredCaptionCommands { get; init; }
     /// <summary>Gets the group caption color.</summary>
     public Color SecondaryText { get; init; } = Color.FromArgb(97, 97, 97);
     /// <summary>Gets the selected-tab and focus color.</summary>
@@ -660,6 +680,8 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     /// <summary>Gets the application document status for Office 2007 Backstage paint. Null or empty hides the status.</summary>
     public string? BackstageDocumentStatus { get; init; }
     internal int BackstageWorkspaceHeaderHeight { get; init; }
+    internal bool BackstageInactive { get; init; }
+    internal bool BackstageHasBottomRail { get; init; }
     /// <summary>Gets the measured device-pixel opening under the visible selected Filled tab. Its top aligns with the body frame; height reports available body depth. Empty means no connection. RibbonControl supplies this value to body and selected-tab hooks; standalone painters may supply it explicitly. It does not alter target bounds.</summary>
     public Rectangle HeaderBodyConnectionBounds { get; init; }
     /// <summary>Gets whether this frame's top edge adjoins the preceding ribbon/QAT surface and uses square top corners.</summary>
@@ -681,6 +703,9 @@ public readonly record struct RibbonPaintContext(Graphics Graphics, Rectangle Bo
     internal bool BackstageCompactNavigation { get; init; }
     internal bool IsHeaderScrollButton { get; init; }
     internal bool IsCommandState { get; init; }
+    internal bool IsGroupFlyout { get; init; }
+    internal bool IsMinimizedBody { get; init; }
+    internal Color FocusInk { get; init; }
     internal bool IsApplicationButtonFocus { get; init; }
     internal bool SuppressApplicationButton { get; init; }
     internal bool StateChecked { get; init; }

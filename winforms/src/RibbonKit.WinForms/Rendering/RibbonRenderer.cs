@@ -9,6 +9,7 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Gets whether a below-ribbon Quick Access row uses the body margins and shares its outer frame. The default keeps a separate full-width row. Renderer changes refresh the shared measurement.</summary>
     public virtual bool JoinBelowRibbonQuickAccess => false;
     private readonly RoundedPainter _rounded = new();
+    private RibbonLunaCaptionRenderer? _noticeFace;
     private readonly ShadowPainter _shadow = new();
     private readonly RibbonCaptionLayout _captions = new();
     /// <summary>Gets the floating popup corner radius in device pixels. The flat renderer returns zero; frame, clipping and shadow share this value.</summary>
@@ -22,7 +23,9 @@ public partial class RibbonRenderer : IDisposable
     /// <summary>Paints the ribbon or popup background.</summary>
     public virtual void DrawSurface(RibbonPaintContext context, bool popup)
     {
-        PaintFill(context, popup ? context.Theme.PopupFill : context.Theme.SurroundFill);
+        var theme = context.Theme;
+        PaintFill(context, !popup ? theme.SurroundFill
+            : context.IsMinimizedBody && theme.BodyAppearance?.UseBodyFillWhenMinimized == true ? theme.BodyFill : theme.PopupFill);
     }
     /// <summary>Paints the ribbon body panel. Shadows may extend into its surrounding margins; item clipping is handled separately.</summary>
     public virtual void DrawBody(RibbonPaintContext context)
@@ -100,6 +103,7 @@ public partial class RibbonRenderer : IDisposable
         var command = RibbonQuickAccess.Command(entry);
         bool check = command is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true } or RibbonSplitButtonItem { Checked: true };
         bool open = entry is RibbonQuickAccessComboBoxReference { IsDropDownOpen: true } or RibbonQuickAccessDropDownReference { IsDropDownOpen: true } or RibbonQuickAccessGroupReference { IsDropDownOpen: true };
+        if (menu && enabled) context = HighlightItem(context, check || open);
         if (check || open || context.Hot || context.Pressed)
             PaintCommandState(context with { StateChecked = check, StatePressed = open, IsDropDownCommandState = entry is RibbonQuickAccessDropDownReference || command is RibbonDropDownItem }, QuickAccessFill(context with { StateChecked = check }, context.Theme.CommandStateFill(context.Hot, open || context.Pressed, check), menu,
                 pressed: open || context.Pressed, marked: check && !context.Hot), Color.Transparent);
@@ -116,8 +120,9 @@ public partial class RibbonRenderer : IDisposable
         bool enabled = RibbonQuickAccess.Available(entry);
         primary = EnabledContext(primary, enabled); dropDown = EnabledContext(dropDown, enabled);
         bool check = entry.Source is RibbonSplitButtonItem { Checked: true };
-        var whole = primary with { Bounds = Rectangle.Union(primary.Bounds, dropDown.Bounds), Hot = false, Pressed = false, Focused = false };
         bool open = enabled && entry.IsDropDownOpen;
+        if (enabled && menu) HighlightSplitMenu(ref primary, ref dropDown, check || open);
+        var whole = primary with { Bounds = Rectangle.Union(primary.Bounds, dropDown.Bounds), Hot = false, Pressed = false, Focused = false };
         RibbonCommandRenderer.DrawSplitChrome(this, primary, dropDown, whole, check, open, vertical: false, quickAccess: true, menu);
         DrawQuickAccessContent(primary, entry, menu);
         var color = enabled ? primary.Theme.Foreground : primary.Theme.DisabledColor;
@@ -133,7 +138,7 @@ public partial class RibbonRenderer : IDisposable
             : marked || context.StateChecked ? context.Hot || context.StateHot ? a?.QuickAccessCheckedHoverBackground : a?.QuickAccessCheckedBackground
             : context.Hot || context.StateHot ? a?.QuickAccessHoverBackground : null;
         if (authored is { } explicitFill) fill = explicitFill;
-        if (!context.CompositedText || menu) return fill;
+        if (!context.CompositedText || menu || a?.Bevel is not null) return fill;
         if (authored is null) fill = marked && !pressed && !context.Pressed ? context.Theme.BackdropPressed ?? new(Tint(context.Theme.Accent, 40)) : BackdropStateFill(context, pressed || context.Pressed);
         Color Alpha(Color color) => Color.FromArgb((int)Math.Round(color.A * context.Theme.QuickAccessBackdropOpacity), color);
         return RibbonFillColors.Map(fill, Alpha);
@@ -324,7 +329,8 @@ public partial class RibbonRenderer : IDisposable
         double opacity = color.A / 255d * (selected ? 1 : context.Theme.HeaderAppearance?.ContextualUnselectedOpacity ?? 0.6);
         var background = context.Theme.Background;
         int Mix(int foreground, int behind) => (int)Math.Round(foreground * opacity + behind * (1 - opacity));
-        return Color.FromArgb(Mix(color.R, background.R), Mix(color.G, background.G), Mix(color.B, background.B));
+        var ink = Color.FromArgb(Mix(color.R, background.R), Mix(color.G, background.G), Mix(color.B, background.B));
+        return context.Theme.HeaderAppearance?.DetailLuminanceLimit is { } limit ? RibbonFillColors.LimitLuminance(ink, limit) : ink;
     }
     /// <summary>Paints the group caption or collapsed opener.</summary>
     public virtual void DrawGroup(RibbonPaintContext context, RibbonGroup group, bool collapsed)
@@ -432,7 +438,7 @@ public partial class RibbonRenderer : IDisposable
         {
             bool expanded = enabled && combo.IsDropDownOpen;
             if (expanded || context.Hot || context.Pressed)
-                PaintCommandState(context, expanded || context.Pressed ? context.Theme.Pressed : context.Theme.Hover, Color.Transparent);
+                PaintCommandState(context with { StatePressed = expanded && context.Theme.CommandAppearance?.Bevel is not null }, expanded || context.Pressed ? context.Theme.Pressed : context.Theme.Hover, Color.Transparent);
             int arrowWidth = RibbonLayoutEngine.Scale(12, context.DeviceDpi), side = RibbonLayoutEngine.Scale(16, context.DeviceDpi);
             var content = context with { Bounds = context.Directional(context.Bounds with { Width = Math.Max(0, context.Bounds.Width - arrowWidth) }) };
             var color = enabled ? context.Theme.Foreground : context.Theme.DisabledColor;
@@ -444,12 +450,16 @@ public partial class RibbonRenderer : IDisposable
             if (context.Focused) DrawFocus(context);
             return;
         }
+        if (menu && enabled)
+            context = HighlightItem(context, item is RibbonToggleItem { Checked: true } or RibbonCheckBoxItem { Checked: true }
+                or RibbonRadioButtonItem { Checked: true } or RibbonDropDownItem { IsDropDownOpen: true });
         if (menu && RibbonMenuLayout.IsIllustratedChoice(item)) { DrawIllustratedChoice(context, item); return; }
         if (item is RibbonGalleryItem { IsInRibbon: true } && size == RibbonItemSize.Large && !menu && !context.IsGalleryDropDown)
         { DrawGalleryStripFrame(context); return; }
         if (item is RibbonCheckBoxItem or RibbonRadioButtonItem)
         {
-            if (context.Hot || context.Pressed)
+            if (context.Hot || context.Pressed || menu && enabled && context.Theme.SolidItemHighlight &&
+                item is (RibbonCheckBoxItem { Checked: true } or RibbonRadioButtonItem { Checked: true }))
                 PaintCommandState(context, context.Pressed ? context.Theme.Pressed : context.Theme.Hover, Color.Transparent);
             var content = RibbonContentLayout.Calculate(context.Bounds, RibbonItemSize.Medium, menu, true, context.DeviceDpi, context.Font, context.Density, theme: menu ? null : context.Theme);
             if (menu) content = RibbonMenuLayout.Content(content, item, context.Bounds, context.Font, context.DeviceDpi, context.Density, context.Theme);
@@ -539,8 +549,9 @@ public partial class RibbonRenderer : IDisposable
         if (primary.ApplicationMenuPart != RibbonApplicationMenuPart.None) { DrawApplicationMenuSplit(primary, dropDown, item); return; }
         primary = EnabledContext(primary, item.EffectiveEnabled);
         dropDown = EnabledContext(dropDown, item.EffectiveEnabled);
-        var whole = primary with { Bounds = Rectangle.Union(primary.Bounds, dropDown.Bounds), Hot = false, Pressed = false, Focused = false };
         bool open = item.EffectiveEnabled && item.IsDropDownOpen;
+        if (item.EffectiveEnabled && menu) HighlightSplitMenu(ref primary, ref dropDown, item.Checked || open);
+        var whole = primary with { Bounds = Rectangle.Union(primary.Bounds, dropDown.Bounds), Hot = false, Pressed = false, Focused = false };
         bool vertical = RibbonSplitLayout.IsVertical(item, size, menu);
         RibbonCommandRenderer.DrawSplitChrome(this, primary, dropDown, whole, item.Checked, open, vertical, quickAccess: false, menu);
         DrawItemContent(vertical ? whole : primary, item, size, menu, vertical, vertical);
@@ -729,9 +740,10 @@ public partial class RibbonRenderer : IDisposable
         if (TryPaintCommandState(context, fill, border, context.Theme.CornerRadius * context.DeviceDpi / 96)) return;
         _rounded.Draw(context.Graphics, Rectangle.Inflate(context.Bounds, -1, -1), context.Theme.CornerRadius * context.DeviceDpi / 96, fill, border, border.A == 0 ? 0 : 1);
     }
-    internal void PaintRounded(RibbonPaintContext context, int radius, RibbonFill fill, Color border, int stroke = 1, bool opaqueWindowEdge = false, Rectangle fillBounds = default) =>
+    internal void PaintRounded(RibbonPaintContext context, int radius, RibbonFill fill, Color border, int stroke = 1, bool opaqueWindowEdge = false, Rectangle fillBounds = default,
+        RibbonFaceLighting lighting = default, int rimWidth = 0) =>
         _rounded.Draw(context.Graphics, context.Bounds, radius, fill, border, stroke, context.IsTopEdgeConnected, context.IsBottomEdgeConnected,
-            fillBounds, opaqueWindowEdge: opaqueWindowEdge);
+            fillBounds, highlightWidth: rimWidth, opaqueWindowEdge: opaqueWindowEdge, lighting: lighting);
     internal void PaintFill(RibbonPaintContext context, RibbonFill fill)
     {
         if (RibbonFillColors.IsSolid(fill)) { using var brush = new SolidBrush(fill.Start); context.Graphics.FillRectangle(brush, context.Bounds); return; }
@@ -794,6 +806,7 @@ public partial class RibbonRenderer : IDisposable
     {
         if (disposing)
         {
+            _noticeFace?.Dispose();
             _rounded.Dispose();
             _shadow.Dispose();
             _captions.Clear();

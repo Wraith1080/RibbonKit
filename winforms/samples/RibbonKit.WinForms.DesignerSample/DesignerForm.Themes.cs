@@ -15,7 +15,8 @@ public partial class DesignerForm
     {
         var selected = themeGallery.SelectedItem;
         if (_sampleAppearance is null) return;
-        if (ReferenceEquals(selected, office2007ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2007Blue);
+        if (ReferenceEquals(selected, windowsXpLunaBlueThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.WindowsXpLunaBlue);
+        else if (ReferenceEquals(selected, office2007ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2007Blue);
         else if (ReferenceEquals(selected, office2010ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2010Blue);
         else if (ReferenceEquals(selected, office2013ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2013Light);
         else if (ReferenceEquals(selected, office2019ThemeTile)) _sampleAppearance.SelectTheme(RibbonBuiltInTheme.Office2019Light);
@@ -32,8 +33,10 @@ public partial class DesignerForm
     {
         if (themeGallery is null) return; // InitializeComponent can raise selection events.
         _sampleAppearance?.Synchronize();
-        themeGallery.SelectedItem = (_sampleAppearance?.SelectedTheme ?? ribbon.BuiltInTheme) switch
+        var selectedTheme = _sampleAppearance?.SelectedTheme ?? ribbon.BuiltInTheme;
+        themeGallery.SelectedItem = selectedTheme switch
         {
+            RibbonBuiltInTheme.WindowsXpLunaBlue => windowsXpLunaBlueThemeTile,
             RibbonBuiltInTheme.Office2010Blue => office2010ThemeTile,
             RibbonBuiltInTheme.Office2007Blue => office2007ThemeTile,
             RibbonBuiltInTheme.Office2013Light => office2013ThemeTile,
@@ -41,7 +44,9 @@ public partial class DesignerForm
             RibbonBuiltInTheme.Office2021Light => office2021ThemeTile,
             RibbonBuiltInTheme.Office2024Light => office2024ThemeTile,
             RibbonBuiltInTheme.Office2024Flat => office2024FlatThemeTile,
-            _ => applicationThemeTile
+            null => applicationThemeTile,
+            // The designer can select a built-in theme without an authored tile.
+            _ => null
         };
         if (_sampleAppearance is { } appearance)
         {
@@ -56,7 +61,9 @@ public partial class DesignerForm
             statusStrip.ForeColor = appearance.IsDarkPalette ? statusInk : Color.Empty;
         }
         aeroFrameToggle.Enabled = ribbon.Theme.AeroFrameAppearance is not null;
+        lunaFrameToggle.Enabled = selectedTheme == RibbonBuiltInTheme.WindowsXpLunaBlue;
         aeroFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
+        lunaFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Luna;
         acrylicBackdropToggle.Checked = Backdrop == RibbonWindowBackdrop.Acrylic;
         micaBackdropToggle.Checked = Backdrop == RibbonWindowBackdrop.Mica;
     }
@@ -86,11 +93,12 @@ public partial class DesignerForm
         SynchronizeThemeGallery();
     }
 
-    private void AeroFrameToggle_Click(object? sender, EventArgs e)
-    {
-        _sampleAppearance?.SetAeroFrame(aeroFrameToggle.Checked);
-        SynchronizeThemeGallery();
-    }
+    private void DesignerForm_FrameAppearanceChanged(object? sender, EventArgs e) => SynchronizeThemeGallery();
+
+    private void AeroFrameToggle_Click(object? sender, EventArgs e) => _sampleAppearance?.SetAeroFrame(aeroFrameToggle.Checked);
+
+    private void LunaFrameToggle_Click(object? sender, EventArgs e) =>
+        FrameAppearance = lunaFrameToggle.Checked ? RibbonWindowFrameAppearance.Luna : RibbonWindowFrameAppearance.Standard;
 
     private void AcrylicBackdropToggle_Click(object? sender, EventArgs e)
     {

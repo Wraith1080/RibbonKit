@@ -7,7 +7,8 @@ internal readonly record struct RibbonBackstageLayoutInput(
     int? NavigationWidth, int MinimumNavigationWidth, int MaximumNavigationWidth,
     int? MaximumLabelWidth, int MainRows, int MainSeparators, int FooterRows, int FooterSeparators,
     int CaptionHeight, int PageShadowInset, int MinimumWorkspaceHeaderHeight = 0,
-    int MainTiles = 0, int FooterTiles = 0, bool AdaptiveNavigation = false, bool HasSectionDivider = false);
+    int MainTiles = 0, int FooterTiles = 0, bool AdaptiveNavigation = false, bool HasSectionDivider = false,
+    bool HasBottomRail = false);
 
 internal static class RibbonBackstageLayoutMeasurement
 {
@@ -17,11 +18,12 @@ internal static class RibbonBackstageLayoutMeasurement
         var theme = ribbon?.Theme;
         var presentation = RibbonPresentationResolver.Backstage(theme);
         var metrics = presentation.ResolveMetrics(theme, ribbon?.Density ?? RibbonDensity.Compact);
-        int shadow = ribbon is { HasWindowBackdrop: true } ? RibbonBackstageLayout.PageShadowInset(ribbon.Painter, theme!, dpi, size) : 0;
+        int shadow = ribbon is { UsesMaterialBackstage: true } ? RibbonBackstageLayout.PageShadowInset(ribbon.Painter, theme!, dpi, size) : 0;
         var input = Measure(font, dpi, backstage, reveal, captionHeight, metrics, shadow) with
         {
             MinimumWorkspaceHeaderHeight = minimumWorkspaceHeaderHeight,
-            AdaptiveNavigation = allowNavigationOverflow
+            AdaptiveNavigation = allowNavigationOverflow,
+            HasBottomRail = ribbon?.WindowHost?.HasRestoredLunaRails == true
         };
         var layout = presentation.Layout.Build(size, input);
         int requestedTiles = input.MainTiles + input.FooterTiles;
