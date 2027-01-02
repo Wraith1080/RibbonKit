@@ -33,7 +33,8 @@ public partial class DesignerForm
     {
         if (themeGallery is null) return; // InitializeComponent can raise selection events.
         _sampleAppearance?.Synchronize();
-        themeGallery.SelectedItem = (_sampleAppearance?.SelectedTheme ?? ribbon.BuiltInTheme) switch
+        var selectedTheme = _sampleAppearance?.SelectedTheme ?? ribbon.BuiltInTheme;
+        themeGallery.SelectedItem = selectedTheme switch
         {
             RibbonBuiltInTheme.WindowsXpLunaBlue => windowsXpLunaBlueThemeTile,
             RibbonBuiltInTheme.Office2010Blue => office2010ThemeTile,
@@ -60,7 +61,9 @@ public partial class DesignerForm
             statusStrip.ForeColor = appearance.IsDarkPalette ? statusInk : Color.Empty;
         }
         aeroFrameToggle.Enabled = ribbon.Theme.AeroFrameAppearance is not null;
+        lunaFrameToggle.Enabled = selectedTheme == RibbonBuiltInTheme.WindowsXpLunaBlue;
         aeroFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Office2010Aero;
+        lunaFrameToggle.Checked = FrameAppearance == RibbonWindowFrameAppearance.Luna;
         acrylicBackdropToggle.Checked = Backdrop == RibbonWindowBackdrop.Acrylic;
         micaBackdropToggle.Checked = Backdrop == RibbonWindowBackdrop.Mica;
     }
@@ -90,11 +93,12 @@ public partial class DesignerForm
         SynchronizeThemeGallery();
     }
 
-    private void AeroFrameToggle_Click(object? sender, EventArgs e)
-    {
-        _sampleAppearance?.SetAeroFrame(aeroFrameToggle.Checked);
-        SynchronizeThemeGallery();
-    }
+    private void DesignerForm_FrameAppearanceChanged(object? sender, EventArgs e) => SynchronizeThemeGallery();
+
+    private void AeroFrameToggle_Click(object? sender, EventArgs e) => _sampleAppearance?.SetAeroFrame(aeroFrameToggle.Checked);
+
+    private void LunaFrameToggle_Click(object? sender, EventArgs e) =>
+        FrameAppearance = lunaFrameToggle.Checked ? RibbonWindowFrameAppearance.Luna : RibbonWindowFrameAppearance.Standard;
 
     private void AcrylicBackdropToggle_Click(object? sender, EventArgs e)
     {

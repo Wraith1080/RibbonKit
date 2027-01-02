@@ -12,8 +12,18 @@ public partial class DesignerForm
         var body = (PopupOptionsControl)applicationOpen.Content!;
         Require(!ReferenceEquals(body, selectDropdown.Content) && !ReferenceEquals(body, pasteSplitButton.Content), "One retained instance per declaration");
         ribbon.AnimationLevel = RibbonAnimationLevel.None;
-        Show(); Application.DoEvents(); ribbon.FileMenuMode = RibbonFileMenuMode.CommandMenu;
-        ribbon.FileMenu.ShowDropDown(); Application.DoEvents(); Capture("default");
+        Show(); Application.DoEvents();
+        ribbon.FileMenu.ShowDropDown(); Application.DoEvents();
+        Require(ribbon.IsBackstageOpen, "File starts in Backstage");
+        var notes = ((BackstageInfoControl)infoPage.Content!).NotesEditor;
+        notes.Text = "Keep these notes";
+        var notesHandle = notes.Handle;
+        var switchButton = ChildControls(this).Single(c => c is IButtonControl && c.Text == backstageApplicationMenu.Text);
+        Require(switchButton.Visible, "Application Menu is available in the Backstage footer");
+        ((IButtonControl)switchButton).PerformClick(); Application.DoEvents();
+        Require(!ribbon.IsBackstageOpen && ribbon.FileMenuMode == RibbonFileMenuMode.CommandMenu &&
+            ribbon.FileMenu.IsDropDownOpen, "Backstage opens the Application Menu immediately");
+        Capture("default");
         applicationPrint.ShowDropDown(); Application.DoEvents(); Capture("print");
         applicationOpen.ShowDropDown(); Application.DoEvents(); Capture("native-pane");
         Require(ribbon.FileMenu.IsDropDownOpen && applicationOpen.IsDropDownOpen && body.Parent is not null, "Generated native pane opens within File");
@@ -30,6 +40,15 @@ public partial class DesignerForm
         var options = Enumerable.Range(0, root.GetChildCount()).Select(root.GetChild).Single(a => a?.Name == "Options")!;
         options.DoDefaultAction(); Application.DoEvents();
         Require(!ribbon.FileMenu.IsDropDownOpen && statusLabel.Text == "Application Menu: Options", "Generated footer event and library dismissal");
+        ribbon.FileMenu.ShowDropDown(); applicationOpen.ShowDropDown(); Application.DoEvents();
+        popup = (ToolStripDropDown)body.TopLevelControl!;
+        root = popup.Items.OfType<ToolStripControlHost>().Single().Control.AccessibilityObject;
+        var backstage = Enumerable.Range(0, root.GetChildCount()).Select(root.GetChild).Single(a => a?.Name == applicationBackstage.Text)!;
+        backstage.DoDefaultAction(); Application.DoEvents();
+        Require(ribbon.FileMenuMode == RibbonFileMenuMode.Backstage && ribbon.IsBackstageOpen &&
+            notes.Handle == notesHandle && notes.Text == "Keep these notes", "Return to Backstage with the original Notes editor");
+        ribbon.FileMenu.CloseDropDown(); ribbon.FileMenu.ShowDropDown(); Application.DoEvents();
+        Require(ribbon.IsBackstageOpen, "File remembers the Backstage selection");
         Close();
         void Capture(string name)
         {

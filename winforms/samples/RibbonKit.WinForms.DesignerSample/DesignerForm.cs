@@ -52,6 +52,15 @@ public partial class DesignerForm : RibbonForm
     private void documentStylesGallery_SelectionCommitted(object? sender, EventArgs e) => statusLabel.Text = "Selected: " + documentStylesGallery.SelectedItem?.Text;
 
     private void ApplicationExit_Click(object? sender, EventArgs e) => Close();
+    private void ApplicationBackstage_Click(object? sender, EventArgs e) => SwitchFileMenu(RibbonFileMenuMode.Backstage);
+    private void BackstageApplicationMenu_Click(object? sender, EventArgs e) => SwitchFileMenu(RibbonFileMenuMode.CommandMenu);
+
+    private void SwitchFileMenu(RibbonFileMenuMode mode)
+    {
+        ribbon.FileMenuMode = mode;
+        ribbon.FileMenu.ShowDropDown();
+    }
+
 
     private void ApplicationCommand_Click(object? sender, EventArgs e) => statusLabel.Text = "Application Menu: " + (sender as RibbonItem)?.Text;
 

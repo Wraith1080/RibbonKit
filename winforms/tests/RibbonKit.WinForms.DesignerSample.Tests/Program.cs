@@ -8,6 +8,13 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.Length == 2 && args[0] == "--verify-local-settings")
+        {
+            Directory.CreateDirectory(args[1]);
+            try { DesignerForm.VerifyLocalSettings(args[1]); }
+            catch (Exception error) { File.WriteAllText(Path.Combine(args[1], "failure.log"), error.ToString()); Environment.ExitCode = 1; }
+            return;
+        }
         if (args.Length == 2 && args[0] == "--verify-mdi")
         {
             try { MdiWorkspaceCheck.Run(args[1]); }

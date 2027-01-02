@@ -14,6 +14,7 @@
     <PackageReference Include="RibbonKit.WinForms" Version="$(RibbonKitDesignerSamplePackageVersion)" />
     <Compile Include="../../samples/RibbonKit.WinForms.DesignerSample/*.cs" Exclude="../../samples/RibbonKit.WinForms.DesignerSample/Program.cs" Link="Authored/%(Filename)%(Extension)" />
     <Compile Include="../../samples/Shared/SampleAppearance.cs" Link="Authored/SampleAppearance.cs" />
+    <Compile Include="../../samples/RibbonKit.WinForms.Showcase/Persistence/ShowcaseSettingsFile.cs" Link="Authored/ShowcaseSettingsFile.cs" />
     <Compile Include="../../samples/RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.cs" Link="Authored/Appearance/ControlSamplesWindow.cs" />
     <Compile Include="../../samples/RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.Designer.cs" Link="Authored/Appearance/ControlSamplesWindow.Designer.cs" />
     <EmbeddedResource Include="../../samples/RibbonKit.WinForms.DesignerSample/Appearance/ControlSamplesWindow.resx" Link="Authored/Appearance/ControlSamplesWindow.resx"><DependentUpon>ControlSamplesWindow.cs</DependentUpon></EmbeddedResource>
