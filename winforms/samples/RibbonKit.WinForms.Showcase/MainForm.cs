@@ -66,7 +66,8 @@ public partial class MainForm : RibbonForm
         InitializeThemes();
         var samples = new RibbonTab { Id = "demo.controlSamples", Text = "Control Samples", KeyTip = "CS" };
         var appearance = new RibbonGroup { Id = "demo.controlSamples.appearance", Text = "WinForms controls" };
-        var openSamples = new RibbonButtonItem { Id = "demo.controlSamples.open", Text = "Themed Controls", KeyTip = "T" };
+        var openSamples = new RibbonButtonItem { Id = "demo.controlSamples.open", Text = "Themed Controls", KeyTip = "T",
+            SimplifiedPlacement = RibbonSimplifiedPlacement.Inline };
         openSamples.Click += (_, _) => Samples.ControlSamplesWindow.Open(this, ribbon);
         appearance.Items.Add(openSamples);
         samples.Groups.Add(appearance);
